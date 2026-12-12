@@ -40,5 +40,6 @@ Each batch records requirement IDs, migration IDs, test results, commit SHA, dep
 ## Security baseline
 All exposed database tables require RLS. Tenant-owned rows must use membership-based authorization, never user-editable metadata. Privileged backend actions must be authenticated and audited. Financial journal writes must be atomic, balanced and idempotent.
 
-## Next
-Implement a reviewable initial SQL migration and tests on a development branch; apply to the hosted project only after migration review and verification.
+## Staging status
+
+See the [decision timeline, evidence and open work](docs/staging-gaps.md).
