@@ -8,9 +8,31 @@ with sync_playwright() as pw:
         landing=browser.new_page(viewport={'width':width,'height':850})
         landing.route('**/*',lambda route:route.fulfill(path=route.request.url.split('localhost/')[-1] or 'index.html'))
         landing.route('https://cdn.jsdelivr.net/**',lambda route:route.abort())
+        landing.emulate_media(reduced_motion='reduce' if width==360 else 'no-preference')
         landing.goto('http://localhost/')
         assert landing.locator('h1').inner_text().split()==['Everything','moves','better','together.']
         assert landing.locator('.paths article').count()==4
+        deck=landing.locator('.deck')
+        for persona in ['personal','business','courier','territory']:
+            slide=deck.locator('article:visible')
+            assert slide.get_attribute('data-persona')==persona
+            slide.scroll_into_view_if_needed()
+            slide.locator('img').evaluate('img=>img.decode()')
+            assert landing.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            deck.get_by_label('Next journey').click()
+        deck.press('ArrowLeft')
+        assert deck.locator('article:visible').get_attribute('data-persona')=='territory'
+        deck.evaluate('''el=>{
+          for(const [type,x] of [['touchstart',220],['touchend',40]]){
+            const touch=new Touch({identifier:1,target:el,clientX:x,clientY:10})
+            el.dispatchEvent(new TouchEvent(type,{touches:[touch],changedTouches:[touch]}))
+          }
+        }''')
+        assert deck.locator('article:visible').get_attribute('data-persona')=='personal'
+        landing.locator('.grid').scroll_into_view_if_needed()
+        landing.locator('.grid.entered').wait_for()
+        animation=landing.locator('.grid article').first.evaluate('el=>getComputedStyle(el).animationName')
+        assert animation==('none' if width==360 else 'rise')
         landing.locator('#interest select').select_option(label='Territory operator')
         landing.locator('#interest button').click()
         assert 'Territory operator' in landing.locator('output').inner_text()
