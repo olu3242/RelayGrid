@@ -1,0 +1,33 @@
+name: RelayGrid hosted visual acceptance
+on:
+  workflow_dispatch:
+  push:
+    branches: [staging/relay-flow]
+    paths:
+      - 'index.html'
+      - 'design/**'
+      - 'tests/hosted-brand.mjs'
+      - '.github/workflows/brand-visual.yml'
+permissions:
+  contents: read
+jobs:
+  visual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright@1.58.2
+      - run: npx playwright install --with-deps chromium
+      - name: Hosted visual and interaction smoke
+        run: node tests/hosted-brand.mjs
+        env:
+          RELAYGRID_BASE_URL: https://relaygrid-staging-eduradiusllc.vercel.app
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: relaygrid-brand-screenshots
+          path: artifacts/brand-qa/
+          retention-days: 7
