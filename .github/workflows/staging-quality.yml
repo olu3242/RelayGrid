@@ -19,5 +19,7 @@ jobs:
         run: node --check pilot/app.js
       - name: Workspace behavior tests
         run: node --test tests/workspace.test.mjs
+      - name: Brand asset regression checks
+        run: node --test tests/brand-assets.test.mjs
       - name: Static security contract checks
         run: node --test tests/security-contract.test.mjs
