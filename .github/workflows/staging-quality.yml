@@ -1,0 +1,23 @@
+name: RelayGrid staging quality gate
+on:
+  push:
+    branches: [main, staging/relay-flow]
+  pull_request:
+    branches: [main, staging/relay-flow]
+permissions:
+  contents: read
+jobs:
+  browser-logic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax check pilot workspace
+        run: node --check pilot/app.js
+      - name: Workspace behavior tests
+        run: node --test tests/workspace.test.mjs
+      - name: Static security contract checks
+        run: node --test tests/security-contract.test.mjs
