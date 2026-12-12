@@ -7,7 +7,13 @@ with sync_playwright() as pw:
     for width in (360,1280):
         landing=browser.new_page(viewport={'width':width,'height':850})
         landing.route('**/*',lambda route:route.fulfill(path=route.request.url.split('localhost/')[-1] or 'index.html'))
+        landing.route('https://cdn.jsdelivr.net/**',lambda route:route.abort())
         landing.goto('http://localhost/')
+        assert landing.locator('h1').inner_text().split()==['Everything','moves','better','together.']
+        assert landing.locator('.paths article').count()==4
+        landing.locator('#interest select').select_option(label='Territory operator')
+        landing.locator('#interest button').click()
+        assert 'Territory operator' in landing.locator('output').inner_text()
         landing.get_by_role('navigation').get_by_text('FAQ').click()
         landing.locator('summary').first.click()
         assert landing.locator('details[open]').count()==1
@@ -22,6 +28,7 @@ with sync_playwright() as pw:
         def handle(route):
             req=route.request
             url=req.url
+            if url.startswith('https://cdn.jsdelivr.net/'): return route.abort()
             if url.startswith('http://localhost/'):
                 return route.fulfill(path=str(Path(url.split('localhost/')[1])))
             if '/auth/' in url: data={'access_token':'fixture','user':{'id':'driver'}}

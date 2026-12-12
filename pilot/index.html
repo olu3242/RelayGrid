@@ -1,14 +1,14 @@
 <!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://npyzastyanbwxptoutek.supabase.co; style-src 'self' 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://npyzastyanbwxptoutek.supabase.co; font-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; form-action 'none'; base-uri 'none'">
 <title>RelayGrid · Pilot operations</title>
 <link rel="stylesheet" href="../design/tokens.css">
 <style>
-*{box-sizing:border-box}body{margin:0;background:var(--rg-cloud);color:#101010;font:16px/1.5 var(--rg-font-body)}
-header{background:#101010;color:white;padding:22px 6%;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+*{box-sizing:border-box}body{margin:0;background:var(--rg-cloud);color:var(--rg-carbon);font:16px/1.5 var(--rg-font-body)}
+header{background:var(--rg-carbon);color:white;padding:22px 6%;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
 strong{font-size:24px;letter-spacing:-1px;margin-right:auto}strong span{color:var(--rg-signal)}
 main{width:min(1100px,90%);margin:6vh auto}h1{font-size:clamp(32px,5vw,60px);letter-spacing:-.05em;line-height:1.05}
-section,article,form{padding:24px;background:white;border-radius:16px;margin:16px 0;overflow-wrap:anywhere}
+section,article,form{padding:24px;background:white;border-radius:var(--rg-radius-md);margin:16px 0;overflow-wrap:anywhere}
 form{max-width:430px}label{display:block;margin:12px 0}
 button,input,select{padding:12px;border:1px solid #aaa;border-radius:8px;font:inherit;max-width:100%;margin:4px 4px 4px 0}
 input,select{display:block;width:100%}button{cursor:pointer;background:var(--rg-signal);border-color:transparent;font-weight:bold}
@@ -20,8 +20,23 @@ button:disabled{opacity:.55}article{border-top:5px solid var(--persona-primary)}
 small{letter-spacing:.08em;text-transform:uppercase}#message{color:#922040}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:16px;align-items:center}
 .stats strong{font-size:32px}header a{color:white}article button{margin-top:12px}
+small,.stats strong{font-family:var(--rg-font-data)}
+#workspace article{background:var(--persona-surface)}
+#workspace article button{background:var(--persona-primary);color:white}
+#workspace[data-persona=courier]{max-width:620px;margin:auto}
+[data-persona=courier] article button{width:100%;min-height:56px}
+[data-persona=personal] article{border-radius:var(--rg-radius-lg);padding:32px}
+[data-persona=business] article{border-top:none;border-left:5px solid var(--persona-primary);padding:16px}
+[data-persona=hq] .stats{background:var(--rg-carbon);color:white}
+[data-persona=finance] article p:last-child{font-family:var(--rg-font-data)}
+@media(min-width:910px){
+#workspace:is([data-persona=fleet],[data-persona=personal]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+#workspace:is([data-persona=fleet],[data-persona=personal])>:not(article){grid-column:1/-1}
+#workspace[data-persona=personal] section{grid-column:1;grid-row:4;align-self:start}
+#workspace[data-persona=personal] article{grid-column:2}
+[data-persona=business] article{display:grid;grid-template-columns:1fr 2fr 2fr 1fr;align-items:center;gap:10px}}
 </style>
-<header><strong><span>↗</span> RelayGrid</strong><a href="/">Home</a><small>San Antonio / Simulation only</small><button hidden id="exit">Sign out</button></header>
+<header><strong class="brand">relaygrid.</strong><a href="/">Home</a><small>San Antonio / Simulation only</small><button hidden id="exit">Sign out</button></header>
 <main><small>Operations &nbsp; / &nbsp; SAT</small><h1 id="heading">Pilot workspace</h1>
 <p>No real dispatch or money movement. Use synthetic data only.</p>
 <p id="message" role="alert"></p>

@@ -3,32 +3,45 @@
 <title>RelayGrid — Local delivery in San Antonio</title>
 <link rel="stylesheet" href="design/tokens.css">
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f5f5f0;color:#101010;font:17px/1.5 Arial,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--rg-cloud);color:var(--rg-carbon);font:17px/1.5 var(--rg-font-body)}
 a{color:inherit;text-decoration:none}a:hover,summary:hover{text-decoration:underline}
-header,footer,.dark{background:#101010;color:white}
+header,footer,.dark{background:var(--rg-carbon);color:white}
 nav,section,footer>div{width:min(1180px,90%);margin:auto;padding:76px 0}
 nav,footer>div,.links,.actions{display:flex;align-items:center;flex-wrap:wrap;gap:24px}
 nav{padding:22px 0;border-bottom:1px solid #444;font-size:15px}.brand{margin-right:auto;font-size:25px;font-weight:bold;letter-spacing:-1.4px}
-em,.accent{color:#b8f53c;font-style:normal}
-.cta{display:inline-block;border-radius:30px;padding:13px 22px;background:#b8f53c;color:#101010;font-weight:bold}
+em,.accent{color:var(--rg-signal);font-style:normal}
+.cta{display:inline-block;border-radius:30px;padding:13px 22px;background:var(--rg-signal);color:var(--rg-carbon);font-weight:bold}
 .hero,.pair{display:grid;grid-template-columns:1.12fr 1fr;gap:5%;align-items:center}
 h1,h2,h3{letter-spacing:-.055em;line-height:1.02;margin:18px 0}h1{font-size:clamp(46px,6.2vw,88px)}h2{font-size:clamp(34px,4vw,58px)}h3{font-size:26px}
-small{font:600 12px monospace;letter-spacing:.1em;text-transform:uppercase}
+small{font:600 12px var(--rg-font-data);letter-spacing:.1em;text-transform:uppercase}
 .hero p{color:#ccc;max-width:460px;font-size:19px}.actions{margin:30px 0}
 svg{width:100%;height:auto;border-radius:24px}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:38px}
-article{background:white;border-radius:20px;padding:28px}article p{color:#53554f}article small{background:#b8f53c;padding:6px 10px;border-radius:14px}
+article{background:white;border-radius:var(--rg-radius-lg);padding:28px}article p{color:#53554f}article small{background:var(--rg-signal);padding:6px 10px;border-radius:14px}
 li{border-bottom:1px solid #444;padding:18px 0;list-style:none;color:#ccc}ul{padding:0}b{color:white}
 details{border-bottom:1px solid #ccc;padding:22px 0}summary{cursor:pointer;font-weight:bold;font-size:19px}
 footer>div{font-size:15px;padding:40px 0}.note{color:#bbb;font-size:14px}
 @media(max-width:800px){.hero,.pair,.grid{grid-template-columns:1fr;gap:18px}section{padding:44px 0}nav,.links{gap:14px}.links{order:3;width:100%}nav .cta{padding:10px 14px}footer>div{align-items:flex-start;flex-direction:column}}
+#network{padding-bottom:0}.paths{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:32px}
+.paths article{background:var(--persona-surface);display:flex;flex-direction:column;padding:24px}
+.paths small{background:none;color:var(--persona-primary);padding:0}
+.paths a{margin-top:auto;font-weight:bold;font-size:15px}
+#interest select,#interest button{font:inherit;display:block;margin:10px 0;padding:12px;border-radius:8px;border:1px solid var(--rg-carbon)}
+#interest button{background:var(--rg-carbon);color:white;cursor:pointer}
+@media(max-width:980px){.paths{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:600px){.paths{display:flex;overflow:auto;scroll-snap-type:x mandatory;padding-bottom:16px}.paths article{flex:0 0 84%;scroll-snap-align:start}}
+@media(prefers-reduced-motion:no-preference){
+.hero svg>path[stroke-linejoin]{stroke-dasharray:650;animation:trace 2s ease-out}
+@keyframes trace{from{stroke-dashoffset:650}to{stroke-dashoffset:0}}
+.paths article{animation:rise var(--rg-reveal) backwards}.paths article:nth-child(2){animation-delay:100ms}.paths article:nth-child(3){animation-delay:200ms}.paths article:nth-child(4){animation-delay:300ms}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}}}
 </style></head><body>
-<header id="top"><nav aria-label="Main"><a class="brand" href="#top"><em>↗</em> RelayGrid</a>
-<div class="links"><a href="#features">Features</a><a href="#roles">Workspaces</a><a href="#faq">FAQ</a></div><a class="cta" href="/pilot/index.html">Sign in ↗</a></nav>
+<header id="top"><nav aria-label="Main"><a class="brand" href="#top">relaygrid.</a>
+<div class="links"><a href="#features">Features</a><a href="#roles">Workspaces</a><a href="#territory">VeloCity</a><a href="#faq">FAQ</a></div><a class="cta" href="/pilot/index.html">Sign in ↗</a></nav>
 <section class="hero"><div><small class="accent">San Antonio, TX · Private pilot</small>
-<h1>Local delivery.<br><em>Every handoff</em><br>in view.</h1>
-<p>Request a quote, follow a package across town and see who takes the next step when plans change.</p>
-<div class="actions"><a class="cta" href="/pilot/index.html">Open workspace ↗</a><a href="#features">How it works ↓</a></div>
+<h1>Everything <br>moves better <br><em>together.</em></h1>
+<p>One delivery network for people, businesses and local operators. Our first corporate-operated pilot starts in San Antonio.</p>
+<div class="actions"><a class="cta" href="/pilot/index.html">Open workspace ↗</a><a href="#network">Explore the network ↓</a></div>
 <div class="note">Simulation only. No real deliveries or charges.</div></div>
 <svg viewBox="0 0 480 470" role="img" aria-label="Illustrated pilot route from pickup zone SAT-1 to delivery zone SAT-9">
 <defs><pattern id="blocks" width="96" height="82" patternUnits="userSpaceOnUse" patternTransform="rotate(-18)"><rect width="92" height="78" fill="#222420" rx="6"/><path d="M50 0V78M0 39H96" stroke="#33362e" stroke-width="2"/></pattern></defs>
@@ -40,16 +53,35 @@ footer>div{font-size:15px;padding:40px 0}.note{color:#bbb;font-size:14px}
 <g fill="white" font-family="Arial" font-weight="bold" font-size="17"><text x="32" y="165">SAT-1 · Pickup</text><text x="283" y="380">SAT-9 · Delivery</text></g>
 <rect x="22" y="398" width="230" height="48" rx="24" fill="#101010"/><text x="46" y="428" fill="#b8f53c" font-size="15" font-family="monospace">● SIMULATED ROUTE</text></svg>
 </section></header>
-<main><section id="features"><small>How it works</small><h2>From quote to delivery</h2>
+<main><section id="network"><small>Choose your perspective</small><h2>Where do you fit?</h2>
+<div class="paths" aria-label="Pilot journeys">
+<article data-persona="personal"><small>01 / Personal</small><h3>Send a package</h3><p>Choose two zones, approve your quote and follow the delivery.</p><a href="/pilot/index.html">Customer sign in →</a></article>
+<article data-persona="business"><small>02 / Business</small><h3>Run local deliveries</h3><p>Review your orders and repeat a familiar route without retyping it.</p><a href="/pilot/index.html">Merchant sign in →</a></article>
+<article data-persona="courier"><small>03 / Courier</small><h3>Carry a delivery</h3><p>See the next stop, record pickup and flag issues along the way.</p><a href="/pilot/index.html">Courier sign in →</a></article>
+<article data-persona="territory"><small>04 / Operator</small><h3>Build a local network</h3><p>Explore how local operators could coordinate fleets and service quality.</p><a href="#territory">Explore VeloCity ↓</a></article>
+</div></section>
+<section id="features"><small>How it works</small><h2>From quote to delivery</h2>
 <div class="grid"><article><small>01 / Request</small><h3>Review the price</h3><p>Choose pickup and delivery zones. Review the fleet’s quote before you accept it.</p></article>
 <article><small>02 / Dispatch</small><h3>Plan the handoff</h3><p>Compare simulated routes and choose an available courier. The courier records pickup and delivery evidence.</p></article>
 <article><small>03 / Resolve</small><h3>Handle exceptions</h3><p>Pause a delivery for review, resume it or authorize a return. Finance can reconcile the simulated fee after delivery.</p></article></div></section>
 <div class="dark"><section id="roles" class="pair"><div><small class="accent">Workspaces</small><h2>One order.<br>Five perspectives.</h2><p>Your assigned role determines what you can see and do.</p><a class="cta" href="/pilot/index.html">Team sign in ↗</a></div>
 <ul><li><b>Customer</b> · Request a delivery and track its status.</li><li><b>Merchant</b> · Review quotes and repeat orders.</li><li><b>Courier</b> · Record custody and report incidents.</li><li><b>Fleet</b> · Assign couriers and manage returns.</li><li><b>Headquarters</b> · Monitor exceptions and simulated settlement totals.</li></ul></section></div>
+<section id="territory" class="pair"><div><small>VeloCity / Territory model</small><h2>Shared technology.<br>Local operations.</h2></div>
+<div><p>RelayGrid provides the platform, brand and network standards. Under the proposed VeloCity model, independent operators would manage local courier capacity, merchant relationships and service performance.</p>
+<p><strong>San Antonio is corporate-operated.</strong> The pilot tests this model with simulated deliveries. No territories are for sale.</p>
+<form id="interest"><label>Explore a pilot role<select name="role"><option>Customer</option><option>Merchant</option><option>Courier</option><option>Fleet</option><option>Territory operator</option></select></label>
+<button>Preview interest</button><output aria-live="polite"></output></form>
+<p>Demo only. No registration or message is sent.</p></div></section>
 <section id="faq"><small>Pilot guide</small><h2>Frequently asked questions</h2>
 <details><summary>Can I send a real package?</summary><p>No. The San Antonio pilot uses fictional zones and test data. Please do not enter personal addresses or payment information.</p></details>
 <details><summary>How do I get access?</summary><p>Use a pilot account with an assigned organization and role. Public registration is closed.</p></details>
 <details><summary>What happens if delivery fails?</summary><p>The courier reports the incident. Dispatch reviews the evidence and decides whether to resume delivery or arrange a return.</p></details>
 <details><summary>Can the system dispatch a courier automatically?</summary><p>No. Route and recovery suggestions are advisory. An authorized team member makes each decision.</p></details>
 </section></main>
-<footer><div><a class="brand" href="#top"><em>↗</em> RelayGrid</a><a href="#features">Features</a><a href="#roles">Workspaces</a><a href="#faq">FAQ</a><a href="/pilot/index.html">Sign in</a><span class="note">© 2026 RelayGrid · San Antonio</span></div></footer></body></html>
+<footer><div><a class="brand" href="#top">relaygrid.</a><a href="#features">Features</a><a href="#roles">Workspaces</a><a href="#territory">VeloCity</a><a href="#faq">FAQ</a><a href="/pilot/index.html">Sign in</a><span class="note">© 2026 RelayGrid · San Antonio</span></div></footer><script>
+document.querySelector('#interest').onsubmit=e=>{
+ e.preventDefault()
+ const form=e.currentTarget
+ form.querySelector('output').textContent=form.elements.namedItem('role').value+' · Pilot interest preview only. Enrollment is closed.'
+}
+</script></body></html>

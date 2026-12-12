@@ -32,3 +32,17 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration:0.01ms !important; transition-duration:0.01ms !important; }
 }
+
+:root {
+ --rg-font-data:"IBM Plex Mono",monospace;
+ --rg-space-12:48px; --rg-space-16:64px; --rg-radius-xs:6px;
+ --rg-fast:150ms; --rg-normal:250ms; --rg-reveal:400ms;
+}
+@font-face{font-family:"Space Grotesk";font-weight:700;font-display:swap;src:url(https://cdn.jsdelivr.net/npm/@fontsource/space-grotesk@5/files/space-grotesk-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:Inter;font-weight:400;font-display:swap;src:url(https://cdn.jsdelivr.net/npm/@fontsource/inter@5/files/inter-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"IBM Plex Mono";font-weight:600;font-display:swap;src:url(https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-mono@5/files/ibm-plex-mono-latin-600-normal.woff2) format("woff2")}
+h1,h2,h3,.brand{font-family:var(--rg-font-display)}
+.brand{display:inline-flex;align-items:center;gap:10px;font-weight:700;letter-spacing:-.06em}
+.brand::before{content:"";width:26px;height:5px;transform:skewX(-27deg);background:var(--rg-signal);box-shadow:0 -8px var(--rg-signal),0 8px var(--rg-signal)}
+button,a{transition:background var(--rg-fast),color var(--rg-fast)}
+:focus-visible{outline:3px solid #3981ec;outline-offset:4px}
