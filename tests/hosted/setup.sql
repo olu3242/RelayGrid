@@ -19,4 +19,5 @@ insert into auth.identities(provider_id,user_id,identity_data,provider,created_a
 insert into public.organizations(id,name,kind) select id,'Synthetic certification','platform' from rg_cert.org;
 insert into public.organization_memberships(organization_id,user_id,role)
  select id,uid,role from rg_cert.fixture cross join rg_cert.org where role<>'outsider';
+insert into public.territories(name,status,operator_organization_id) select 'Certification','pilot',id from rg_cert.org;
 commit;

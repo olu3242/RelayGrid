@@ -40,3 +40,9 @@ Dispatch searches a simulated transition graph with availability and open-grid r
 On December 12, 2026, staging HTTP checks passed for dispatcher, courier, finance and a nonmember. All four password grants returned 200 with the expected identity, membership and roster results. Only dispatch saw the roster. Local-scope logout returned 204 for each. Cleanup confirmed zero users, sessions and organizations. These checks cover hosted APIs with preconfirmed synthetic fixtures. Browser tests use mocked responses. Hosted browser login, signup, MFA, recovery and concurrency remain uncertified.
 
 For isolated staging only, run tests/hosted/setup.sql once, substitute the public key from app.js for every PUBLISHABLE_KEY in check.sql, run it and always execute cleanup.sql immediately afterward. Requires privileged SQL and the http extension available. The disposable schema temporarily holds synthetic credentials. Never use real credentials. Results must contain four distinct personas, 200, two true checks and 204 for each.
+
+## Hosted delivery verification — December 12, 2026
+
+Staging deployment dpl_3is5U1tD7vTDdPd31KyGEsLSgzvX of 6f5deec reported READY. The dedicated staging project requires Vercel authentication. The first deployment received the default production target inside this isolated project. No commercial connections exist.
+
+Run tests/hosted/delivery.sql with the same public-key substitution after setup and always run cleanup. All 18 checks passed using hosted Auth and PostgREST, covering four logins, order creation through delivery, outsider denial, settlement and replay, the 1237-cent journal and four logouts. Zero users, events and journal entries remained. This verifies the API path separately from the mocked browser tests. Full hosted browser testing, MFA, recovery, concurrent requests, expanded personas and launch certification remain open.
