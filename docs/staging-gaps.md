@@ -53,3 +53,15 @@ The earlier concept proposed three stacked forms, the lowercase wordmark **relay
 The default branch at e8e95ad contains only the initial README, SQL and tokens. Staging at 582cf5b added the pilot, invitation acceptance, VeloCity positioning, role-specific styling and tests. Earlier design observations describe the pre-restoration build. Six operational role paths exist. The remaining theme names do not constitute implemented workspaces. Staging authorization excludes a production merge.
 
 Migration 007 supports 2–20 merchant zone pairs. Each row uses the existing pilot_step creation checks and remains independently quoted. Hosted authenticated SQL tests passed before and after migration for customer denial, all-or-nothing rejection and replay with identical ticket IDs. Reloading the page generates new IDs. Roll back by restoring the previous UI and revoking authenticated execute on public.pilot_batch(uuid,jsonb). No commercial integration was activated.
+
+## B03 — Interactive landing page acceptance criteria
+
+User clarification, December 12, 2026. Preserve the original interactive landing experience across future revisions. These are release criteria, not claims of completion.
+
+- [ ] Imagery. Include relevant, approved delivery and network imagery across the page. Use responsive sizing, intentional cropping and useful alternative text. Keep the stacked mark and existing brand tokens.
+- [ ] Cascading features. Reveal related features sequentially as each section enters view. Keep content accessible without JavaScript.
+- [ ] Carousel. Make the image and persona journeys browsable on desktop and mobile with visible controls, touch gestures, keyboard navigation and an accessible current-slide indicator. If slides advance automatically, provide pause and resume.
+- [ ] Coordinated motion. Use shared timing tokens for route animation, section entrances, carousel changes and interaction feedback. Honor reduced motion and avoid hiding content or moving focus.
+- [ ] Verification. Test image loading, feature reveals, carousel navigation, reduced motion, responsive layout and workspace entry. Compare staging screenshots with approved reference material before declaring visual fidelity.
+
+Audit at 91459cb: the page has an inline route illustration, a path trace, staggered card entrances and mobile scroll snapping. The full image-led carousel and scroll-triggered feature sequence remain open. No original photographic assets were found in the branch.
