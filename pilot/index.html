@@ -1,0 +1,27 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://npyzastyanbwxptoutek.supabase.co; style-src 'self' 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>RelayGrid · Pilot operations</title>
+<link rel="stylesheet" href="../design/tokens.css">
+<style>
+*{box-sizing:border-box}body{margin:0;background:var(--rg-cloud);color:#101010;font:16px/1.5 var(--rg-font-body)}
+header{background:#101010;color:white;padding:22px 6%;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+strong{font-size:24px;letter-spacing:-1px;margin-right:auto}strong span{color:var(--rg-signal)}
+main{width:min(1100px,90%);margin:6vh auto}h1{font-size:clamp(32px,5vw,60px);letter-spacing:-.05em;line-height:1.05}
+section,article,form{padding:24px;background:white;border-radius:16px;margin:16px 0;overflow-wrap:anywhere}
+form{max-width:430px}label{display:block;margin:12px 0}
+button,input,select{padding:12px;border:1px solid #aaa;border-radius:8px;font:inherit;max-width:100%;margin:4px 4px 4px 0}
+input,select{display:block;width:100%}button{cursor:pointer;background:var(--rg-signal);border-color:transparent;font-weight:bold}
+button:disabled{opacity:.55}article{border-top:5px solid var(--persona-primary)}
+small{letter-spacing:.08em;text-transform:uppercase}#message{color:#922040}
+</style>
+<header><strong><span>↗</span> RelayGrid</strong><small>San Antonio / Simulation only</small><button hidden id="exit">Sign out</button></header>
+<main><small>Operations &nbsp; / &nbsp; SAT</small><h1 id="heading">Pilot workspace</h1>
+<p>No real dispatch or money movement. Use synthetic data only.</p>
+<p id="message" role="alert"></p>
+<form id="login"><h2>Team sign in</h2>
+<label>Email<input type="email" autocomplete="username" required></label>
+<label>Password<input type="password" autocomplete="current-password" required></label>
+<button>Sign in →</button></form>
+<div id="workspace"></div></main>
+<script type="module" src="app.js"></script></html>
