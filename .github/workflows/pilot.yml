@@ -2,7 +2,7 @@ name: RelayGrid pilot checks
 on:
   push:
     branches: ['staging/relay-flow']
-    paths: ['pilot/**', 'design/**', 'tests/**', '.github/workflows/pilot.yml']
+    paths: ['index.html', 'pilot/**', 'design/**', 'tests/**', '.github/workflows/pilot.yml']
 permissions:
   contents: read
 jobs:

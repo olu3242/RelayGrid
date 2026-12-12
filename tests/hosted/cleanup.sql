@@ -1,4 +1,5 @@
 begin;
+delete from relay_pilot.requests where org in (select id from rg_cert.org);
 delete from public.pilot_journal where org in (select id from rg_cert.org);
 delete from public.pilot_events where org in (select id from rg_cert.org);
 delete from public.territories where operator_organization_id in (select id from rg_cert.org);

@@ -22,7 +22,7 @@ begin
     else jsonb_build_array(jsonb_build_object('role',f.role,'organization_id',org_id)) end;
   resp:=extensions.http(('POST',base||'/rest/v1/rpc/pilot_available_couriers',h,'application/json',
      jsonb_build_object('tenant',org_id)::text)::extensions.http_request);
-  eligible:=resp.status=200 and resp.content::jsonb=case when f.role='dispatcher' then
+  eligible:=resp.status=200 and resp.content::jsonb=case when f.role in ('dispatcher','owner') then
     jsonb_build_array(jsonb_build_object('driver',(select uid from rg_cert.fixture where role='courier'))) else '[]'::jsonb end;
   resp:=extensions.http(('POST',base||'/auth/v1/logout?scope=local',h,'application/json','{}')::extensions.http_request);
   insert into results values(f.role,200,ok,eligible,resp.status);

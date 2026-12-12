@@ -79,6 +79,7 @@ async function pageFixture(){
     let data
     if(url.includes('token?'))data={access_token:'mock',user:{id:'user'}}
     else if(url.includes('memberships'))data=['a','b'].map(organization_id=>({organization_id,role:'finance'}))
+    else if(url.includes('pilot_overview'))data={}
     else if(url.includes('pilot_order_page')){
       const args=JSON.parse(opt.body)
       pages.push(args)

@@ -18,8 +18,10 @@ nav label{flex:1 1 200px;max-width:320px;margin-right:auto}
 nav small{padding-right:8px}nav button{background:white}
 button:disabled{opacity:.55}article{border-top:5px solid var(--persona-primary)}
 small{letter-spacing:.08em;text-transform:uppercase}#message{color:#922040}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:16px;align-items:center}
+.stats strong{font-size:32px}header a{color:white}article button{margin-top:12px}
 </style>
-<header><strong><span>↗</span> RelayGrid</strong><small>San Antonio / Simulation only</small><button hidden id="exit">Sign out</button></header>
+<header><strong><span>↗</span> RelayGrid</strong><a href="/">Home</a><small>San Antonio / Simulation only</small><button hidden id="exit">Sign out</button></header>
 <main><small>Operations &nbsp; / &nbsp; SAT</small><h1 id="heading">Pilot workspace</h1>
 <p>No real dispatch or money movement. Use synthetic data only.</p>
 <p id="message" role="alert"></p>

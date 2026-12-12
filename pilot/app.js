@@ -74,14 +74,30 @@ async function refresh(){
   picker.onchange=()=>perform(async()=>{org=picker.value;await firstPage()})
   const role=active.role
   const dispatch=['admin','owner','dispatcher'].includes(role)
-  root.dataset.persona=dispatch?'fleet':role
-  el('heading').textContent=dispatch?'Dispatch board':role==='finance'?'Settlement review':role==='courier'?'Courier tasks':'Pilot activity'
+  const requester=['customer','merchant'].includes(role)
+  const hq=['admin','owner'].includes(role)
+  root.dataset.persona=({customer:'personal',merchant:'business',dispatcher:'fleet',owner:'hq',admin:'hq'})[role]||role
+  el('heading').textContent=hq?'Headquarters':requester?(role==='merchant'?'Merchant orders':'My deliveries'):dispatch?'Fleet dispatch':role==='finance'?'Settlement review':role==='courier'?'Courier tasks':'Pilot activity'
+  if(dispatch||role==='finance'){
+    const summary=await api('/rest/v1/rpc/pilot_overview',{tenant:org})
+    if(summary.total!==undefined){
+      const stats=add(root,'section','')
+      stats.className='stats'
+      for(const [name,key] of [['Orders','total'],['Awaiting quote or assignment','waiting'],['On hold','held'],['Delivered, unsettled','delivered'],['Settled','settled']]){
+        const cell=add(stats,'div','')
+        add(cell,'strong',String(summary[key]))
+        add(cell,'div',name)
+      }
+      if(hq||role==='finance')add(stats,'div','Simulated volume $'+(summary.volume/100).toFixed(2))
+      button(stats,'Review holds',()=>firstPage('on_hold'))
+    }
+  }
   const controls=add(root,'nav','')
   const statePicker=field(controls,'Order status',[['','All orders'],...states.map(s=>[s,s.replaceAll('_',' ')])])
   statePicker.value=filter
   statePicker.onchange=()=>perform(()=>firstPage(statePicker.value))
   const cursor=cursors.at(-1)
-  const {orders,has_more}=await api('/rest/v1/rpc/pilot_order_page',{
+  const {orders,has_more}=await api(requester?'/rest/v1/rpc/pilot_my_orders':'/rest/v1/rpc/pilot_order_page',{
     tenant:org,before_time:cursor?.created_at??null,before_job:cursor?.job??null,
     wanted_state:filter||null,page_size:20
   })
@@ -104,12 +120,15 @@ async function refresh(){
       else await refresh()
     }
   }
-  let roster=[]
+  let roster=[],territoriesForRepeat
   if(dispatch){
     if(orders.some(order=>['draft','quoted','confirmed','failed'].includes(order.state))){
       roster=await api('/rest/v1/rpc/pilot_available_couriers',{tenant:org})
     }
+  }
+  if(dispatch||requester){
     const territories=await api('/rest/v1/territories?operator_organization_id=eq.'+org+'&status=eq.pilot&city=eq.San%20Antonio')
+    if(territories.length===1)territoriesForRepeat=territories[0].id
     const panel=add(root,'section','')
     add(panel,'h2','New simulated order')
     if(!territories.length)add(panel,'p','No pilot territory available.')
@@ -136,6 +155,15 @@ async function refresh(){
     const prefix=seq>history.length?'Latest '+history.length+' of '+seq+' events · ':''
     add(card,'p',prefix+history.map(a=>a.replaceAll('_',' ')).join(' → '))
     if(fee)add(card,'p','Simulated fee · $'+(fee/100).toFixed(2))
+    if(requester){
+      if(state==='draft')add(card,'p','Waiting for a fleet quote. Refresh to check for updates.')
+      if(state==='quoted')button(card,'Accept quote',step(job,seq,'confirm'))
+      if(['draft','quoted','confirmed'].includes(state))button(card,'Cancel order',step(job,seq,'cancel'))
+      if(role==='merchant'){
+        const lane=territoriesForRepeat
+        if(lane)button(card,'Repeat order',step(crypto.randomUUID(),0,'create',{territory:lane,from:pickup,to:dropoff}))
+      }
+    }
     if(state==='on_hold'){
       add(card,'p','Delivery paused. The courier retains custody until dispatch reviews the incident.')
       if(dispatch){
@@ -149,7 +177,8 @@ async function refresh(){
     }
     if(dispatch){
       const next={draft:'quote',quoted:'confirm',confirmed:'assign',failed:'retry'}[state]
-      if(next){
+      if(next==='confirm'&&order.requester_order)add(card,'p','Waiting for requester approval.')
+      else if(next){
         if(next==='assign'){
           if(roster.length){
             const picker=field(card,'Available courier',[['','Choose a courier'],...roster.map(r=>[r.driver,r.driver])])
@@ -171,6 +200,7 @@ async function refresh(){
       return_authorized:[['return','Record return']]
     }[state]
     if(role==='courier'&&actions){
+      add(card,'p',state==='assigned'?'Collect at '+pickup:state==='picked_up'?'Deliver to '+dropoff:'Return to '+pickup)
       const proof=field(card,'Synthetic evidence ID · 6–64 letters, digits, _ or -')
       for(const [action,label] of actions)
         button(card,label,()=>step(job,seq,action,{proof:proof.value.trim()})())

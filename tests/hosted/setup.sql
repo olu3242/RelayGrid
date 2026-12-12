@@ -5,7 +5,7 @@ revoke all on schema rg_cert from public,anon,authenticated;
 create table rg_cert.fixture as
 select gen_random_uuid() as uid,role, gen_random_uuid()::text||'@example.invalid' as email,
  encode(extensions.gen_random_bytes(24),'hex') as pass
-from unnest(array['dispatcher','courier','finance','outsider']) role;
+from unnest(array['dispatcher','courier','finance','outsider','customer','merchant','owner']) role;
 create table rg_cert.org as select gen_random_uuid() id;
 insert into auth.users(instance_id,id,aud,role,email,encrypted_password,email_confirmed_at,
  confirmation_token,recovery_token,email_change_token_new,email_change,email_change_token_current,

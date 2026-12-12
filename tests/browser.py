@@ -4,7 +4,18 @@ from pathlib import Path
 import os
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.environ.get("PILOT_BROWSER"),args=['--no-sandbox'])
-    for role,actions,button in [('dispatcher',[], 'Create order'),('courier',['create','quote','confirm','assign'],'Pickup'),('finance',['create','quote','confirm','assign','pickup','deliver'],'Record simulated settlement')]:
+    for width in (360,1280):
+        landing=browser.new_page(viewport={'width':width,'height':850})
+        landing.route('**/*',lambda route:route.fulfill(path=route.request.url.split('localhost/')[-1] or 'index.html'))
+        landing.goto('http://localhost/')
+        landing.get_by_role('navigation').get_by_text('FAQ').click()
+        landing.locator('summary').first.click()
+        assert landing.locator('details[open]').count()==1
+        assert landing.evaluate('document.documentElement.scrollWidth<=innerWidth')
+        landing.get_by_role('navigation').get_by_text('Sign in').click()
+        landing.get_by_label('Email').wait_for()
+        landing.close()
+    for role,actions,button in [('customer',['create','quote'],'Accept quote'),('merchant',['create','quote'],'Repeat order'),('owner',[],'Review holds'),('dispatcher',[], 'Create order'),('courier',['create','quote','confirm','assign'],'Pickup'),('finance',['create','quote','confirm','assign','pickup','deliver'],'Record simulated settlement')]:
         page=browser.new_page(viewport={'width':360,'height':800})
         calls=[]
         pages=[]
@@ -16,14 +27,15 @@ with sync_playwright() as pw:
             if '/auth/' in url: data={'access_token':'fixture','user':{'id':'driver'}}
             elif 'organization_memberships' in url: data=[dict(organization_id='org',role=role)]
             elif 'territories' in url: data=[dict(id='t',name='Pilot')]
+            elif 'pilot_overview' in url: data=dict(total=2,waiting=0,held=0,delivered=0,settled=2,volume=2474)
             elif 'pilot_available_couriers' in url: data=[]
-            elif 'pilot_order_page' in url:
+            elif 'pilot_order_page' in url or 'pilot_my_orders' in url:
                 args=req.post_data_json
                 pages.append(args)
                 cards=[]
                 if actions:
                     cards.append(dict(job='job',seq=len(actions),actions=actions,
-                        state={'assign':'assigned','deliver':'delivered'}[actions[-1]],
+                        state={'quote':'quoted','assign':'assigned','deliver':'delivered'}[actions[-1]],
                         driver='driver',pickup='SAT-1',dropoff='SAT-2',cents=1001))
                 if role=='finance':
                     cards[0]['created_at']='2026-01-01T12:00:00.123456+00:00'
@@ -49,7 +61,11 @@ with sync_playwright() as pw:
             assert pages[-1]['before_job']=='job'
         page.get_by_role('button',name=button,exact=True).click()
         page.locator('#workspace:not([inert]) nav').first.wait_for()
-        assert len(calls)==1
+        if role=='owner':
+            assert pages[-1]['wanted_state']=='on_hold'
+            assert not calls
+            assert page.get_by_text('Simulated volume $24.74').is_visible()
+        else: assert len(calls)==1
         if role=='finance': assert calls[0]['ticket']=='older'
         assert calls[0]['command']=={'courier':'pickup','finance':'settle','dispatcher':'create'}[role]
         metrics=page.context.new_cdp_session(page).send('Page.getLayoutMetrics')
