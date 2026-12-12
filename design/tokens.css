@@ -1,0 +1,34 @@
+:root {
+  --rg-carbon: #101010;
+  --rg-signal: #B8F53C;
+  --rg-cloud: #F5F5F0;
+  --rg-white: #FFFFFF;
+  --rg-graphite: #737373;
+  --rg-steel: #D4D4D4;
+  --rg-radius-sm: 8px;
+  --rg-radius-md: 16px;
+  --rg-radius-lg: 24px;
+  --rg-space-1: 4px;
+  --rg-space-2: 8px;
+  --rg-space-3: 12px;
+  --rg-space-4: 16px;
+  --rg-space-6: 24px;
+  --rg-space-8: 32px;
+  --rg-font-display: "Space Grotesk", sans-serif;
+  --rg-font-body: Inter, sans-serif;
+}
+[data-persona="personal"] { --persona-primary:#0F766E; --persona-surface:#E6F5F2; }
+[data-persona="business"] { --persona-primary:#1D4ED8; --persona-surface:#EAF0FF; }
+[data-persona="courier"] { --persona-primary:#15803D; --persona-surface:#E8F5E9; }
+[data-persona="fleet"] { --persona-primary:#B45309; --persona-surface:#FFF4DE; }
+[data-persona="territory"] { --persona-primary:#6D28D9; --persona-surface:#F1EAFE; }
+[data-persona="enterprise"] { --persona-primary:#0E7490; --persona-surface:#E5F5FA; }
+[data-persona="hq"] { --persona-primary:#101010; --persona-surface:#EDEDED; }
+[data-persona="finance"] { --persona-primary:#4338CA; --persona-surface:#EEEDFF; }
+[data-persona="compliance"] { --persona-primary:#9F1239; --persona-surface:#FCEAF0; }
+[data-persona="support"] { --persona-primary:#BE185D; --persona-surface:#FCE7F3; }
+[data-persona="developer"] { --persona-primary:#334155; --persona-surface:#E8EDF3; }
+[data-persona="services"] { --persona-primary:#C2410C; --persona-surface:#FFF0E7; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration:0.01ms !important; transition-duration:0.01ms !important; }
+}
