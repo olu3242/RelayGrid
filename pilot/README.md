@@ -10,14 +10,21 @@ Migration 003 (relaygrid_custody_recovery, hosted version 20261212063744) extend
 
 After pickup, a courier can record delivery or report an incident. A hold blocks delivery and settlement. Dispatch can resume delivery or authorize return. Authorization alone preserves custody. Only the assigned courier can record return evidence. Each evidence ID must be distinct within a job. These IDs are synthetic assertions without external verification.
 
+## Order history
+
+Migration 004 (relaygrid_order_page, hosted version 20261212073515) extends B04 and B13. The workspace fetches 20 orders at a time, newest creation first, with an optional current-status filter. The read-only pilot_order_page function uses caller privileges and a timestamp plus UUID cursor. A single database snapshot supplies the current revision, the latest 12 actions and the permitted journal data. Full event history remains in pilot_events. Switching organization, changing the filter or creating a job starts on page one. Each page is a fresh read. New arrivals appear on refresh of the first page, and orders changing status can enter or leave a filtered view.
+
 ## Verification on December 12, 2026
 
 - tests/pilot.sql and tests/custody.sql passed before and after migration in separate rollback transactions with synthetic authenticated claims. The 15-event recovery case included unauthorized action denial, held capacity, resume, return authorization, reassignment and replay. A single 1,237-cent simulated debit balanced against 865, 222 and 150 cents. Final hosted counts were zero Auth users, events and settlements.
 - Anonymous roster access and direct authenticated reads of relay_pilot.reservations were denied by database grants.
-- node --test tests/workspace.test.mjs passed 13 mocked workspace cases. node --check pilot/app.js passed.
-- python tests/browser.py blocked before launch by missing Playwright Chromium. No hosted sign-in or browser verification, concurrent transaction test, or frontend preview. No production certification.
-- Next address paged job history (the current workspace pauses at 1,000 events), synthetic hosted sign-in, concurrent contention, advisory route constraints, policy configuration and agent evaluation.
+- node --test tests/workspace.test.mjs passed 16 mocked workspace cases. node --check pilot/app.js passed.
+- tests/order_page.sql passed before and after deployment. It traversed 1,001 same-timestamp orders in 21 pages at size 50 with an intervening insertion and update. The oldest order went through a 16-event history before simulated settlement. Courier visibility, finance-only journal visibility against dispatcher, cross-tenant denial and invalid inputs were checked. Anonymous RPC access is disabled. Both earlier SQL suites passed after deployment. No fixtures persisted.
+- python tests/browser.py requires Playwright and Chromium or a PILOT_BROWSER executable path. Local browser binary missing. Browser fixtures intercept network calls. No hosted sign-in, concurrent transaction test, or frontend preview. No production certification.
+- Next address synthetic hosted sign-in, concurrent contention, advisory route constraints, policy configuration and agent evaluation.
 
 ## Staging rollback
+
+For migration 004 alone, restore the previous workspace, then revoke authenticated execute on public.pilot_order_page(uuid,timestamptz,uuid,text,int). The supporting index is additive. The earlier UI pauses at 1,000 events.
 
 To pause actions, revoke execute on public.pilot_step(uuid,uuid,int,text,jsonb) and public.pilot_available_couriers(uuid) from authenticated and withdraw the pilot UI. Retain the event and journal records and the restricted read policy. Restore grants only after verification. Do not downgrade the state machine while any job is on hold or awaiting return.

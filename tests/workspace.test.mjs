@@ -31,7 +31,9 @@ for(const [role,state,button,command,empty] of scenarios){
    if(url.includes('token?'))data={access_token:'mock',user:{id:'driver'}}
    if(url.includes('memberships'))data=[{organization_id:'org',role}]
    if(url.includes('territories'))data=[{name:'SAT',id:'t'}]
-   if(url.includes('pilot_events'))data=[{job:'ticket',seq:4,action:'assign',payload:{driver:'driver',from:'SAT-1',to:'SAT-2'},state}]
+   if(url.includes('pilot_order_page'))data={has_more:false,orders:[
+     {job:'ticket',seq:4,actions:['create','quote','confirm','assign'],driver:'driver',pickup:'SAT-1',dropoff:'SAT-2',state}
+   ]}
    if(url.includes('pilot_available_couriers')){
      assert.equal(role,'dispatcher')
      assert.equal(JSON.parse(opt.body).tenant,'org')
@@ -67,3 +69,79 @@ for(const [role,state,button,command,empty] of scenarios){
   if(role==='courier')assert.equal(calls[0].details.proof,'scan01')
  })
 }
+
+async function pageFixture(){
+  const nodes={workspace:new Element(),heading:{},login:{},exit:{},message:{}}
+  nodes.workspace.dataset={}
+  const pages=[],writes=[]
+  const stamp='2026-01-01T12:00:00.123456+00:00'
+  const fetch=async(url,opt)=>{
+    let data
+    if(url.includes('token?'))data={access_token:'mock',user:{id:'user'}}
+    else if(url.includes('memberships'))data=['a','b'].map(organization_id=>({organization_id,role:'finance'}))
+    else if(url.includes('pilot_order_page')){
+      const args=JSON.parse(opt.body)
+      pages.push(args)
+      const index=args.before_job===null?1:Number(args.before_job)+1
+      const state=args.wanted_state||'delivered'
+      data={has_more:index<3,orders:[{
+        job:String(index),created_at:stamp,state,seq:16,actions:Array(12).fill('deliver'),
+        pickup:'SAT-'+index,dropoff:'SAT-9',cents:1001,
+        journal:state==='settled'?{courier:700,operator_share:180,platform:121}:null
+      }]}
+    }else if(url.includes('pilot_step')){
+      writes.push(JSON.parse(opt.body))
+      data='settled'
+    }else throw Error('Unexpected endpoint')
+    return {ok:true,json:async()=>data}
+  }
+  vm.runInNewContext(readFileSync('pilot/app.js','utf8'),{fetch,crypto,document:{getElementById:id=>nodes[id],createElement:()=>new Element()}})
+  nodes.login.onsubmit({preventDefault(){},target:{0:{},1:{},reset(){}}})
+  await new Promise(resolve=>setImmediate(resolve))
+  const find=text=>nodes.workspace.find(text)
+  async function click(text){
+    await find(text).onclick()
+    assert.equal(nodes.message.textContent,'')
+  }
+  async function select(text,value){
+    const field=find(text).children[0]
+    field.value=value
+    await field.onchange()
+    assert.equal(nodes.message.textContent,'')
+  }
+  assert.equal(nodes.message.textContent,'')
+  return {pages,writes,click,select,find,stamp}
+}
+
+test('cursor round trip preserves timestamp precision and navigates both ways',async()=>{
+  const {pages,click,find,stamp}=await pageFixture()
+  await click('Older')
+  assert.deepEqual(pages.at(-1),{tenant:'a',before_time:stamp,before_job:'1',wanted_state:null,page_size:20})
+  assert.ok(!find('SAT-1 → SAT-9'))
+  await click('Older')
+  assert.ok(!find('Older'))
+  assert.ok(find('SAT-3 → SAT-9'))
+  await click('Newer')
+  assert.ok(find('SAT-2 → SAT-9'))
+  await click('Newest')
+  assert.equal(pages.at(-1).before_job,null)
+})
+test('switching filter or tenant resets paging and removes stale journal data',async()=>{
+  const {pages,click,select,find}=await pageFixture()
+  await click('Older')
+  await select('Order status','settled')
+  assert.equal(pages.at(-1).before_job,null)
+  assert.ok(find('USD cents · Courier 700 / Operator 180 / Platform 121'))
+  await click('Older')
+  assert.equal(pages.at(-1).wanted_state,'settled')
+  await select('Organization','b')
+  assert.deepEqual(pages.at(-1),{tenant:'b',before_time:null,before_job:null,wanted_state:null,page_size:20})
+  assert.ok(!find('USD cents · Courier 700 / Operator 180 / Platform 121'))
+})
+test('settling an older order uses its full revision and refreshes the same page',async()=>{
+  const {pages,writes,click}=await pageFixture()
+  await click('Older')
+  await click('Record simulated settlement')
+  assert.deepEqual(writes,[{tenant:'a',ticket:'2',revision:16,command:'settle',details:{}}])
+  assert.deepEqual(pages.at(-1),pages.at(-2))
+})

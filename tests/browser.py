@@ -1,9 +1,9 @@
 """Run from repository root with Playwright and Chromium. No network calls."""
 from playwright.sync_api import sync_playwright
 from pathlib import Path
-import json
+import os
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(args=['--no-sandbox'])
+    browser = pw.chromium.launch(executable_path=os.environ.get("PILOT_BROWSER"),args=['--no-sandbox'])
     for role,actions,button in [('dispatcher',[], 'Create order'),('courier',['create','quote','confirm','assign'],'Pickup'),('finance',['create','quote','confirm','assign','pickup','deliver'],'Record simulated settlement')]:
         page=browser.new_page(viewport={'width':360,'height':800})
         calls=[]
@@ -15,8 +15,13 @@ with sync_playwright() as pw:
             if '/auth/' in url: data={'access_token':'fixture','user':{'id':'driver'}}
             elif 'organization_memberships' in url: data=[dict(organization_id='org',role=role)]
             elif 'territories' in url: data=[dict(id='t',name='Pilot')]
-            elif 'pilot_events' in url:
-                data=[dict(job='job',seq=i+1,action=a,state={'assign':'assigned','deliver':'delivered'}.get(a,a),payload={'driver':'driver','from':'SAT-1','to':'SAT-2','cents':1001}) for i,a in enumerate(actions)]
+            elif 'pilot_order_page' in url:
+                cards=[]
+                if actions:
+                    cards.append(dict(job='job',seq=len(actions),actions=actions,
+                        state={'assign':'assigned','deliver':'delivered'}[actions[-1]],
+                        driver='driver',pickup='SAT-1',dropoff='SAT-2',cents=1001))
+                data=dict(orders=cards,has_more=False)
             elif 'rpc/' in url:
                 calls.append(req.post_data_json)
                 data='ok'
