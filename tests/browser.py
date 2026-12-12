@@ -75,6 +75,12 @@ with sync_playwright() as pw:
         else: assert len(calls)==1
         if role=='finance': assert calls[0]['ticket']=='older'
         if role!='owner': assert calls[0]['command']=={'customer':'confirm','merchant':'create','courier':'pickup','finance':'settle','dispatcher':'create'}[role]
+        if role=='merchant':
+            page.locator('summary').first.click()
+            page.get_by_label('Zone pairs').fill('SAT-1,SAT-2\nSAT-2,SAT-3')
+            page.get_by_text('Submit batch').click()
+            page.get_by_text('2 orders submitted for quotes.').wait_for()
+            assert len(calls[-1]['items'])==2
         metrics=page.context.new_cdp_session(page).send('Page.getLayoutMetrics')
         assert metrics['cssContentSize']['width']<=360,metrics['cssContentSize']
         print(role,'passed')

@@ -17,7 +17,7 @@ create function auth.uid() returns uuid language sql stable as $$
 $$;
 grant usage on schema auth to authenticated;
 SQL
-for file in database/*.sql tests/{pilot,custody,requests,order_page}.sql; do
+for file in database/*.sql tests/{pilot,custody,requests,batch,order_page}.sql; do
   echo "$file"
   db -f "$file"
 done

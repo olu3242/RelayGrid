@@ -29,7 +29,7 @@ The earlier concept proposed three stacked forms, the lowercase wordmark **relay
 | B01 | Baseline and decision timeline | Keep release evidence tied to each tested revision |
 | B02 | Membership checks, seven synthetic Auth identities | Account recovery, MFA, revocation and lifecycle |
 | B03–04 | Static homepage and six role paths in mocked Chrome | Design checks above and hosted browser journeys |
-| B05 | Customer and merchant orders through hosted APIs | Scheduled and batch order flows |
+| B05 | Customer and merchant orders, 2–20 merchant orders per transaction (007) | Scheduled orders and hosted browser verification |
 | B06 | Zone validation and pilot checks | Package eligibility and time windows |
 | B07 | Single active reservation within an organization, two-session CI | Hosted overlap evidence and capacity under sustained load |
 | B08 | Nine-zone route simulator | Time and vehicle constraints in assignment decisions |
@@ -47,3 +47,9 @@ The earlier concept proposed three stacked forms, the lowercase wordmark **relay
 - [PostgreSQL contention CI](https://github.com/olu3242/RelayGrid/actions/runs/48953643432) for bbb6dc4 used PostgreSQL 16, stubbed Auth claims, real migrations 001–005 and two independent sessions. Both leaders observed an advisory-lock waiter. One assignment won, the other was refused. Two identical finance requests succeeded with one settlement event and one balanced 1,237-cent journal. No remaining reservation.
 - The same scenario on hosted Supabase returned the expected results, but neither leader observed a waiting peer. Do not count it as verified hosted concurrency. Cleanup left zero synthetic users and events, and removed the test schema. No persistent migration or runtime deployment was needed.
 - To reproduce in isolated CI, see [the harness](../tests/contention/ci.sh). In dedicated staging use setup.sql, run rg_race.attempt('assign',true) and rg_race.attempt('assign',false) in overlapping independent transactions in that order, run deliver.sql, repeat with 'settle', then check.sql. Always run cleanup.sql after a successful setup even if a later check fails. A false blocked_peer for a leader is inconclusive.
+
+## Branch reconciliation and B05
+
+The default branch at e8e95ad contains only the initial README, SQL and tokens. Staging at 582cf5b added the pilot, invitation acceptance, VeloCity positioning, role-specific styling and tests. Earlier design observations describe the pre-restoration build. Six operational role paths exist. The remaining theme names do not constitute implemented workspaces. Staging authorization excludes a production merge.
+
+Migration 007 supports 2–20 merchant zone pairs. Each row uses the existing pilot_step creation checks and remains independently quoted. Hosted authenticated SQL tests passed before and after migration for customer denial, all-or-nothing rejection and replay with identical ticket IDs. Reloading the page generates new IDs. Roll back by restoring the previous UI and revoking authenticated execute on public.pilot_batch(uuid,jsonb). No commercial integration was activated.

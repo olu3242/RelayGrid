@@ -137,6 +137,29 @@ async function refresh(){
       const lanes=Array.from({length:9},(_,i)=>['SAT-'+(i+1),'SAT-'+(i+1)])
       const from=field(panel,'Pickup zone',lanes),to=field(panel,'Delivery zone',lanes)
       to.selectedIndex=1
+      if(role==='merchant'){
+        const batch=add(panel,'details','')
+        add(batch,'summary','Create multiple orders')
+        add(batch,'p','Use the territory above. Enter 2–20 pickup and delivery pairs, one per line. Each order receives its own quote.')
+        const lines=add(add(batch,'label','Zone pairs'),'textarea','')
+        lines.placeholder='SAT-1,SAT-2\nSAT-2,SAT-3'
+        lines.rows=5
+        lines.style.cssText='display:block;width:100%;padding:12px'
+        const ids=Array.from({length:20},()=>crypto.randomUUID())
+        button(batch,'Submit batch',async()=>{
+          const rows=lines.value.trim().split(/\r?\n/)
+          if(rows.length<2||rows.length>20)throw Error('Enter 2–20 lines.')
+          const items=rows.map((line,i)=>{
+            const pair=line.toUpperCase().split(',').map(zone=>zone.trim())
+            if(pair.length!==2||pair[0]===pair[1]||pair.some(z=>!/^SAT-[1-9]$/.test(z)))
+              throw Error('Check line '+(i+1)+'. Use two distinct zones, for example SAT-1,SAT-2.')
+            return {ticket:ids[i],territory:territory.value,from:pair[0],to:pair[1]}
+          })
+          await api('/rest/v1/rpc/pilot_batch',{tenant:org,items})
+          await firstPage()
+          el('message').textContent=items.length+' orders submitted for quotes.'
+        })
+      }
       const ticket=crypto.randomUUID()
       button(panel,'Create order',()=>step(ticket,0,'create',{territory:territory.value,from:from.value,to:to.value})())
     }
