@@ -293,3 +293,27 @@ function advise(order,role,available){
   }
   return 'Dispatch · No available courier. Refresh capacity before assignment.'
 }
+
+if(typeof location!=='undefined' && location.search==='?setup'){
+  el('login').hidden=true
+  const setup=el('setup')
+  setup.hidden=false
+  setup.onsubmit=event=>{
+    event.preventDefault()
+    perform(async()=>{
+      const password=setup[1].value
+      if(password!==setup[2].value)throw Error('Passwords must match.')
+      if(new TextEncoder().encode(password).length>72)throw Error('Use at most 72 bytes.')
+      const response=await fetch(base+'/rest/v1/rpc/accept_pilot_invite',{
+        method:'POST',headers:{apikey:key,'Content-Type':'application/json'},
+        body:JSON.stringify({code:setup[0].value.trim(),new_password:password})
+      })
+      if(!response.ok||await response.json()!==true)throw Error('Check the invitation code or request a new invitation.')
+      setup.reset()
+      setup.hidden=true
+      history.replaceState(null,'',location.pathname)
+      el('login').hidden=false
+      el('heading').textContent='Password set. Sign in below.'
+    })
+  }
+}

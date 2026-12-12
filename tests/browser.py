@@ -59,7 +59,7 @@ with sync_playwright() as pw:
         page.set_default_timeout(3000)
         page.goto('http://localhost/pilot/index.html')
         page.get_by_label('Email').fill('test@example.org')
-        page.get_by_label('Password').fill('fixture')
+        page.get_by_label('Password',exact=True).fill('fixture')
         page.get_by_text('Sign in →').click()
         if role=='courier': page.get_by_label('Synthetic evidence').fill('scan01')
         if role=='finance':

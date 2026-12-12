@@ -6,6 +6,10 @@ db() { psql -X -qAt -v ON_ERROR_STOP=1 "$@"; }
 db <<'SQL'
 create role anon;
 create role authenticated;
+create schema extensions;
+create extension pgcrypto with schema extensions;
+grant usage on schema extensions to public;
+alter database relaygrid_ci set search_path=public,extensions;
 create schema auth;
 create table auth.users(id uuid primary key);
 create function auth.uid() returns uuid language sql stable as $$
