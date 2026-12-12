@@ -35,7 +35,11 @@ function field(parent,label,options){
   if(options)for(const [value,name] of options)add(node,'option',name).value=value
   return node
 }
-el('exit').onclick=()=>location.reload()
+el('exit').onclick=()=>perform(async()=>{
+  const response=await fetch(base+'/auth/v1/logout?scope=local',{method:'POST',headers:{apikey:key,Authorization:'Bearer '+session.access_token}})
+  if(!response.ok&&response.status!==401)throw Error('Sign-out failed. Retry or close this tab.')
+  location.reload()
+})
 el('login').onsubmit=event=>{
   event.preventDefault()
   const form=event.target
@@ -102,7 +106,7 @@ async function refresh(){
   }
   let roster=[]
   if(dispatch){
-    if(orders.some(order=>order.state==='confirmed')){
+    if(orders.some(order=>['draft','quoted','confirmed','failed'].includes(order.state))){
       roster=await api('/rest/v1/rpc/pilot_available_couriers',{tenant:org})
     }
     const territories=await api('/rest/v1/territories?operator_organization_id=eq.'+org+'&status=eq.pilot&city=eq.San%20Antonio')
@@ -127,6 +131,8 @@ async function refresh(){
     add(card,'small',job.slice(0,8)+' / '+state.replaceAll('_',' '))
     add(card,'h2',pickup+' → '+dropoff)
     if(dispatch&&['draft','quoted','confirmed'].includes(state))routePanel(card,pickup,dropoff)
+    const advice=advise(order,role,roster.length)
+    if(advice)add(card,'aside','Advisory only · '+advice)
     const prefix=seq>history.length?'Latest '+history.length+' of '+seq+' events · ':''
     add(card,'p',prefix+history.map(a=>a.replaceAll('_',' ')).join(' → '))
     if(fee)add(card,'p','Simulated fee · $'+(fee/100).toFixed(2))
@@ -220,4 +226,40 @@ function routePanel(card,pickup,dropoff){
   }
   closed.onchange=limit.onchange=update
   update()
+}
+
+// Symbolic planner. Search simulated transitions only. No API or command capability.
+function advise(order,role,available){
+  const {state,pickup,dropoff,cents,journal}=order
+  const dispatch=['owner','admin','dispatcher'].includes(role)
+  if(role==='finance'){
+    if(state==='settled'){
+      const fee=Number(cents)
+      const balanced=Number.isSafeInteger(fee)&&fee>=100&&journal?.policy==='simulation-v1'&&
+        journal.debit===fee&&journal.courier===Math.floor(fee*70/100)&&
+        journal.operator_share===Math.floor(fee*18/100)&&
+        journal.platform===fee-journal.courier-journal.operator_share
+      return balanced?'Reconciliation · Quote and simulated split match.':'Reconciliation · Review missing or mismatched journal data.'
+    }
+    return state==='delivered'?'Finance · Review delivery evidence and the quote before settlement.':null
+  }
+  if(!dispatch&&role!=='courier')return null
+  if(state==='on_hold')return dispatch?'Recovery · Review the incident before choosing resume or return.':'Recovery · Retain custody pending dispatch review.'
+  if(state==='return_authorized')return 'Recovery · A return scan is required before capacity is released.'
+  if(role==='courier')return state==='picked_up'?'Custody · Use distinct evidence for delivery or report an incident.':null
+  if(!['draft','quoted','failed','confirmed'].includes(state))return null
+  const route=pilotRoute(pickup,dropoff)
+  if(!route)return 'Dispatch · Review the zone pair before planning.'
+  const graph={
+    draft:[['quoted','review quote']],
+    quoted:[['confirmed','confirm order']],
+    failed:[['confirmed','review retry']],
+    confirmed:available>0?[['assigned','select an eligible courier']]:[]
+  }
+  const queue=[{at:state,steps:[]}]
+  for(const {at,steps} of queue){
+    if(at==='assigned')return 'Dispatch · '+steps.join(' → ')+'. Estimated '+route.minutes+' min on the open grid.'
+    for(const [next,label] of graph[at]||[])queue.push({at:next,steps:[...steps,label]})
+  }
+  return 'Dispatch · No available courier. Refresh capacity before assignment.'
 }

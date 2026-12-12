@@ -16,6 +16,7 @@ with sync_playwright() as pw:
             if '/auth/' in url: data={'access_token':'fixture','user':{'id':'driver'}}
             elif 'organization_memberships' in url: data=[dict(organization_id='org',role=role)]
             elif 'territories' in url: data=[dict(id='t',name='Pilot')]
+            elif 'pilot_available_couriers' in url: data=[]
             elif 'pilot_order_page' in url:
                 args=req.post_data_json
                 pages.append(args)

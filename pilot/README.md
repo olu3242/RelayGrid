@@ -32,3 +32,11 @@ To pause actions, revoke execute on public.pilot_step(uuid,uuid,int,text,jsonb) 
 ## B08 route simulation
 
 Dispatch roles can compare a closed zone and a time limit before assignment. The simulator assumes nine synthetic zones in row order on a 3×3 grid, orthogonal travel, and five minutes per link. It minimizes link count with breadth-first search. No road data, model, GPS, assignment or external calls are involved. The scenario is advisory and local to the card. Capacity enforcement remains in pilot_step. Tests cover all 72 directed lanes, deadlines, closures and invalid inputs. Real travel times and hosted sign-in remain unverified.
+
+## B12 symbolic advisory agents and hosted authentication
+
+Dispatch searches a simulated transition graph with availability and open-grid route checks. Recovery retains human review. Finance checks v1 allocations independently. Advice is local, read-only and deterministic. No LLM, external inference or automatic action. Route panel overrides are separate what-if inputs.
+
+On December 12, 2026, staging HTTP checks passed for dispatcher, courier, finance and a nonmember. All four password grants returned 200 with the expected identity, membership and roster results. Only dispatch saw the roster. Local-scope logout returned 204 for each. Cleanup confirmed zero users, sessions and organizations. These checks cover hosted APIs with preconfirmed synthetic fixtures. Browser tests use mocked responses. Hosted browser login, signup, MFA, recovery and concurrency remain uncertified.
+
+For isolated staging only, run tests/hosted/setup.sql once, substitute the public key from app.js for every PUBLISHABLE_KEY in check.sql, run it and always execute cleanup.sql immediately afterward. Requires privileged SQL and the http extension available. The disposable schema temporarily holds synthetic credentials. Never use real credentials. Results must contain four distinct personas, 200, two true checks and 204 for each.

@@ -171,3 +171,22 @@ test('route avoids closed zones and rejects impossible or invalid requests',()=>
   assert.equal(route('SAT-1','SAT-1'),null)
   assert.equal(route('SAT-1','SAT-3',[],NaN),null)
 })
+
+test('dispatch plan respects capacity and role without mutating order',()=>{
+  const order=Object.freeze({state:'draft',pickup:'SAT-1',dropoff:'SAT-9'})
+  assert.match(context.advise(order,'dispatcher',1),/review quote → confirm order → select.*20 min/)
+  assert.match(context.advise(order,'dispatcher',0),/No available/)
+  assert.equal(context.advise(order,'viewer',1),null)
+})
+test('incident review preserves human decision',()=>{
+  assert.match(context.advise({state:'on_hold'},'courier'),/Retain custody/)
+  assert.match(context.advise({state:'on_hold'},'dispatcher'),/Review the incident/)
+})
+test('finance checks policy and split even when total balances',()=>{
+  const order={state:'settled',cents:1001,journal:{policy:'simulation-v1',debit:1001,courier:700,operator_share:180,platform:121}}
+  assert.match(context.advise(order,'finance'),/split match/)
+  order.journal.courier--
+  order.journal.platform++
+  assert.match(context.advise(order,'finance'),/mismatched/)
+  assert.equal(context.advise(order,'courier'),null)
+})
