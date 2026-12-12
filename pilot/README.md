@@ -46,3 +46,11 @@ For isolated staging only, run tests/hosted/setup.sql once, substitute the publi
 Staging deployment dpl_3is5U1tD7vTDdPd31KyGEsLSgzvX of 6f5deec reported READY. The dedicated staging project requires Vercel authentication. The first deployment received the default production target inside this isolated project. No commercial connections exist.
 
 Run tests/hosted/delivery.sql with the same public-key substitution after setup and always run cleanup. All 18 checks passed using hosted Auth and PostgREST, covering four logins, order creation through delivery, outsider denial, settlement and replay, the 1237-cent journal and four logouts. Zero users, events and journal entries remained. This verifies the API path separately from the mocked browser tests. Full hosted browser testing, MFA, recovery, concurrent requests, expanded personas and launch certification remain open.
+
+## Five pilot workspaces — December 12
+
+Migration 005 adds customer and merchant membership roles. Each sees only their own requests, including status history, and accepts their own quotes. Merchant repeat is available for one pilot territory. Dispatcher maps to Fleet, owner/admin to Headquarters. HQ sees organization totals, exceptions and simulated volume. Courier retains active custody access. Finance alone records settlement.
+
+Four hosted SQL suites passed including tests/requests.sql. Hosted API delivery.sql passed 37/37 checks across two orders with seven synthetic identities including a nonmember. The HQ total was 2474 cents. All seven login, membership, roster and logout checks passed. Cleanup removed fixtures. Use the same disposable setup procedure above with seven identities. Browser CI uses intercepted API responses and cannot certify a real account in the protected deployment. For rollback withdraw the UI and disable pilot commands before reverting role constraints. Preserve requester ownership records.
+
+Staging build 6f1279c uses index.html at root, pilot/index.html for login and design/tokens.css. No public enrollment or real operations.

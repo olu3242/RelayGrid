@@ -67,7 +67,7 @@ with sync_playwright() as pw:
             assert page.get_by_text('Simulated volume $24.74').is_visible()
         else: assert len(calls)==1
         if role=='finance': assert calls[0]['ticket']=='older'
-        assert calls[0]['command']=={'courier':'pickup','finance':'settle','dispatcher':'create'}[role]
+        if role!='owner': assert calls[0]['command']=={'customer':'confirm','merchant':'create','courier':'pickup','finance':'settle','dispatcher':'create'}[role]
         metrics=page.context.new_cdp_session(page).send('Page.getLayoutMetrics')
         assert metrics['cssContentSize']['width']<=360,metrics['cssContentSize']
         print(role,'passed')
