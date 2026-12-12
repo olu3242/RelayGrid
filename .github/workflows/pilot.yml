@@ -2,7 +2,7 @@ name: RelayGrid pilot checks
 on:
   push:
     branches: ['staging/relay-flow']
-    paths: ['index.html', 'pilot/**', 'design/**', 'tests/**', '.github/workflows/pilot.yml']
+    paths: ['database/**', 'index.html', 'pilot/**', 'design/**', 'tests/**', '.github/workflows/pilot.yml']
 permissions:
   contents: read
 jobs:
@@ -25,3 +25,27 @@ jobs:
         env:
           PILOT_BROWSER: /usr/bin/google-chrome
         run: '"$RUNNER_TEMP/browser/bin/python" tests/browser.py'
+  contention:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: relaygrid_ci
+          POSTGRES_PASSWORD: ephemeral_ci_only
+        ports:
+          - 127.0.0.1:5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d relaygrid_ci"
+          --health-interval 3s --health-timeout 3s --health-retries 12
+    env:
+      PGHOST: 127.0.0.1
+      PGUSER: postgres
+      PGDATABASE: relaygrid_ci
+      PGPASSWORD: ephemeral_ci_only
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash tests/contention/ci.sh

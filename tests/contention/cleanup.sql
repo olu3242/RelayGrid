@@ -1,0 +1,10 @@
+begin;
+delete from public.pilot_journal where org in (select org from rg_race.fixture);
+delete from public.pilot_events where org in (select org from rg_race.fixture);
+delete from public.territories where id in (select territory from rg_race.fixture);
+delete from public.organizations where id in (select org from rg_race.fixture);
+delete from auth.users u using rg_race.fixture f where u.id in (f.dispatcher,f.courier,f.finance);
+drop function rg_race.attempt(text,boolean);
+drop table rg_race.fixture;
+drop schema rg_race;
+commit;
