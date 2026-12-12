@@ -145,3 +145,29 @@ test('settling an older order uses its full revision and refreshes the same page
   assert.deepEqual(writes,[{tenant:'a',ticket:'2',revision:16,command:'settle',details:{}}])
   assert.deepEqual(pages.at(-1),pages.at(-2))
 })
+
+const context=vm.createContext({document:{getElementById:()=>({})}})
+vm.runInContext(readFileSync('pilot/app.js','utf8'),context)
+const route=context.pilotRoute
+test('all 72 distinct lanes match the grid distance and deadline',()=>{
+  for(let i=0;i<9;i++)for(let j=0;j<9;j++){
+    if(i===j)continue
+    const a='SAT-'+(i+1),b='SAT-'+(j+1)
+    const minutes=5*(Math.abs(i%3-j%3)+Math.abs(Math.floor(i/3)-Math.floor(j/3)))
+    const plan=route(a,b,[],minutes)
+    assert.equal(plan.minutes,minutes)
+    assert.equal(plan.path[0],a)
+    assert.equal(plan.path.at(-1),b)
+    assert.equal(route(a,b,[],minutes-1),null)
+  }
+})
+test('route avoids closed zones and rejects impossible or invalid requests',()=>{
+  const detour=route('SAT-1','SAT-3',['SAT-2'])
+  assert.equal(detour.minutes,20)
+  assert.ok(!detour.path.includes('SAT-2'))
+  for(const closed of [['SAT-1'],['SAT-3'],['SAT-2','SAT-4'],['outside']])
+    assert.equal(route('SAT-1','SAT-3',closed),null)
+  assert.equal(route('SAT-0','SAT-1'),null)
+  assert.equal(route('SAT-1','SAT-1'),null)
+  assert.equal(route('SAT-1','SAT-3',[],NaN),null)
+})

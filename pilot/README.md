@@ -28,3 +28,7 @@ Migration 004 (relaygrid_order_page, hosted version 20261212073515) extends B04 
 For migration 004 alone, restore the previous workspace, then revoke authenticated execute on public.pilot_order_page(uuid,timestamptz,uuid,text,int). The supporting index is additive. The earlier UI pauses at 1,000 events.
 
 To pause actions, revoke execute on public.pilot_step(uuid,uuid,int,text,jsonb) and public.pilot_available_couriers(uuid) from authenticated and withdraw the pilot UI. Retain the event and journal records and the restricted read policy. Restore grants only after verification. Do not downgrade the state machine while any job is on hold or awaiting return.
+
+## B08 route simulation
+
+Dispatch roles can compare a closed zone and a time limit before assignment. The simulator assumes nine synthetic zones in row order on a 3×3 grid, orthogonal travel, and five minutes per link. It minimizes link count with breadth-first search. No road data, model, GPS, assignment or external calls are involved. The scenario is advisory and local to the card. Capacity enforcement remains in pilot_step. Tests cover all 72 directed lanes, deadlines, closures and invalid inputs. Real travel times and hosted sign-in remain unverified.

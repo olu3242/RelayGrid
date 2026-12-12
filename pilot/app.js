@@ -126,6 +126,7 @@ async function refresh(){
     const card=add(root,'article','')
     add(card,'small',job.slice(0,8)+' / '+state.replaceAll('_',' '))
     add(card,'h2',pickup+' → '+dropoff)
+    if(dispatch&&['draft','quoted','confirmed'].includes(state))routePanel(card,pickup,dropoff)
     const prefix=seq>history.length?'Latest '+history.length+' of '+seq+' events · ':''
     add(card,'p',prefix+history.map(a=>a.replaceAll('_',' ')).join(' → '))
     if(fee)add(card,'p','Simulated fee · $'+(fee/100).toFixed(2))
@@ -174,4 +175,49 @@ async function refresh(){
   }
   if(!count)add(root,'p',cursor||filter?'No matching orders on this page.':'No jobs in this workspace.')
   if(count>4&&(cursor||has_more))navigation(add(root,'nav',''))
+}
+
+// Synthetic three-by-three pilot grid. Each road takes five simulated minutes.
+// Breadth-first search gives a shortest feasible path for equal edge costs.
+function pilotRoute(start,end,closed=[],budget=30){
+  const zones=Array.from({length:9},(_,i)=>'SAT-'+(i+1))
+  if(!zones.includes(start)||!zones.includes(end)||start===end||
+     !Array.isArray(closed)||closed.some(z=>!zones.includes(z))||
+     !Number.isSafeInteger(budget)||budget<0)return null
+  const visited=new Set(closed)
+  if(visited.has(start))return null
+  visited.add(start)
+  const queue=[[start]]
+  for(const path of queue){
+    const here=zones.indexOf(path.at(-1))
+    const minutes=5*(path.length-1)
+    if(path.at(-1)===end)return {path,minutes}
+    if(minutes+5>budget)continue
+    for(const [i,zone] of zones.entries()){
+      const distance=Math.abs(i%3-here%3)+Math.abs(Math.floor(i/3)-Math.floor(here/3))
+      if(distance!==1||visited.has(zone))continue
+      visited.add(zone)
+      queue.push([...path,zone])
+    }
+  }
+  return null
+}
+
+function routePanel(card,pickup,dropoff){
+  const panel=add(card,'details','')
+  add(panel,'summary','Simulate a route')
+  add(panel,'p','Synthetic grid · 5 minutes per link. This estimate does not change the order.')
+  const closed=field(panel,'Closed zone',[['','None'],...Array.from({length:9},(_,i)=>{
+    const name='SAT-'+(i+1)
+    return [name,name]
+  })])
+  const limit=field(panel,'Maximum travel time', [10,15,20,30,40].map(n=>[String(n),n+' min']))
+  limit.value='30'
+  const result=add(panel,'output','')
+  function update(){
+    const plan=pilotRoute(pickup,dropoff,closed.value?[closed.value]:[],Number(limit.value))
+    result.textContent=plan?plan.minutes+' min · '+plan.path.join(' → '):'No feasible path within these constraints.'
+  }
+  closed.onchange=limit.onchange=update
+  update()
 }
