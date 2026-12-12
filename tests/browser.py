@@ -4,7 +4,7 @@ from pathlib import Path
 import json
 with sync_playwright() as pw:
     browser = pw.chromium.launch(args=['--no-sandbox'])
-    for role,actions,button in [('dispatcher',[], 'Create order'),('courier',['create','quote','confirm','assign'],'pickup'),('finance',['create','quote','confirm','assign','pickup','deliver'],'Record simulated settlement')]:
+    for role,actions,button in [('dispatcher',[], 'Create order'),('courier',['create','quote','confirm','assign'],'Pickup'),('finance',['create','quote','confirm','assign','pickup','deliver'],'Record simulated settlement')]:
         page=browser.new_page(viewport={'width':360,'height':800})
         calls=[]
         def handle(route):
@@ -29,7 +29,7 @@ with sync_playwright() as pw:
         page.get_by_label('Password').fill('fixture')
         page.get_by_text('Sign in →').click()
         if role=='courier': page.get_by_label('Synthetic evidence').fill('scan01')
-        page.get_by_role('button',name=button).click()
+        page.get_by_role('button',name=button,exact=True).click()
         page.wait_for_function("!document.querySelector('#workspace').inert")
         assert calls[0]['command']=={'courier':'pickup','finance':'settle','dispatcher':'create'}[role]
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
