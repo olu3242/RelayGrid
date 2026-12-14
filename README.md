@@ -41,9 +41,15 @@ Each batch records requirement IDs, migration IDs, test results, commit SHA, dep
 All exposed database tables require RLS. Tenant-owned rows must use membership-based authorization, never user-editable metadata. Privileged backend actions must be authenticated and audited. Financial journal writes must be atomic, balanced and idempotent.
 
 ## Database
-- Migrations: `database/NNN_*.sql`, applied in order. `001` foundation, `002` hardening (RLS helpers, profiles, append-only audit log, last-owner guard, FK indexes).
+- Canonical migrations: `supabase/migrations/<14-digit timestamp>_<name>.sql` (D-007). `database/` is retired.
+  - `20261211000000_foundation` — orgs, memberships, territories, orders, RLS.
+  - `20261214000000_foundation_hardening` — RLS helpers, profiles, append-only audit log, FK indexes.
+  - `20261214010000_b02_closure` — concurrency-safe owner invariant, immutable membership keys, scoped audited HQ access, customer coverage functions, grant hygiene.
 - Clients are read-only and membership-scoped; writes go through the service role or audited RPCs.
-- Local verification: `scripts/db-test.sh` (ephemeral PostgreSQL 16 + Supabase auth shim; the shim is test-only).
+- Verification: `scripts/db-test.sh` (empty PostgreSQL 16 → all migrations → per-file isolated tests; Supabase auth/default-privilege shim is test-only). CI: `.github/workflows/ci.yml`.
+
+## Execution records
+`docs/execution/` — decisions, blockers, test evidence, resume point.
 
 ## Next
-B02 remaining: platform/HQ cross-tenant read model, territory visibility for customers, hosted apply after review. Then B03 landing page and B04 persona workspaces.
+Hosted apply after BLK-001 is cleared and the remote schema is reconciled. Then B03 landing and B04+ per the B04–B20 mandate.

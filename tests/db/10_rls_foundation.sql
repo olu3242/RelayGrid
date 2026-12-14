@@ -1,18 +1,6 @@
 -- RLS + invariant tests for 001/002. Runs as superuser; switches role per assertion.
-\set ON_ERROR_STOP on
-create schema t;
-create function t.ok(cond boolean, label text) returns void language plpgsql as $$
-begin
-  if cond is not true then raise exception 'FAIL: %', label; end if;
-  raise notice 'ok - %', label;
-end $$;
-grant usage on schema t to public; grant execute on function t.ok(boolean,text) to public;
 
-create function t.as_user(u uuid) returns void language plpgsql as $$
-begin
-  perform set_config('request.jwt.claim.sub', coalesce(u::text,''), false);
-  execute 'set role ' || case when u is null then 'anon' else 'authenticated' end;
-end $$;
+\ir _helpers.sql
 
 -- fixtures (superuser)
 insert into auth.users values
