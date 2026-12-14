@@ -297,3 +297,15 @@ describe("G33 recipient unavailable without contract terms: held for adjudicatio
     expect(await trialBalanceZero()).toBe(true);
   });
 });
+
+describe("B32 registry mirrors the domain model", () => {
+  it("DB assumption versions equal the TS registry (L11: one source of truth)", async () => {
+    const { ASSUMPTION_REGISTRY } = await import("@/domains/economics/founder");
+    const rows = await withService(null, (q) => q<{ version: string; label: string; kind: string; status: string; payload: Record<string, unknown> }>(
+      "select version, label, kind, status, payload from public.financial_assumption_versions"));
+    for (const a of ASSUMPTION_REGISTRY) {
+      const { version, label, kind, status, ...payload } = a;
+      expect(rows.find((r) => r.version === version)).toEqual({ version, label, kind, status, payload });
+    }
+  });
+});

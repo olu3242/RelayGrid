@@ -4,10 +4,10 @@ export interface Workspace { organization_id: string | null; organization_name: 
 export const myWorkspaces = (q: Q) => q<Workspace>("select organization_id::text, organization_name, organization_kind, role, persona, enabled from public.my_workspaces()");
 
 export const PERSONA_ROUTES: Record<string, { href: string; label: string }[]> = {
-  hq: [{ href: "/app/hq", label: "Command center" }, { href: "/app/simulator", label: "Pilot simulator" }, { href: "/app/network", label: "Network" },
+  hq: [{ href: "/app/hq", label: "Command center" }, { href: "/app/economics", label: "Founder economics" }, { href: "/app/simulator", label: "Pilot simulator" }, { href: "/app/network", label: "Network" },
        { href: "/app/agents", label: "Agents" }, { href: "/app/crm", label: "Merchant CRM" }, { href: "/app/readiness", label: "Readiness" }],
   operations: [{ href: "/app/ops", label: "Operations" }, { href: "/app/agents", label: "Agents" }, { href: "/app/crm", label: "Merchant CRM" }],
-  finance: [{ href: "/app/finance", label: "Finance" }, { href: "/app/simulator", label: "Pilot simulator" }],
+  finance: [{ href: "/app/finance", label: "Finance" }, { href: "/app/economics", label: "Founder economics" }, { href: "/app/simulator", label: "Pilot simulator" }],
   merchant: [{ href: "/app/merchant", label: "Deliveries" }],
   courier: [{ href: "/app/courier", label: "Courier" }],
   fleet: [{ href: "/app/fleet", label: "Fleet" }],

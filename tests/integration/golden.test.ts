@@ -107,7 +107,7 @@ describe("G01 merchant order → quote → plan → offer → accept → custody
     const [{ token }] = (await as(U.merchant)((q) => q<{ token: string }>("select public.create_tracking_link($1) token", [ctx.order]))) as [{ token: string }];
     const [{ t }] = (await withAnon((q) => q<{ t: Record<string, unknown> }>("select public.get_tracking($1) t", [token]))) as [{ t: Record<string, unknown> }];
     expect(t.status).toBe("settlement_pending");
-    expect(JSON.stringify(t)).not.toMatch(/Rosa|Broadway|555/);
+    expect(JSON.stringify(t)).not.toMatch(/Rosa|Broadway|210 555/); // phone pattern, not bare digits (timestamps can contain 555)
   });
 });
 
