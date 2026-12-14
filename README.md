@@ -40,5 +40,10 @@ Each batch records requirement IDs, migration IDs, test results, commit SHA, dep
 ## Security baseline
 All exposed database tables require RLS. Tenant-owned rows must use membership-based authorization, never user-editable metadata. Privileged backend actions must be authenticated and audited. Financial journal writes must be atomic, balanced and idempotent.
 
+## Database
+- Migrations: `database/NNN_*.sql`, applied in order. `001` foundation, `002` hardening (RLS helpers, profiles, append-only audit log, last-owner guard, FK indexes).
+- Clients are read-only and membership-scoped; writes go through the service role or audited RPCs.
+- Local verification: `scripts/db-test.sh` (ephemeral PostgreSQL 16 + Supabase auth shim; the shim is test-only).
+
 ## Next
-Implement a reviewable initial SQL migration and tests on a development branch; apply to the hosted project only after migration review and verification.
+B02 remaining: platform/HQ cross-tenant read model, territory visibility for customers, hosted apply after review. Then B03 landing page and B04 persona workspaces.
