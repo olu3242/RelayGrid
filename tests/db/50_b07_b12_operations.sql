@@ -15,7 +15,7 @@ begin
   v := public.create_order('10000000-0000-0000-0000-00000000000a', t.order_payload(ref) || extra, 'idem-' || ref);
   perform t.as_service('00000000-0000-0000-0000-0000000000f2');
   perform public.record_quote(v, (select version from public.delivery_orders where id = v), jsonb_build_object(
-    'pricing_version','pilot-pricing-v1','compensation_version','pilot-courier-comp-v1','inputs','{}'::jsonb,'breakdown','{}'::jsonb,
+    'pricing_version',(public.active_policy('merchant_pricing')).version,'compensation_version',(public.active_policy('courier_compensation')).version,'inputs','{}'::jsonb,'breakdown','{}'::jsonb,
     'price_cents',1899,'courier_pay_cents',1300,'variable_costs_cents',0,'contribution_cents',599,'distance_source','approximate','economically_viable',true));
   perform t.as_user('00000000-0000-0000-0000-0000000000a2');
   perform public.transition_order(v, 'confirmed'); perform public.transition_order(v, 'ready_for_pickup');

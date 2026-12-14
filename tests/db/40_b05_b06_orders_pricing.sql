@@ -4,7 +4,7 @@
 create temp table ids (k text primary key, v uuid); grant all on ids to public;
 create function t.quote(o uuid, viable boolean default true, price int default 1899) returns uuid language sql as $$
   select public.record_quote(o, (select version from public.delivery_orders where id=o), jsonb_build_object(
-    'pricing_version','pilot-pricing-v1','compensation_version','pilot-courier-comp-v1','inputs','{}'::jsonb,'breakdown','{}'::jsonb,
+    'pricing_version',(public.active_policy('merchant_pricing')).version,'compensation_version',(public.active_policy('courier_compensation')).version,'inputs','{}'::jsonb,'breakdown','{}'::jsonb,
     'price_cents',price,'courier_pay_cents',1100,'variable_costs_cents',120,'contribution_cents',price-1220,'distance_source','approximate',
     'economically_viable',viable))
 $$;
@@ -49,6 +49,8 @@ select t.ok((select status from public.delivery_orders where id=(select v from i
 select t.throws($$select t.quote((select v from ids where k='o1'))$$, 'cannot quote', 'cannot quote twice without amendment');
 select t.throws($$select public.record_quote((select v from ids where k='ms'), (select version from public.delivery_orders where id=(select v from ids where k='ms')),
   '{"pricing_version":"old-v0","compensation_version":"pilot-courier-comp-v1"}')$$, 'inactive policy', 'quote must use active policy versions');
+select t.throws($$select public.record_quote((select v from ids where k='ms'), (select version from public.delivery_orders where id=(select v from ids where k='ms')),
+  '{"pricing_version":"pilot-pricing-v1","compensation_version":"pilot-courier-comp-v1"}')$$, 'inactive policy', 'D-016: retired v1 policy cannot be used for new quotes');
 select t.ok(not exists (select 1 from public.delivery_orders where id=(select v from ids where k='ms') and status <> 'draft'), 'failed quote leaves order unchanged');
 select t.throws($$update public.order_quotes set price_cents = 1$$, 'append-only', 'quotes are immutable');
 
@@ -117,4 +119,10 @@ select t.ok((select window_start from public.delivery_orders where recurring_sch
 select t.throws($$update public.pricing_policies set binding=true where kind='allocation_hypothesis'$$, 'allocation_hypothesis_never_binding', '70/18/12 hypothesis cannot be made binding');
 select t.throws($$update public.pricing_policies set status='active' where kind='allocation_hypothesis'$$, 'allocation_hypothesis_never_binding', '70/18/12 hypothesis cannot be activated');
 select t.throws($$update public.pricing_policies set params='{}' where version='pilot-pricing-v1'$$, 'append-only', 'policy params immutable once created');
+select t.ok((public.active_policy('merchant_pricing')).version = 'pilot-pricing-v2'
+        and (public.active_policy('courier_compensation')).version = 'pilot-courier-comp-v2', 'D-016: v2 policies active, exactly one per kind');
+select t.ok((select status from public.pricing_policies where version='pilot-pricing-v1') = 'retired', 'v1 retained as retired (historical quotes keep exact policy)');
+select t.ok(((public.active_policy('courier_compensation')).params->>'min_est_net_hourly_cents')::int = 2000
+        and ((public.active_policy('courier_compensation')).params->>'min_guaranteed_cents')::int = 700
+        and ((public.active_policy('courier_compensation')).params->>'min_cents_per_total_mile')::int = 110, 'D-016: courier floors unchanged by v2');
 select t.ok((public.active_policy('courier_compensation')).params->>'min_cents_per_total_mile'='110', 'active courier floors readable');
