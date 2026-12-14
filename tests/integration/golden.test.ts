@@ -91,8 +91,9 @@ describe("G01 merchant order → quote → plan → offer → accept → custody
     expect(tb.reduce((s, r) => s + Number(r.balance_cents), 0)).toBe(0);
   });
   it("outbox worker captures notifications (capture-only) and the merchant sees them", async () => {
-    const r = await processBatch(100);
-    expect(r.failed).toBe(0);
+    let failed = 0; // drain: other suites may have queued events first (file order is not guaranteed)
+    for (let r = await processBatch(100); r.done + r.failed > 0; r = await processBatch(100)) failed += r.failed;
+    expect(failed).toBe(0);
     const n = await as(U.merchant)((q) => q<{ template: string; status: string }>("select template, status from public.notifications where order_id = $1", [ctx.order]));
     expect(n.map((x) => x.template)).toContain("order.delivered");
     expect(n.every((x) => x.status === "captured")).toBe(true);

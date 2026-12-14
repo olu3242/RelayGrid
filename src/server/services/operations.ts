@@ -79,10 +79,16 @@ export async function planTerritory(q: Q, territoryId: string, start: Date, opts
 }
 
 /** B09: rank candidates with the TS planner (explainable), then offer to the top N via the guarded RPC. */
+export interface RouteEconomicDecision {
+  status: "approved" | "deferred" | "rejected"; reasons: string[]; live_revenue_cents: number; planned_revenue_cents: number; orders: number;
+  pay_basis_cents: number; pay_basis: "target" | "best_candidate"; contribution_cents: number; min_contribution_cents: number;
+}
+
 export async function dispatchRoute(q: Q, routeId: string, topN = 2, expiresMinutes = 10) {
   const { pricing, compensation } = await loadPolicies(q);
   const [r] = await q<{ total_miles: string; est_minutes: number; revenue_cents: number; variable_costs_cents: number; first_lat: string; first_lng: string; parcels: number; weight: number }>(
-    `select r.total_miles, r.est_minutes, r.revenue_cents, r.variable_costs_cents,
+    `select r.total_miles, r.est_minutes, r.variable_costs_cents,
+            (select coalesce(sum(d.quoted_price_cents),0)::int from public.delivery_orders d where d.route_id = r.id and d.status <> 'cancelled') revenue_cents,
             (select s.lat from public.route_stops s where s.route_id = r.id order by seq limit 1) first_lat,
             (select s.lng from public.route_stops s where s.route_id = r.id order by seq limit 1) first_lng,
             (select coalesce(sum(d.package_count),0)::int from public.delivery_orders d where d.route_id = r.id) parcels,
@@ -100,9 +106,15 @@ export async function dispatchRoute(q: Q, routeId: string, topN = 2, expiresMinu
     routeMinutes: r.est_minutes, revenueCents: r.revenue_cents, variableCostsCents: r.variable_costs_cents, parcels: r.parcels, weightGrams: r.weight },
     couriers, compensation.params, pricing.params.avg_speed_mph, pricing.params.detour_factor_bps);
   const offers: { courier: string; offerId: string; payCents: number }[] = [];
-  for (const c of ranked.filter((x) => x.eligible).slice(0, topN)) {
+  // B24: revalidate on live revenue at the lowest floor-safe pay before any offer; deferred/rejected routes are not offered.
+  const eligible = ranked.filter((x) => x.eligible);
+  const bestPay = eligible.length ? Math.min(...eligible.map((x) => x.payCents!)) : null;
+  const [{ economics } = { economics: null }] = await q<{ economics: RouteEconomicDecision }>(
+    "select public.revalidate_route_economics($1, $2) economics", [routeId, bestPay]);
+  if (!economics || economics.status !== "approved") return { ranked, offers, economics };
+  for (const c of eligible.slice(0, topN)) {
     const [{ id } = { id: "" }] = await q<{ id: string }>("select public.create_route_offer($1, $2, $3, $4)::text id", [routeId, c.userId, c.payCents, expiresMinutes]);
     offers.push({ courier: c.userId, offerId: id, payCents: c.payCents! });
   }
-  return { ranked, offers };
+  return { ranked, offers, economics };
 }

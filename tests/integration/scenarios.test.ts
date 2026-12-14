@@ -210,3 +210,90 @@ describe("G18 AI recommendation violates policy", () => {
     expect(rec.status).toBe("denied");
   });
 });
+
+// ---------------------------------------------------------------- B27 / B29 / B24 (Wave A)
+const recover = (o: string, action: string, detail: object, key: string) =>
+  as(U.ops)((q) => q<{ id: string }>("select public.recover_failed_order($1, $2, $3, $4, $5)::text id", [o, action, `G30 ${action}`, JSON.stringify(detail), key]));
+async function failAtDoor(o: string, kind: string) {
+  await as(U.courier)(async (q) => {
+    await q("select public.transition_order($1, 'arrived_dropoff')", [o]);
+    await q("select public.record_custody_event($1, 'failed_attempt_photo', $2, $3, $4, '{}', 29.476, -98.4651, now())", [o, ev(), sha("f"), `evidence/${ALAMO}/${o}/attempt.jpg`]);
+    await q("select public.report_delivery_failure($1, $2, 'failed at the door')", [o, kind]);
+  });
+}
+const orderLedger = (o: string, account: string) => withService(null, (q) => q<{ amount: string }>(
+  "select l.amount_cents::text amount from public.journal_lines l join public.journal_entries e on e.id = l.entry_id where e.order_id = $1 and l.account_code = $2", [o, account]));
+
+describe("G30/G31/G32 wrong address → hand-back → corrected redelivery on a new route → merchant billed per D-020", () => {
+  const ctx: Record<string, string> = {};
+  it("setup: dispatched through revalidation, failed at the door", async () => {
+    ctx.o = await readyOrder(U.alamo, ALAMO, "G30-REDELIVER");
+    ctx.r1 = (await planOne()).routeId;
+    ctx.pay1 = String(await offerAndAccept(ctx.r1, U.courier));
+    const { economic_status } = await one(withService(null, (q) => q<{ economic_status: string }>("select economic_status from public.routes where id = $1", [ctx.r1])));
+    expect(economic_status).toBe("approved");
+    await pickUp(U.courier, [ctx.o]);
+    await failAtDoor(ctx.o, "incorrect_address");
+    expect(await status(ctx.o)).toBe("failed");
+  });
+  const corrected = { dropoff_address: "6100 Broadway, San Antonio, TX", dropoff_postal_code: "78209", dropoff_lat: 29.479, dropoff_lng: -98.464 };
+  it("L10: re-planning is refused until custody is resolved; plain failed→planned is refused", async () => {
+    await expect(as(U.ops)((q) => q("select public.transition_order($1, 'planned', 'retry')", [ctx.o]))).rejects.toThrow(/recover_failed_order/);
+    await expect(recover(ctx.o!, "address_correction", corrected, "g30-recover-0001")).rejects.toThrow(/custody unresolved/);
+  });
+  it("G30: detach after hand-back keeps history, pays the attempt once and completes the old route", async () => {
+    await as(U.courier)((q) => q("select public.record_custody_event($1, 'return_handoff', $2, null, null, '{\"received_by\":\"merchant\"}', null, null, now())", [ctx.o, ev()]));
+    const [a] = await recover(ctx.o!, "address_correction", corrected, "g30-recover-0001");
+    const [b] = await recover(ctx.o!, "address_correction", corrected, "g30-recover-0001"); // G31 duplicate click
+    expect(b!.id).toBe(a!.id);
+    expect(await status(ctx.o!)).toBe("ready_for_pickup");
+    expect(await routeStatus(ctx.r1!)).toBe("completed");
+    const acc = await courierAccrual(ctx.o!);
+    expect(acc.map((x) => Number(x.amount))).toEqual([Number(ctx.pay1)]);
+  });
+  it("G30: corrected order re-planned, dispatched to the courier, delivered and settled; courier paid for both routes", async () => {
+    ctx.r2 = (await planOne()).routeId;
+    expect(ctx.r2).not.toBe(ctx.r1);
+    const pay2 = await offerAndAccept(ctx.r2, U.courier);
+    await pickUp(U.courier, [ctx.o!]);
+    await deliver(U.courier, ALAMO, [ctx.o!]);
+    await as(U.fin)((q) => q("select public.settle_order($1)", [ctx.o]));
+    const acc = (await courierAccrual(ctx.o!)).map((x) => Number(x.amount)).sort((x, y) => x - y);
+    expect(acc).toEqual([Number(ctx.pay1), pay2].sort((x, y) => x - y));
+    const stops = await withService(null, (q) => q<{ route_id: string }>("select distinct route_id::text from public.route_stops where order_id = $1", [ctx.o]));
+    expect(new Set(stops.map((s) => s.route_id))).toEqual(new Set([ctx.r1, ctx.r2]));
+  });
+  it("G32: merchant-caused redelivery is charged from a snapshotted price and posted once by finance", async () => {
+    const [{ id } = { id: "" }] = await as(U.ops)((q) => q<{ id: string }>("select public.assess_return($1, 'redelivery', 'merchant_wrong_address', 'house number wrong on label', 'g32-assess-0001')::text id", [ctx.o]));
+    await expect(as(U.ops)((q) => q("select public.bill_return_assessment($1)", [id]))).rejects.toThrow(/finance only/);
+    await as(U.fin)(async (q) => { await q("select public.bill_return_assessment($1)", [id]); await q("select public.bill_return_assessment($1)", [id]); });
+    const rev = (await orderLedger(ctx.o!, "4000")).map((x) => -Number(x.amount)).sort((x, y) => x - y);
+    expect(rev).toHaveLength(2); // delivery revenue + one redelivery charge
+    expect(rev).toContain(999);
+    expect(await trialBalanceZero()).toBe(true);
+  });
+});
+
+describe("G33 recipient unavailable without contract terms: held for adjudication, courier still paid", () => {
+  it("hold leaves merchant unbilled while the courier's return pay accrues", async () => {
+    const o = await readyOrder(U.alamo, ALAMO, "G33-HOLD");
+    const r = (await planOne()).routeId;
+    await offerAndAccept(r, U.courier);
+    await pickUp(U.courier, [o]);
+    await failAtDoor(o, "recipient_unavailable");
+    await recover(o, "return", {}, "g33-recover-0001");
+    await as(U.courier)(async (q) => {
+      await q("select public.record_custody_event($1, 'return_handoff', $2, null, null, '{}', null, null, now())", [o, ev()]);
+      await q("select public.transition_order($1, 'returned')", [o]);
+    });
+    const { decision } = await as(U.ops)(async (q) => {
+      const [a] = await q<{ id: string }>("select public.assess_return($1, 'return', 'recipient_unavailable', 'no answer x3', 'g33-assess-0001')::text id", [o]);
+      return (await q<{ decision: string }>("select decision from public.return_assessments where id = $1", [a!.id]))[0]!;
+    });
+    expect(decision).toBe("hold");
+    await as(U.fin)((q) => q("select public.settle_returned_order($1)", [o]));
+    expect(await courierAccrual(o)).toHaveLength(1);
+    expect(await orderLedger(o, "1100")).toHaveLength(0);
+    expect(await trialBalanceZero()).toBe(true);
+  });
+});

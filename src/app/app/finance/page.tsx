@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { asUser } from "@/server/auth";
 import { Badge, Button, Card, Flash, PageHeader, StatusBadge, Table, usd, short, when } from "../../_ui/ui";
-import { reconcile, recordTip, runBatch, saveFixedCost, settle, settleReturn } from "./actions";
+import { adjudicateReturn, billReturn, reconcile, recordTip, runBatch, saveFixedCost, settle, settleReturn } from "./actions";
 
 export default async function Finance({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
@@ -15,6 +15,10 @@ export default async function Finance({ searchParams }: { searchParams: Promise<
       "select id::text, period_start::text, period_end::text, status, totals from public.settlement_batches order by created_at desc limit 10"),
     entries: await q<{ id: string; kind: string; memo: string | null; posted_at: Date; simulated: boolean; total: string }>(
       "select e.id::text, e.kind, e.memo, e.posted_at, e.simulated, (select sum(amount_cents) filter (where amount_cents > 0) from public.journal_lines l where l.entry_id = e.id)::bigint total from public.journal_entries e order by posted_at desc limit 15"),
+    assessments: await q<{ id: string; ref: string; charge_kind: string; scenario: string; decision: string; amount_cents: number; basis: string; source: string | null; created_at: Date }>(
+      `select a.id::text, coalesce(o.merchant_reference, left(o.id::text, 8)) ref, a.charge_kind, a.scenario, a.decision, a.amount_cents, a.basis,
+              a.pricing_snapshot->>'source' source, a.created_at
+         from public.return_assessments a join public.delivery_orders o on o.id = a.order_id where a.status = 'open' order by a.created_at limit 30`),
     costs: await q<{ id: string; label: string; category: string; monthly_cents: number; active: boolean }>("select id::text, label, category, monthly_cents, active from public.fixed_costs order by created_at"),
   }));
   const net = d.tb.reduce((s, r) => s + Number(r.balance_cents), 0);
@@ -39,7 +43,20 @@ export default async function Finance({ searchParams }: { searchParams: Promise<
         {d.returned.length > 0 && <Card title="Returned to merchant" className="xl:col-span-3" label="recorded">
           <Table head={["Order", "Returned", ""]} rows={d.returned.map((o) => [o.merchant_reference ?? short(o.id), when(o.updated_at),
             <form key="r" action={settleReturn}>{hidden("order", o.id)}<Button>Settle return</Button></form>])} />
-          <p className="mt-2 text-xs text-cloud/45">Courier route pay accrues for the attempt and return. No merchant charge is posted until return billing is decided (D-020).</p>
+          <p className="mt-2 text-xs text-cloud/45">Courier route pay accrues for the attempt and return. Merchant billing is decided separately by responsibility (D-020) and never changes courier pay.</p>
+        </Card>}
+        {d.assessments.length > 0 && <Card title="Return & redelivery billing (D-020)" className="xl:col-span-3" label="recorded">
+          <Table head={["Order", "Kind", "Scenario", "Decision", "Amount", "Basis", "Price source", ""]} rows={d.assessments.map((a) => [a.ref, a.charge_kind, a.scenario,
+            <StatusBadge key="d" s={a.decision} />, a.amount_cents ? usd(a.amount_cents) : "—", <span key="b" className="text-cloud/70">{a.basis}</span>, a.source ?? "—",
+            a.decision === "charge_merchant" ? <form key="x" action={billReturn}>{hidden("id", a.id)}<Button>Bill merchant</Button></form>
+              : <form key="x" action={adjudicateReturn} className="grid min-w-64 gap-1">{hidden("id", a.id)}{hidden("nonce", randomUUID().slice(0, 8))}
+                  <select name="responsibility" aria-label="Adjudicated responsibility" defaultValue="unclear">
+                    <option value="merchant_wrong_address">A · merchant wrong address</option><option value="merchant_requested">B · merchant requested</option>
+                    <option value="recipient_unavailable">C · recipient unavailable</option><option value="courier_error">D · courier error</option>
+                    <option value="platform_failure">E · RelayGrid failure</option><option value="unclear">F · still unclear</option>
+                  </select>
+                  <input name="note" placeholder="written rationale" minLength={10} required aria-label="Rationale" /><Button variant="ghost">Adjudicate</Button></form>,
+          ])} />
         </Card>}
         <Card title="Settlement batches" className="xl:col-span-2" label="simulated">
           <form action={runBatch} className="mb-4 flex flex-wrap items-end gap-2">
