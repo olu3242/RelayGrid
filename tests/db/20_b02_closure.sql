@@ -80,6 +80,8 @@ select t.ok((select count(*) from public.organization_memberships where organiza
 
 -- HQ access
 select t.as_user('00000000-0000-0000-0000-0000000000f1');
+select t.throws($$select public.request_hq_access('10000000-0000-0000-0000-00000000000c','support ticket 42 investigation')$$, 'aal2', 'HQ grant requires MFA session');
+select t.as_claims('00000000-0000-0000-0000-0000000000f1', '{"aal":"aal2"}');
 select t.ok((select count(*) from public.organizations)=3, 'HQ owner sees organization directory');
 select t.ok((select count(*) from public.territories)=2, 'HQ owner sees all territories');
 select t.ok((select count(*) from public.delivery_orders)=0, 'HQ sees no tenant orders without a grant');
