@@ -15,3 +15,4 @@
 | D-011 | 2026-12-14 | Ownership invariant enforced by a deferrable constraint trigger that writes the org row (serializes per org in all isolation levels) | Founder review gap #1 | Accepted |
 | D-012 | 2026-12-14 | B03 stays "brand system + prelaunch landing"; identity/onboarding lands in B04 per B04–B20 mandate | Mandate §01 | Accepted |
 | D-013 | 2026-12-14 | Extensions live in schema `extensions` (Supabase layout); local shim mirrors hosted default privileges | Engineering | Accepted |
+| D-014 | 2026-12-15 | Platform ops (owner/admin/dispatcher/finance) read merchant orders only once submitted for fulfilment (not draft/quoted); couriers never read orders via org membership, only via assignment | Engineering (corporate-operated pilot) | Accepted |
