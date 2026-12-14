@@ -86,8 +86,9 @@ test("G01 through the UI: merchant → ops → courier → finance → HQ → tr
   await step("picked up"); await step("in transit"); await step("arrived dropoff");
   await page.getByRole("button", { name: "delivered", exact: true }).click();
   await expect(alert(page)).toContainText("missing delivery photo");
-  await page.locator('input[type="file"][name="file"]').setInputFiles({ name: "door.png", mimeType: "image/png", buffer: PNG });
-  await page.getByRole("button", { name: "Photo" }).click();
+  const photoForm = page.locator("form", { has: page.getByRole("button", { name: "Photo", exact: true }) });
+  await photoForm.locator('input[type="file"]').setInputFiles({ name: "door.png", mimeType: "image/png", buffer: PNG });
+  await photoForm.getByRole("button", { name: "Photo", exact: true }).click();
   await expect(flash(page)).toContainText("delivery photo recorded (sha256");
   await step("delivered");
 

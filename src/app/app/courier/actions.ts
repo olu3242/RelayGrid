@@ -64,7 +64,7 @@ export async function captureEvidence(f: FormData) {
       const abs = path.join(/*turbopackIgnore: true*/ env().EVIDENCE_DIR, storagePath);
       await mkdir(path.dirname(abs), { recursive: true });
       await writeFile(abs, bytes, { flag: "wx" }).catch((e: NodeJS.ErrnoException) => { if (e.code !== "EEXIST") throw e; });
-    } else if (kind !== "pickup_scan") {
+    } else if (kind !== "pickup_scan" && kind !== "return_handoff") {
       throw new Error("A photo is required for this evidence type.");
     }
     await asUser((q) => q("select public.record_custody_event($1, $2, $3, $4, $5, $6, $7, $8, now())", [order, kind, clientEventId, sha, storagePath,

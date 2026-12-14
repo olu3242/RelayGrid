@@ -72,10 +72,15 @@ export default async function Courier({ searchParams }: { searchParams: Promise<
                   {s.kind === "pickup" && s.status === "arrived_pickup" && <form action={captureEvidence} className="flex gap-1">{hidden("order", s.order_id)}{hidden("kind", "pickup_scan")}<input name="barcode" placeholder="scan / reference" required /><Button variant="ghost">Scan</Button></form>}
                   {s.kind === "dropoff" && s.status === "arrived_dropoff" && <>
                     <form action={captureEvidence} className="flex gap-1">{hidden("order", s.order_id)}{hidden("kind", "delivery_photo")}<input type="file" name="file" accept="image/*" capture="environment" required /><Button variant="ghost">Photo</Button></form>
+                    <form action={captureEvidence} className="flex gap-1">{hidden("order", s.order_id)}{hidden("kind", "failed_attempt_photo")}<input type="file" name="file" aria-label="Attempt photo" accept="image/*" capture="environment" required /><Button variant="ghost">Attempt photo</Button></form>
                     {s.proof_policy?.pin && <form action={verifyPin} className="flex gap-1">{hidden("order", s.order_id)}<input name="pin" inputMode="numeric" placeholder="recipient PIN" required /><Button variant="ghost">Verify</Button></form>}
                     <form action={reportFailure} className="flex gap-1">{hidden("order", s.order_id)}
                       <select name="kind">{["recipient_unavailable", "incorrect_address", "damaged_package", "missing_package", "vehicle_breakdown", "failed_proof"].map((k) => <option key={k} value={k}>{k.replaceAll("_", " ")}</option>)}</select>
                       <input name="description" placeholder="what happened" required /><Button variant="danger">Fail</Button></form>
+                  </>}
+                  {s.kind === "dropoff" && s.status === "return_required" && <>
+                    <form action={captureEvidence} className="flex gap-1">{hidden("order", s.order_id)}{hidden("kind", "return_handoff")}<input name="barcode" placeholder="merchant hand-off ref" required /><Button variant="ghost">Hand off</Button></form>
+                    <form action={advance}>{hidden("order", s.order_id)}{hidden("to", "returned")}<Button>Mark returned</Button></form>
                   </>}
                 </div>,
               ])} />

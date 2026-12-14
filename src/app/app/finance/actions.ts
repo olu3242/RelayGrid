@@ -8,6 +8,10 @@ export async function settle(f: FormData) {
   return act(P, async () => { await asUser((q) => q("select public.settle_order($1)", [str(f, "order")])); return "Order settled to ledger (simulated payments)."; });
 }
 
+export async function settleReturn(f: FormData) {
+  return act(P, async () => { await asUser((q) => q("select public.settle_returned_order($1)", [str(f, "order")])); return "Return settled: courier paid for the attempt and return; merchant return billing awaits decision D-020."; });
+}
+
 export async function runBatch(f: FormData) {
   return act(P, async () => {
     const id = await asUser(async (q) => (await q<{ id: string }>("select public.run_settlement_batch($1, $2)::text id", [str(f, "start"), str(f, "end")]))[0]!.id);

@@ -34,6 +34,11 @@ insert into public.courier_profiles (user_id, organization_id, status, vehicle_t
   document_status, insurance_status, verification_source, eligibility_expires_on)
 values ('00000000-0000-0000-0000-0000000000e1','10000000-0000-0000-0000-0000000000f0','active','car',12,40000,12,29.4241,-98.4936,'verified','verified','synthetic',(now() + interval '1 year')::date),
        ('00000000-0000-0000-0000-0000000000e2','10000000-0000-0000-0000-00000000000f','active','suv',20,60000,15,29.4300,-98.4900,'verified','verified','synthetic',(now() + interval '1 year')::date);
+-- G05: the founder can drive routes. No availability is seeded, so the founder is never offered work until they
+-- set a window in the courier workspace. Founder driving pay is courier pay (account 2000), separate from owner profit.
+insert into public.courier_profiles (user_id, organization_id, status, vehicle_type, capacity_parcels, max_weight_grams, service_radius_miles, home_lat, home_lng,
+  document_status, insurance_status, verification_source, eligibility_expires_on, is_founder)
+values ('00000000-0000-0000-0000-0000000000f1','10000000-0000-0000-0000-0000000000f0','active','car',10,40000,12,29.4241,-98.4936,'verified','verified','synthetic',(now() + interval '1 year')::date, true);
 insert into public.courier_availability (courier_user_id, during)
 select u, tstzrange(now() - interval '1 hour', now() + interval '13 hours')  -- relative to seed time; couriers update it in-app
   from unnest(array['00000000-0000-0000-0000-0000000000e1','00000000-0000-0000-0000-0000000000e2']::uuid[]) u;

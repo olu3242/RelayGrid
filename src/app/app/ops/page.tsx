@@ -1,6 +1,6 @@
 import { asUser } from "@/server/auth";
 import { Button, Card, Flash, PageHeader, StatusBadge, Table, usd, short, when, Stat } from "../../_ui/ui";
-import { dispatch, exceptionAction, housekeeping, planRoutes } from "./actions";
+import { dispatch, disposeFailed, exceptionAction, housekeeping, planRoutes } from "./actions";
 
 type Rec = { action: string; requiresHuman: boolean };
 
@@ -14,6 +14,8 @@ export default async function Ops({ searchParams }: { searchParams: Promise<Reco
               (select count(distinct order_id)::int from public.route_stops s where s.route_id = r.id) orders,
               (select count(*)::int from public.route_offers o where o.route_id = r.id and o.status = 'open') open_offers
          from public.routes r where r.status <> 'cancelled' and r.planned_start > now() - interval '2 days' order by r.planned_start desc limit 30`),
+    failed: await q<{ id: string; merchant_reference: string | null; status: string; updated_at: Date }>(
+      "select id::text, merchant_reference, status, updated_at from public.delivery_orders where status in ('failed','return_required') order by updated_at limit 30"),
     exceptions: await q<{ id: string; kind: string; severity: string; status: string; order_id: string | null; due_at: Date; description: string; recommended_actions: Rec[] | null }>(
       "select id::text, kind, severity, status, order_id::text, due_at, description, recommended_actions from public.exceptions where status in ('open','acknowledged') order by due_at limit 30"),
   }));
@@ -45,6 +47,12 @@ export default async function Ops({ searchParams }: { searchParams: Promise<Reco
             ["planned", "offered"].includes(r.status) ? <form key="d" action={dispatch}>{hidden("route", r.id)}<Button variant="ghost">{r.open_offers ? `Re-offer (${r.open_offers} open)` : "Offer"}</Button></form> : null,
           ])} />
         </Card>
+        {d.failed.length > 0 && <Card title="Failed deliveries" className="xl:col-span-3" label="recorded">
+          <Table head={["Order", "Status", "Since", "Disposition"]} rows={d.failed.map((o) => [o.merchant_reference ?? short(o.id), <StatusBadge key="s" s={o.status} />, when(o.updated_at),
+            o.status === "failed" ? <div key="d" className="flex gap-1">
+              <form action={disposeFailed}>{hidden("order", o.id)}{hidden("to", "return_required")}<input name="reason" placeholder="reason" required /><Button variant="ghost">Return to merchant</Button></form>
+            </div> : <span key="w" className="text-xs text-cloud/50">awaiting courier hand-off</span>])} />
+        </Card>}
         <Card title="Exceptions" className="xl:col-span-3" label="recorded">
           <Table head={["Kind", "Sev", "Status", "Order", "Due", "Description", "Recommended (human approves)", "Actions"]} empty="No open exceptions." rows={d.exceptions.map((x) => [
             x.kind.replaceAll("_", " "), <StatusBadge key="sv" s={x.severity} />, <StatusBadge key="st" s={x.status} />, short(x.order_id), when(x.due_at),

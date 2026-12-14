@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { asUser } from "@/server/auth";
 import { Badge, Button, Card, Flash, PageHeader, StatusBadge, Table, usd, short, when } from "../../_ui/ui";
-import { reconcile, recordTip, runBatch, saveFixedCost, settle } from "./actions";
+import { reconcile, recordTip, runBatch, saveFixedCost, settle, settleReturn } from "./actions";
 
 export default async function Finance({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
@@ -9,6 +9,8 @@ export default async function Finance({ searchParams }: { searchParams: Promise<
     tb: await q<{ account_code: string; account_name: string; balance_cents: string }>("select * from public.trial_balance()"),
     delivered: await q<{ id: string; merchant_reference: string | null; quoted_price_cents: number; updated_at: Date }>(
       "select id::text, merchant_reference, quoted_price_cents, updated_at from public.delivery_orders where status = 'delivered' order by updated_at limit 30"),
+    returned: await q<{ id: string; merchant_reference: string | null; updated_at: Date }>(
+      "select id::text, merchant_reference, updated_at from public.delivery_orders where status = 'returned' order by updated_at limit 30"),
     batches: await q<{ id: string; period_start: string; period_end: string; status: string; totals: Record<string, number> }>(
       "select id::text, period_start::text, period_end::text, status, totals from public.settlement_batches order by created_at desc limit 10"),
     entries: await q<{ id: string; kind: string; memo: string | null; posted_at: Date; simulated: boolean; total: string }>(
@@ -34,6 +36,11 @@ export default async function Finance({ searchParams }: { searchParams: Promise<
             <form key="t" action={recordTip} className="flex gap-1">{hidden("order", o.id)}{hidden("nonce", randomUUID().slice(0, 8))}<input name="amount" type="number" min="0.01" step="0.01" placeholder="$" className="w-20!" required /><Button variant="ghost">Add</Button></form>,
           ])} />
         </Card>
+        {d.returned.length > 0 && <Card title="Returned to merchant" className="xl:col-span-3" label="recorded">
+          <Table head={["Order", "Returned", ""]} rows={d.returned.map((o) => [o.merchant_reference ?? short(o.id), when(o.updated_at),
+            <form key="r" action={settleReturn}>{hidden("order", o.id)}<Button>Settle return</Button></form>])} />
+          <p className="mt-2 text-xs text-cloud/45">Courier route pay accrues for the attempt and return. No merchant charge is posted until return billing is decided (D-020).</p>
+        </Card>}
         <Card title="Settlement batches" className="xl:col-span-2" label="simulated">
           <form action={runBatch} className="mb-4 flex flex-wrap items-end gap-2">
             <label>Period start<input type="date" name="start" defaultValue={today} required /></label>
