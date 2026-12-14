@@ -27,3 +27,40 @@ jobs:
           PGBIN: /usr/lib/postgresql/16/bin
           BASE_REF: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
         run: scripts/db-test.sh
+  app:
+    name: app (typecheck, lint, unit, build, integration, e2e)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      PGBIN: /usr/lib/postgresql/16/bin
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install PostgreSQL 16 server binaries
+        run: |
+          if [ ! -x /usr/lib/postgresql/16/bin/initdb ]; then
+            sudo apt-get update -q && sudo apt-get install -y -q postgresql-16 postgresql-contrib-16
+          fi
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - name: Unit tests (domain engines)
+        run: npm test
+      - name: Build
+        run: npm run build
+        env:
+          APP_ENV: ci
+      - name: Golden-scenario integration tests (ephemeral seeded DB)
+        run: npm run test:integration
+        env:
+          APP_ENV: ci
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: End-to-end pilot day (ephemeral seeded DB)
+        run: npm run test:e2e
+        env:
+          APP_ENV: ci

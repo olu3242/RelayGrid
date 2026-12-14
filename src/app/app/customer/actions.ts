@@ -1,0 +1,34 @@
+"use server";
+import { act, str, num } from "@/server/action";
+import { asUser } from "@/server/auth";
+import { withService } from "@/server/db";
+import { quoteDraftOrder } from "@/server/services/operations";
+
+const P = "/app/customer";
+
+export async function createCustomerOrder(f: FormData) {
+  return act(P, async () => {
+    const { id, sub } = await asUser(async (q, s) => ({ sub: s.sub, id: (await q<{ id: string }>("select public.create_customer_order($1, $2)::text id", [JSON.stringify({
+      pickup_address: str(f, "pickup_address"), pickup_postal_code: str(f, "pickup_postal_code"), pickup_lat: num(f, "pickup_lat"), pickup_lng: num(f, "pickup_lng"),
+      dropoff_address: str(f, "dropoff_address"), dropoff_postal_code: str(f, "dropoff_postal_code"), dropoff_lat: num(f, "dropoff_lat"), dropoff_lng: num(f, "dropoff_lng"),
+      recipient_name: str(f, "recipient_name"), recipient_phone: str(f, "recipient_phone"), package_count: 1,
+    }), str(f, "idem")]))[0]!.id }));
+    try {
+      const qt = await withService(sub, (q) => quoteDraftOrder(q, id));
+      return `Quoted ${(qt.price_cents / 100).toFixed(2)} USD. Online payment is not enabled during the pilot; operations will confirm with you.`;
+    } catch (e) {
+      return `Request saved (${id.slice(0, 8)}) but not priced: ${(e as Error).message}`;
+    }
+  });
+}
+
+export async function saveAddress(f: FormData) {
+  return act(P, async () => {
+    await asUser((q) => q("select public.save_customer_address($1)", [JSON.stringify({ label: str(f, "label"), address: str(f, "address"), postal_code: str(f, "postal_code") })]));
+    return "Address saved.";
+  });
+}
+
+export async function deleteAddress(f: FormData) {
+  return act(P, async () => { await asUser((q) => q("select public.delete_customer_address($1)", [str(f, "id")])); return "Address removed."; });
+}

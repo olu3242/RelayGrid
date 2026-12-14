@@ -1,0 +1,12 @@
+/** Interpret a `datetime-local` value (no zone) as America/Chicago wall time; returns ISO UTC. DST-aware. */
+export function chicagoLocalToIso(local: string): string {
+  const asUtc = new Date(`${local}Z`);
+  if (Number.isNaN(asUtc.getTime())) throw new Error("invalid date/time");
+  const offsetMin = (d: Date) => {
+    const p = new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", timeZoneName: "longOffset" }).formatToParts(d).find((x) => x.type === "timeZoneName")!.value;
+    const m = /GMT([+-])(\d{2}):(\d{2})/.exec(p);
+    return m ? (m[1] === "-" ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3])) : 0;
+  };
+  const first = new Date(asUtc.getTime() - offsetMin(asUtc) * 60000);
+  return new Date(asUtc.getTime() - offsetMin(first) * 60000).toISOString();
+}
