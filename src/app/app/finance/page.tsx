@@ -1,0 +1,63 @@
+import { randomUUID } from "node:crypto";
+import { asUser } from "@/server/auth";
+import { Badge, Button, Card, Flash, PageHeader, StatusBadge, Table, usd, short, when } from "../../_ui/ui";
+import { reconcile, recordTip, runBatch, saveFixedCost, settle } from "./actions";
+
+export default async function Finance({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const sp = await searchParams;
+  const d = await asUser(async (q) => ({
+    tb: await q<{ account_code: string; account_name: string; balance_cents: string }>("select * from public.trial_balance()"),
+    delivered: await q<{ id: string; merchant_reference: string | null; quoted_price_cents: number; updated_at: Date }>(
+      "select id::text, merchant_reference, quoted_price_cents, updated_at from public.delivery_orders where status = 'delivered' order by updated_at limit 30"),
+    batches: await q<{ id: string; period_start: string; period_end: string; status: string; totals: Record<string, number> }>(
+      "select id::text, period_start::text, period_end::text, status, totals from public.settlement_batches order by created_at desc limit 10"),
+    entries: await q<{ id: string; kind: string; memo: string | null; posted_at: Date; simulated: boolean; total: string }>(
+      "select e.id::text, e.kind, e.memo, e.posted_at, e.simulated, (select sum(amount_cents) filter (where amount_cents > 0) from public.journal_lines l where l.entry_id = e.id)::bigint total from public.journal_entries e order by posted_at desc limit 15"),
+    costs: await q<{ id: string; label: string; category: string; monthly_cents: number; active: boolean }>("select id::text, label, category, monthly_cents, active from public.fixed_costs order by created_at"),
+  }));
+  const net = d.tb.reduce((s, r) => s + Number(r.balance_cents), 0);
+  const today = new Date().toISOString().slice(0, 10);
+  const hidden = (n: string, v: string) => <input type="hidden" name={n} value={v} />;
+  return (
+    <>
+      <PageHeader title="Finance" subtitle="Immutable double-entry ledger. Payments and payouts are simulated until a processor is certified — nothing here moves real money." />
+      <Flash sp={sp} />
+      <div className="grid gap-4 xl:grid-cols-3">
+        <Card title="Trial balance" label="recorded" actions={<Badge tone={net === 0 ? "good" : "bad"}>{net === 0 ? "balanced" : `off by ${usd(net)}`}</Badge>}>
+          <Table head={["Account", "Name", "Balance"]} empty="No postings yet." rows={d.tb.map((r) => [r.account_code, r.account_name, <span key="b" className="tabular-nums">{usd(r.balance_cents)}</span>])} />
+          <p className="mt-2 text-xs text-cloud/45">Debits positive, credits negative.</p>
+        </Card>
+        <Card title="Delivered, awaiting settlement" className="xl:col-span-2" label="recorded">
+          <Table head={["Order", "Price", "Delivered", "", "Tip"]} empty="Nothing to settle." rows={d.delivered.map((o) => [
+            o.merchant_reference ?? short(o.id), usd(o.quoted_price_cents), when(o.updated_at),
+            <form key="s" action={settle}>{hidden("order", o.id)}<Button>Settle</Button></form>,
+            <form key="t" action={recordTip} className="flex gap-1">{hidden("order", o.id)}{hidden("nonce", randomUUID().slice(0, 8))}<input name="amount" type="number" min="0.01" step="0.01" placeholder="$" className="w-20!" required /><Button variant="ghost">Add</Button></form>,
+          ])} />
+        </Card>
+        <Card title="Settlement batches" className="xl:col-span-2" label="simulated">
+          <form action={runBatch} className="mb-4 flex flex-wrap items-end gap-2">
+            <label>Period start<input type="date" name="start" defaultValue={today} required /></label>
+            <label>Period end<input type="date" name="end" defaultValue={today} required /></label>
+            <Button>Run batch</Button>
+          </form>
+          <Table head={["Batch", "Period", "Status", "Totals", ""]} empty="No batches yet." rows={d.batches.map((b) => [
+            short(b.id), `${b.period_start} → ${b.period_end}`, <StatusBadge key="s" s={b.status} />, <code key="t" className="text-xs text-cloud/60">{JSON.stringify(b.totals)}</code>,
+            b.status === "posted" ? <form key="r" action={reconcile}>{hidden("batch", b.id)}<Button variant="ghost">Reconcile</Button></form> : null,
+          ])} />
+        </Card>
+        <Card title="Fixed costs (founder economics)">
+          <Table head={["Cost", "Monthly", ""]} empty="None recorded." rows={d.costs.map((c) => [c.label, usd(c.monthly_cents), c.active ? <Badge key="a" tone="good">active</Badge> : <Badge key="a">inactive</Badge>])} />
+          <form action={saveFixedCost} className="mt-3 grid grid-cols-2 gap-2">
+            <label className="col-span-2">Label<input name="label" required minLength={2} /></label>
+            <label>Category<select name="category">{["software", "insurance", "vehicle", "phone", "accounting", "legal", "marketing", "other"].map((c) => <option key={c}>{c}</option>)}</select></label>
+            <label>Monthly ($)<input name="monthly" type="number" step="0.01" min="0" required /></label>
+            <Button className="col-span-2">Add cost</Button>
+          </form>
+        </Card>
+        <Card title="Recent journal entries" className="xl:col-span-3" label="recorded">
+          <Table head={["Entry", "Kind", "Memo", "Posted", "Amount", ""]} rows={d.entries.map((e) => [short(e.id), e.kind, e.memo ?? "", when(e.posted_at), usd(e.total), e.simulated ? <Badge key="s" tone="warn">simulated</Badge> : null])} />
+        </Card>
+      </div>
+    </>
+  );
+}

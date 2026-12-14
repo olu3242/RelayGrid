@@ -1,0 +1,107 @@
+import { asUser } from "@/server/auth";
+import { Badge, Button, Card, Flash, PageHeader, Stat, StatusBadge, Table, usd, short, when } from "../../_ui/ui";
+import { addAvailability, advance, captureEvidence, clearAvailability, releaseRoute, reportFailure, respondOffer, saveProfile, verifyPin } from "./actions";
+
+const NEXT: Record<string, string> = { assigned: "arrived_pickup", arrived_pickup: "picked_up", picked_up: "in_transit", in_transit: "arrived_dropoff", arrived_dropoff: "delivered" };
+type Disclosure = { guaranteed_pay_cents: number; total_miles: number; pickup_miles: number; stops: number; est_minutes: number; est_gross_hourly_cents: number; pickup_zones: string[]; dropoff_zones: string[] };
+
+export default async function Courier({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const sp = await searchParams;
+  const d = await asUser(async (q, s) => ({
+    profile: (await q<{ status: string; vehicle_type: string; capacity_parcels: number; max_weight_grams: number; service_radius_miles: string; home_lat: string | null; home_lng: string | null; vehicle_cost_cents_per_mile: number | null; document_status: string; insurance_status: string; verification_source: string }>(
+      "select status, vehicle_type, capacity_parcels, max_weight_grams, service_radius_miles, home_lat, home_lng, vehicle_cost_cents_per_mile, document_status, insurance_status, verification_source from public.courier_profiles where user_id = $1", [s.sub]))[0],
+    eligibility: (await q<{ e: string[] }>("select public.my_courier_eligibility() e"))[0]?.e ?? [],
+    availability: await q<{ id: string; during: string }>("select id::text, during::text from public.courier_availability where courier_user_id = $1 and upper(during) > now() order by lower(during)", [s.sub]),
+    offers: await q<{ id: string; route_id: string; disclosure: Disclosure; expires_at: Date }>("select id::text, route_id::text, disclosure, expires_at from public.route_offers where courier_user_id = $1 and status = 'open' and expires_at > now() order by expires_at", [s.sub]),
+    stops: await q<{ route_id: string; seq: number; kind: string; order_id: string; address: string; planned_eta: Date; status: string; proof_policy: { photo?: boolean; pin?: boolean } }>(
+      `select s.route_id::text, s.seq, s.kind, s.order_id::text, s.address, s.planned_eta, o.status, o.proof_policy
+         from public.route_stops s join public.routes r on r.id = s.route_id join public.delivery_orders o on o.id = s.order_id
+        where r.courier_user_id = $1 and r.status in ('assigned','in_progress') order by s.route_id, s.seq`, [s.sub]),
+    earnings: await q<{ account_code: string; total: string }>("select account_code, -sum(amount_cents)::bigint total from public.journal_lines where courier_user_id = $1 and account_code in ('2000','2300') group by 1", [s.sub]),
+  }));
+  const p = d.profile;
+  const earned = (code: string) => Number(d.earnings.find((e) => e.account_code === code)?.total ?? 0);
+  const routeIds = [...new Set(d.stops.map((s) => s.route_id))];
+  const hidden = (n: string, v: string) => <input type="hidden" name={n} value={v} />;
+  return (
+    <>
+      <PageHeader title="Courier" subtitle="Every offer shows guaranteed pay, miles and time before you accept. Tips are always yours and never count toward minimum pay." />
+      <Flash sp={sp} />
+      <div className="grid gap-4 xl:grid-cols-3">
+        <Card title="Eligibility" label="recorded">
+          {d.eligibility.length === 0 ? <Badge tone="good">eligible for offers</Badge> : <ul className="space-y-1 text-sm text-amber-200/80">{d.eligibility.map((e) => <li key={e}>• {e}</li>)}</ul>}
+          {p && <p className="mt-3 text-xs text-cloud/50">Documents {p.document_status} · insurance {p.insurance_status} · source {p.verification_source}{p.verification_source === "synthetic" ? " (local demo only — never counts on hosted)" : ""}</p>}
+          <div className="mt-4 grid grid-cols-2 gap-3">
+            <Stat label="Pay accrued (unpaid)" value={usd(earned("2000"))} hint="balance on courier payable" />
+            <Stat label="Tips owed" value={usd(earned("2300"))} hint="separate from pay" />
+          </div>
+        </Card>
+        <Card title="Open offers" className="xl:col-span-2" label="recorded">
+          {d.offers.length === 0 && <p className="text-sm text-cloud/50">No open offers. Keep availability current to receive routes.</p>}
+          <div className="grid gap-3 md:grid-cols-2">
+            {d.offers.map((o) => (
+              <div key={o.id} className="glow rounded-xl border border-signal/20 p-4">
+                <div className="flex items-baseline justify-between"><span className="font-display text-3xl font-semibold text-signal">{usd(o.disclosure.guaranteed_pay_cents)}</span><span className="text-xs text-cloud/50">expires {when(o.expires_at)}</span></div>
+                <div className="mt-1 text-xs text-cloud/60">guaranteed + tips · est. {usd(o.disclosure.est_gross_hourly_cents)}/h gross</div>
+                <dl className="mt-3 grid grid-cols-3 gap-2 text-xs">
+                  <div><dt className="text-cloud/50">Total miles</dt><dd>{o.disclosure.total_miles}</dd></div>
+                  <div><dt className="text-cloud/50">To pickup</dt><dd>{o.disclosure.pickup_miles} mi</dd></div>
+                  <div><dt className="text-cloud/50">Est. time</dt><dd>{o.disclosure.est_minutes} min</dd></div>
+                  <div><dt className="text-cloud/50">Stops</dt><dd>{o.disclosure.stops}</dd></div>
+                  <div className="col-span-2"><dt className="text-cloud/50">Zones</dt><dd>{(o.disclosure.pickup_zones ?? []).join(", ")} → {(o.disclosure.dropoff_zones ?? []).join(", ")}</dd></div>
+                </dl>
+                <div className="mt-4 flex gap-2">
+                  <form action={respondOffer}>{hidden("offer", o.id)}{hidden("decision", "accept")}<Button>Accept</Button></form>
+                  <form action={respondOffer} className="flex gap-1">{hidden("offer", o.id)}{hidden("decision", "reject")}<input name="reason" placeholder="reason (optional)" /><Button variant="ghost">Decline</Button></form>
+                </div>
+              </div>
+            ))}
+          </div>
+        </Card>
+        <Card title="Active route" className="xl:col-span-3" label="recorded">
+          {routeIds.length === 0 && <p className="text-sm text-cloud/50">No active route.</p>}
+          {routeIds.map((rid) => (
+            <div key={rid} className="mb-4">
+              <div className="mb-2 flex items-center justify-between text-sm"><span>Route {short(rid)}</span>
+                <form action={releaseRoute} className="flex gap-1">{hidden("route", rid)}<input name="reason" placeholder="why release?" required /><Button variant="danger">Release route</Button></form></div>
+              <Table head={["#", "Stop", "Address", "ETA", "Order", "Next step", "Evidence"]} rows={d.stops.filter((s) => s.route_id === rid).map((s) => [
+                s.seq, s.kind, s.address, when(s.planned_eta), <StatusBadge key="st" s={s.status} />,
+                NEXT[s.status] && ((s.kind === "pickup" && ["assigned", "arrived_pickup"].includes(s.status)) || (s.kind === "dropoff" && ["picked_up", "in_transit", "arrived_dropoff"].includes(s.status)))
+                  ? <form key="n" action={advance}>{hidden("order", s.order_id)}{hidden("to", NEXT[s.status]!)}<Button>{NEXT[s.status]!.replaceAll("_", " ")}</Button></form> : null,
+                <div key="e" className="flex min-w-72 flex-col gap-1">
+                  {s.kind === "pickup" && s.status === "arrived_pickup" && <form action={captureEvidence} className="flex gap-1">{hidden("order", s.order_id)}{hidden("kind", "pickup_scan")}<input name="barcode" placeholder="scan / reference" required /><Button variant="ghost">Scan</Button></form>}
+                  {s.kind === "dropoff" && s.status === "arrived_dropoff" && <>
+                    <form action={captureEvidence} className="flex gap-1">{hidden("order", s.order_id)}{hidden("kind", "delivery_photo")}<input type="file" name="file" accept="image/*" capture="environment" required /><Button variant="ghost">Photo</Button></form>
+                    {s.proof_policy?.pin && <form action={verifyPin} className="flex gap-1">{hidden("order", s.order_id)}<input name="pin" inputMode="numeric" placeholder="recipient PIN" required /><Button variant="ghost">Verify</Button></form>}
+                    <form action={reportFailure} className="flex gap-1">{hidden("order", s.order_id)}
+                      <select name="kind">{["recipient_unavailable", "incorrect_address", "damaged_package", "missing_package", "vehicle_breakdown", "failed_proof"].map((k) => <option key={k} value={k}>{k.replaceAll("_", " ")}</option>)}</select>
+                      <input name="description" placeholder="what happened" required /><Button variant="danger">Fail</Button></form>
+                  </>}
+                </div>,
+              ])} />
+            </div>
+          ))}
+        </Card>
+        <Card title="Availability">
+          <Table head={["Window", ""]} empty="No upcoming availability." rows={d.availability.map((a) => [<span key="w" className="text-xs">{a.during}</span>, <form key="c" action={clearAvailability}>{hidden("id", a.id)}<Button variant="ghost">Remove</Button></form>])} />
+          <form action={addAvailability} className="mt-3 grid grid-cols-2 gap-2">
+            <label>Start<input name="start" type="datetime-local" required /></label><label>End<input name="end" type="datetime-local" required /></label>
+            <Button className="col-span-2">Add window</Button>
+          </form>
+        </Card>
+        <Card title="Vehicle & profile" className="xl:col-span-2">
+          <form action={saveProfile} className="grid gap-3 md:grid-cols-4">
+            <label>Vehicle<select name="vehicle_type" defaultValue={p?.vehicle_type ?? "car"}>{["bike", "cargo_bike", "car", "suv", "van"].map((v) => <option key={v}>{v}</option>)}</select></label>
+            <label>Parcels capacity<input name="capacity_parcels" type="number" defaultValue={p?.capacity_parcels ?? 10} /></label>
+            <label>Max weight (g)<input name="max_weight_grams" type="number" defaultValue={p?.max_weight_grams ?? 30000} /></label>
+            <label>Service radius (mi)<input name="service_radius_miles" type="number" step="0.5" defaultValue={p?.service_radius_miles ?? 10} /></label>
+            <label>Home lat<input name="home_lat" defaultValue={p?.home_lat ?? ""} /></label>
+            <label>Home lng<input name="home_lng" defaultValue={p?.home_lng ?? ""} /></label>
+            <label>Your vehicle cost (¢/mi, optional)<input name="vehicle_cost_cents_per_mile" type="number" defaultValue={p?.vehicle_cost_cents_per_mile ?? ""} /></label>
+            <div className="flex items-end"><Button>Save</Button></div>
+          </form>
+        </Card>
+      </div>
+    </>
+  );
+}

@@ -53,3 +53,12 @@ describe("geo", () => {
     expect(t.source).toBe("approximate");
   });
 });
+
+import { chicagoLocalToIso } from "@/lib/time";
+describe("time", () => {
+  it("interprets datetime-local as America/Chicago (CST and CDT)", () => {
+    expect(chicagoLocalToIso("2026-12-15T09:00")).toBe("2026-12-15T15:00:00.000Z");
+    expect(chicagoLocalToIso("2026-07-15T09:00")).toBe("2026-07-15T14:00:00.000Z");
+    expect(() => chicagoLocalToIso("nope")).toThrow();
+  });
+});

@@ -80,6 +80,15 @@ select t.throws(format($$select public.create_route_offer(%L, '00000000-0000-000
 update app_private.settings set value = '"simulation"' where key = 'dispatch_mode';
 select t.as_user('00000000-0000-0000-0000-0000000000e2');
 select t.ok((select count(*) from public.route_offers)=1 and (select count(*) from public.delivery_orders)=0, 'courier sees own offer but no order PII before acceptance');
+-- Dispatch candidate feed (RELAY ranking input): ops only, eligibility from the same DB function as enforcement
+select t.throws(format($$select * from public.courier_candidates(%L)$$, t.id('r1')), 'operations only', 'courier cannot read the dispatch candidate feed');
+select t.as_user('00000000-0000-0000-0000-0000000000a2');
+select t.throws(format($$select * from public.courier_candidates(%L)$$, t.id('r1')), 'operations only', 'merchant cannot read the dispatch candidate feed');
+select t.as_user('00000000-0000-0000-0000-0000000000f2');
+select t.ok((select count(*) from public.courier_candidates(t.id('r1'))) >= 2, 'ops dispatcher reads candidate feed');
+select t.ok((select cardinality(ineligibility) = 0 from public.courier_candidates(t.id('r1')) where user_id='00000000-0000-0000-0000-0000000000e1'),
+            'verified courier shows no hard ineligibility in feed');
+select t.ok(not exists (select 1 from information_schema.routine_privileges where routine_name='courier_candidates' and grantee='anon'), 'anon cannot execute candidate feed');
 
 -- G12: duplicate acceptance race (two couriers, two sessions)
 reset role;

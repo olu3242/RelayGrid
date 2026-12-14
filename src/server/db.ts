@@ -1,0 +1,82 @@
+import pg from "pg";
+import { env } from "./env";
+
+/**
+ * Database access mirrors PostgREST: each unit of work runs in one transaction under the Supabase role it is
+ * entitled to (anon / authenticated / service_role) with JWT claims set locally, so RLS and every RPC guard apply
+ * exactly as they do for any other client. There is no privileged shortcut for UI code.
+ */
+let pool: pg.Pool | null = null;
+function getPool() {
+  pool ??= new pg.Pool({ connectionString: env().DATABASE_URL, max: 10, idleTimeoutMillis: 10_000 });
+  return pool;
+}
+export async function closePool() {
+  await pool?.end();
+  pool = null;
+}
+
+export type Q = <T = Record<string, unknown>>(sql: string, params?: unknown[]) => Promise<T[]>;
+export interface Actor { sub: string; email?: string; aal?: "aal1" | "aal2" }
+
+async function tx<T>(setup: (c: pg.PoolClient) => Promise<void>, fn: (q: Q) => Promise<T>): Promise<T> {
+  const client = await getPool().connect();
+  try {
+    await client.query("begin");
+    await setup(client);
+    const q: Q = async (sql, params) => (await client.query(sql, params as unknown[])).rows;
+    const out = await fn(q);
+    await client.query("commit");
+    return out;
+  } catch (e) {
+    await client.query("rollback").catch(() => {});
+    throw e;
+  } finally {
+    client.release();
+  }
+}
+
+export function withUser<T>(actor: Actor, fn: (q: Q) => Promise<T>) {
+  return tx(async (c) => {
+    const claims = JSON.stringify({ sub: actor.sub, email: actor.email, aal: actor.aal ?? "aal1", role: "authenticated" });
+    await c.query("select set_config('request.jwt.claims', $1, true), set_config('request.jwt.claim.sub', $2, true)", [claims, actor.sub]);
+    await c.query("set local role authenticated");
+  }, fn);
+}
+
+export function withAnon<T>(fn: (q: Q) => Promise<T>) {
+  return tx(async (c) => {
+    await c.query("select set_config('request.jwt.claims', '{\"role\":\"anon\"}', true), set_config('request.jwt.claim.sub', '', true)");
+    await c.query("set local role anon");
+  }, fn);
+}
+
+/** Trusted server path (workers, planners). `actor` attributes the action for audit; null = system. */
+export function withService<T>(actor: string | null, fn: (q: Q) => Promise<T>) {
+  return tx(async (c) => {
+    await c.query("select set_config('request.jwt.claims', '', true), set_config('request.jwt.claim.sub', '', true), set_config('app.actor_user_id', $1, true)", [actor ?? ""]);
+    await c.query("set local role service_role");
+  }, fn);
+}
+
+/**
+ * Local auth adapter only: resolve a synthetic account by email. auth.users is not readable by API roles (as in
+ * hosted Supabase, where GoTrue owns it), so this one read-only lookup runs as the connection owner. It refuses to
+ * run unless AUTH_MODE=local and APP_ENV is local/ci; the hosted adapter replaces it (BLK-001).
+ */
+export async function localIdentityLookup(email: string): Promise<{ id: string; email: string } | null> {
+  const e = env();
+  if (e.AUTH_MODE !== "local" || (e.APP_ENV !== "local" && e.APP_ENV !== "ci")) throw new Error("Local identity lookup is disabled in this environment");
+  const { rows } = await getPool().query<{ id: string; email: string }>(
+    "select u.id::text, u.email from auth.users u left join public.profiles p on p.id = u.id where lower(u.email) = lower($1) and coalesce(p.account_status,'active') = 'active' limit 1",
+    [email.trim()],
+  );
+  return rows[0] ?? null;
+}
+
+/** Map Postgres errors to a user-safe message (RPC guards raise human-readable messages). */
+export function dbErrorMessage(e: unknown): string {
+  const err = e as { message?: string; code?: string };
+  if (err?.code === "42501" && /permission denied/.test(err.message ?? "")) return "You do not have permission to do that.";
+  return (err?.message ?? "Unexpected error").replace(/^FAIL: /, "");
+}

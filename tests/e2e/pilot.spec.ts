@@ -1,0 +1,124 @@
+import { test, expect, type Page } from "@playwright/test";
+
+// End-to-end pilot day through the real UI against a seeded local database (synthetic data only).
+test.describe.configure({ mode: "serial" });
+
+const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+
+async function signIn(page: Page, email: string) {
+  await page.context().clearCookies();
+  await page.goto("/signin");
+  await page.getByLabel("Email").fill(email);
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.waitForURL(/\/app\//);
+}
+// Scoped to the app's flash element: Next's route announcer also carries role="alert".
+const flash = (page: Page) => page.locator('[data-flash="ok"][role="status"]');
+const alert = (page: Page) => page.locator('[data-flash="error"][role="alert"]');
+
+test("landing: live coverage check and consent-gated interest capture", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Local delivery");
+  await page.getByLabel("ZIP code").fill("78210");
+  await page.getByRole("button", { name: "Check" }).click();
+  await expect(flash(page)).toContainText("inside our San Antonio Central pilot area");
+  await page.getByLabel("ZIP code").fill("78249");
+  await page.getByRole("button", { name: "Check" }).click();
+  await expect(flash(page)).toContainText("outside the current pilot area");
+  const form = page.locator("#interest form");
+  await form.getByLabel("Business name").fill("Southtown Books");
+  await form.getByLabel("Email").fill("owner@southtownbooks.test");
+  await form.getByLabel(/I agree to be contacted/).check();
+  await form.getByRole("button", { name: /Request a pilot conversation/ }).click();
+  await expect(flash(page)).toContainText("we received your details");
+});
+
+test("unauthenticated users are sent to sign-in; merchants cannot open HQ", async ({ page }) => {
+  await page.context().clearCookies();
+  await page.goto("/app/hq");
+  await expect(page).toHaveURL(/\/signin/);
+  await signIn(page, "dispatch@alamo-florist.test");
+  await page.goto("/app/hq");
+  await expect(page.getByText("This workspace is not available to you")).toBeVisible();
+});
+
+test("G01 through the UI: merchant → ops → courier → finance → HQ → tracking", async ({ page }) => {
+  // merchant creates and books
+  await signIn(page, "dispatch@alamo-florist.test");
+  await expect(page).toHaveURL(/\/app\/merchant/);
+  const f = page.locator("form", { has: page.getByRole("button", { name: "Create & quote" }) });
+  await f.getByLabel("Reference").fill("E2E-001");
+  await f.getByLabel("Pickup address").fill("1100 S Alamo St, San Antonio, TX");
+  await f.getByLabel("Pickup ZIP").fill("78210");
+  await f.getByLabel("Lat").nth(0).fill("29.4106"); await f.getByLabel("Lng").nth(0).fill("-98.4936");
+  await f.getByLabel("Drop-off address").fill("6000 Broadway, San Antonio, TX");
+  await f.getByLabel("Drop-off ZIP").fill("78209");
+  await f.getByLabel("Lat").nth(1).fill("29.476"); await f.getByLabel("Lng").nth(1).fill("-98.4651");
+  await f.getByLabel("Recipient", { exact: true }).fill("Rosa M");
+  await f.getByLabel("Recipient phone").fill("+1 210 555 0142");
+  await f.getByRole("button", { name: "Create & quote" }).click();
+  await expect(flash(page)).toContainText(/quoted at \$\d+\.\d\d/);
+  const row = page.locator("tr", { hasText: "E2E-001" });
+  await row.getByRole("button", { name: "Confirm" }).click();
+  await expect(flash(page)).toContainText("confirmed");
+  await page.locator("tr", { hasText: "E2E-001" }).getByRole("button", { name: "Mark ready" }).click();
+  await expect(flash(page)).toContainText("ready for pickup");
+
+  // operations plans and offers
+  await signIn(page, "ops@relaygrid.test");
+  await page.goto("/app/ops");
+  await page.getByRole("button", { name: "Plan routes" }).click();
+  await expect(flash(page)).toContainText("Planned 1 route(s) covering 1 order(s)");
+  await page.getByRole("button", { name: /^Offer$/ }).first().click();
+  await expect(flash(page)).toContainText(/Offered to \d courier\(s\)/);
+
+  // courier accepts and delivers with evidence
+  await signIn(page, "eve@couriers.test");
+  await page.goto("/app/courier");
+  await expect(page.getByText("guaranteed + tips")).toBeVisible();
+  await page.getByRole("button", { name: "Accept" }).first().click();
+  await expect(flash(page)).toContainText("Route accepted");
+  const step = async (name: string) => { await page.getByRole("button", { name, exact: true }).click(); await expect(flash(page)).toContainText("Marked"); };
+  await step("arrived pickup");
+  await page.getByPlaceholder("scan / reference").fill("E2E-001");
+  await page.getByRole("button", { name: "Scan" }).click();
+  await expect(flash(page)).toContainText("pickup scan recorded");
+  await step("picked up"); await step("in transit"); await step("arrived dropoff");
+  await page.getByRole("button", { name: "delivered", exact: true }).click();
+  await expect(alert(page)).toContainText("missing delivery photo");
+  await page.locator('input[type="file"][name="file"]').setInputFiles({ name: "door.png", mimeType: "image/png", buffer: PNG });
+  await page.getByRole("button", { name: "Photo" }).click();
+  await expect(flash(page)).toContainText("delivery photo recorded (sha256");
+  await step("delivered");
+
+  // finance settles; ledger balanced
+  await signIn(page, "finance@relaygrid.test");
+  await page.goto("/app/finance");
+  await page.locator("tr", { hasText: "E2E-001" }).getByRole("button", { name: "Settle" }).click();
+  await expect(flash(page)).toContainText("settled");
+  await expect(page.getByText("balanced", { exact: true })).toBeVisible();
+
+  // founder command center reflects it
+  await signIn(page, "hq@relaygrid.test");
+  await expect(page).toHaveURL(/\/app\/hq/);
+  await expect(page.getByText("Delivered").locator("..")).toContainText("1");
+
+  // merchant issues a tracking link; recipient leaves feedback anonymously
+  await signIn(page, "dispatch@alamo-florist.test");
+  await page.locator("tr", { hasText: "E2E-001" }).getByRole("button", { name: "Tracking link" }).click();
+  const link = /\/track\/[0-9a-f]{48}/.exec((await flash(page).textContent()) ?? "")![0];
+  await page.context().clearCookies();
+  await page.goto(link);
+  await expect(page.getByRole("heading", { name: /Delivery from Alamo Florist/ })).toBeVisible();
+  await expect(page.locator("main")).not.toContainText("Rosa");
+  await page.getByRole("button", { name: "Send feedback" }).click();
+  await expect(flash(page)).toContainText("Thank you");
+});
+
+test("governance pages render live records", async ({ page }) => {
+  await signIn(page, "hq@relaygrid.test");
+  for (const [path, text] of [["/app/simulator", "Monthly result"], ["/app/agents", "Roster & kill switches"], ["/app/crm", "Southtown Books"], ["/app/readiness", "R30"], ["/app/network", "Service coverage"]] as const) {
+    await page.goto(path);
+    await expect(page.getByText(text).first()).toBeVisible();
+  }
+});

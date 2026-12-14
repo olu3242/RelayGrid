@@ -1,0 +1,30 @@
+@import "tailwindcss";
+@import "../../design/tokens.css";
+
+@theme {
+  --color-carbon: #101010;
+  --color-signal: #B8F53C;
+  --color-cloud: #F5F5F0;
+  --color-graphite: #737373;
+  --color-steel: #D4D4D4;
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: Inter, ui-sans-serif, system-ui, sans-serif;
+}
+
+html { background: var(--rg-carbon); color: var(--rg-cloud); }
+body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+.glass { background: rgb(245 245 240 / 0.04); border: 1px solid rgb(245 245 240 / 0.09); backdrop-filter: blur(14px); }
+.glow { box-shadow: 0 0 0 1px rgb(184 245 60 / 0.25), 0 10px 40px -12px rgb(184 245 60 / 0.25); }
+.grid-bg {
+  background-image: radial-gradient(ellipse at top, rgb(184 245 60 / 0.10), transparent 55%),
+    linear-gradient(rgb(245 245 240 / 0.03) 1px, transparent 1px), linear-gradient(90deg, rgb(245 245 240 / 0.03) 1px, transparent 1px);
+  background-size: auto, 48px 48px, 48px 48px;
+}
+input, select, textarea {
+  background: rgb(245 245 240 / 0.05); border: 1px solid rgb(245 245 240 / 0.14); border-radius: 10px; padding: 0.5rem 0.75rem;
+  color: var(--rg-cloud); width: 100%;
+}
+input:focus, select:focus, textarea:focus { outline: 2px solid var(--rg-signal); outline-offset: 1px; }
+label { font-size: 0.8rem; color: rgb(245 245 240 / 0.7); display: grid; gap: 0.25rem; }
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.rise { animation: rise .35s ease-out both; }
