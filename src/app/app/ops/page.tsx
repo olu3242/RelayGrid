@@ -50,7 +50,7 @@ export default async function Ops({ searchParams }: { searchParams: Promise<Reco
         {d.failed.length > 0 && <Card title="Failed deliveries" className="xl:col-span-3" label="recorded">
           <Table head={["Order", "Status", "Since", "Disposition"]} rows={d.failed.map((o) => [o.merchant_reference ?? short(o.id), <StatusBadge key="s" s={o.status} />, when(o.updated_at),
             o.status === "failed" ? <div key="d" className="flex gap-1">
-              <form action={disposeFailed}>{hidden("order", o.id)}{hidden("to", "return_required")}<input name="reason" placeholder="reason" required /><Button variant="ghost">Return to merchant</Button></form>
+              <form action={disposeFailed}>{hidden("order", o.id)}<input name="reason" placeholder="reason" required /><Button variant="ghost">Return to merchant</Button></form>
             </div> : <span key="w" className="text-xs text-cloud/50">awaiting courier hand-off</span>])} />
         </Card>}
         <Card title="Exceptions" className="xl:col-span-3" label="recorded">

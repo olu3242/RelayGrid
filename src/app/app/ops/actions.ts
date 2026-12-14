@@ -46,13 +46,11 @@ export async function housekeeping(f: FormData) {
   });
 }
 
-/** Failed-order disposition: start a return to the merchant, or re-plan for another attempt. */
+/** Failed-order disposition: return to the merchant. Re-planning is withheld until it detaches the old route (L10). */
 export async function disposeFailed(f: FormData) {
   return act(P, async () => {
-    const to = str(f, "to");
-    if (!["return_required", "planned"].includes(to)) throw new Error("Unsupported disposition.");
-    await asUser((q) => q("select public.transition_order($1, $2, $3)", [str(f, "order"), to, str(f, "reason") || null]));
-    return to === "return_required" ? "Return started; the courier brings the package back to the merchant." : "Order re-planned for another attempt.";
+    await asUser((q) => q("select public.transition_order($1, 'return_required', $2)", [str(f, "order"), str(f, "reason") || null]));
+    return "Return started; the courier brings the package back to the merchant.";
   });
 }
 

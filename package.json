@@ -17,7 +17,8 @@
     "test:integration": "scripts/with-db.sh vitest run --config vitest.integration.config.ts",
     "test:e2e": "scripts/with-db.sh playwright test --trace off",
     "db:local": "KEEP_DB=1 scripts/db-test.sh",
-    "worker": "tsx src/server/worker.ts"
+    "worker": "tsx src/server/worker.ts",
+    "screenshots": "scripts/with-db.sh playwright test -c playwright.screens.config.ts --trace off"
   },
   "dependencies": {
     "next": "^16.5.1",

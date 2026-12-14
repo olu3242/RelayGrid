@@ -11,7 +11,7 @@ export default async function Courier({ searchParams }: { searchParams: Promise<
     profile: (await q<{ status: string; vehicle_type: string; capacity_parcels: number; max_weight_grams: number; service_radius_miles: string; home_lat: string | null; home_lng: string | null; vehicle_cost_cents_per_mile: number | null; document_status: string; insurance_status: string; verification_source: string }>(
       "select status, vehicle_type, capacity_parcels, max_weight_grams, service_radius_miles, home_lat, home_lng, vehicle_cost_cents_per_mile, document_status, insurance_status, verification_source from public.courier_profiles where user_id = $1", [s.sub]))[0],
     eligibility: (await q<{ e: string[] }>("select public.my_courier_eligibility() e"))[0]?.e ?? [],
-    availability: await q<{ id: string; during: string }>("select id::text, during::text from public.courier_availability where courier_user_id = $1 and upper(during) > now() order by lower(during)", [s.sub]),
+    availability: await q<{ id: string; starts: Date; ends: Date }>("select id::text, lower(during) starts, upper(during) ends from public.courier_availability where courier_user_id = $1 and upper(during) > now() order by lower(during)", [s.sub]),
     offers: await q<{ id: string; route_id: string; disclosure: Disclosure; expires_at: Date }>("select id::text, route_id::text, disclosure, expires_at from public.route_offers where courier_user_id = $1 and status = 'open' and expires_at > now() order by expires_at", [s.sub]),
     stops: await q<{ route_id: string; seq: number; kind: string; order_id: string; address: string; planned_eta: Date; status: string; proof_policy: { photo?: boolean; pin?: boolean } }>(
       `select s.route_id::text, s.seq, s.kind, s.order_id::text, s.address, s.planned_eta, o.status, o.proof_policy
@@ -88,10 +88,10 @@ export default async function Courier({ searchParams }: { searchParams: Promise<
           ))}
         </Card>
         <Card title="Availability">
-          <Table head={["Window", ""]} empty="No upcoming availability." rows={d.availability.map((a) => [<span key="w" className="text-xs">{a.during}</span>, <form key="c" action={clearAvailability}>{hidden("id", a.id)}<Button variant="ghost">Remove</Button></form>])} />
-          <form action={addAvailability} className="mt-3 grid grid-cols-2 gap-2">
+          <Table head={["Window", ""]} empty="No upcoming availability." rows={d.availability.map((a) => [<span key="w" className="text-xs">{when(a.starts)} → {when(a.ends)}</span>, <form key="c" action={clearAvailability}>{hidden("id", a.id)}<Button variant="ghost">Remove</Button></form>])} />
+          <form action={addAvailability} className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
             <label>Start<input name="start" type="datetime-local" required /></label><label>End<input name="end" type="datetime-local" required /></label>
-            <Button className="col-span-2">Add window</Button>
+            <Button className="sm:col-span-2">Add window</Button>
           </form>
         </Card>
         <Card title="Vehicle & profile" className="xl:col-span-2">
