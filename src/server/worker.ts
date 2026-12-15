@@ -1,4 +1,4 @@
-import { withService, type Q } from "./db";
+import { closePool, withService, type Q } from "./db";
 import { withCorrelation } from "./context";
 import { runGovernedAgent } from "./services/agents";
 import { deliverPending } from "./services/notifications";
@@ -56,17 +56,29 @@ function handlerFor(topic: string) {
   return null;
 }
 
-/** Claim up to `limit` pending events (FOR UPDATE SKIP LOCKED: concurrent workers receive disjoint sets). */
-export const claimEvents = (limit = 20) => withService(null, (q) => q<OutboxEvent>("select * from app_private.outbox_claim($1)", [limit]));
+/**
+ * Claim up to `limit` pending events (FOR UPDATE SKIP LOCKED: concurrent workers receive disjoint sets). B49: each claim is
+ * leased to `workerId`; a claim first returns leases older than `outbox_lease_seconds` (a worker that died mid-event).
+ */
+export const claimEvents = (limit = 20, workerId: string | null = null) =>
+  withService(null, (q) => q<OutboxEvent>("select * from app_private.outbox_claim($1, $2)", [limit, workerId]));
 
-export async function processBatch(limit = 20): Promise<{ done: number; failed: number; skipped: number }> {
-  return handleClaimed(await claimEvents(limit));
+/** B49: set by SIGTERM/SIGINT. The event in hand finishes; claimed events not yet started are released, not abandoned. */
+export const shutdown = { requested: false };
+
+export async function processBatch(limit = 20, workerId: string | null = null): Promise<{ done: number; failed: number; skipped: number; released: number }> {
+  return handleClaimed(await claimEvents(limit, workerId), workerId);
 }
 
 /** Run each claimed event's handler in its own transaction, then complete it (or fail it with backoff). */
-export async function handleClaimed(events: OutboxEvent[]): Promise<{ done: number; failed: number; skipped: number }> {
-  let done = 0, failed = 0, skipped = 0;
-  for (const e of events) {
+export async function handleClaimed(events: OutboxEvent[], workerId: string | null = null): Promise<{ done: number; failed: number; skipped: number; released: number }> {
+  let done = 0, failed = 0, skipped = 0, released = 0;
+  for (const [i, e] of events.entries()) {
+    if (shutdown.requested) {
+      const rest = events.slice(i).map((x) => x.id);
+      released = (await withService(null, (q) => q<{ n: number }>("select app_private.outbox_release($1::bigint[], $2) n", [rest, workerId])))[0]!.n;
+      break;
+    }
     const h = handlerFor(e.topic);
     try {
       // B39: downstream work (agent runs, notifications) carries the originating request's correlation id
@@ -80,12 +92,12 @@ export async function handleClaimed(events: OutboxEvent[]): Promise<{ done: numb
       await withService(null, (q) => q("select app_private.outbox_fail($1, $2)", [e.id, String((err as Error).message).slice(0, 500)]));
     }
   }
-  return { done, failed, skipped };
+  return { done, failed, skipped, released };
 }
 
 /** One worker tick: process the outbox, deliver captured notifications, report a heartbeat, evaluate alerts. */
 export async function tick(workerId: string, opts: { evaluate?: boolean } = {}) {
-  const r = await processBatch().catch((e: unknown) => { log.error("outbox batch failed", { worker: workerId, error: (e as Error).message }); return { done: 0, failed: 0, skipped: 0 }; });
+  const r = await processBatch(20, workerId).catch((e: unknown) => { log.error("outbox batch failed", { worker: workerId, error: (e as Error).message }); return { done: 0, failed: 0, skipped: 0, released: 0 }; });
   await withService(null, (q) => deliverPending(q)).catch((e: unknown) => log.error("notification delivery failed", { worker: workerId, error: (e as Error).message }));
   await withService(null, (q) => q("select public.worker_heartbeat($1, $2, $3, $4)", [workerId, r.done, r.failed, appVersion()]));
   type Alerts = { raised: number; resolved: number; active: string[] };
@@ -102,16 +114,36 @@ export async function tick(workerId: string, opts: { evaluate?: boolean } = {}) 
   return { ...r, alerts, retention };
 }
 
-// CLI: `npm run worker` polls until interrupted.
+/**
+ * B49 graceful shutdown. On SIGTERM/SIGINT the loop stops claiming, the event in hand completes, unstarted claims are released,
+ * a final heartbeat is sent and the pool closes. If draining exceeds `graceMs` the process exits non-zero; anything still
+ * held is reclaimed by the next claim once its lease expires (at-least-once, idempotent handlers).
+ */
+export async function runWorker(id: string, opts: { graceMs?: number; idleMs?: number; maxTicks?: number } = {}) {
+  const graceMs = opts.graceMs ?? 25_000, idleMs = opts.idleMs ?? 2000;
+  let n = 0, wake: (() => void) | null = null;
+  const stop = (signal: string) => {
+    if (shutdown.requested) return;
+    shutdown.requested = true;
+    log.info("worker stopping", { worker: id, signal, grace_ms: graceMs });
+    wake?.();
+    setTimeout(() => { log.error("worker drain exceeded grace period", { worker: id }); process.exit(1); }, graceMs).unref();
+  };
+  process.once("SIGTERM", () => stop("SIGTERM"));
+  process.once("SIGINT", () => stop("SIGINT"));
+  log.info("worker started", { worker: id, version: appVersion() });
+  while (!shutdown.requested && (opts.maxTicks === undefined || n < opts.maxTicks)) {
+    const r = await tick(id, { evaluate: n++ % 15 === 0 }).catch((e: unknown) => { log.error("worker tick failed", { worker: id, error: (e as Error).message }); return null; });
+    if (shutdown.requested) break;
+    if (!r || r.done + r.failed === 0) await new Promise<void>((res) => { wake = res; setTimeout(res, idleMs); }).finally(() => { wake = null; });
+  }
+  await withService(null, (q) => q("select public.worker_heartbeat($1, 0, 0, $2)", [id, appVersion()])).catch(() => undefined);
+  log.info("worker stopped", { worker: id });
+  await closePool();
+}
+
+// CLI: `npm run worker` polls until SIGTERM/SIGINT, then drains.
 if (process.argv[1]?.endsWith("worker.ts")) {
   const id = `worker.${hostname().toLowerCase().replace(/[^a-z0-9.-]/g, "-").slice(0, 40)}.${process.pid}`;
-  let n = 0;
-  const loop = async () => {
-    log.info("worker started", { worker: id, version: appVersion() });
-    for (;;) {
-      const r = await tick(id, { evaluate: n++ % 15 === 0 }).catch((e: unknown) => { log.error("worker tick failed", { worker: id, error: (e as Error).message }); return null; });
-      if (!r || r.done + r.failed === 0) await new Promise((res) => setTimeout(res, 2000));
-    }
-  };
-  void loop();
+  void runWorker(id).then(() => process.exit(0), (e: unknown) => { log.error("worker crashed", { worker: id, error: (e as Error).message }); process.exit(1); });
 }
