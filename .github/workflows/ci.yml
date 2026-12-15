@@ -9,6 +9,19 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  supply-chain:
+    name: supply chain (secret scan, lockfile sources, npm audit)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Secret scan and lockfile sources (scripts/supply-chain-check.sh)
+        run: scripts/supply-chain-check.sh
+      - name: Known vulnerabilities (fails on high or critical)
+        run: npm audit --audit-level=high
   database:
     name: database (PostgreSQL 16, migrations + RLS)
     runs-on: ubuntu-24.04
