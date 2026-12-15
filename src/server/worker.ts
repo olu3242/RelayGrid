@@ -1,4 +1,5 @@
 import { withService, type Q } from "./db";
+import { withCorrelation } from "./context";
 import { runGovernedAgent } from "./services/agents";
 import { deliverPending } from "./services/notifications";
 import { hostname } from "node:os";
@@ -12,7 +13,7 @@ import { storeFromEnv } from "./adapters/storage";
  * or failed with exponential backoff → dead-letter after max attempts (handled in SQL). Handlers are idempotent:
  * notifications use dedupe keys; agent runs are append-only records of proposals (never executions).
  */
-export interface OutboxEvent { id: number; topic: string; organization_id: string | null; aggregate_id: string | null; payload: Record<string, unknown>; attempts: number }
+export interface OutboxEvent { id: number; topic: string; organization_id: string | null; aggregate_id: string | null; payload: Record<string, unknown>; attempts: number; correlation_id?: string | null }
 
 const STATUS_COPY: Record<string, string> = {
   confirmed: "Your delivery is confirmed.", assigned: "A courier has been assigned.", picked_up: "Your package has been picked up.",
@@ -68,7 +69,8 @@ export async function handleClaimed(events: OutboxEvent[]): Promise<{ done: numb
   for (const e of events) {
     const h = handlerFor(e.topic);
     try {
-      const note = h ? await withService(null, (q) => h(q, e)) : "no handler";
+      // B39: downstream work (agent runs, notifications) carries the originating request's correlation id
+      const note = h ? await withCorrelation(e.correlation_id, () => withService(null, (q) => h(q, e))) : "no handler";
       if (!h) skipped++;
       await withService(null, (q) => q("select app_private.outbox_complete($1)", [e.id]));
       done++;

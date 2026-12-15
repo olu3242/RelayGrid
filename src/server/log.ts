@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { CORRELATION as CID, scopedCorrelation } from "./context";
 
 /**
  * B33 structured logging: one JSON object per line on stdout/stderr (any log drain can ingest it; no paid
@@ -6,7 +7,6 @@ import { randomUUID } from "node:crypto";
  */
 export type Level = "debug" | "info" | "warn" | "error";
 const REDACT = /pass(word)?|secret|token|authorization|cookie|api[-_]?key|phone|email|address|recipient/i;
-const CORRELATION = /^[A-Za-z0-9._-]{8,80}$/;
 
 export function redact(v: unknown, depth = 0): unknown {
   if (depth > 4 || v === null || typeof v !== "object") return v;
@@ -15,11 +15,13 @@ export function redact(v: unknown, depth = 0): unknown {
 }
 
 export function correlationId(incoming?: string | null): string {
-  return incoming && CORRELATION.test(incoming) ? incoming : randomUUID();
+  return incoming && CID.test(incoming) ? incoming : randomUUID();
 }
 
 export function logLine(level: Level, msg: string, fields: Record<string, unknown> = {}, write: (s: string) => void = level === "error" || level === "warn" ? console.error : console.log) {
-  const line = JSON.stringify({ at: new Date().toISOString(), level, msg, service: process.env.SERVICE_NAME ?? "relaygrid", ...(redact(fields) as object) });
+  const scoped = scopedCorrelation();
+  const line = JSON.stringify({ at: new Date().toISOString(), level, msg, service: process.env.SERVICE_NAME ?? "relaygrid",
+    ...(scoped ? { correlation_id: scoped } : {}), ...(redact(fields) as object) });
   write(line);
   return line;
 }
