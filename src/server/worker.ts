@@ -109,9 +109,15 @@ export async function tick(workerId: string, opts: { evaluate?: boolean } = {}) 
     ? await runRetention((fn) => withService(null, fn), storeFromEnv(), { workerId }).catch((e: unknown) => {
         log.error("retention sweep failed", { worker: workerId, error: (e as Error).message }); return null; })
     : null;
+  // B50: bounded growth for operational tables (finished outbox events, closed rate windows, silent workers), batch-limited
+  const pruned = opts.evaluate
+    ? await withService(null, (q) => q<{ p: { outbox_done: number; rate_limit_buckets: number; worker_heartbeats: number } }>("select app_private.prune_operational() p")).then((x) => x[0]!.p).catch((e: unknown) => {
+        log.error("operational pruning failed", { worker: workerId, error: (e as Error).message }); return null; })
+    : null;
+  if (pruned && pruned.outbox_done + pruned.rate_limit_buckets + pruned.worker_heartbeats > 0) log.info("operational pruning", { worker: workerId, ...pruned });
   if (retention?.runId) log.info("retention sweep", { worker: workerId, candidates: retention.candidates, purged: retention.purged.length, failed: retention.failures.length });
   if (r.done + r.failed > 0 || (alerts && alerts.raised + alerts.resolved > 0)) log.info("worker tick", { worker: workerId, ...r, alerts });
-  return { ...r, alerts, retention };
+  return { ...r, alerts, retention, pruned };
 }
 
 /**

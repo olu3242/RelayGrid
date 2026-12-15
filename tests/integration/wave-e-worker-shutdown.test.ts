@@ -58,3 +58,15 @@ describe("B49 worker shutdown", () => {
     expect(hb[0]?.age ?? 999).toBeLessThan(15);
   }, 60_000);
 });
+
+describe("B50 pruning from the worker tick", () => {
+  const admin2 = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 1 });
+  afterAll(async () => { await admin2.end(); });
+  it("an evaluating tick prunes finished operational rows and reports counts", async () => {
+    await admin2.query("insert into app_private.outbox (topic, payload, status, processed_at) select 'test.prune.tick', '{}', 'done', now() - interval '30 days' from generate_series(1, 3)");
+    const { tick } = await import("@/server/worker");
+    const r = await tick("worker.test-prune", { evaluate: true });
+    expect(r.pruned?.outbox_done).toBeGreaterThanOrEqual(3);
+    expect((await admin2.query("select count(*)::int n from app_private.outbox where topic = 'test.prune.tick'")).rows[0].n).toBe(0);
+  });
+});
