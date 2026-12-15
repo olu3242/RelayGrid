@@ -57,3 +57,20 @@ Personas:
 - Couriers see an order only through an assignment, and see no order PII before accepting.
 - Fleet partners see their own couriers and routes.
 - Anonymous tracking returns no recipient name, address or phone.
+
+## B21–B35 additions
+| Capability (RPC / route) | HQ (owner/admin) | Ops | Fin | Merchant owner/admin/finance | Merchant dispatcher | Courier | Customer | Anon | Service |
+|---|---|---|---|---|---|---|---|---|---|
+| `record_readiness_evidence`, `record_gate_decision` (privileged) | ✓ | — | — | — | — | — | — | — | — |
+| `readiness_gate_status` | ✓ | — | — | — | — | — | — | — | — |
+| `merchant_statement` / `/app/merchant/statement` | — | — | ✓ (any org) | own org | — | — | — | — | — |
+| `export_journal` / `/app/finance/export` | ✓ | — | ✓ | — | — | — | — | — | ✓ |
+| `ops_health`, `list_dead_letters`, `acknowledge_alert` / `/app/health` | ✓ | ✓ | ✓ | — | — | — | — | — | — |
+| `requeue_dead_letter` (privileged) | ✓ | — | — | — | — | — | — | — | — |
+| `worker_heartbeat`, `evaluate_alerts` | — | — | — | — | — | — | — | — | ✓ only |
+| `apply_offline_transition` / `/api/courier/sync` | — | ✓ (ops scope) | — | — | — | assigned only; former assignee gets `conflict:reassigned` | — | — | — |
+| `record_identity_event` | — | — | — | — | — | — | — | — | ✓ only |
+| `session_gate` | any signed-in user (own account) | | | | | | | — | |
+| `/api/health`, `/api/ready` | public liveness/readiness (no data) | | | | | | | ✓ | |
+
+**Route guard (D-028):** a workspace page under `/app/*` renders only if the route is in the signed-in persona's navigation. Otherwise the page shows "This workspace is not available to you". RLS and the RPC guards above remain the enforcement layer.

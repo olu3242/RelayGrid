@@ -68,7 +68,18 @@ for (const p of PERSONAS) {
           // roots and the furthest-right boxes (any ancestor), so an overflowing container is named even when nothing escapes it
           const d = (e: Element | null) => e ? `${e.tagName.toLowerCase()}.${(e.getAttribute("class") ?? "").split(" ").slice(0, 3).join(".")} r=${Math.round(e.getBoundingClientRect().right)} sw=${e.scrollWidth} pos=${getComputedStyle(e).position}` : "-";
           const far = [...document.querySelectorAll("body *")].sort((a, b) => b.getBoundingClientRect().right - a.getBoundingClientRect().right).slice(0, 3);
-          return [`html sw=${document.documentElement.scrollWidth}`, `body ${d(document.body)}`, `main ${d(document.querySelector("main"))}`, ...far.map((e) => `far ${d(e)} < ${d(e.parentElement)}`)];
+          // inline text can overflow its element without widening the element's box: name such text runs
+          const texts: string[] = [];
+          const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+          for (let n = walker.nextNode(); n && texts.length < 3; n = walker.nextNode()) {
+            const range = document.createRange(); range.selectNodeContents(n);
+            if ([...range.getClientRects()].some((rc) => rc.right > window.innerWidth + 1)) {
+              let clipped = false;
+              for (let a = n.parentElement; a && a !== document.body; a = a.parentElement) if (getComputedStyle(a).overflowX !== "visible") { clipped = true; break; }
+              if (!clipped) texts.push(`text "${(n.textContent ?? "").trim().slice(0, 60)}" in ${n.parentElement?.tagName.toLowerCase()}`);
+            }
+          }
+          return [...texts, `html sw=${document.documentElement.scrollWidth}`, `body ${d(document.body)}`, `main ${d(document.querySelector("main"))}`, ...far.map((e) => `far ${d(e)} < ${d(e.parentElement)}`)];
         })())) : [];
       const timing = await page.evaluate(() => {
         const n = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming;

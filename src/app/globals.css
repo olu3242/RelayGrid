@@ -12,7 +12,7 @@
 }
 
 html { background: var(--rg-carbon); color: var(--rg-cloud); }
-body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; overflow-wrap: break-word; }
 .glass { background: rgb(245 245 240 / 0.04); border: 1px solid rgb(245 245 240 / 0.09); backdrop-filter: blur(14px); }
 .glow { box-shadow: 0 0 0 1px rgb(184 245 60 / 0.25), 0 10px 40px -12px rgb(184 245 60 / 0.25); }
 .grid-bg {
