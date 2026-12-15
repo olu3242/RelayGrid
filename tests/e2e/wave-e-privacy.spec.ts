@@ -46,6 +46,22 @@ test("B45: customer exports own data and requests erasure; HQ reviews it with li
   await row.getByRole("button", { name: "Refuse" }).click();
   await expect(page.locator("[data-flash=ok]")).toContainText("Request refused");
 
+  // B47: the refusal is in the audit trail with the request's correlation id, and that id finds it again
+  await page.getByRole("link", { name: "Audit trail" }).click();
+  await page.getByLabel("Action starts with").fill("privacy.erasure_refused");
+  await page.getByRole("button", { name: "Search" }).click();
+  const audit = page.getByRole("row").filter({ hasText: "privacy.erasure_refused" }).first();
+  await expect(audit).toBeVisible();
+  const corr = audit.getByRole("link");
+  const id = (await corr.textContent())!.trim();
+  expect(id).toMatch(/^[A-Za-z0-9._-]{8,80}$/);
+  await corr.click();
+  await expect(page.getByLabel("Correlation id")).toHaveValue(id);
+  await expect(page.getByRole("row").filter({ hasText: "privacy.erasure_refused" })).toHaveCount(1);
+  await page.goto("/app/audit?correlation=bad%20id%3B");
+  await expect(page.getByText("A correlation id is 8–80")).toBeVisible();
+  await expect(page.getByText("No audit events match.")).toBeVisible();
+
   await signIn(page, "customer@example.test");
   await page.goto("/app/privacy");
   await expect(page.getByRole("cell", { name: "e2e: refused, the requester withdrew by phone" })).toBeVisible();
