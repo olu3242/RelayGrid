@@ -24,6 +24,8 @@ input, select, textarea {
   background: rgb(245 245 240 / 0.05); border: 1px solid rgb(245 245 240 / 0.14); border-radius: 10px; padding: 0.5rem 0.75rem;
   color: var(--rg-cloud); width: 100%; min-width: 0; max-width: 100%;
 }
+/* WebKit lets a menulist's longest option text overflow the control's box and widen the page: clip it */
+select { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 input:focus, select:focus, textarea:focus { outline: 2px solid var(--rg-signal); outline-offset: 1px; }
 label { font-size: 0.8rem; color: rgb(245 245 240 / 0.7); display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem; }
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }

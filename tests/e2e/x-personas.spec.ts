@@ -79,7 +79,10 @@ for (const p of PERSONAS) {
               if (!clipped) texts.push(`text "${(n.textContent ?? "").trim().slice(0, 60)}" in ${n.parentElement?.tagName.toLowerCase()}`);
             }
           }
-          return [...texts, `html sw=${document.documentElement.scrollWidth}`, `body ${d(document.body)}`, `main ${d(document.querySelector("main"))}`, ...far.map((e) => `far ${d(e)} < ${d(e.parentElement)}`)];
+          // form controls whose rendered content is wider than their box (WebKit menulists)
+          const controls = [...document.querySelectorAll("select, input, textarea, button")].filter((e) => e.scrollWidth > e.clientWidth + 1).slice(0, 3)
+            .map((e) => `control ${e.tagName.toLowerCase()}[name=${e.getAttribute("name") ?? ""}] cw=${e.clientWidth} sw=${e.scrollWidth}`);
+          return [...texts, ...controls, `html sw=${document.documentElement.scrollWidth}`, `body ${d(document.body)}`, `main ${d(document.querySelector("main"))}`, ...far.map((e) => `far ${d(e)} < ${d(e.parentElement)}`)];
         })())) : [];
       const timing = await page.evaluate(() => {
         const n = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming;
