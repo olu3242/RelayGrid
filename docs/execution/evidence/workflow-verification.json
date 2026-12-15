@@ -1,0 +1,317 @@
+{
+  "generated_by": "tests/integration/wave-f-workflows.test.ts",
+  "environment": "local disposable database (VERIFIED_LOCAL at most)",
+  "note": "status/outcome/steps are read back from workflow_monitor and workflow_step_runs after driving each workflow through its entry points",
+  "workflows": {
+    "WF01": {
+      "aggregate": "290bf913-0962-46ca-9090-3ddbd74ab39e",
+      "status": "completed",
+      "outcome": "onboarded",
+      "steps": [
+        "interest",
+        "nexus_followup",
+        "contacted",
+        "qualification",
+        "commercial_review",
+        "organization",
+        "activation",
+        "identity",
+        "pricing",
+        "first_order"
+      ],
+      "entry": "submit_merchant_interest → advance_prospect → create_partner_organization → accept_invitation → set_organization_verification → set_merchant_agreement → create_order"
+    },
+    "WF02": {
+      "aggregate": "fe994cb5-0036-481c-a6d1-347480300413",
+      "status": "completed",
+      "outcome": "delivered_and_settled",
+      "steps": [
+        "booking",
+        "quote",
+        "confirmed",
+        "ready",
+        "planning",
+        "dispatch",
+        "pickup",
+        "evidence",
+        "delivery",
+        "revenue",
+        "settlement",
+        "feedback",
+        "notification"
+      ],
+      "entry": "create_order → quote → transition_order → planTerritory → accept_offer → custody → settle_order → run_settlement_batch → feedback"
+    },
+    "WF03": {
+      "aggregate": "e5f64376-0a35-412e-8774-9fd325b33bdc",
+      "status": "running",
+      "outcome": null,
+      "steps": [
+        "recurrence_rule",
+        "order_generation"
+      ],
+      "entry": "upsert_recurring_schedule → generate_recurring_orders (ops action; no timer yet)",
+      "note": "long-running: stays open while the schedule is active; generated orders run WF02"
+    },
+    "WF04": {
+      "aggregate": "00000000-0000-0000-0000-0000000000c4",
+      "status": "completed",
+      "outcome": "offered",
+      "steps": [
+        "application",
+        "vehicle",
+        "identity",
+        "documents",
+        "insurance",
+        "screening_requested",
+        "screening_clear",
+        "eligibility",
+        "availability",
+        "first_offer"
+      ],
+      "entry": "create_invitation → accept_invitation → upsert_my_courier_profile → set_courier_verification → request_screening/record_screening_result (simulated) → set_courier_status → set_my_availability → dispatchRoute"
+    },
+    "WF05": {
+      "aggregate": "10000000-0000-0000-0000-00000000000f",
+      "status": "completed",
+      "outcome": "assigned",
+      "steps": [
+        "organization",
+        "administrator",
+        "drivers",
+        "capacity",
+        "assignment"
+      ],
+      "entry": "seeded fleet org + owner + driver → route assigned to the fleet driver"
+    },
+    "WF06": {
+      "aggregate": "f3abe15c-b2cf-4203-8c57-3e1fdaad30ad",
+      "status": "completed",
+      "outcome": "approved",
+      "steps": [
+        "optimization",
+        "compensation_validation"
+      ],
+      "entry": "planTerritory → revalidate_route_economics"
+    },
+    "WF07": {
+      "aggregate": "f3abe15c-b2cf-4203-8c57-3e1fdaad30ad",
+      "status": "completed",
+      "outcome": "assigned",
+      "steps": [
+        "offer",
+        "reservation",
+        "acceptance",
+        "assignment"
+      ],
+      "entry": "dispatchRoute → accept_offer"
+    },
+    "WF08": {
+      "aggregate": "cfae4b5e-5a96-4561-8546-d9e1d4ee473d",
+      "status": "completed",
+      "outcome": "reassigned",
+      "steps": [
+        "rejection",
+        "relay_rejected",
+        "reassignment"
+      ],
+      "entry": "reject_offer → worker RELAY → accept_offer"
+    },
+    "WF09": {
+      "aggregate": "fe994cb5-0036-481c-a6d1-347480300413",
+      "status": "completed",
+      "outcome": "in_transit",
+      "steps": [
+        "arrival",
+        "verification",
+        "custody_transfer",
+        "in_transit"
+      ],
+      "entry": "transition_order + record_custody_event (courier)"
+    },
+    "WF10": {
+      "aggregate": "fe994cb5-0036-481c-a6d1-347480300413",
+      "status": "completed",
+      "outcome": "eligible",
+      "steps": [
+        "arrival",
+        "proof",
+        "completion",
+        "financial_eligibility"
+      ],
+      "entry": "transition_order + delivery photo + settle_order"
+    },
+    "WF11": {
+      "aggregate": "e4e5a608-d53c-4a1e-9f35-46b66c9d20d6",
+      "status": "completed",
+      "outcome": "synchronized",
+      "steps": [
+        "synchronization"
+      ],
+      "entry": "POST /api/courier/sync → applyCourierEvent → apply_offline_transition",
+      "note": "first result applied"
+    },
+    "WF12": {
+      "aggregate": "96871c5f-c3db-4c28-ad19-4de12105030e",
+      "status": "completed",
+      "outcome": "returning",
+      "steps": [
+        "evidence",
+        "failure",
+        "return_required",
+        "recovery_selected"
+      ],
+      "entry": "report_delivery_failure → recover_failed_order(return)"
+    },
+    "WF13": {
+      "aggregate": "96871c5f-c3db-4c28-ad19-4de12105030e",
+      "status": "completed",
+      "outcome": "billed",
+      "steps": [
+        "authorization",
+        "handoff_record",
+        "handoff",
+        "assessment",
+        "billing_review"
+      ],
+      "entry": "return_required → custody return_handoff → returned → assess_return → bill_return_assessment"
+    },
+    "WF14": {
+      "aggregate": "cfae4b5e-5a96-4561-8546-d9e1d4ee473d",
+      "status": "completed",
+      "outcome": "recovered",
+      "steps": [
+        "interruption",
+        "escalation",
+        "replacement",
+        "recovery"
+      ],
+      "entry": "courier_release_route → dispatchRoute → accept_offer",
+      "note": "courier-to-courier custody hand-off is MANUAL (not modelled)"
+    },
+    "WF15": {
+      "aggregate": "5376596b-11cc-4ebf-a482-49e8fd204600",
+      "status": "completed",
+      "outcome": "cancelled",
+      "steps": [
+        "request"
+      ],
+      "entry": "transition_order(cancelled)",
+      "note": "courier compensation on cancellation NOT_IMPLEMENTED"
+    },
+    "WF16": {
+      "aggregate": "fe994cb5-0036-481c-a6d1-347480300413",
+      "status": "completed",
+      "outcome": "charged",
+      "steps": [
+        "completed",
+        "charges"
+      ],
+      "entry": "delivery → settle_order (revenue + receivable)",
+      "note": "no invoice document: statement only (NOT_IMPLEMENTED step)"
+    },
+    "WF17": {
+      "aggregate": "a0dca101-a286-400d-a8e7-54c5348c263d",
+      "status": "completed",
+      "outcome": "reconciled",
+      "steps": [
+        "eligible",
+        "hold",
+        "eligible_checked",
+        "approval",
+        "submitted",
+        "paid",
+        "batch_reconciled",
+        "reconciled"
+      ],
+      "entry": "run_settlement_batch → (screening) → release_payout_hold → approve_payout → payments webhook (simulated) → reconcile_settlement_batch"
+    },
+    "WF18": {
+      "aggregate": "fe994cb5-0036-481c-a6d1-347480300413",
+      "status": "completed",
+      "outcome": "adjudicated",
+      "steps": [
+        "issue",
+        "payment_disputed",
+        "closure"
+      ],
+      "entry": "payments webhook (simulated dispute) → open dispute case → resolve_dispute"
+    },
+    "WF19": {
+      "aggregate": "505f5a96-f26e-4aa1-833a-1b50e4b0bc7c",
+      "status": "completed",
+      "outcome": "resolved",
+      "steps": [
+        "exception",
+        "clara_draft",
+        "acknowledged",
+        "owner",
+        "resolution"
+      ],
+      "entry": "open_exception → worker CLARA → acknowledge_exception → resolve_exception"
+    },
+    "WF20": {
+      "aggregate": "2026-03-01",
+      "status": "completed",
+      "outcome": "briefed",
+      "steps": [
+        "close",
+        "briefing"
+      ],
+      "entry": "close_operating_day → worker SAGE"
+    },
+    "WF21": {
+      "aggregate": "882e0c71-5c0e-4714-81cb-61688d41f47f",
+      "status": "completed",
+      "outcome": "approved",
+      "steps": [
+        "escalated",
+        "escalation_event",
+        "approved"
+      ],
+      "entry": "business event → worker agent run (escalated) → review_agent_run",
+      "note": "an approved recommendation is executed by a person (MANUAL); outcome feedback NOT_IMPLEMENTED"
+    },
+    "WF22": {
+      "aggregate": "00000000-0000-0000-0000-0000000000c4",
+      "status": "completed",
+      "outcome": "reinstated",
+      "steps": [
+        "documents_expired",
+        "documents_reverified"
+      ],
+      "entry": "set_courier_verification(expired) → set_courier_verification(verified)",
+      "note": "no expiry reminder timer (NOT_IMPLEMENTED); dispatch-time restriction is automatic"
+    },
+    "WF23": {
+      "aggregate": "8f95ecfb-d589-41e6-8606-ddcf1cd3727d",
+      "status": "completed",
+      "outcome": "held_unsafe",
+      "steps": [
+        "hold"
+      ],
+      "entry": "captureFromTemplate(sms) → worker deliverPending",
+      "note": "no provider account: reconciliation BLOCKED_EXTERNAL"
+    },
+    "WF24": {
+      "aggregate": "none",
+      "status": "not_observable",
+      "outcome": null,
+      "steps": [],
+      "entry": "none",
+      "note": "no backup operator is staffed; definition only (NOT_IMPLEMENTED / BLOCKED_EXTERNAL)"
+    },
+    "WF25": {
+      "aggregate": "R01",
+      "status": "completed",
+      "outcome": "pass",
+      "steps": [
+        "evidence",
+        "verification",
+        "pass"
+      ],
+      "entry": "record_readiness_evidence (HQ)",
+      "note": "release assessment and independent approval are human steps"
+    }
+  }
+}
