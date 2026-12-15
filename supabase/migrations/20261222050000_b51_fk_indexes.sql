@@ -1,0 +1,49 @@
+-- B51: every foreign key gets a supporting index. Unindexed FKs make joins on the child side, and ON DELETE CASCADE /
+-- SET NULL on the parent (e.g. deleting an auth account after erasure, B44), scan the whole child table under lock.
+-- Found by the lint in tests/db/99_b51_fk_index_lint.sql, which now fails CI for any new unindexed foreign key.
+-- Plain CREATE INDEX: pilot tables are small; for a large hosted table use CREATE INDEX CONCURRENTLY outside a transaction.
+create index if not exists organization_memberships_invited_by_fk_idx on public.organization_memberships (invited_by);
+create index if not exists delivery_orders_current_quote_id_fk_idx on public.delivery_orders (current_quote_id);
+create index if not exists delivery_orders_return_of_order_id_fk_idx on public.delivery_orders (return_of_order_id);
+create index if not exists delivery_orders_route_id_fk_idx on public.delivery_orders (route_id);
+create index if not exists hq_access_grants_organization_id_fk_idx on public.hq_access_grants (organization_id);
+create index if not exists invitations_accepted_by_fk_idx on public.invitations (accepted_by);
+create index if not exists invitations_invited_by_fk_idx on public.invitations (invited_by);
+create index if not exists recurring_schedules_created_by_fk_idx on public.recurring_schedules (created_by);
+create index if not exists recurring_schedules_organization_id_fk_idx on public.recurring_schedules (organization_id);
+create index if not exists pricing_policies_activated_by_fk_idx on public.pricing_policies (activated_by);
+create index if not exists routes_territory_id_fk_idx on public.routes (territory_id);
+create index if not exists route_stops_order_id_fk_idx on public.route_stops (order_id);
+create index if not exists custody_events_route_id_fk_idx on public.custody_events (route_id);
+create index if not exists exceptions_organization_id_fk_idx on public.exceptions (organization_id);
+create index if not exists exceptions_owner_user_id_fk_idx on public.exceptions (owner_user_id);
+create index if not exists exceptions_route_id_fk_idx on public.exceptions (route_id);
+create index if not exists journal_entries_settlement_batch_id_fk_idx on public.journal_entries (settlement_batch_id);
+create index if not exists journal_lines_account_code_fk_idx on public.journal_lines (account_code);
+create index if not exists simulation_runs_created_by_fk_idx on public.simulation_runs (created_by);
+create index if not exists agent_runs_organization_id_fk_idx on public.agent_runs (organization_id);
+create index if not exists agent_run_reviews_reviewed_by_fk_idx on public.agent_run_reviews (reviewed_by);
+create index if not exists merchant_prospects_converted_organization_id_fk_idx on public.merchant_prospects (converted_organization_id);
+create index if not exists merchant_prospects_owner_user_id_fk_idx on public.merchant_prospects (owner_user_id);
+create index if not exists prospect_activities_prospect_id_fk_idx on public.prospect_activities (prospect_id);
+create index if not exists notifications_order_id_fk_idx on public.notifications (order_id);
+create index if not exists notifications_organization_id_fk_idx on public.notifications (organization_id);
+create index if not exists readiness_items_verified_by_fk_idx on public.readiness_items (verified_by);
+create index if not exists order_recoveries_attempt_entry_id_fk_idx on public.order_recoveries (attempt_entry_id);
+create index if not exists order_recoveries_from_route_id_fk_idx on public.order_recoveries (from_route_id);
+create index if not exists order_recoveries_organization_id_fk_idx on public.order_recoveries (organization_id);
+create index if not exists return_assessments_journal_entry_id_fk_idx on public.return_assessments (journal_entry_id);
+create index if not exists return_assessments_organization_id_fk_idx on public.return_assessments (organization_id);
+create index if not exists return_assessments_supersedes_id_fk_idx on public.return_assessments (supersedes_id);
+create index if not exists evidence_objects_organization_id_fk_idx on public.evidence_objects (organization_id);
+create index if not exists evidence_objects_uploaded_by_fk_idx on public.evidence_objects (uploaded_by);
+create index if not exists payment_intents_order_id_fk_idx on public.payment_intents (order_id);
+create index if not exists payment_intents_organization_id_fk_idx on public.payment_intents (organization_id);
+create index if not exists payout_instructions_courier_user_id_fk_idx on public.payout_instructions (courier_user_id);
+create index if not exists payout_instructions_settlement_batch_id_fk_idx on public.payout_instructions (settlement_batch_id);
+create index if not exists agent_event_routes_agent_code_fk_idx on public.agent_event_routes (agent_code);
+create index if not exists courier_sync_receipts_order_id_fk_idx on public.courier_sync_receipts (order_id);
+create index if not exists ops_alerts_acknowledged_by_fk_idx on public.ops_alerts (acknowledged_by);
+create index if not exists readiness_gates_prerequisite_gate_fk_idx on public.readiness_gates (prerequisite_gate);
+create index if not exists readiness_gate_decisions_decided_by_fk_idx on public.readiness_gate_decisions (decided_by);
+create index if not exists readiness_gate_decisions_gate_code_fk_idx on public.readiness_gate_decisions (gate_code);
