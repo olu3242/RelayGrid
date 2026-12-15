@@ -32,6 +32,7 @@ export default async function Finance({ searchParams }: { searchParams: Promise<
         <Card title="Trial balance" label="recorded" actions={<Badge tone={net === 0 ? "good" : "bad"}>{net === 0 ? "balanced" : `off by ${usd(net)}`}</Badge>}>
           <Table head={["Account", "Name", "Balance"]} empty="No postings yet." rows={d.tb.map((r) => [r.account_code, r.account_name, <span key="b" className="tabular-nums">{usd(r.balance_cents)}</span>])} />
           <p className="mt-2 text-xs text-cloud/45">Debits positive, credits negative.</p>
+          <a className="mt-2 inline-block text-sm font-semibold text-signal underline-offset-4 hover:underline" href="/app/finance/export">Export this month&apos;s journal (CSV)</a>
         </Card>
         <Card title="Delivered, awaiting settlement" className="xl:col-span-2" label="recorded">
           <Table head={["Order", "Price", "Delivered", "", "Tip"]} empty="Nothing to settle." rows={d.delivered.map((o) => [

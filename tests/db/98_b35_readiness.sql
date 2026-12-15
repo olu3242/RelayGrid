@@ -62,3 +62,21 @@ select t.throws($$select public.record_readiness_evidence('R30', 'BLOCKED', 'wai
 select t.as_user('00000000-0000-0000-0000-0000000000a1');
 select t.throws($$select public.readiness_gate_status()$$, 'platform owner/admin only', 'B35: merchants cannot read gates');
 select t.ok((select count(*) = 0 from public.readiness_gate_decisions), 'B35: merchants cannot read decisions');
+
+-- B21 gap closure: merchant statements
+select t.as_service(null);
+create temp table st_o as select id from public.delivery_orders where organization_id = '10000000-0000-0000-0000-00000000000a' limit 1;
+grant all on st_o to public;
+select app_private.post_entry('stmt-test-0001', 'revenue_recognition', (select id from st_o), 'statement test', jsonb_build_array(
+  jsonb_build_object('account', '1100', 'amount_cents', 1874, 'organization_id', '10000000-0000-0000-0000-00000000000a'),
+  jsonb_build_object('account', '4000', 'amount_cents', -1874, 'organization_id', '10000000-0000-0000-0000-00000000000a')));
+select t.as_user('00000000-0000-0000-0000-0000000000a1');
+select t.ok((select (s->>'charges_cents')::int >= 1874 and (s->>'closing_cents')::bigint = (s->>'opening_cents')::bigint + (s->>'charges_cents')::bigint - (s->>'credits_cents')::bigint
+  and (s->>'any_simulated')::boolean from public.merchant_statement('10000000-0000-0000-0000-00000000000a', current_date - 30, current_date) s),
+  'B21: merchant owner statement balances (opening + charges - credits = closing) and discloses simulated money');
+select t.throws($$select public.merchant_statement('10000000-0000-0000-0000-00000000000b', current_date - 30, current_date)$$, 'statements are available', 'B21: no statement for another merchant');
+select t.throws($$select public.merchant_statement('10000000-0000-0000-0000-00000000000a', current_date, current_date - 1)$$, 'statement period', 'B21: statement period validated');
+select t.as_user('00000000-0000-0000-0000-0000000000a2');
+select t.throws($$select public.merchant_statement('10000000-0000-0000-0000-00000000000a', current_date - 30, current_date)$$, 'statements are available', 'B21: dispatchers do not see statements');
+select t.as_user('00000000-0000-0000-0000-0000000000f3');
+select t.ok((select jsonb_array_length(s->'lines') >= 1 from public.merchant_statement('10000000-0000-0000-0000-00000000000a', current_date - 30, current_date) s), 'B21: platform finance can produce a statement');

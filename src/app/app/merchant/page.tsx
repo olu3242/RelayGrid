@@ -45,6 +45,10 @@ export default async function Merchant({ searchParams }: { searchParams: Promise
           <Card title="Onboarding" label="recorded">
             <ul className="space-y-1 text-sm">{Object.entries(onboarding).map(([k, v]) => <li key={k} className="flex justify-between"><span className="text-cloud/70">{k.replaceAll("_", " ")}</span><Badge tone={v ? "good" : "muted"}>{v ? "done" : "pending"}</Badge></li>)}</ul>
           </Card>
+          {["owner", "admin", "finance"].includes(org.role ?? "") && <Card title="Statement" label="recorded">
+            <p className="text-sm text-cloud/70">Charges, credits and running balance for this month (CSV). Money is simulated until a processor is certified.</p>
+            <a className="mt-2 inline-block text-sm font-semibold text-signal underline-offset-4 hover:underline" href={`/app/merchant/statement?org=${org.organization_id}`}>Download this month&apos;s statement</a>
+          </Card>}
           <Card title="Recent feedback" label="recorded">
             <Table head={["Order", "Rating", "Comment"]} empty="No feedback yet." rows={feedback.map((f) => [short(f.order_id), "★".repeat(f.rating), f.comment ?? ""])} />
           </Card>

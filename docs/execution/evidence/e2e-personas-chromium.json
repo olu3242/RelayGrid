@@ -1,6 +1,6 @@
 {
   "browser": "chromium",
-  "at": "2026-12-15T10:25:54.051Z",
+  "at": "2026-12-15T10:37:50.267Z",
   "tags": [
     "wcag2a",
     "wcag2aa",
@@ -19,168 +19,140 @@
       "overflowing": [],
       "violations": [],
       "timing": {
-        "ttfbMs": 32,
-        "domContentLoadedMs": 65,
-        "loadMs": 75
+        "ttfbMs": 31,
+        "domContentLoadedMs": 104,
+        "loadMs": 110
       }
     },
     {
       "persona": "Platform HQ",
       "viewport": "390x844",
       "path": "/app/hq",
-      "ok": true,
-      "overflowPx": 0,
-      "overflowing": [],
-      "violations": [],
-      "timing": {
-        "ttfbMs": 33,
-        "domContentLoadedMs": 54,
-        "loadMs": 70
-      }
-    },
-    {
-      "persona": "Platform HQ",
-      "viewport": "768x1024",
-      "path": "/app/hq",
-      "ok": true,
-      "overflowPx": 0,
-      "overflowing": [],
-      "violations": [],
-      "timing": {
-        "ttfbMs": 76,
-        "domContentLoadedMs": 135,
-        "loadMs": 135
-      }
-    },
-    {
-      "persona": "Platform HQ",
-      "viewport": "1366x768",
-      "path": "/app/hq",
-      "ok": true,
-      "overflowPx": 0,
-      "overflowing": [],
-      "violations": [],
-      "timing": {
-        "ttfbMs": 30,
-        "domContentLoadedMs": 78,
-        "loadMs": 99
-      }
-    },
-    {
-      "persona": "Platform HQ",
-      "viewport": "1440x900",
-      "path": "/app/hq",
-      "ok": true,
-      "overflowPx": 0,
-      "overflowing": [],
-      "violations": [],
-      "timing": {
-        "ttfbMs": 47,
-        "domContentLoadedMs": 95,
-        "loadMs": 114
-      }
-    },
-    {
-      "persona": "Founder",
-      "viewport": "360x800",
-      "path": "/app/economics",
-      "ok": true,
-      "overflowPx": 0,
-      "overflowing": [],
-      "violations": [],
-      "timing": {
-        "ttfbMs": 170,
-        "domContentLoadedMs": 213,
-        "loadMs": 243
-      }
-    },
-    {
-      "persona": "Founder",
-      "viewport": "390x844",
-      "path": "/app/economics",
-      "ok": true,
-      "overflowPx": 0,
-      "overflowing": [],
-      "violations": [],
-      "timing": {
-        "ttfbMs": 148,
-        "domContentLoadedMs": 204,
-        "loadMs": 210
-      }
-    },
-    {
-      "persona": "Founder",
-      "viewport": "768x1024",
-      "path": "/app/economics",
-      "ok": true,
-      "overflowPx": 0,
-      "overflowing": [],
-      "violations": [],
-      "timing": {
-        "ttfbMs": 130,
-        "domContentLoadedMs": 201,
-        "loadMs": 207
-      }
-    },
-    {
-      "persona": "Founder",
-      "viewport": "1366x768",
-      "path": "/app/economics",
-      "ok": true,
-      "overflowPx": 0,
-      "overflowing": [],
-      "violations": [],
-      "timing": {
-        "ttfbMs": 109,
-        "domContentLoadedMs": 166,
-        "loadMs": 172
-      }
-    },
-    {
-      "persona": "Founder",
-      "viewport": "1440x900",
-      "path": "/app/economics",
-      "ok": true,
-      "overflowPx": 0,
-      "overflowing": [],
-      "violations": [],
-      "timing": {
-        "ttfbMs": 107,
-        "domContentLoadedMs": 183,
-        "loadMs": 189
-      }
-    },
-    {
-      "persona": "Operations",
-      "viewport": "360x800",
-      "path": "/app/ops",
       "ok": true,
       "overflowPx": 0,
       "overflowing": [],
       "violations": [],
       "timing": {
         "ttfbMs": 16,
-        "domContentLoadedMs": 42,
-        "loadMs": 52
+        "domContentLoadedMs": 51,
+        "loadMs": 65
       }
     },
     {
-      "persona": "Operations",
-      "viewport": "390x844",
-      "path": "/app/ops",
+      "persona": "Platform HQ",
+      "viewport": "768x1024",
+      "path": "/app/hq",
       "ok": true,
       "overflowPx": 0,
       "overflowing": [],
       "violations": [],
       "timing": {
-        "ttfbMs": 30,
+        "ttfbMs": 36,
+        "domContentLoadedMs": 57,
+        "loadMs": 64
+      }
+    },
+    {
+      "persona": "Platform HQ",
+      "viewport": "1366x768",
+      "path": "/app/hq",
+      "ok": true,
+      "overflowPx": 0,
+      "overflowing": [],
+      "violations": [],
+      "timing": {
+        "ttfbMs": 16,
         "domContentLoadedMs": 45,
-        "loadMs": 51
+        "loadMs": 65
+      }
+    },
+    {
+      "persona": "Platform HQ",
+      "viewport": "1440x900",
+      "path": "/app/hq",
+      "ok": true,
+      "overflowPx": 0,
+      "overflowing": [],
+      "violations": [],
+      "timing": {
+        "ttfbMs": 45,
+        "domContentLoadedMs": 89,
+        "loadMs": 116
+      }
+    },
+    {
+      "persona": "Founder",
+      "viewport": "360x800",
+      "path": "/app/economics",
+      "ok": true,
+      "overflowPx": 0,
+      "overflowing": [],
+      "violations": [],
+      "timing": {
+        "ttfbMs": 116,
+        "domContentLoadedMs": 170,
+        "loadMs": 175
+      }
+    },
+    {
+      "persona": "Founder",
+      "viewport": "390x844",
+      "path": "/app/economics",
+      "ok": true,
+      "overflowPx": 0,
+      "overflowing": [],
+      "violations": [],
+      "timing": {
+        "ttfbMs": 76,
+        "domContentLoadedMs": 98,
+        "loadMs": 119
+      }
+    },
+    {
+      "persona": "Founder",
+      "viewport": "768x1024",
+      "path": "/app/economics",
+      "ok": true,
+      "overflowPx": 0,
+      "overflowing": [],
+      "violations": [],
+      "timing": {
+        "ttfbMs": 184,
+        "domContentLoadedMs": 239,
+        "loadMs": 248
+      }
+    },
+    {
+      "persona": "Founder",
+      "viewport": "1366x768",
+      "path": "/app/economics",
+      "ok": true,
+      "overflowPx": 0,
+      "overflowing": [],
+      "violations": [],
+      "timing": {
+        "ttfbMs": 65,
+        "domContentLoadedMs": 144,
+        "loadMs": 150
+      }
+    },
+    {
+      "persona": "Founder",
+      "viewport": "1440x900",
+      "path": "/app/economics",
+      "ok": true,
+      "overflowPx": 0,
+      "overflowing": [],
+      "violations": [],
+      "timing": {
+        "ttfbMs": 86,
+        "domContentLoadedMs": 137,
+        "loadMs": 142
       }
     },
     {
       "persona": "Operations",
-      "viewport": "768x1024",
+      "viewport": "360x800",
       "path": "/app/ops",
       "ok": true,
       "overflowPx": 0,
@@ -189,7 +161,35 @@
       "timing": {
         "ttfbMs": 17,
         "domContentLoadedMs": 38,
-        "loadMs": 42
+        "loadMs": 48
+      }
+    },
+    {
+      "persona": "Operations",
+      "viewport": "390x844",
+      "path": "/app/ops",
+      "ok": true,
+      "overflowPx": 0,
+      "overflowing": [],
+      "violations": [],
+      "timing": {
+        "ttfbMs": 26,
+        "domContentLoadedMs": 43,
+        "loadMs": 46
+      }
+    },
+    {
+      "persona": "Operations",
+      "viewport": "768x1024",
+      "path": "/app/ops",
+      "ok": true,
+      "overflowPx": 0,
+      "overflowing": [],
+      "violations": [],
+      "timing": {
+        "ttfbMs": 13,
+        "domContentLoadedMs": 27,
+        "loadMs": 32
       }
     },
     {
@@ -202,8 +202,8 @@
       "violations": [],
       "timing": {
         "ttfbMs": 15,
-        "domContentLoadedMs": 38,
-        "loadMs": 46
+        "domContentLoadedMs": 45,
+        "loadMs": 54
       }
     },
     {
@@ -215,9 +215,9 @@
       "overflowing": [],
       "violations": [],
       "timing": {
-        "ttfbMs": 14,
-        "domContentLoadedMs": 31,
-        "loadMs": 35
+        "ttfbMs": 16,
+        "domContentLoadedMs": 30,
+        "loadMs": 34
       }
     },
     {
@@ -229,9 +229,9 @@
       "overflowing": [],
       "violations": [],
       "timing": {
-        "ttfbMs": 16,
-        "domContentLoadedMs": 58,
-        "loadMs": 72
+        "ttfbMs": 13,
+        "domContentLoadedMs": 34,
+        "loadMs": 47
       }
     },
     {
@@ -244,8 +244,8 @@
       "violations": [],
       "timing": {
         "ttfbMs": 16,
-        "domContentLoadedMs": 33,
-        "loadMs": 43
+        "domContentLoadedMs": 31,
+        "loadMs": 41
       }
     },
     {
@@ -257,9 +257,9 @@
       "overflowing": [],
       "violations": [],
       "timing": {
-        "ttfbMs": 21,
-        "domContentLoadedMs": 43,
-        "loadMs": 52
+        "ttfbMs": 22,
+        "domContentLoadedMs": 42,
+        "loadMs": 46
       }
     },
     {
@@ -272,8 +272,8 @@
       "violations": [],
       "timing": {
         "ttfbMs": 20,
-        "domContentLoadedMs": 39,
-        "loadMs": 48
+        "domContentLoadedMs": 42,
+        "loadMs": 46
       }
     },
     {
@@ -285,9 +285,9 @@
       "overflowing": [],
       "violations": [],
       "timing": {
-        "ttfbMs": 15,
-        "domContentLoadedMs": 34,
-        "loadMs": 44
+        "ttfbMs": 20,
+        "domContentLoadedMs": 39,
+        "loadMs": 52
       }
     },
     {
@@ -299,9 +299,9 @@
       "overflowing": [],
       "violations": [],
       "timing": {
-        "ttfbMs": 31,
-        "domContentLoadedMs": 70,
-        "loadMs": 117
+        "ttfbMs": 24,
+        "domContentLoadedMs": 42,
+        "loadMs": 83
       }
     },
     {
@@ -313,9 +313,9 @@
       "overflowing": [],
       "violations": [],
       "timing": {
-        "ttfbMs": 16,
-        "domContentLoadedMs": 35,
-        "loadMs": 56
+        "ttfbMs": 28,
+        "domContentLoadedMs": 39,
+        "loadMs": 60
       }
     },
     {
@@ -327,9 +327,9 @@
       "overflowing": [],
       "violations": [],
       "timing": {
-        "ttfbMs": 32,
-        "domContentLoadedMs": 49,
-        "loadMs": 70
+        "ttfbMs": 25,
+        "domContentLoadedMs": 36,
+        "loadMs": 51
       }
     },
     {
@@ -341,9 +341,9 @@
       "overflowing": [],
       "violations": [],
       "timing": {
-        "ttfbMs": 21,
-        "domContentLoadedMs": 38,
-        "loadMs": 55
+        "ttfbMs": 28,
+        "domContentLoadedMs": 54,
+        "loadMs": 70
       }
     },
     {
@@ -355,42 +355,14 @@
       "overflowing": [],
       "violations": [],
       "timing": {
-        "ttfbMs": 40,
-        "domContentLoadedMs": 54,
-        "loadMs": 72
+        "ttfbMs": 28,
+        "domContentLoadedMs": 55,
+        "loadMs": 82
       }
     },
     {
       "persona": "Fleet partner",
       "viewport": "360x800",
-      "path": "/app/fleet",
-      "ok": true,
-      "overflowPx": 0,
-      "overflowing": [],
-      "violations": [],
-      "timing": {
-        "ttfbMs": 17,
-        "domContentLoadedMs": 48,
-        "loadMs": 60
-      }
-    },
-    {
-      "persona": "Fleet partner",
-      "viewport": "390x844",
-      "path": "/app/fleet",
-      "ok": true,
-      "overflowPx": 0,
-      "overflowing": [],
-      "violations": [],
-      "timing": {
-        "ttfbMs": 14,
-        "domContentLoadedMs": 34,
-        "loadMs": 43
-      }
-    },
-    {
-      "persona": "Fleet partner",
-      "viewport": "768x1024",
       "path": "/app/fleet",
       "ok": true,
       "overflowPx": 0,
@@ -398,8 +370,36 @@
       "violations": [],
       "timing": {
         "ttfbMs": 13,
-        "domContentLoadedMs": 29,
-        "loadMs": 36
+        "domContentLoadedMs": 46,
+        "loadMs": 55
+      }
+    },
+    {
+      "persona": "Fleet partner",
+      "viewport": "390x844",
+      "path": "/app/fleet",
+      "ok": true,
+      "overflowPx": 0,
+      "overflowing": [],
+      "violations": [],
+      "timing": {
+        "ttfbMs": 11,
+        "domContentLoadedMs": 32,
+        "loadMs": 39
+      }
+    },
+    {
+      "persona": "Fleet partner",
+      "viewport": "768x1024",
+      "path": "/app/fleet",
+      "ok": true,
+      "overflowPx": 0,
+      "overflowing": [],
+      "violations": [],
+      "timing": {
+        "ttfbMs": 12,
+        "domContentLoadedMs": 26,
+        "loadMs": 32
       }
     },
     {
@@ -411,9 +411,9 @@
       "overflowing": [],
       "violations": [],
       "timing": {
-        "ttfbMs": 15,
-        "domContentLoadedMs": 32,
-        "loadMs": 38
+        "ttfbMs": 12,
+        "domContentLoadedMs": 25,
+        "loadMs": 30
       }
     },
     {
@@ -425,9 +425,9 @@
       "overflowing": [],
       "violations": [],
       "timing": {
-        "ttfbMs": 16,
-        "domContentLoadedMs": 35,
-        "loadMs": 41
+        "ttfbMs": 18,
+        "domContentLoadedMs": 33,
+        "loadMs": 39
       }
     },
     {
@@ -439,8 +439,8 @@
       "overflowing": [],
       "violations": [],
       "timing": {
-        "ttfbMs": 13,
-        "domContentLoadedMs": 34,
+        "ttfbMs": 12,
+        "domContentLoadedMs": 37,
         "loadMs": 43
       }
     },
@@ -455,7 +455,7 @@
       "timing": {
         "ttfbMs": 11,
         "domContentLoadedMs": 25,
-        "loadMs": 30
+        "loadMs": 32
       }
     },
     {
@@ -467,9 +467,9 @@
       "overflowing": [],
       "violations": [],
       "timing": {
-        "ttfbMs": 11,
-        "domContentLoadedMs": 26,
-        "loadMs": 33
+        "ttfbMs": 15,
+        "domContentLoadedMs": 36,
+        "loadMs": 43
       }
     },
     {
@@ -481,9 +481,9 @@
       "overflowing": [],
       "violations": [],
       "timing": {
-        "ttfbMs": 10,
-        "domContentLoadedMs": 28,
-        "loadMs": 34
+        "ttfbMs": 13,
+        "domContentLoadedMs": 27,
+        "loadMs": 32
       }
     },
     {
@@ -496,8 +496,8 @@
       "violations": [],
       "timing": {
         "ttfbMs": 16,
-        "domContentLoadedMs": 30,
-        "loadMs": 36
+        "domContentLoadedMs": 35,
+        "loadMs": 39
       }
     },
     {
@@ -509,9 +509,9 @@
       "overflowing": [],
       "violations": [],
       "timing": {
-        "ttfbMs": 17,
-        "domContentLoadedMs": 39,
-        "loadMs": 55
+        "ttfbMs": 25,
+        "domContentLoadedMs": 58,
+        "loadMs": 69
       }
     },
     {
@@ -523,9 +523,9 @@
       "overflowing": [],
       "violations": [],
       "timing": {
-        "ttfbMs": 18,
-        "domContentLoadedMs": 33,
-        "loadMs": 44
+        "ttfbMs": 24,
+        "domContentLoadedMs": 50,
+        "loadMs": 64
       }
     },
     {
@@ -537,9 +537,9 @@
       "overflowing": [],
       "violations": [],
       "timing": {
-        "ttfbMs": 17,
-        "domContentLoadedMs": 45,
-        "loadMs": 60
+        "ttfbMs": 23,
+        "domContentLoadedMs": 60,
+        "loadMs": 75
       }
     },
     {
@@ -551,9 +551,9 @@
       "overflowing": [],
       "violations": [],
       "timing": {
-        "ttfbMs": 13,
-        "domContentLoadedMs": 48,
-        "loadMs": 57
+        "ttfbMs": 22,
+        "domContentLoadedMs": 50,
+        "loadMs": 64
       }
     },
     {
@@ -565,9 +565,9 @@
       "overflowing": [],
       "violations": [],
       "timing": {
-        "ttfbMs": 27,
-        "domContentLoadedMs": 59,
-        "loadMs": 72
+        "ttfbMs": 24,
+        "domContentLoadedMs": 41,
+        "loadMs": 54
       }
     },
     {
@@ -579,9 +579,9 @@
       "overflowing": [],
       "violations": [],
       "timing": {
-        "ttfbMs": 26,
-        "domContentLoadedMs": 50,
-        "loadMs": 55
+        "ttfbMs": 27,
+        "domContentLoadedMs": 62,
+        "loadMs": 71
       }
     },
     {
@@ -593,9 +593,9 @@
       "overflowing": [],
       "violations": [],
       "timing": {
-        "ttfbMs": 23,
-        "domContentLoadedMs": 36,
-        "loadMs": 41
+        "ttfbMs": 24,
+        "domContentLoadedMs": 42,
+        "loadMs": 50
       }
     },
     {
@@ -607,9 +607,9 @@
       "overflowing": [],
       "violations": [],
       "timing": {
-        "ttfbMs": 21,
-        "domContentLoadedMs": 35,
-        "loadMs": 41
+        "ttfbMs": 24,
+        "domContentLoadedMs": 40,
+        "loadMs": 44
       }
     },
     {
@@ -621,7 +621,7 @@
       "overflowing": [],
       "violations": [],
       "timing": {
-        "ttfbMs": 20,
+        "ttfbMs": 18,
         "domContentLoadedMs": 33,
         "loadMs": 38
       }
@@ -635,9 +635,9 @@
       "overflowing": [],
       "violations": [],
       "timing": {
-        "ttfbMs": 27,
-        "domContentLoadedMs": 39,
-        "loadMs": 43
+        "ttfbMs": 42,
+        "domContentLoadedMs": 56,
+        "loadMs": 60
       }
     }
   ]

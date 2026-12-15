@@ -25,7 +25,7 @@ input, select, textarea {
   color: var(--rg-cloud); width: 100%; min-width: 0; max-width: 100%;
 }
 input:focus, select:focus, textarea:focus { outline: 2px solid var(--rg-signal); outline-offset: 1px; }
-label { font-size: 0.8rem; color: rgb(245 245 240 / 0.7); display: grid; gap: 0.25rem; }
+label { font-size: 0.8rem; color: rgb(245 245 240 / 0.7); display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem; }
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .rise { animation: rise .35s ease-out both; }
 @media (prefers-reduced-motion: reduce) {

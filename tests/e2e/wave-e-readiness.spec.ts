@@ -49,3 +49,27 @@ test("G50: pilot launch stays NO-GO without mandatory evidence; PASS needs prove
   const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
   expect(axe.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id)).toEqual([]);
 });
+
+test("B21: finance exports a balanced journal; a merchant owner downloads a statement; a dispatcher cannot", async ({ page }) => {
+  await signIn(page, "finance@relaygrid.test");
+  const j = await page.request.get("/app/finance/export");
+  expect(j.status()).toBe(200);
+  const jt = await j.text();
+  const m = /debits (\d+) = credits (\d+)/.exec(jt);
+  expect(m && m[1] === m[2]).toBe(true);
+  expect(jt).toContain("entry_date,entry_id,entry_kind,account_code");
+
+  await page.context().clearCookies();
+  await signIn(page, "owner@alamo-florist.test");
+  await page.goto("/app/merchant");
+  const href = await page.getByRole("link", { name: "Download this month's statement" }).getAttribute("href");
+  const s = await page.request.get(href!);
+  expect(s.status()).toBe(200);
+  expect(await s.text()).toMatch(/^# Statement .* opening -?\d+ cents; closing -?\d+ cents/);
+
+  await page.context().clearCookies();
+  await signIn(page, "dispatch@alamo-florist.test");
+  await expect(page.getByRole("link", { name: "Download this month's statement" })).toHaveCount(0);
+  const d = await page.request.get(href!);
+  expect(d.status()).toBe(403);
+});

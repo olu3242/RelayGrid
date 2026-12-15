@@ -73,7 +73,7 @@ for (const p of PERSONAS) {
         sample: v.nodes.slice(0, 3).map((n) => `${n.target.join(" ")} :: ${(n.failureSummary ?? "").split("\n").slice(1, 2).join("").trim().slice(0, 160)}`) }));
       const blocking = violations.filter((v) => v.impact === "serious" || v.impact === "critical");
       rows.push({ persona: p.persona, viewport: `${w}x${h}`, path: p.path, ok: overflowPx <= 1 && blocking.length === 0, overflowPx, overflowing, violations, timing });
-      expect.soft(overflowPx, `${p.persona} ${w}x${h} horizontal overflow`).toBeLessThanOrEqual(1);
+      expect.soft(overflowPx, `${p.persona} ${w}x${h} horizontal overflow: ${overflowing.join(" | ")}`).toBeLessThanOrEqual(1);
       expect.soft(blocking, `${p.persona} ${w}x${h} serious/critical axe violations`).toEqual([]);
       expect.soft(timing.domContentLoadedMs, `${p.persona} ${w}x${h} DOMContentLoaded budget (local)`).toBeLessThan(3000);
     }
