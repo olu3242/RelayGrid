@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { formatUsd } from "@/lib/money";
+import { FlashFocus } from "./flash-focus";
 
 export const usd = (c: number | string | null | undefined) => (c === null || c === undefined ? "—" : formatUsd(Number(c)));
 
@@ -73,9 +74,9 @@ export function Flash({ sp }: { sp: Record<string, string | string[] | undefined
   const ok = typeof sp.ok === "string" ? sp.ok : null, err = typeof sp.error === "string" ? sp.error : null;
   if (!ok && !err) return null;
   return (
-    <div role={err ? "alert" : "status"} data-flash={err ? "error" : "ok"} className={`rise mb-4 rounded-xl px-4 py-3 text-sm ${err ? "bg-rose-500/10 text-rose-200 ring-1 ring-rose-400/30" : "bg-signal/10 text-signal ring-1 ring-signal/30"}`}>
+    <FlashFocus error={!!err} className={`rise mb-4 rounded-xl px-4 py-3 text-sm outline-none focus-visible:ring-2 ${err ? "bg-rose-500/10 text-rose-200 ring-1 ring-rose-400/30" : "bg-signal/10 text-signal ring-1 ring-signal/30"}`}>
       {err ?? ok}
-    </div>
+    </FlashFocus>
   );
 }
 
@@ -91,9 +92,7 @@ export function PageHeader({ title, subtitle, children }: { title: string; subti
   );
 }
 
-export const NavLink = ({ href, children, active }: { href: string; children: ReactNode; active?: boolean }) => (
-  <Link href={href} className={`block rounded-lg px-3 py-2 text-sm transition ${active ? "bg-signal/15 text-signal" : "text-cloud/70 hover:bg-cloud/5 hover:text-cloud"}`}>{children}</Link>
-);
+export { NavLink } from "./nav-link";
 
 export const short = (id: string | null | undefined) => (id ? id.slice(0, 8) : "—");
 export const when = (d: Date | string | null | undefined) =>

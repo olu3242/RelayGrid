@@ -4,7 +4,7 @@ import path from "node:path";
 import { GUARDED_ROUTES, PERSONA_ROUTES, routeAllowed, type Workspace } from "@/server/workspaces";
 
 /**
- * B38 (L18) — route-guard coverage. The workspace guard lives in app/app/layout.tsx and only wraps *pages* under /app;
+ * B38 (L18) — route-guard coverage. The workspace guard is a per-route layout (app/app/<route>/layout.tsx) and only wraps *pages*;
  * route handlers (route.ts) are never wrapped by a layout, and anything outside /app is outside the guard. This suite fails
  * the build when a new page or handler is added without an explicit, reviewed decision about who may reach it.
  */
@@ -40,6 +40,14 @@ const AUTH_CHECKS = /\b(requirePlatformRole|asUser|getSession|verifyWebhook|veri
 const UNAUTHENTICATED_HANDLERS = ["/api/health", "/api/ready"];        // return no tenant data
 
 describe("B38 route-guard coverage", () => {
+  it("B48: every persona route has its own guarding layout (the shared /app layout persists across client navigation)", () => {
+    for (const g of GUARDED_ROUTES) {
+      const src = readFileSync(path.join(APP, g.slice(1), "layout.tsx"), "utf8");
+      expect(src, g).toContain(`<WorkspaceGuard route="${g}">`);
+    }
+    expect(readFileSync(path.join(APP, "app/layout.tsx"), "utf8")).not.toMatch(/routeAllowed\(/);
+  });
+
   it("found the application's pages and handlers", () => {
     expect(pages.length).toBeGreaterThanOrEqual(20);
     expect(handlers.length).toBeGreaterThanOrEqual(7);
