@@ -8,12 +8,14 @@ insert into auth.users values
  ('00000000-0000-0000-0000-0000000000a1','owner@alamo-florist.test'), ('00000000-0000-0000-0000-0000000000a2','dispatch@alamo-florist.test'),
  ('00000000-0000-0000-0000-0000000000b1','owner@pearl-bakery.test'), ('00000000-0000-0000-0000-0000000000c1','customer@example.test'),
  ('00000000-0000-0000-0000-0000000000e1','eve@couriers.test'), ('00000000-0000-0000-0000-0000000000e2','ezra@couriers.test'),
- ('00000000-0000-0000-0000-0000000000dd','owner@mission-fleet.test');
+ ('00000000-0000-0000-0000-0000000000dd','owner@mission-fleet.test'),
+ ('00000000-0000-0000-0000-0000000000d0','operator@territory-partner.test');
 insert into public.organizations (id,name,kind,verification_status) values
  ('10000000-0000-0000-0000-0000000000f0','RelayGrid HQ','platform','verified'),
  ('10000000-0000-0000-0000-00000000000a','Alamo Florist','merchant','verified'),
  ('10000000-0000-0000-0000-00000000000b','Pearl Bakery','merchant','verified'),
- ('10000000-0000-0000-0000-00000000000f','Mission Fleet','fleet','verified');
+ ('10000000-0000-0000-0000-00000000000f','Mission Fleet','fleet','verified'),
+ ('10000000-0000-0000-0000-0000000000d0','Hill Country Territory Partner (synthetic, disabled mode)','territory_operator','pending');
 insert into public.organization_memberships (organization_id,user_id,role) values
  ('10000000-0000-0000-0000-0000000000f0','00000000-0000-0000-0000-0000000000f1','owner'),
  ('10000000-0000-0000-0000-0000000000f0','00000000-0000-0000-0000-0000000000f2','dispatcher'),
@@ -23,7 +25,8 @@ insert into public.organization_memberships (organization_id,user_id,role) value
  ('10000000-0000-0000-0000-00000000000a','00000000-0000-0000-0000-0000000000a2','dispatcher'),
  ('10000000-0000-0000-0000-00000000000b','00000000-0000-0000-0000-0000000000b1','owner'),
  ('10000000-0000-0000-0000-00000000000f','00000000-0000-0000-0000-0000000000dd','owner'),
- ('10000000-0000-0000-0000-00000000000f','00000000-0000-0000-0000-0000000000e2','courier');
+ ('10000000-0000-0000-0000-00000000000f','00000000-0000-0000-0000-0000000000e2','courier'),
+ ('10000000-0000-0000-0000-0000000000d0','00000000-0000-0000-0000-0000000000d0','owner');
 insert into public.territories (id,name,operator_organization_id,status) values
  ('20000000-0000-0000-0000-000000000001','San Antonio Central','10000000-0000-0000-0000-0000000000f0','pilot');
 insert into public.territory_service_areas

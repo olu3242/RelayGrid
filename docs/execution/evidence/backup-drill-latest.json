@@ -1,0 +1,116 @@
+{
+  "scenario": "G48",
+  "environment": "local disposable PostgreSQL clusters (synthetic data)",
+  "commit": "d45da28",
+  "at": "2026-12-15T09:59:50.261Z",
+  "durations_ms": {
+    "backup": 124,
+    "restore": 1201,
+    "validate": 1013,
+    "recovery_total": 2338
+  },
+  "dump_bytes": 664079,
+  "ok": true,
+  "checks": [
+    {
+      "name": "row_counts",
+      "ok": true,
+      "detail": {
+        "tables": 68,
+        "rows": 1017,
+        "mismatched": []
+      }
+    },
+    {
+      "name": "ledger_balance",
+      "ok": true,
+      "detail": {
+        "source": {
+          "entries": "17",
+          "gross": "55428",
+          "unbalanced": "0"
+        },
+        "restored": {
+          "entries": "17",
+          "gross": "55428",
+          "unbalanced": "0"
+        }
+      }
+    },
+    {
+      "name": "evidence_references",
+      "ok": true,
+      "detail": {
+        "references": 11,
+        "verified": 1,
+        "not_in_source_storage": 10,
+        "failed": []
+      }
+    },
+    {
+      "name": "audit_continuity",
+      "ok": true,
+      "detail": {
+        "source": {
+          "audit": "50",
+          "last_audit": "2026-12-15 09:59:47.846469+00",
+          "identity": "15",
+          "order_events": "173",
+          "guards": "23"
+        },
+        "restored": {
+          "audit": "50",
+          "last_audit": "2026-12-15 09:59:47.846469+00",
+          "identity": "15",
+          "order_events": "173",
+          "guards": "23"
+        }
+      }
+    },
+    {
+      "name": "membership_integrity",
+      "ok": true,
+      "detail": {
+        "groups": 4
+      }
+    },
+    {
+      "name": "active_order_state",
+      "ok": true,
+      "detail": {
+        "statuses": [
+          {
+            "status": "cancelled",
+            "n": 4
+          },
+          {
+            "status": "closed",
+            "n": 2
+          },
+          {
+            "status": "delivered",
+            "n": 2
+          },
+          {
+            "status": "draft",
+            "n": 3
+          },
+          {
+            "status": "settlement_pending",
+            "n": 6
+          }
+        ]
+      }
+    },
+    {
+      "name": "migration_consistency",
+      "ok": true,
+      "detail": {
+        "functions": 189,
+        "policies": 85,
+        "relations": 218,
+        "triggers": 42
+      }
+    }
+  ]
+}

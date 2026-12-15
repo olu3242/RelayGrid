@@ -1,12 +1,13 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { formatUsd } from "@/lib/money";
+import { FlashFocus } from "./flash-focus";
 
 export const usd = (c: number | string | null | undefined) => (c === null || c === undefined ? "—" : formatUsd(Number(c)));
 
 export function Card({ title, children, actions, label, className = "" }: { title?: ReactNode; children: ReactNode; actions?: ReactNode; label?: DataKind; className?: string }) {
   return (
-    <section className={`glass rise rounded-2xl p-5 ${className}`}>
+    <section className={`glass rise min-w-0 rounded-2xl p-5 ${className}`}>
       {(title || actions) && (
         <header className="mb-4 flex items-center justify-between gap-3">
           <h2 className="font-display text-sm font-semibold uppercase tracking-wider text-cloud/80">{title}</h2>
@@ -50,10 +51,12 @@ export function DataLabel({ kind }: { kind: DataKind }) {
   return <Badge tone={tone}>{kind}</Badge>;
 }
 
-export function Table({ head, rows, empty = "Nothing here yet." }: { head: ReactNode[]; rows: ReactNode[][]; empty?: string }) {
+export function Table({ head, rows, empty = "Nothing here yet.", label }: { head: ReactNode[]; rows: ReactNode[][]; empty?: string; label?: string }) {
   if (!rows.length) return <p className="text-sm text-cloud/50">{empty}</p>;
+  // Scrollable region is keyboard-focusable and named, so keyboard users can scroll wide tables (WCAG 2.1.1).
+  const name = label ?? head.filter((h) => typeof h === "string").slice(0, 3).join(", ");
   return (
-    <div className="overflow-x-auto">
+    <div className="overflow-x-auto rounded-md focus-visible:outline-2 focus-visible:outline-signal" tabIndex={0} role="region" aria-label={name ? `Table: ${name}` : "Table"}>
       <table className="w-full text-left text-sm">
         <thead><tr className="text-xs uppercase tracking-wider text-cloud/45">{head.map((h, i) => <th key={i} className="pb-2 pr-4 font-medium">{h}</th>)}</tr></thead>
         <tbody>{rows.map((r, i) => <tr key={i} className="border-t border-cloud/[0.07]">{r.map((c, j) => <td key={j} className="py-2 pr-4 align-top">{c}</td>)}</tr>)}</tbody>
@@ -71,9 +74,9 @@ export function Flash({ sp }: { sp: Record<string, string | string[] | undefined
   const ok = typeof sp.ok === "string" ? sp.ok : null, err = typeof sp.error === "string" ? sp.error : null;
   if (!ok && !err) return null;
   return (
-    <div role={err ? "alert" : "status"} data-flash={err ? "error" : "ok"} className={`rise mb-4 rounded-xl px-4 py-3 text-sm ${err ? "bg-rose-500/10 text-rose-200 ring-1 ring-rose-400/30" : "bg-signal/10 text-signal ring-1 ring-signal/30"}`}>
+    <FlashFocus error={!!err} className={`rise mb-4 rounded-xl px-4 py-3 text-sm outline-none focus-visible:ring-2 ${err ? "bg-rose-500/10 text-rose-200 ring-1 ring-rose-400/30" : "bg-signal/10 text-signal ring-1 ring-signal/30"}`}>
       {err ?? ok}
-    </div>
+    </FlashFocus>
   );
 }
 
@@ -89,9 +92,7 @@ export function PageHeader({ title, subtitle, children }: { title: string; subti
   );
 }
 
-export const NavLink = ({ href, children, active }: { href: string; children: ReactNode; active?: boolean }) => (
-  <Link href={href} className={`block rounded-lg px-3 py-2 text-sm transition ${active ? "bg-signal/15 text-signal" : "text-cloud/70 hover:bg-cloud/5 hover:text-cloud"}`}>{children}</Link>
-);
+export { NavLink } from "./nav-link";
 
 export const short = (id: string | null | undefined) => (id ? id.slice(0, 8) : "—");
 export const when = (d: Date | string | null | undefined) =>

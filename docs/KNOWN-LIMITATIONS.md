@@ -33,3 +33,35 @@
 | L10 | Re-planning a failed order (`failed → planned`) keeps the original route link | That route cannot complete automatically until the order leaves it | Detach route on re-plan (next batch) |
 | L11 | Simulator overhead default ($1,200/mo) differs from the seeded fixed costs ($560/mo); command center uses recorded fixed costs | Simulation more conservative than seed | Founder to confirm actual fixed costs |
 | L12 | Default scenario misses KPI targets for deliveries/hour (<3), deadhead (27% > 20%) and positive routes (99%) | Economics need denser scheduled routes | Merchant mix + scheduled batching |
+
+## Status after B21–B35
+Every row's verification plan and closure condition is in `docs/execution/GAP-CLOSURE-REGISTER.md`.
+
+| # | Now |
+|---|---|
+| L1 | Engineering closed (B22 adapter, fail-closed); hosted run BLOCKED (BLK-001) |
+| L2 | Engineering closed (B23 quality classes, OSRM adapter); no provider deployed |
+| L3 | Engineering closed (B26 private storage adapters); hosted bucket BLOCKED |
+| L4 | SIMULATED provider seams (B28); real providers BLOCKED (BLK-003/004) |
+| L5 | Consent and duplicate prevention added (B31); still capture-only by mandate |
+| L6 | Governed inference adapter with budgets (B30); deterministic fallback by default |
+| L7 | Closed: offline PWA (B25), verified in a real browser (Chromium, CI) |
+| L8 | Closed in engineering: responsibility-based return billing (D-023); counsel review open |
+| L9 | Automated persona/a11y/mobile suite (B34) in Chromium, Firefox and WebKit (CI); manual assistive-technology UAT and load testing NOT_TESTED |
+| L10 | Closed (B27) |
+| L11 | Closed in engineering: one active assumption version (B32); real invoices NOT_TESTED |
+| L12 | Partially closed: deadhead target met in simulation; ≥ 3 deliveries/h still unmet; real routes NOT_TESTED |
+
+## New limitations found in B21–B35
+| # | Limitation | Impact | Path forward |
+|---|---|---|---|
+| L13 | Firefox and WebKit run only in CI; the local machine has Chromium only | Cross-browser failures surface only after a push | Keep the CI step; run locally where browsers are installed |
+| L14 | Race safety verified locally under parallel connections (B37: idempotent create, double accept, double settle, duplicate provider callbacks, concurrent outbox workers) and local latency recorded; no load or soak test on staging | Capacity under real concurrency and network unknown | Load test on staging before UAT |
+| L15 | Retention sweep implemented and scheduled in the worker (B36, off by default, gated on R24); not deployed; record-retention periods not published | Retention not enforced until R24 is published and a worker is deployed | Publish R24, enable the switch, deploy the worker (R11) |
+| L16 | No backup operator | A founder outage pauses operations | Staff R10 before the controlled pilot |
+| L17 | Statements and the journal export show simulated money until a processor is integrated | Not usable for real accounting | R14/R45 |
+| L18 | Workspace route guard wraps pages only (handlers carry their own checks). **B48 defect, fixed:** the guard was in the shared `/app` layout, which App Router does not re-render on client-side navigation, so a soft navigation rendered another persona's page shell (data stayed RLS-scoped; some pages also refused on their own). It is now a per-route layout (`app/app/<route>/layout.tsx` → `WorkspaceGuard`), rendered on every navigation; an E2E soft-navigation regression and a unit check that every persona route has its guarding layout keep it so. B38 coverage test still classifies every route | Defence in depth; a new route fails CI until it is classified and guarded | Keep both tests; add a guarding layout for each new persona route |
+| L19 | Rate limits live in the application database. There is no edge/CDN limiter, and `x-forwarded-for` is trusted as the client address (correct only behind a proxy that overwrites it) | A direct-to-origin attacker could vary the header; volumetric attacks reach the app | Put the app behind a proxy that sets XFF; add platform/edge limits on hosting |
+| L20 | Erasure pseudonymizes database records but does not delete the authentication-provider account or stored evidence bytes; the legal basis and retention periods (R24) are not legally reviewed | Erasure is incomplete until the auth account is removed; periods are unvalidated | Legal review; auth-provider deletion runbook step |
+| L21 | Outbox delivery is at-least-once (B49 leases). A handler that runs past the 300 s lease can be run twice | Duplicate side effects if a handler is not idempotent | Keep handlers idempotent (dedupe keys); raise `outbox_lease_seconds` for slow handlers |
+| L22 | GitHub Actions are pinned to major tags, not commit SHAs | A compromised action tag would run in CI | Pin to SHAs (needs a maintainer with access to the action repositories) |

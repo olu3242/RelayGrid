@@ -1,6 +1,7 @@
+import { randomUUID } from "node:crypto";
 import { asUser } from "@/server/auth";
 import { Button, Card, Flash, PageHeader, StatusBadge, Table, usd, short, when, Stat } from "../../_ui/ui";
-import { dispatch, disposeFailed, exceptionAction, housekeeping, planRoutes } from "./actions";
+import { assessReturn, dispatch, exceptionAction, housekeeping, planRoutes, recoverFailed } from "./actions";
 
 type Rec = { action: string; requiresHuman: boolean };
 
@@ -9,13 +10,21 @@ export default async function Ops({ searchParams }: { searchParams: Promise<Reco
   const d = await asUser(async (q) => ({
     territories: await q<{ id: string; name: string; ready: number }>(
       "select t.id::text, t.name, (select count(*)::int from public.delivery_orders o where o.territory_id = t.id and o.status = 'ready_for_pickup' and o.route_id is null) ready from public.territories t where t.status in ('pilot','active') order by name"),
-    routes: await q<{ id: string; status: string; planned_start: Date; total_miles: string; revenue_cents: number; target_courier_pay_cents: number; courier_pay_cents: number | null; orders: number; open_offers: number }>(
-      `select r.id::text, r.status, r.planned_start, r.total_miles, r.revenue_cents, r.target_courier_pay_cents, r.courier_pay_cents,
+    routes: await q<{ id: string; status: string; planned_start: Date; total_miles: string; revenue_cents: number; target_courier_pay_cents: number; courier_pay_cents: number | null; orders: number; open_offers: number; economic_status: string; economic_reasons: string[] | null }>(
+      `select r.id::text, r.status, r.planned_start, r.total_miles, r.revenue_cents, r.target_courier_pay_cents, r.courier_pay_cents, r.economic_status,
+              (select array_agg(x) from jsonb_array_elements_text(r.economic_detail->'reasons') x) economic_reasons,
               (select count(distinct order_id)::int from public.route_stops s where s.route_id = r.id) orders,
               (select count(*)::int from public.route_offers o where o.route_id = r.id and o.status = 'open') open_offers
          from public.routes r where r.status <> 'cancelled' and r.planned_start > now() - interval '2 days' order by r.planned_start desc limit 30`),
-    failed: await q<{ id: string; merchant_reference: string | null; status: string; updated_at: Date }>(
-      "select id::text, merchant_reference, status, updated_at from public.delivery_orders where status in ('failed','return_required') order by updated_at limit 30"),
+    failed: await q<{ id: string; merchant_reference: string | null; status: string; updated_at: Date; handed_back: boolean; assessed: string[] | null }>(
+      `select o.id::text, o.merchant_reference, o.status, o.updated_at,
+              exists (select 1 from public.custody_events e where e.order_id = o.id and e.kind = 'return_handoff' and e.route_id = o.route_id) handed_back,
+              (select array_agg(a.charge_kind || ': ' || a.decision) from public.return_assessments a where a.order_id = o.id and a.status <> 'superseded') assessed
+         from public.delivery_orders o
+        where o.status in ('failed','return_required','returned')
+           or (o.status in ('ready_for_pickup','planned') and exists (select 1 from public.order_recoveries r where r.order_id = o.id)
+               and not exists (select 1 from public.return_assessments a where a.order_id = o.id and a.charge_kind = 'redelivery'))
+        order by o.updated_at limit 30`),
     exceptions: await q<{ id: string; kind: string; severity: string; status: string; order_id: string | null; due_at: Date; description: string; recommended_actions: Rec[] | null }>(
       "select id::text, kind, severity, status, order_id::text, due_at, description, recommended_actions from public.exceptions where status in ('open','acknowledged') order by due_at limit 30"),
   }));
@@ -41,17 +50,41 @@ export default async function Ops({ searchParams }: { searchParams: Promise<Reco
           </div>
         </Card>
         <Card title="Routes" className="xl:col-span-2" label="recorded">
-          <Table head={["Route", "Status", "Start", "Orders", "Miles", "Revenue", "Courier pay", ""]} empty="No routes planned." rows={d.routes.map((r) => [
-            short(r.id), <StatusBadge key="s" s={r.status} />, when(r.planned_start), r.orders, Number(r.total_miles).toFixed(1), usd(r.revenue_cents),
+          <Table head={["Route", "Status", "Economics", "Start", "Orders", "Miles", "Revenue", "Courier pay", ""]} empty="No routes planned." rows={d.routes.map((r) => [
+            short(r.id), <StatusBadge key="s" s={r.status} />,
+            <span key="e" title={(r.economic_reasons ?? []).join("; ")}><StatusBadge s={r.economic_status} /></span>, when(r.planned_start), r.orders, Number(r.total_miles).toFixed(1), usd(r.revenue_cents),
             r.courier_pay_cents ? usd(r.courier_pay_cents) : <span key="t" className="text-cloud/50">target {usd(r.target_courier_pay_cents)}</span>,
             ["planned", "offered"].includes(r.status) ? <form key="d" action={dispatch}>{hidden("route", r.id)}<Button variant="ghost">{r.open_offers ? `Re-offer (${r.open_offers} open)` : "Offer"}</Button></form> : null,
           ])} />
         </Card>
-        {d.failed.length > 0 && <Card title="Failed deliveries" className="xl:col-span-3" label="recorded">
-          <Table head={["Order", "Status", "Since", "Disposition"]} rows={d.failed.map((o) => [o.merchant_reference ?? short(o.id), <StatusBadge key="s" s={o.status} />, when(o.updated_at),
-            o.status === "failed" ? <div key="d" className="flex gap-1">
-              <form action={disposeFailed}>{hidden("order", o.id)}<input name="reason" placeholder="reason" required /><Button variant="ghost">Return to merchant</Button></form>
-            </div> : <span key="w" className="text-xs text-cloud/50">awaiting courier hand-off</span>])} />
+        {d.failed.length > 0 && <Card title="Failed deliveries — recovery & return billing" className="xl:col-span-3" label="recorded">
+          <Table head={["Order", "Status", "Since", "Recovery", "Responsibility (D-020)"]} rows={d.failed.map((o) => [o.merchant_reference ?? short(o.id), <StatusBadge key="s" s={o.status} />, when(o.updated_at),
+            o.status === "failed" ? <form key="r" action={recoverFailed} className="grid min-w-72 gap-1">{hidden("order", o.id)}{hidden("nonce", randomUUID().slice(0, 8))}
+              <select name="action" aria-label="Recovery action" defaultValue="return">
+                <option value="return">Return to merchant</option><option value="retry_same_route">Retry on same route</option>
+                <option value="redeliver" disabled={!o.handed_back}>Redeliver (re-plan)</option><option value="reschedule" disabled={!o.handed_back}>Reschedule</option>
+                <option value="replacement_courier" disabled={!o.handed_back}>Replacement courier</option><option value="address_correction" disabled={!o.handed_back}>Address correction</option>
+                <option value="alternate_destination" disabled={!o.handed_back}>Alternate destination</option>
+              </select>
+              <input name="reason" placeholder="reason" required minLength={3} aria-label="Reason" />
+              <details><summary className="cursor-pointer text-xs text-cloud/60">New window / destination</summary>
+                <label>Window start<input name="window_start" type="datetime-local" /></label><label>Window end<input name="window_end" type="datetime-local" /></label>
+                <input name="dropoff_address" placeholder="new drop-off address" aria-label="New drop-off address" /><input name="dropoff_postal_code" placeholder="ZIP" aria-label="ZIP" />
+                <input name="dropoff_lat" placeholder="lat" aria-label="Latitude" /><input name="dropoff_lng" placeholder="lng" aria-label="Longitude" /><input name="recipient_name" placeholder="recipient (alternate)" aria-label="Alternate recipient" />
+              </details>
+              {!o.handed_back && <span className="text-xs text-cloud/50">Re-planning unlocks after the courier records the hand-back.</span>}
+              <Button variant="ghost">Apply</Button></form>
+            : <span key="w" className="text-xs text-cloud/50">{o.status === "return_required" ? "awaiting courier hand-off" : o.status === "returned" ? "returned" : "awaiting re-planning"}</span>,
+            <form key="a" action={assessReturn} className="grid min-w-64 gap-1">{hidden("order", o.id)}{hidden("nonce", randomUUID().slice(0, 8))}
+              {(o.assessed ?? []).map((x) => <span key={x} className="text-xs text-cloud/60">{x.replaceAll("_", " ")}</span>)}
+              <select name="kind" aria-label="Charge kind" defaultValue={["ready_for_pickup", "planned"].includes(o.status) ? "redelivery" : "return"}><option value="return">Return</option><option value="redelivery">Redelivery</option></select>
+              <select name="responsibility" aria-label="Responsibility" defaultValue="unclear">
+                <option value="merchant_wrong_address">A · merchant gave wrong address</option><option value="merchant_requested">B · merchant requested return</option>
+                <option value="recipient_unavailable">C · recipient unavailable</option><option value="courier_error">D · courier error</option>
+                <option value="platform_failure">E · RelayGrid failure</option><option value="unclear">F · unclear</option>
+              </select>
+              <input name="note" placeholder="evidence / note" aria-label="Assessment note" /><Button variant="ghost">Assess</Button></form>])} />
+          <p className="mt-2 text-xs text-cloud/45">Courier pay for the attempt is never withheld. Merchant charges follow D-020 and are posted by finance; unclear or uncontracted cases are held for adjudication.</p>
         </Card>}
         <Card title="Exceptions" className="xl:col-span-3" label="recorded">
           <Table head={["Kind", "Sev", "Status", "Order", "Due", "Description", "Recommended (human approves)", "Actions"]} empty="No open exceptions." rows={d.exceptions.map((x) => [

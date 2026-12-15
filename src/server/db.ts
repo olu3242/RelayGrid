@@ -1,5 +1,6 @@
 import pg from "pg";
 import { env } from "./env";
+import { currentCorrelation } from "./context";
 
 /**
  * Database access mirrors PostgREST: each unit of work runs in one transaction under the Supabase role it is
@@ -20,9 +21,11 @@ export type Q = <T = Record<string, unknown>>(sql: string, params?: unknown[]) =
 export interface Actor { sub: string; email?: string; aal?: "aal1" | "aal2" }
 
 async function tx<T>(setup: (c: pg.PoolClient) => Promise<void>, fn: (q: Q) => Promise<T>): Promise<T> {
+  const cid = await currentCorrelation();
   const client = await getPool().connect();
   try {
     await client.query("begin");
+    if (cid) await client.query("select set_config('app.correlation_id', $1, true)", [cid]);    // B39: stamped on audit/order/outbox rows
     await setup(client);
     const q: Q = async (sql, params) => (await client.query(sql, params as unknown[])).rows;
     const out = await fn(q);

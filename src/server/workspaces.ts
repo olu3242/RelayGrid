@@ -4,10 +4,11 @@ export interface Workspace { organization_id: string | null; organization_name: 
 export const myWorkspaces = (q: Q) => q<Workspace>("select organization_id::text, organization_name, organization_kind, role, persona, enabled from public.my_workspaces()");
 
 export const PERSONA_ROUTES: Record<string, { href: string; label: string }[]> = {
-  hq: [{ href: "/app/hq", label: "Command center" }, { href: "/app/simulator", label: "Pilot simulator" }, { href: "/app/network", label: "Network" },
-       { href: "/app/agents", label: "Agents" }, { href: "/app/crm", label: "Merchant CRM" }, { href: "/app/readiness", label: "Readiness" }],
-  operations: [{ href: "/app/ops", label: "Operations" }, { href: "/app/agents", label: "Agents" }, { href: "/app/crm", label: "Merchant CRM" }],
-  finance: [{ href: "/app/finance", label: "Finance" }, { href: "/app/simulator", label: "Pilot simulator" }],
+  hq: [{ href: "/app/hq", label: "Command center" }, { href: "/app/economics", label: "Founder economics" }, { href: "/app/simulator", label: "Pilot simulator" }, { href: "/app/network", label: "Network" },
+       { href: "/app/agents", label: "Agents" }, { href: "/app/crm", label: "Merchant CRM" }, { href: "/app/readiness", label: "Readiness" }, { href: "/app/health", label: "System health" },
+       { href: "/app/audit", label: "Audit trail" }],
+  operations: [{ href: "/app/ops", label: "Operations" }, { href: "/app/agents", label: "Agents" }, { href: "/app/crm", label: "Merchant CRM" }, { href: "/app/health", label: "System health" }],
+  finance: [{ href: "/app/finance", label: "Finance" }, { href: "/app/economics", label: "Founder economics" }, { href: "/app/simulator", label: "Pilot simulator" }],
   merchant: [{ href: "/app/merchant", label: "Deliveries" }],
   courier: [{ href: "/app/courier", label: "Courier" }],
   fleet: [{ href: "/app/fleet", label: "Fleet" }],
@@ -18,4 +19,12 @@ export function navFor(ws: Workspace[]) {
   const seen = new Set<string>(); const out: { href: string; label: string }[] = [];
   for (const w of ws.filter((x) => x.enabled)) for (const r of PERSONA_ROUTES[w.persona] ?? []) if (!seen.has(r.href)) { seen.add(r.href); out.push(r); }
   return out;
+}
+
+/** Every persona-owned route prefix. A signed-in user may open one only if one of their enabled personas lists it. */
+export const GUARDED_ROUTES = [...new Set(Object.values(PERSONA_ROUTES).flat().map((r) => r.href))];
+export function routeAllowed(ws: Workspace[], pathname: string): boolean {
+  const owner = GUARDED_ROUTES.filter((h) => pathname === h || pathname.startsWith(`${h}/`)).sort((a, b) => b.length - a.length)[0];
+  if (!owner) return true;                                  // /app, /app/disabled and other shared pages
+  return navFor(ws).some((n) => n.href === owner);
 }

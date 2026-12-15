@@ -102,7 +102,7 @@ test("G01 through the UI: merchant → ops → courier → finance → HQ → tr
   // founder command center reflects it
   await signIn(page, "hq@relaygrid.test");
   await expect(page).toHaveURL(/\/app\/hq/);
-  await expect(page.getByText("Delivered").locator("..")).toContainText("1");
+  await expect(page.getByText("Delivered", { exact: true }).first().locator("..")).toContainText("1");
 
   // merchant issues a tracking link; recipient leaves feedback anonymously
   await signIn(page, "dispatch@alamo-florist.test");
@@ -118,8 +118,13 @@ test("G01 through the UI: merchant → ops → courier → finance → HQ → tr
 
 test("governance pages render live records", async ({ page }) => {
   await signIn(page, "hq@relaygrid.test");
-  for (const [path, text] of [["/app/simulator", "Monthly result"], ["/app/agents", "Roster & kill switches"], ["/app/crm", "Southtown Books"], ["/app/readiness", "R30"], ["/app/network", "Service coverage"]] as const) {
+  for (const [path, text] of [["/app/simulator", "Monthly result"], ["/app/agents", "Roster & kill switches"], ["/app/crm", "Southtown Books"], ["/app/readiness", "R30"], ["/app/network", "Service coverage"], ["/app/economics", "Reconciliation of reported results"], ["/app/hq", "Daily briefing"]] as const) {
     await page.goto(path);
     await expect(page.getByText(text).first()).toBeVisible();
   }
+  const csv = await page.request.get("/app/economics/export?kind=models");
+  expect(csv.status()).toBe(200);
+  const body = await csv.text();
+  expect(body.split("\n")[0]).toContain("SIMULATED");
+  expect(body).toContain("founderEconomicIncomeCents");
 });

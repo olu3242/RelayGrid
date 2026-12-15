@@ -4,6 +4,7 @@ import { ApproximateTravel, approxRoadMiles } from "@/domains/geo";
 import { planRoutes, type RoutableOrder } from "@/domains/routing/optimizer";
 import { rankCouriers, type CourierCandidate } from "@/domains/dispatch/planner";
 import type { Q } from "../db";
+import { routingFromEnv, type RoutingProvider } from "../adapters/routing";
 
 /** Active policies are always read from the database (versioned, immutable); TS constants are never used as a fallback. */
 export async function loadPolicies(q: Q) {
@@ -45,7 +46,7 @@ interface ReadyRow { id: string; organization_id: string; territory_id: string; 
   window_start: Date | null; window_end: Date | null; package_count: number; weight_grams: number | null; quoted_price_cents: number }
 
 /** B08: plan all ready orders of a territory into routes (hard constraints first), persist via create_route_plan. */
-export async function planTerritory(q: Q, territoryId: string, start: Date, opts: { maxRouteMinutes?: number; capacityParcels?: number } = {}) {
+export async function planTerritory(q: Q, territoryId: string, start: Date, opts: { maxRouteMinutes?: number; capacityParcels?: number; routing?: RoutingProvider } = {}) {
   const { pricing, compensation } = await loadPolicies(q);
   const rows = await q<ReadyRow>(
     `select id, organization_id, territory_id, pickup_lat, pickup_lng, dropoff_lat, dropoff_lng, window_start, window_end, package_count, weight_grams,
@@ -58,7 +59,8 @@ export async function planTerritory(q: Q, territoryId: string, start: Date, opts
   const travel = new ApproximateTravel(pricing.params.detour_factor_bps, pricing.params.avg_speed_mph);
   const { routes, unroutable } = planRoutes(orders, { start, capacityParcels: opts.capacityParcels ?? 12, maxWeightGrams: 40000, maxStops: 16,
     maxDetourFactor: 2, serviceMinutes: pricing.params.service_minutes_per_stop, maxRouteMinutes: opts.maxRouteMinutes ?? 180 }, travel);
-  const created: { routeId: string; orders: number; targetPayCents: number; explanation: string[] }[] = [];
+  const created: { routeId: string; orders: number; targetPayCents: number; explanation: string[]; quality: string }[] = [];
+  const routing = opts.routing ?? routingFromEnv(process.env, pricing.params.detour_factor_bps);
   for (const r of routes) {
     const p = r.plan;
     const miles = p.loadedMiles + compensation.params.max_unpaid_repositioning_miles; // conservative: assume max repositioning
@@ -73,16 +75,28 @@ export async function planTerritory(q: Q, territoryId: string, start: Date, opts
       plan: { explanation: r.explanation, violations: p.violations, deadhead_assumed_miles: compensation.params.max_unpaid_repositioning_miles },
       stops: p.stops.map((s) => ({ order_id: s.orderId, kind: s.kind, planned_eta: s.eta.toISOString() })),
     })]);
-    created.push({ routeId: id, orders: p.orderIds.length, targetPayCents: target, explanation: r.explanation });
+    // B23: disclose distance quality. The provider (OSRM if OSRM_URL is set, else approximate) never lowers the pay basis.
+    const pts = p.stops.map((s) => { const o = orders.find((x) => x.id === s.orderId)!; return s.kind === "pickup" ? o.pickup : o.dropoff; });
+    const est = await routing.route(pts, start);
+    await q("select public.record_route_quality($1, $2)", [id, JSON.stringify({ distance_quality: est.distanceQuality, duration_quality: est.durationQuality,
+      distance_miles: est.distanceMiles, duration_minutes: est.durationMinutes, source: est.source, computed_at: est.computedAt, provider_status: est.providerStatus,
+      uncertainty_pct: est.uncertaintyPct, period: est.period, ...(est.fallbackReason ? { fallback_reason: est.fallbackReason } : {}) })]);
+    created.push({ routeId: id, orders: p.orderIds.length, targetPayCents: target, explanation: r.explanation, quality: est.distanceQuality });
   }
   return { created, unroutable };
 }
 
 /** B09: rank candidates with the TS planner (explainable), then offer to the top N via the guarded RPC. */
+export interface RouteEconomicDecision {
+  status: "approved" | "deferred" | "rejected"; reasons: string[]; live_revenue_cents: number; planned_revenue_cents: number; orders: number;
+  pay_basis_cents: number; pay_basis: "target" | "best_candidate"; contribution_cents: number; min_contribution_cents: number;
+}
+
 export async function dispatchRoute(q: Q, routeId: string, topN = 2, expiresMinutes = 10) {
   const { pricing, compensation } = await loadPolicies(q);
   const [r] = await q<{ total_miles: string; est_minutes: number; revenue_cents: number; variable_costs_cents: number; first_lat: string; first_lng: string; parcels: number; weight: number }>(
-    `select r.total_miles, r.est_minutes, r.revenue_cents, r.variable_costs_cents,
+    `select r.total_miles, r.est_minutes, r.variable_costs_cents,
+            (select coalesce(sum(d.quoted_price_cents),0)::int from public.delivery_orders d where d.route_id = r.id and d.status <> 'cancelled') revenue_cents,
             (select s.lat from public.route_stops s where s.route_id = r.id order by seq limit 1) first_lat,
             (select s.lng from public.route_stops s where s.route_id = r.id order by seq limit 1) first_lng,
             (select coalesce(sum(d.package_count),0)::int from public.delivery_orders d where d.route_id = r.id) parcels,
@@ -100,9 +114,15 @@ export async function dispatchRoute(q: Q, routeId: string, topN = 2, expiresMinu
     routeMinutes: r.est_minutes, revenueCents: r.revenue_cents, variableCostsCents: r.variable_costs_cents, parcels: r.parcels, weightGrams: r.weight },
     couriers, compensation.params, pricing.params.avg_speed_mph, pricing.params.detour_factor_bps);
   const offers: { courier: string; offerId: string; payCents: number }[] = [];
-  for (const c of ranked.filter((x) => x.eligible).slice(0, topN)) {
+  // B24: revalidate on live revenue at the lowest floor-safe pay before any offer; deferred/rejected routes are not offered.
+  const eligible = ranked.filter((x) => x.eligible);
+  const bestPay = eligible.length ? Math.min(...eligible.map((x) => x.payCents!)) : null;
+  const [{ economics } = { economics: null }] = await q<{ economics: RouteEconomicDecision }>(
+    "select public.revalidate_route_economics($1, $2) economics", [routeId, bestPay]);
+  if (!economics || economics.status !== "approved") return { ranked, offers, economics };
+  for (const c of eligible.slice(0, topN)) {
     const [{ id } = { id: "" }] = await q<{ id: string }>("select public.create_route_offer($1, $2, $3, $4)::text id", [routeId, c.userId, c.payCents, expiresMinutes]);
     offers.push({ courier: c.userId, offerId: id, payCents: c.payCents! });
   }
-  return { ranked, offers };
+  return { ranked, offers, economics };
 }

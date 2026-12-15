@@ -1,5 +1,6 @@
 import { Button, Flash } from "../_ui/ui";
 import { signIn } from "../actions";
+import { signInHosted } from "../auth/actions";
 import { env } from "@/server/env";
 
 export const dynamic = "force-dynamic";
@@ -25,7 +26,14 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<R
             </details>
           </>
         ) : (
-          <p className="mt-4 text-sm text-cloud/60">Hosted authentication is not configured yet (blocked on Supabase project access).</p>
+          <>
+            <form action={signInHosted} className="mt-6 grid gap-3">
+              <label>Email<input name="email" type="email" autoComplete="email" required /></label>
+              <label>Password<input name="password" type="password" autoComplete="current-password" required /></label>
+              <Button type="submit">Sign in</Button>
+            </form>
+            <p className="mt-4 text-sm"><a className="text-signal underline-offset-4 hover:underline" href="/auth/recover">Forgot your password?</a></p>
+          </>
         )}
       </div>
     </main>

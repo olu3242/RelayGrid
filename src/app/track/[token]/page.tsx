@@ -1,4 +1,5 @@
 import { withAnon } from "@/server/db";
+import { clientAddress, hit, requestHeaders } from "@/server/rate-limit";
 import { Button, Flash, StatusBadge, when } from "../../_ui/ui";
 import { feedback } from "./actions";
 
@@ -10,12 +11,15 @@ type T = { reference: string; merchant: string; status: string; window_start: st
 export default async function Track({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { token } = await params;
   const sp = await searchParams;
-  const t = /^[0-9a-f]{48}$/.test(token) ? (await withAnon((q) => q<{ t: T | null }>("select public.get_tracking($1) t", [token])))[0]?.t ?? null : null;
+  // B41: per-client limit on lookups (valid or not), so tokens cannot be enumerated
+  const limited = !(await hit("tracking_ip", clientAddress(await requestHeaders()))).allowed;
+  const t = !limited && /^[0-9a-f]{48}$/.test(token) ? (await withAnon((q) => q<{ t: T | null }>("select public.get_tracking($1) t", [token])))[0]?.t ?? null : null;
   return (
     <main className="grid-bg grid min-h-dvh place-items-center px-4 py-10">
       <div className="glass w-full max-w-lg rounded-2xl p-6">
         <div className="font-display text-lg font-bold">Relay<span className="text-signal">Grid</span></div>
-        {!t ? <p className="mt-6 text-sm text-cloud/70">This tracking link is invalid, expired or was revoked.</p> : (
+        {limited ? <p role="status" className="mt-6 text-sm text-cloud/70">Too many tracking lookups from this connection. Try again in a few minutes.</p>
+          : !t ? <p className="mt-6 text-sm text-cloud/70">This tracking link is invalid, expired or was revoked.</p> : (
           <>
             <h1 className="font-display mt-4 text-2xl font-semibold">Delivery from {t.merchant}</h1>
             <div className="mt-2 flex items-center gap-2 text-sm text-cloud/60">Ref {t.reference} · to {t.dropoff_area} <StatusBadge s={t.status} /></div>
