@@ -77,7 +77,7 @@ export default async function Merchant({ searchParams }: { searchParams: Promise
           <Card title="CSV import (all-or-nothing)">
             <form action={importCsv} className="grid gap-3">
               <input type="hidden" name="org" value={org.organization_id!} />
-              <input type="file" name="file" accept=".csv,text/csv" required />
+              <label className="grid gap-1 text-sm">CSV file<input type="file" name="file" accept=".csv,text/csv" required /></label>
               <Button type="submit">Validate & import</Button>
             </form>
             <p className="mt-3 text-xs text-cloud/50">Required columns: merchant_reference, pickup_address, pickup_postal_code, dropoff_address, dropoff_postal_code, recipient_name, recipient_phone. Any invalid row rejects the whole file.</p>

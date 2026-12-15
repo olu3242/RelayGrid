@@ -19,3 +19,11 @@ export function navFor(ws: Workspace[]) {
   for (const w of ws.filter((x) => x.enabled)) for (const r of PERSONA_ROUTES[w.persona] ?? []) if (!seen.has(r.href)) { seen.add(r.href); out.push(r); }
   return out;
 }
+
+/** Every persona-owned route prefix. A signed-in user may open one only if one of their enabled personas lists it. */
+export const GUARDED_ROUTES = [...new Set(Object.values(PERSONA_ROUTES).flat().map((r) => r.href))];
+export function routeAllowed(ws: Workspace[], pathname: string): boolean {
+  const owner = GUARDED_ROUTES.filter((h) => pathname === h || pathname.startsWith(`${h}/`)).sort((a, b) => b.length - a.length)[0];
+  if (!owner) return true;                                  // /app, /app/disabled and other shared pages
+  return navFor(ws).some((n) => n.href === owner);
+}

@@ -6,7 +6,7 @@ export const usd = (c: number | string | null | undefined) => (c === null || c =
 
 export function Card({ title, children, actions, label, className = "" }: { title?: ReactNode; children: ReactNode; actions?: ReactNode; label?: DataKind; className?: string }) {
   return (
-    <section className={`glass rise rounded-2xl p-5 ${className}`}>
+    <section className={`glass rise min-w-0 rounded-2xl p-5 ${className}`}>
       {(title || actions) && (
         <header className="mb-4 flex items-center justify-between gap-3">
           <h2 className="font-display text-sm font-semibold uppercase tracking-wider text-cloud/80">{title}</h2>
@@ -50,10 +50,12 @@ export function DataLabel({ kind }: { kind: DataKind }) {
   return <Badge tone={tone}>{kind}</Badge>;
 }
 
-export function Table({ head, rows, empty = "Nothing here yet." }: { head: ReactNode[]; rows: ReactNode[][]; empty?: string }) {
+export function Table({ head, rows, empty = "Nothing here yet.", label }: { head: ReactNode[]; rows: ReactNode[][]; empty?: string; label?: string }) {
   if (!rows.length) return <p className="text-sm text-cloud/50">{empty}</p>;
+  // Scrollable region is keyboard-focusable and named, so keyboard users can scroll wide tables (WCAG 2.1.1).
+  const name = label ?? head.filter((h) => typeof h === "string").slice(0, 3).join(", ");
   return (
-    <div className="overflow-x-auto">
+    <div className="overflow-x-auto rounded-md focus-visible:outline-2 focus-visible:outline-signal" tabIndex={0} role="region" aria-label={name ? `Table: ${name}` : "Table"}>
       <table className="w-full text-left text-sm">
         <thead><tr className="text-xs uppercase tracking-wider text-cloud/45">{head.map((h, i) => <th key={i} className="pb-2 pr-4 font-medium">{h}</th>)}</tr></thead>
         <tbody>{rows.map((r, i) => <tr key={i} className="border-t border-cloud/[0.07]">{r.map((c, j) => <td key={j} className="py-2 pr-4 align-top">{c}</td>)}</tr>)}</tbody>

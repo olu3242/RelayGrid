@@ -72,3 +72,17 @@ jobs:
         run: npm run test:e2e
         env:
           APP_ENV: ci
+      - name: Install Playwright Firefox and WebKit
+        run: npx playwright install --with-deps firefox webkit
+      - name: Cross-browser persona and accessibility suite (Firefox, WebKit)
+        run: npm run test:e2e -- --project=firefox --project=webkit
+        env:
+          APP_ENV: ci
+          E2E_BROWSERS: firefox,webkit
+      - name: Upload persona accessibility evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-persona-evidence
+          path: docs/execution/evidence/e2e-personas-*.json
+          if-no-files-found: warn
