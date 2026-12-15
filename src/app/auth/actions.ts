@@ -1,0 +1,45 @@
+"use server";
+import { redirect } from "next/navigation";
+import { AuthError } from "@/server/adapters/supabase-auth";
+import { cookieJar, hostedIdentity } from "@/server/auth";
+import { str } from "@/server/action";
+
+const fail = (path: string, e: unknown): never => {
+  const msg = e instanceof AuthError ? e.message : "Something went wrong. Try again.";
+  redirect(`${path}?error=${encodeURIComponent(msg)}`);
+};
+import { PENDING } from "./pending";
+
+export async function signInHosted(f: FormData) {
+  try { await hostedIdentity().signIn(await cookieJar(), str(f, "email"), str(f, "password")); } catch (e) { fail("/signin", e); }
+  redirect("/app");
+}
+
+export async function requestRecovery(f: FormData) {
+  try { await hostedIdentity().requestRecovery(str(f, "email")); } catch (e) { fail("/auth/recover", e); }
+  redirect("/auth/recover?ok=" + encodeURIComponent("If that address has an account, a reset link is on its way."));
+}
+
+export async function setNewPassword(f: FormData) {
+  const p = str(f, "password");
+  if (p !== str(f, "confirm")) redirect("/auth/password?error=" + encodeURIComponent("The passwords do not match."));
+  try { await hostedIdentity().setPassword(await cookieJar(), p); } catch (e) { fail("/auth/password", e); }
+  redirect("/app?ok=" + encodeURIComponent("Password updated."));
+}
+
+export async function startMfaEnrollment() {
+  const jar = await cookieJar();
+  try {
+    const f = await hostedIdentity().enrollTotp(jar);
+    // Short-lived, httpOnly, server-read only: lets the next page render the QR code without putting the secret in a URL.
+    jar.set(PENDING, JSON.stringify({ id: f.id, qr: f.totp.qr_code, secret: f.totp.secret }), 600);
+  } catch (e) { fail("/auth/mfa", e); }
+  redirect("/auth/mfa");
+}
+
+export async function verifyMfa(f: FormData) {
+  const jar = await cookieJar();
+  try { await hostedIdentity().verifyTotp(jar, str(f, "factor_id"), str(f, "code")); } catch (e) { fail("/auth/mfa", e); }
+  jar.delete(PENDING);
+  redirect("/app?ok=" + encodeURIComponent("Two-factor verification complete."));
+}

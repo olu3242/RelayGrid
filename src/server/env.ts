@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { supabaseAuthConfig } from "./adapters/supabase-auth";
 
 const Env = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
@@ -19,6 +20,8 @@ export function env(): Env {
     throw new Error("AUTH_MODE=local is forbidden outside local/CI environments");
   }
   if (e.APP_ENV === "production") throw new Error("Production deployment is not authorized (NO-GO)");
+  // Hosted identity fails closed at startup: never a silent fallback to synthetic local identities.
+  if (e.AUTH_MODE === "supabase") supabaseAuthConfig(process.env);
   cached = e;
   return e;
 }

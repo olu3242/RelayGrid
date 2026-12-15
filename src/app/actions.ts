@@ -1,7 +1,8 @@
 "use server";
 import { act, str, num } from "@/server/action";
-import { withAnon } from "@/server/db";
-import { signInLocal, signOut } from "@/server/auth";
+import { withAnon, withService } from "@/server/db";
+import { myWorkspaces, PERSONA_ROUTES } from "@/server/workspaces";
+import { asUser, signInLocal, signOut } from "@/server/auth";
 import { redirect } from "next/navigation";
 
 export async function checkCoverage(f: FormData) {
@@ -33,4 +34,16 @@ export async function signIn(f: FormData) {
 export async function doSignOut() {
   await signOut();
   redirect("/");
+}
+
+/** B22 organization switching: only to a workspace the caller actually holds; recorded in identity history. */
+export async function switchOrganization(f: FormData) {
+  const org = str(f, "org");
+  const target = await asUser(async (q, s) => {
+    const w = (await myWorkspaces(q)).find((x) => x.enabled && x.organization_id === org);
+    if (w) await withService(null, (sq) => sq("select public.record_identity_event($1, 'org_switched', $2, $3, $4)", [s.sub, s.mode, s.aal, JSON.stringify({ organization_id: org, persona: w.persona })]));
+    return w;
+  });
+  if (!target) redirect("/app?error=" + encodeURIComponent("You are not a member of that organization."));
+  redirect(`${PERSONA_ROUTES[target.persona]?.[0]?.href ?? "/app"}?org=${encodeURIComponent(org)}`);
 }
