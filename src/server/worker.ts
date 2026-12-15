@@ -1,6 +1,7 @@
 import { closePool, withService, type Q } from "./db";
 import { withCorrelation } from "./context";
 import { runGovernedAgent } from "./services/agents";
+import { rankRoute } from "./services/operations";
 import { deliverPending } from "./services/notifications";
 import { hostname } from "node:os";
 import { log } from "./log";
@@ -23,8 +24,16 @@ const STATUS_COPY: Record<string, string> = {
 export const handlers: Record<string, (q: Q, e: OutboxEvent) => Promise<string>> = {
   async "order.status_changed"(q, e) {
     const to = String(e.payload.to_status ?? e.payload.to ?? "");
+    let atlas = "";
+    if (to === "ready_for_pickup" && e.aggregate_id) {
+      // B64 ATLAS (ORDER_CREATED): an order became plannable -> propose a planning run for the ready backlog
+      const [b] = await q<{ ready: number; unplanned: number }>(
+        "select count(*)::int ready, count(*) filter (where route_id is null)::int unplanned from public.delivery_orders where status = 'ready_for_pickup' and organization_id = $1", [e.organization_id]);
+      const run = await runGovernedAgent(q, "ATLAS", { organizationId: e.organization_id, trigger: e.topic, input: { readyOrders: b!.unplanned, readyTotal: b!.ready, order: e.aggregate_id } }, { eventType: "ORDER_CREATED" });
+      atlas = ` · ATLAS ${run.status}`;
+    }
     const body = STATUS_COPY[to];
-    if (!body || !e.aggregate_id) return "no notification for status";
+    if (!body || !e.aggregate_id) return `no notification for status${atlas}`;
     const [o] = await q<{ requested_by: string; customer_user_id: string | null; organization_id: string }>(
       "select requested_by, customer_user_id, organization_id from public.delivery_orders where id = $1", [e.aggregate_id]);
     if (!o) return "order gone";
@@ -32,16 +41,43 @@ export const handlers: Record<string, (q: Q, e: OutboxEvent) => Promise<string>>
     await q("select public.capture_notification($1)", [JSON.stringify({ organization_id: o.organization_id, recipient_user_id: recipient, category: "transactional",
       channel: "in_app", template: `order.${to}`, subject: `Order ${e.aggregate_id.slice(0, 8)}: ${to.replace("_", " ")}`, body, order_id: e.aggregate_id,
       source_topic: e.topic, dedupe_key: `outbox:${e.id}:in_app` })]);
-    return `captured ${to}`;
+    return `captured ${to}${atlas}`;
   },
   async "exception.opened"(q, e) {
-    const run = await runGovernedAgent(q, "CLARA", { organizationId: e.organization_id, trigger: "exception.opened", input: { kind: e.payload.kind, orderRef: e.aggregate_id?.slice(0, 8) } });
+    const run = await runGovernedAgent(q, "CLARA", { organizationId: e.organization_id, trigger: "exception.opened", input: { kind: e.payload.kind, orderRef: e.aggregate_id?.slice(0, 8) } }, { eventType: "CUSTOMER_ISSUE" });
     return `CLARA ${run.status}`;
   },
   async "prospect.created"(q, e) {
     const run = await runGovernedAgent(q, "NEXUS", { organizationId: e.organization_id, trigger: "prospect.created",
-      input: { prospects: [{ id: e.aggregate_id, stage: "lead", daysSinceTouch: 5 }] } });
+      input: { prospects: [{ id: e.aggregate_id, stage: "lead", daysSinceTouch: 5 }] } }, { eventType: "MERCHANT_INTEREST_RECEIVED" });
     return `NEXUS ${run.status}`;
+  },
+  // B64 RELAY (DISPATCH_TIMEOUT): an offer was rejected or expired -> re-rank with the dispatch engine and recommend
+  async "offer.rejected"(q, e) { return relay(q, e); },
+  async "offer.expired"(q, e) { return relay(q, e); },
+  // B64 PULSE (CAPACITY_SHORTAGE): nobody eligible for a route -> forecast demand from the last 28 days of orders
+  async "capacity.shortage"(q, e) {
+    const history = await q<{ date: string; zone: string; orders: number }>(
+      `select (created_at at time zone 'America/Chicago')::date::text date, dropoff_postal_code zone, count(*)::int orders
+         from public.delivery_orders where created_at > now() - interval '28 days' group by 1, 2 order by 1`);
+    const run = await runGovernedAgent(q, "PULSE", { organizationId: e.organization_id, trigger: e.topic, input: { history, route: e.aggregate_id, shortage: e.payload } }, { eventType: "CAPACITY_SHORTAGE" });
+    return `PULSE ${run.status}`;
+  },
+  // B64 GUARDIAN (POLICY_EXCEPTION): route economics refused or deferred dispatch -> policy review
+  async "route.economics_rejected"(q, e) { return guardian(q, e); },
+  async "route.economics_deferred"(q, e) { return guardian(q, e); },
+  // B64 FINN (RECONCILIATION_DIFFERENCE)
+  async "finance.reconciliation_difference"(q, e) {
+    const p = e.payload as { trial_balance_cents?: number; unbalanced_entries?: number; settled_without_revenue?: number };
+    const run = await runGovernedAgent(q, "FINN", { organizationId: e.organization_id, trigger: e.topic,
+      input: { trialBalanceCents: Number(p.trial_balance_cents ?? 0), unbalancedEntries: Number(p.unbalanced_entries ?? 0), settledWithoutRevenue: Number(p.settled_without_revenue ?? 0), source: e.aggregate_id } },
+      { eventType: "RECONCILIATION_DIFFERENCE" });
+    return `FINN ${run.status}`;
+  },
+  // B64 SAGE (DAILY_OPERATIONS_CLOSED): the founder briefing is built from the recorded close metrics only
+  async "operations.day_closed"(q, e) {
+    const run = await runGovernedAgent(q, "SAGE", { organizationId: e.organization_id, trigger: e.topic, input: e.payload }, { eventType: "DAILY_OPERATIONS_CLOSED" });
+    return `SAGE ${run.status}`;
   },
   async "feedback.negative"(q, e) {
     if (!e.aggregate_id) return "no order";
@@ -53,6 +89,22 @@ export const handlers: Record<string, (q: Q, e: OutboxEvent) => Promise<string>>
     return `exception opened ${id}`;
   },
 };
+
+async function relay(q: Q, e: OutboxEvent) {
+  if (!e.aggregate_id) return "no route";
+  const [r] = await q<{ status: string }>("select status from public.routes where id = $1", [e.aggregate_id]);
+  if (!r || !["planned", "offered"].includes(r.status)) return `route ${r?.status ?? "gone"}: nothing to re-rank`;
+  const ranked = await rankRoute(q, e.aggregate_id);
+  const run = await runGovernedAgent(q, "RELAY", { organizationId: e.organization_id, trigger: e.topic,
+    input: { route: e.aggregate_id, ranked: ranked.map((x) => ({ userId: x.userId, eligible: x.eligible, score: x.score })) } }, { eventType: "DISPATCH_TIMEOUT" });
+  return `RELAY ${run.status}`;
+}
+
+async function guardian(q: Q, e: OutboxEvent) {
+  const run = await runGovernedAgent(q, "GUARDIAN", { organizationId: e.organization_id, trigger: e.topic,
+    input: { proposedAction: `policy.${e.topic.replace("route.", "")}`, route: e.aggregate_id, detail: e.payload } }, { eventType: "POLICY_EXCEPTION" });
+  return `GUARDIAN ${run.status}`;
+}
 
 function handlerFor(topic: string) {
   if (handlers[topic]) return handlers[topic];
@@ -102,6 +154,8 @@ export async function handleClaimed(events: OutboxEvent[], workerId: string | nu
 /** One worker tick: process the outbox, deliver captured notifications, report a heartbeat, evaluate alerts. */
 export async function tick(workerId: string, opts: { evaluate?: boolean } = {}) {
   const r = await processBatch(20, workerId).catch((e: unknown) => { log.error("outbox batch failed", { worker: workerId, error: (e as Error).message }); return { done: 0, failed: 0, skipped: 0, released: 0 }; });
+  // B64/B65 timer: offers past their expiry are expired every tick (was only an ops button), emitting offer.expired -> RELAY
+  await withService(null, (q) => q("select public.expire_offers()")).catch((e: unknown) => log.error("offer expiry failed", { worker: workerId, error: (e as Error).message }));
   await withService(null, (q) => deliverPending(q)).catch((e: unknown) => log.error("notification delivery failed", { worker: workerId, error: (e as Error).message }));
   await withService(null, (q) => q("select public.worker_heartbeat($1, $2, $3, $4)", [workerId, r.done, r.failed, appVersion()]));
   type Alerts = { raised: number; resolved: number; active: string[] };
