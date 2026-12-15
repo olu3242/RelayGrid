@@ -1,0 +1,321 @@
+{
+  "generated_by": "tests/unit/density-b62.test.ts",
+  "label": "SIMULATED demand on the real planner and pricing engine; distances APPROXIMATE (no road network)",
+  "runs": [
+    {
+      "seed": 7,
+      "before": {
+        "demand": {
+          "demanded": 200,
+          "served": 48,
+          "outsideBoundary": 31,
+          "unroutable": 0,
+          "noCourier": 5,
+          "rejectedEconomics": 116,
+          "deferred": 0,
+          "repriced": 25,
+          "repairs": 0
+        },
+        "modelled": {
+          "deferral": false,
+          "liveTraffic": false,
+          "roadNetwork": false
+        },
+        "deliveriesPerEngagedHour": 1.26,
+        "emptyMileShare": 0.489,
+        "emptyMileShareLabel": "modelled (APPROXIMATE distances)",
+        "routeContributionCents": 17589,
+        "contributionPerServedOrderCents": 366,
+        "contributionPerDemandedOrderCents": 88,
+        "serviceReliability": 0.24,
+        "minSlackMinutes": 45,
+        "courier": {
+          "totalPayCents": 96390,
+          "meanNetPerEngagedHourCents": 2100,
+          "minNetPerEngagedHourCents": 2002,
+          "minPayOverFloorCents": 0
+        },
+        "merchantConcentration": {
+          "topMerchantShare": 0.583,
+          "hhi": 0.431
+        },
+        "routes": 48,
+        "totalMiles": 695.87,
+        "emptyMiles": 340.32,
+        "emptyBreakdown": {
+          "deadheadToFirstPickup": 157.48,
+          "betweenStopsUnloaded": 0,
+          "endOfDayReturn": 182.84
+        }
+      },
+      "after": {
+        "demand": {
+          "demanded": 200,
+          "served": 102,
+          "outsideBoundary": 31,
+          "unroutable": 0,
+          "noCourier": 4,
+          "rejectedEconomics": 63,
+          "deferred": 0,
+          "repriced": 25,
+          "repairs": 42
+        },
+        "modelled": {
+          "deferral": false,
+          "liveTraffic": false,
+          "roadNetwork": false
+        },
+        "deliveriesPerEngagedHour": 1.5,
+        "emptyMileShare": 0.477,
+        "emptyMileShareLabel": "modelled (APPROXIMATE distances)",
+        "routeContributionCents": 42067,
+        "contributionPerServedOrderCents": 412,
+        "contributionPerDemandedOrderCents": 210,
+        "serviceReliability": 0.51,
+        "minSlackMinutes": 1,
+        "courier": {
+          "totalPayCents": 172410,
+          "meanNetPerEngagedHourCents": 2097,
+          "minNetPerEngagedHourCents": 2002,
+          "minPayOverFloorCents": 0
+        },
+        "merchantConcentration": {
+          "topMerchantShare": 0.5,
+          "hhi": 0.305
+        },
+        "routes": 50,
+        "totalMiles": 1145.75,
+        "emptyMiles": 546.1,
+        "emptyBreakdown": {
+          "deadheadToFirstPickup": 222.02,
+          "betweenStopsUnloaded": 103.44,
+          "endOfDayReturn": 220.64
+        }
+      },
+      "delta": {
+        "deliveriesPerEngagedHour": 0.24,
+        "emptyMileShare": -0.012,
+        "routeContributionCents": 24478,
+        "contributionPerDemandedOrderCents": 122,
+        "served": 54,
+        "rejectedEconomics": -53,
+        "noCourier": -1,
+        "meanNetPerEngagedHourCents": -3
+      },
+      "tradeoffs": [
+        "courier net per engaged hour falls by 3¢ (still >= floor: min pay over floor 0¢)",
+        "tighter delivery slack (min 1 vs 45 min)"
+      ]
+    },
+    {
+      "seed": 11,
+      "before": {
+        "demand": {
+          "demanded": 200,
+          "served": 39,
+          "outsideBoundary": 24,
+          "unroutable": 0,
+          "noCourier": 2,
+          "rejectedEconomics": 135,
+          "deferred": 0,
+          "repriced": 22,
+          "repairs": 0
+        },
+        "modelled": {
+          "deferral": false,
+          "liveTraffic": false,
+          "roadNetwork": false
+        },
+        "deliveriesPerEngagedHour": 1.3,
+        "emptyMileShare": 0.553,
+        "emptyMileShareLabel": "modelled (APPROXIMATE distances)",
+        "routeContributionCents": 13562,
+        "contributionPerServedOrderCents": 348,
+        "contributionPerDemandedOrderCents": 68,
+        "serviceReliability": 0.195,
+        "minSlackMinutes": 49,
+        "courier": {
+          "totalPayCents": 74566,
+          "meanNetPerEngagedHourCents": 2090,
+          "minNetPerEngagedHourCents": 2002,
+          "minPayOverFloorCents": 0
+        },
+        "merchantConcentration": {
+          "topMerchantShare": 0.385,
+          "hhi": 0.297
+        },
+        "routes": 39,
+        "totalMiles": 576.24,
+        "emptyMiles": 318.53,
+        "emptyBreakdown": {
+          "deadheadToFirstPickup": 118.45,
+          "betweenStopsUnloaded": 0,
+          "endOfDayReturn": 200.08
+        }
+      },
+      "after": {
+        "demand": {
+          "demanded": 200,
+          "served": 109,
+          "outsideBoundary": 24,
+          "unroutable": 0,
+          "noCourier": 2,
+          "rejectedEconomics": 65,
+          "deferred": 0,
+          "repriced": 18,
+          "repairs": 35
+        },
+        "modelled": {
+          "deferral": false,
+          "liveTraffic": false,
+          "roadNetwork": false
+        },
+        "deliveriesPerEngagedHour": 1.6,
+        "emptyMileShare": 0.498,
+        "emptyMileShareLabel": "modelled (APPROXIMATE distances)",
+        "routeContributionCents": 43632,
+        "contributionPerServedOrderCents": 400,
+        "contributionPerDemandedOrderCents": 218,
+        "serviceReliability": 0.545,
+        "minSlackMinutes": 0,
+        "courier": {
+          "totalPayCents": 170753,
+          "meanNetPerEngagedHourCents": 2090,
+          "minNetPerEngagedHourCents": 2001,
+          "minPayOverFloorCents": 0
+        },
+        "merchantConcentration": {
+          "topMerchantShare": 0.45,
+          "hhi": 0.277
+        },
+        "routes": 47,
+        "totalMiles": 1149.13,
+        "emptyMiles": 572.53,
+        "emptyBreakdown": {
+          "deadheadToFirstPickup": 197.48,
+          "betweenStopsUnloaded": 116.54,
+          "endOfDayReturn": 258.51
+        }
+      },
+      "delta": {
+        "deliveriesPerEngagedHour": 0.3,
+        "emptyMileShare": -0.055,
+        "routeContributionCents": 30070,
+        "contributionPerDemandedOrderCents": 150,
+        "served": 70,
+        "rejectedEconomics": -70,
+        "noCourier": 0,
+        "meanNetPerEngagedHourCents": 0
+      },
+      "tradeoffs": [
+        "tighter delivery slack (min 0 vs 49 min)",
+        "served demand is more concentrated (top merchant 0.45 vs 0.385)"
+      ]
+    },
+    {
+      "seed": 23,
+      "before": {
+        "demand": {
+          "demanded": 200,
+          "served": 42,
+          "outsideBoundary": 32,
+          "unroutable": 0,
+          "noCourier": 1,
+          "rejectedEconomics": 125,
+          "deferred": 0,
+          "repriced": 19,
+          "repairs": 0
+        },
+        "modelled": {
+          "deferral": false,
+          "liveTraffic": false,
+          "roadNetwork": false
+        },
+        "deliveriesPerEngagedHour": 1.21,
+        "emptyMileShare": 0.516,
+        "emptyMileShareLabel": "modelled (APPROXIMATE distances)",
+        "routeContributionCents": 17058,
+        "contributionPerServedOrderCents": 406,
+        "contributionPerDemandedOrderCents": 85,
+        "serviceReliability": 0.21,
+        "minSlackMinutes": 44,
+        "courier": {
+          "totalPayCents": 88230,
+          "meanNetPerEngagedHourCents": 2099,
+          "minNetPerEngagedHourCents": 2002,
+          "minPayOverFloorCents": 0
+        },
+        "merchantConcentration": {
+          "topMerchantShare": 0.571,
+          "hhi": 0.427
+        },
+        "routes": 42,
+        "totalMiles": 690.78,
+        "emptyMiles": 356.78,
+        "emptyBreakdown": {
+          "deadheadToFirstPickup": 145.31,
+          "betweenStopsUnloaded": 0,
+          "endOfDayReturn": 211.47
+        }
+      },
+      "after": {
+        "demand": {
+          "demanded": 200,
+          "served": 107,
+          "outsideBoundary": 32,
+          "unroutable": 0,
+          "noCourier": 5,
+          "rejectedEconomics": 56,
+          "deferred": 0,
+          "repriced": 22,
+          "repairs": 37
+        },
+        "modelled": {
+          "deferral": false,
+          "liveTraffic": false,
+          "roadNetwork": false
+        },
+        "deliveriesPerEngagedHour": 1.58,
+        "emptyMileShare": 0.507,
+        "emptyMileShareLabel": "modelled (APPROXIMATE distances)",
+        "routeContributionCents": 46883,
+        "contributionPerServedOrderCents": 438,
+        "contributionPerDemandedOrderCents": 234,
+        "serviceReliability": 0.535,
+        "minSlackMinutes": 2,
+        "courier": {
+          "totalPayCents": 169516,
+          "meanNetPerEngagedHourCents": 2094,
+          "minNetPerEngagedHourCents": 2002,
+          "minPayOverFloorCents": 0
+        },
+        "merchantConcentration": {
+          "topMerchantShare": 0.449,
+          "hhi": 0.282
+        },
+        "routes": 51,
+        "totalMiles": 1175.05,
+        "emptyMiles": 595.31,
+        "emptyBreakdown": {
+          "deadheadToFirstPickup": 214,
+          "betweenStopsUnloaded": 84.44,
+          "endOfDayReturn": 296.87
+        }
+      },
+      "delta": {
+        "deliveriesPerEngagedHour": 0.37,
+        "emptyMileShare": -0.009,
+        "routeContributionCents": 29825,
+        "contributionPerDemandedOrderCents": 149,
+        "served": 65,
+        "rejectedEconomics": -69,
+        "noCourier": 4,
+        "meanNetPerEngagedHourCents": -5
+      },
+      "tradeoffs": [
+        "courier net per engaged hour falls by 5¢ (still >= floor: min pay over floor 0¢)",
+        "tighter delivery slack (min 2 vs 44 min)"
+      ]
+    }
+  ]
+}
