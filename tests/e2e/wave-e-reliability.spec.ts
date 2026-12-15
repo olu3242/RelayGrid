@@ -31,3 +31,19 @@ test("founder ops console shows live health, alerts and dead letters; merchants 
   await page.goto("/app/health");
   await expect(page.getByRole("heading", { name: "System health" })).toHaveCount(0);
 });
+
+test("B42: every document carries a nonce CSP and the security headers; each request gets a fresh nonce", async ({ page, request }) => {
+  const a = await request.get("/"), b = await request.get("/signin");
+  const csp = [a, b].map((r) => r.headers()["content-security-policy"] ?? "");
+  for (const c of csp) {
+    expect(c).toMatch(/script-src 'self' 'nonce-[A-Za-z0-9+/=]{16,}' 'strict-dynamic'/);
+    expect(c).toContain("frame-ancestors 'none'");
+  }
+  expect(csp[0]!.match(/nonce-([^']+)/)![1]).not.toBe(csp[1]!.match(/nonce-([^']+)/)![1]);
+  expect(a.headers()["strict-transport-security"]).toContain("max-age=");
+  expect(a.headers()["x-frame-options"]).toBe("DENY");
+  // every inline script in the page carries the request's nonce (otherwise the browser would block it)
+  await page.goto("/");
+  const unnonced = await page.evaluate(() => [...document.querySelectorAll("script:not([src])")].filter((s) => !(s as HTMLScriptElement).nonce).length);
+  expect(unnonced).toBe(0);
+});

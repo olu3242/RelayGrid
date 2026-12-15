@@ -52,6 +52,11 @@ for (const p of PERSONAS) {
   test(`${p.persona}: primary workspace at every viewport, no serious/critical WCAG violations, no overflow`, async ({ page, browserName }) => {
     const rows: Row[] = [];
     await signIn(page, p.email);
+    // B42: record every CSP violation (blocked script, style, frame or connection) on every page in this test
+    await page.addInitScript(() => {
+      (window as unknown as { __csp: string[] }).__csp = [];
+      document.addEventListener("securitypolicyviolation", (e) => (window as unknown as { __csp: string[] }).__csp.push(`${e.effectiveDirective} ${e.blockedURI}`));
+    });
     for (const [w, h] of VIEWPORTS) {
       await page.setViewportSize({ width: w, height: h });
       await page.goto(p.path);
@@ -101,6 +106,8 @@ for (const p of PERSONAS) {
       const blocking = violations.filter((v) => v.impact === "serious" || v.impact === "critical");
       rows.push({ persona: p.persona, viewport: `${w}x${h}`, path: p.path, ok: overflowPx <= 1 && blocking.length === 0, overflowPx, overflowing, violations, timing });
       expect.soft(overflowPx, `${p.persona} ${w}x${h} horizontal overflow: ${overflowing.join(" | ")}`).toBeLessThanOrEqual(1);
+      const csp = await page.evaluate(() => (window as unknown as { __csp?: string[] }).__csp ?? []);
+      expect.soft(csp, `${p.persona} ${w}x${h} CSP violations`).toEqual([]);
       expect.soft(blocking, `${p.persona} ${w}x${h} serious/critical axe violations`).toEqual([]);
       expect.soft(timing.domContentLoadedMs, `${p.persona} ${w}x${h} DOMContentLoaded budget (local)`).toBeLessThan(3000);
     }
