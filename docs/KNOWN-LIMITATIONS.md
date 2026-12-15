@@ -33,3 +33,31 @@
 | L10 | Re-planning a failed order (`failed → planned`) keeps the original route link | That route cannot complete automatically until the order leaves it | Detach route on re-plan (next batch) |
 | L11 | Simulator overhead default ($1,200/mo) differs from the seeded fixed costs ($560/mo); command center uses recorded fixed costs | Simulation more conservative than seed | Founder to confirm actual fixed costs |
 | L12 | Default scenario misses KPI targets for deliveries/hour (<3), deadhead (27% > 20%) and positive routes (99%) | Economics need denser scheduled routes | Merchant mix + scheduled batching |
+
+## Status after B21–B35
+Every row's verification plan and closure condition is in `docs/execution/GAP-CLOSURE-REGISTER.md`.
+
+| # | Now |
+|---|---|
+| L1 | Engineering closed (B22 adapter, fail-closed); hosted run BLOCKED (BLK-001) |
+| L2 | Engineering closed (B23 quality classes, OSRM adapter); no provider deployed |
+| L3 | Engineering closed (B26 private storage adapters); hosted bucket BLOCKED |
+| L4 | SIMULATED provider seams (B28); real providers BLOCKED (BLK-003/004) |
+| L5 | Consent and duplicate prevention added (B31); still capture-only by mandate |
+| L6 | Governed inference adapter with budgets (B30); deterministic fallback by default |
+| L7 | Closed: offline PWA (B25), verified in a real browser (Chromium, CI) |
+| L8 | Closed in engineering: responsibility-based return billing (D-023); counsel review open |
+| L9 | Automated persona/a11y/mobile suite (B34) in Chromium, Firefox and WebKit (CI); manual assistive-technology UAT and load testing NOT_TESTED |
+| L10 | Closed (B27) |
+| L11 | Closed in engineering: one active assumption version (B32); real invoices NOT_TESTED |
+| L12 | Partially closed: deadhead target met in simulation; ≥ 3 deliveries/h still unmet; real routes NOT_TESTED |
+
+## New limitations found in B21–B35
+| # | Limitation | Impact | Path forward |
+|---|---|---|---|
+| L13 | Firefox and WebKit run only in CI; the local machine has Chromium only | Cross-browser failures surface only after a push | Keep the CI step; run locally where browsers are installed |
+| L14 | No load or soak test; timing evidence is page-level navigation timing only | Capacity under concurrency unknown | Load test on staging before UAT |
+| L15 | Evidence purge job not deployed (the functions exist); record-retention periods not published | Retention not enforced in practice | R24 policy, then a scheduled purge on staging |
+| L16 | No backup operator | A founder outage pauses operations | Staff R10 before the controlled pilot |
+| L17 | Statements and the journal export show simulated money until a processor is integrated | Not usable for real accounting | R14/R45 |
+| L18 | `x-rg-pathname` route guard depends on the proxy matcher; a route outside `/app` is not guarded by it (RLS still applies) | Defence in depth only | Keep new workspaces under `/app` |

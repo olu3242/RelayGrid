@@ -60,8 +60,10 @@ for (const p of PERSONAS) {
       // diagnostic: the outermost elements that extend past the viewport (recorded only when overflowing)
       const overflowing = overflowPx > 1 ? await page.evaluate(() => [...document.querySelectorAll("body *")].filter((e) => {
         const r = e.getBoundingClientRect(); const pr = e.parentElement?.getBoundingClientRect();
+        // content inside a clipping/scrolling ancestor (e.g. the mobile nav strip, table regions) cannot widen the page
+        for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) if (getComputedStyle(a).overflowX !== "visible") return false;
         return r.right > window.innerWidth + 1 && (!pr || pr.right <= window.innerWidth + 1);
-      }).slice(0, 4).map((e) => `${e.tagName.toLowerCase()}.${(e.getAttribute("class") ?? "").split(" ").slice(0, 4).join(".")} w=${Math.round(e.getBoundingClientRect().width)}`)) : [];
+      }).slice(0, 6).map((e) => `${e.tagName.toLowerCase()}.${(e.getAttribute("class") ?? "").split(" ").slice(0, 4).join(".")} w=${Math.round(e.getBoundingClientRect().width)}`)) : [];
       const timing = await page.evaluate(() => {
         const n = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming;
         return { ttfbMs: Math.round(n.responseStart), domContentLoadedMs: Math.round(n.domContentLoadedEventEnd), loadMs: Math.round(n.loadEventEnd) };

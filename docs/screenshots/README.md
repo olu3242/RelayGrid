@@ -22,3 +22,12 @@ npm run build && npm run screenshots
 | 11-finance | finance | trial balance, settlement |
 | 12-customer | customer | B2C orders |
 | 13-fleet | fleet partner | couriers and routes |
+| 15-founder-economics | founder | operating models, calculators, reconciliation (all SIMULATED) |
+| 16-system-health | ops / founder | readiness checks, heartbeats, alerts, dead letters |
+| 17-readiness-gates | founder | R01–R50 with provenance, 10 GO/NO-GO gates (all NO-GO) |
+| 18-disabled-workspace | territory operator | disabled-mode explanation (D-003) |
+| 19-route-guard-refusal | merchant dispatcher | `/app/finance` refused by the route guard (D-028) |
+| 20-courier-offline-sync-360 | courier (fleet) | offline-capable courier workspace at 360 px |
+| 21-merchant-statement-360 | merchant owner | statement download at 360 px |
+
+Screens 15–21 were captured on 2026-12-15 from the B21–B35 branch (Chromium, deviceScaleFactor 2, reduced motion).

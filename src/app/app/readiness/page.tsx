@@ -27,9 +27,9 @@ export default async function Readiness({ searchParams }: { searchParams: Promis
           `${g.satisfied}/${g.total}`,
           <span key="m" className="text-xs text-cloud/60">{g.missing.slice(0, 6).map((m) => `${m.item} ${m.reason}`).join(" · ")}{g.missing.length > 6 && ` · +${g.missing.length - 6} more`}</span>,
           <span key="d"><Badge tone={g.decision === "GO" ? "good" : "warn"}>{g.decision.replace("_", "-")}</Badge>{g.eligible && g.decision !== "GO" && <div className="text-xs text-signal">eligible</div>}{g.decided_at && <div className="text-xs text-cloud/40">{when(new Date(g.decided_at))}</div>}</span>,
-          <form key="f" action={decideGate} className="flex min-w-80 gap-1"><input type="hidden" name="gate" value={g.code} />
-            <select name="decision" aria-label={`Decision for ${g.title}`} defaultValue="NO_GO" className="w-24!"><option value="NO_GO">NO-GO</option><option value="GO">GO</option></select>
-            <input name="rationale" aria-label={`Rationale for ${g.title}`} placeholder="rationale (≥ 20 chars)" /><input name="commit" aria-label={`Commit for ${g.title}`} placeholder="commit" className="w-24!" /><Button variant="ghost">Record</Button></form>,
+          <form key="f" action={decideGate} className="flex min-w-[28rem] gap-1"><input type="hidden" name="gate" value={g.code} />
+            <select name="decision" aria-label={`Decision for ${g.title}`} defaultValue="NO_GO" className="w-32!"><option value="NO_GO">NO-GO</option><option value="GO">GO</option></select>
+            <input name="rationale" aria-label={`Rationale for ${g.title}`} placeholder="rationale (≥ 20 chars)" /><input name="commit" aria-label={`Commit for ${g.title}`} placeholder="commit SHA" className="w-32!" /><Button variant="ghost">Record</Button></form>,
         ])} />
       </Card>
       <Card title={Object.entries(counts).map(([k, v]) => `${k} ${v}`).join(" · ")} label="recorded">
