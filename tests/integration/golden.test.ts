@@ -117,9 +117,13 @@ describe("governed agents through the outbox", () => {
     const [{ id }] = (await as(U.merchant)((q) => q<{ id: string }>("select public.create_order($1, $2, $3)::text id", [ALAMO, JSON.stringify(payload("G-EXC")), "idem-gexc-0001"]))) as [{ id: string }];
     await as(U.ops)((q) => q("select public.open_exception('incorrect_address', $1, 'suite missing', 'sev3')", [id]));
     await processBatch(100);
-    const runs = await as(U.ops)((q) => q<{ agent_code: string; status: string; mode: string }>("select agent_code, status, mode from public.agent_runs order by created_at"));
-    expect(runs).toEqual(expect.arrayContaining([expect.objectContaining({ agent_code: "CLARA", status: "proposed", mode: "simulated" }),
-      expect.objectContaining({ agent_code: "NEXUS", mode: "simulated" })]));
+    const runs = await as(U.ops)((q) => q<{ agent_code: string; status: string; mode: string; fallback_reason: string | null; instruction_version: string | null }>(
+      "select agent_code, status, mode, fallback_reason, instruction_version from public.agent_runs order by created_at"));
+    // B30: no model is configured, so worker runs are deterministic fallbacks that say why and which instructions applied.
+    expect(runs).toEqual(expect.arrayContaining([
+      expect.objectContaining({ agent_code: "CLARA", status: "proposed", mode: "deterministic_fallback", instruction_version: "v1",
+        fallback_reason: expect.stringContaining("not configured") }),
+      expect.objectContaining({ agent_code: "NEXUS", mode: "deterministic_fallback" })]));
   });
   it("killed agent records a killed run, never a proposal", async () => {
     await as(U.hq)((q) => q("select public.set_agent_enabled('CLARA', false, 'integration kill test')"));

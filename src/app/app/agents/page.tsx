@@ -14,7 +14,7 @@ export default async function Agents({ searchParams }: { searchParams: Promise<R
   const hidden = (n: string, v: string) => <input type="hidden" name={n} value={v} />;
   return (
     <>
-      <PageHeader title="Agents" subtitle="Agents propose; deterministic services decide and execute through guarded RPCs. All runs below use simulated (deterministic) brains — no live model is connected." >
+      <PageHeader title="Agents" subtitle="Agents propose; deterministic services decide and execute through guarded RPCs. No live model is connected: runs use deterministic brains (mode simulated or deterministic_fallback, with the recorded reason). Inference stays disabled until a provider, prices and a monthly budget are approved." >
         <Badge tone="warn">simulated mode</Badge>
       </PageHeader>
       <Flash sp={sp} />

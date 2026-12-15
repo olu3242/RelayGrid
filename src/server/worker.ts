@@ -1,5 +1,6 @@
 import { withService, type Q } from "./db";
 import { runGovernedAgent } from "./services/agents";
+import { deliverPending } from "./services/notifications";
 
 /**
  * Transactional-outbox worker. Each event is claimed (SKIP LOCKED), handled in its own transaction and completed,
@@ -73,6 +74,7 @@ if (process.argv[1]?.endsWith("worker.ts")) {
   const loop = async () => {
     for (;;) {
       const r = await processBatch().catch((e) => { console.error("worker error", e); return { done: 0, failed: 0, skipped: 0 }; });
+      await withService(null, (q) => deliverPending(q)).catch((e) => console.error("delivery error", e));
       if (r.done + r.failed === 0) await new Promise((res) => setTimeout(res, 2000));
       else console.log(JSON.stringify({ at: new Date().toISOString(), ...r }));
     }

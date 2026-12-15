@@ -1,10 +1,9 @@
 "use server";
-import { createHash, randomUUID } from "node:crypto";
-import { mkdir, writeFile } from "node:fs/promises";
-import path from "node:path";
+import { randomUUID } from "node:crypto";
 import { act, str, num } from "@/server/action";
 import { asUser } from "@/server/auth";
-import { env } from "@/server/env";
+import { storeFromEnv } from "@/server/adapters/storage";
+import { storeEvidence } from "@/server/services/evidence";
 import { chicagoLocalToIso } from "@/lib/time";
 
 const P = "/app/courier";
@@ -46,7 +45,7 @@ export async function advance(f: FormData) {
   });
 }
 
-/** Evidence capture: the file is hashed (SHA-256) and stored under evidence/<org>/<order>/; the DB keeps an immutable record. */
+/** Evidence capture (B26): validated (type allowlist, magic bytes, 10 MB, SHA-256), stored via the EvidenceStore, registered in the DB. */
 export async function captureEvidence(f: FormData) {
   return act(P, async () => {
     const order = str(f, "order"), kind = str(f, "kind");
@@ -54,16 +53,10 @@ export async function captureEvidence(f: FormData) {
     let sha: string | null = null, storagePath: string | null = null;
     const file = f.get("file");
     if (file instanceof File && file.size > 0) {
-      if (file.size > 8_000_000) throw new Error("Photo must be under 8 MB.");
-      if (!/^image\/(jpeg|png|webp|heic)$/.test(file.type)) throw new Error("Photo must be JPEG, PNG, WebP or HEIC.");
       const bytes = Buffer.from(await file.arrayBuffer());
-      sha = createHash("sha256").update(bytes).digest("hex");
-      const [o] = await asUser((q) => q<{ organization_id: string }>("select organization_id::text from public.delivery_orders where id = $1", [order]));
-      if (!o) throw new Error("Order not visible.");
-      storagePath = `evidence/${o.organization_id}/${order}/${kind}-${sha.slice(0, 16)}.${file.type.split("/")[1]}`;
-      const abs = path.join(/*turbopackIgnore: true*/ env().EVIDENCE_DIR, storagePath);
-      await mkdir(path.dirname(abs), { recursive: true });
-      await writeFile(abs, bytes, { flag: "wx" }).catch((e: NodeJS.ErrnoException) => { if (e.code !== "EEXIST") throw e; });
+      const stored = await asUser((q) => storeEvidence(q, storeFromEnv(), { orderId: order, kind, bytes, contentType: file.type,
+        expectedSha256: str(f, "sha256") || undefined }));
+      sha = stored.sha256; storagePath = stored.key;
     } else if (kind !== "pickup_scan" && kind !== "return_handoff") {
       throw new Error("A photo is required for this evidence type.");
     }
