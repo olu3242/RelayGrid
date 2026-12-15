@@ -3,20 +3,27 @@ import { redirect } from "next/navigation";
 import { AuthError } from "@/server/adapters/supabase-auth";
 import { cookieJar, hostedIdentity } from "@/server/auth";
 import { str } from "@/server/action";
+import { clientAddress, enforce, RateLimitedError, requestHeaders } from "@/server/rate-limit";
 
 const fail = (path: string, e: unknown): never => {
-  const msg = e instanceof AuthError ? e.message : "Something went wrong. Try again.";
+  const msg = e instanceof AuthError || e instanceof RateLimitedError ? e.message : "Something went wrong. Try again.";
   redirect(`${path}?error=${encodeURIComponent(msg)}`);
 };
 import { PENDING } from "./pending";
 
 export async function signInHosted(f: FormData) {
-  try { await hostedIdentity().signIn(await cookieJar(), str(f, "email"), str(f, "password")); } catch (e) { fail("/signin", e); }
+  try {
+    await enforce(["signin_ip", clientAddress(await requestHeaders())], ["signin_account", str(f, "email")]);
+    await hostedIdentity().signIn(await cookieJar(), str(f, "email"), str(f, "password"));
+  } catch (e) { fail("/signin", e); }
   redirect("/app");
 }
 
 export async function requestRecovery(f: FormData) {
-  try { await hostedIdentity().requestRecovery(str(f, "email")); } catch (e) { fail("/auth/recover", e); }
+  try {
+    await enforce(["signin_ip", clientAddress(await requestHeaders())], ["recovery_account", str(f, "email")]);
+    await hostedIdentity().requestRecovery(str(f, "email"));
+  } catch (e) { fail("/auth/recover", e); }
   redirect("/auth/recover?ok=" + encodeURIComponent("If that address has an account, a reset link is on its way."));
 }
 

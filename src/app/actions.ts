@@ -4,11 +4,13 @@ import { withAnon, withService } from "@/server/db";
 import { myWorkspaces, PERSONA_ROUTES } from "@/server/workspaces";
 import { asUser, signInLocal, signOut } from "@/server/auth";
 import { redirect } from "next/navigation";
+import { clientAddress, enforce, requestHeaders } from "@/server/rate-limit";
 
 export async function checkCoverage(f: FormData) {
   const zip = str(f, "postal_code");
   return act(`/?zip=${encodeURIComponent(zip)}#coverage`, async () => {
     if (!/^\d{5}$/.test(zip)) throw new Error("Enter a 5-digit ZIP code.");
+    await enforce(["coverage_ip", clientAddress(await requestHeaders())]);
     const [r] = await withAnon((q) => q<{ serviceable: boolean; territory_name: string | null }>("select * from public.check_service_availability($1)", [zip]));
     return r?.serviceable ? `Good news — ${zip} is inside our ${r.territory_name} pilot area.` : `${zip} is outside the current pilot area. Leave your details and we'll tell you when we expand.`;
   });
@@ -16,6 +18,7 @@ export async function checkCoverage(f: FormData) {
 
 export async function submitInterest(f: FormData) {
   return act("/#interest", async () => {
+    await enforce(["interest_ip", clientAddress(await requestHeaders())]);
     await withAnon((q) => q("select public.submit_merchant_interest($1)", [JSON.stringify({
       business_name: str(f, "business_name"), contact_name: str(f, "contact_name"), contact_email: str(f, "contact_email"), contact_phone: str(f, "contact_phone"),
       postal_code: str(f, "postal_code"), category: str(f, "category") || null, est_daily_orders: num(f, "est_daily_orders"), message: str(f, "message"),
