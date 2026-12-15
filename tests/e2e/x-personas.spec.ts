@@ -18,6 +18,7 @@ const PERSONAS = [
   { persona: "Fleet partner", email: "owner@mission-fleet.test", path: "/app/fleet", heading: "Fleet partner" },
   { persona: "Customer", email: "customer@example.test", path: "/app/customer", heading: "My deliveries" },
   { persona: "Finance", email: "finance@relaygrid.test", path: "/app/finance", heading: "Finance" },
+  { persona: "Privacy review (HQ)", email: "hq@relaygrid.test", path: "/app/privacy", heading: "Privacy & your data" },
   { persona: "Disabled territory operator", email: "operator@territory-partner.test", path: "/app", heading: "Workspace not available" },
 ] as const;
 const VIEWPORTS = [[360, 800], [390, 844], [768, 1024], [1366, 768], [1440, 900]] as const;

@@ -1,6 +1,6 @@
 {
   "browser": "chromium",
-  "at": "2026-12-15T12:53:46.498Z",
+  "at": "2026-12-15T13:02:57.701Z",
   "tags": [
     "wcag2a",
     "wcag2aa",
@@ -19,9 +19,9 @@
       "overflowing": [],
       "violations": [],
       "timing": {
-        "ttfbMs": 26,
-        "domContentLoadedMs": 95,
-        "loadMs": 113
+        "ttfbMs": 22,
+        "domContentLoadedMs": 163,
+        "loadMs": 171
       }
     },
     {
@@ -33,9 +33,9 @@
       "overflowing": [],
       "violations": [],
       "timing": {
-        "ttfbMs": 28,
-        "domContentLoadedMs": 83,
-        "loadMs": 102
+        "ttfbMs": 18,
+        "domContentLoadedMs": 51,
+        "loadMs": 72
       }
     },
     {
@@ -47,9 +47,9 @@
       "overflowing": [],
       "violations": [],
       "timing": {
-        "ttfbMs": 55,
-        "domContentLoadedMs": 82,
-        "loadMs": 99
+        "ttfbMs": 52,
+        "domContentLoadedMs": 75,
+        "loadMs": 92
       }
     },
     {
@@ -61,9 +61,9 @@
       "overflowing": [],
       "violations": [],
       "timing": {
-        "ttfbMs": 19,
-        "domContentLoadedMs": 165,
-        "loadMs": 171
+        "ttfbMs": 23,
+        "domContentLoadedMs": 62,
+        "loadMs": 83
       }
     },
     {
@@ -75,9 +75,9 @@
       "overflowing": [],
       "violations": [],
       "timing": {
-        "ttfbMs": 35,
-        "domContentLoadedMs": 132,
-        "loadMs": 158
+        "ttfbMs": 33,
+        "domContentLoadedMs": 75,
+        "loadMs": 98
       }
     },
     {
@@ -89,9 +89,9 @@
       "overflowing": [],
       "violations": [],
       "timing": {
-        "ttfbMs": 157,
-        "domContentLoadedMs": 312,
-        "loadMs": 318
+        "ttfbMs": 227,
+        "domContentLoadedMs": 423,
+        "loadMs": 432
       }
     },
     {
@@ -103,9 +103,9 @@
       "overflowing": [],
       "violations": [],
       "timing": {
-        "ttfbMs": 75,
-        "domContentLoadedMs": 114,
-        "loadMs": 124
+        "ttfbMs": 102,
+        "domContentLoadedMs": 161,
+        "loadMs": 169
       }
     },
     {
@@ -117,9 +117,9 @@
       "overflowing": [],
       "violations": [],
       "timing": {
-        "ttfbMs": 197,
-        "domContentLoadedMs": 241,
-        "loadMs": 246
+        "ttfbMs": 114,
+        "domContentLoadedMs": 172,
+        "loadMs": 177
       }
     },
     {
@@ -132,8 +132,8 @@
       "violations": [],
       "timing": {
         "ttfbMs": 72,
-        "domContentLoadedMs": 180,
-        "loadMs": 187
+        "domContentLoadedMs": 160,
+        "loadMs": 167
       }
     },
     {
@@ -145,9 +145,9 @@
       "overflowing": [],
       "violations": [],
       "timing": {
-        "ttfbMs": 81,
-        "domContentLoadedMs": 177,
-        "loadMs": 184
+        "ttfbMs": 106,
+        "domContentLoadedMs": 195,
+        "loadMs": 202
       }
     },
     {
@@ -159,9 +159,9 @@
       "overflowing": [],
       "violations": [],
       "timing": {
-        "ttfbMs": 15,
-        "domContentLoadedMs": 59,
-        "loadMs": 69
+        "ttfbMs": 17,
+        "domContentLoadedMs": 69,
+        "loadMs": 76
       }
     },
     {
@@ -173,9 +173,9 @@
       "overflowing": [],
       "violations": [],
       "timing": {
-        "ttfbMs": 26,
-        "domContentLoadedMs": 47,
-        "loadMs": 52
+        "ttfbMs": 41,
+        "domContentLoadedMs": 57,
+        "loadMs": 63
       }
     },
     {
@@ -187,9 +187,9 @@
       "overflowing": [],
       "violations": [],
       "timing": {
-        "ttfbMs": 19,
-        "domContentLoadedMs": 45,
-        "loadMs": 50
+        "ttfbMs": 23,
+        "domContentLoadedMs": 39,
+        "loadMs": 47
       }
     },
     {
@@ -201,9 +201,9 @@
       "overflowing": [],
       "violations": [],
       "timing": {
-        "ttfbMs": 21,
-        "domContentLoadedMs": 51,
-        "loadMs": 60
+        "ttfbMs": 17,
+        "domContentLoadedMs": 52,
+        "loadMs": 61
       }
     },
     {
@@ -215,9 +215,9 @@
       "overflowing": [],
       "violations": [],
       "timing": {
-        "ttfbMs": 24,
-        "domContentLoadedMs": 55,
-        "loadMs": 65
+        "ttfbMs": 18,
+        "domContentLoadedMs": 39,
+        "loadMs": 45
       }
     },
     {
@@ -229,8 +229,8 @@
       "overflowing": [],
       "violations": [],
       "timing": {
-        "ttfbMs": 20,
-        "domContentLoadedMs": 84,
+        "ttfbMs": 19,
+        "domContentLoadedMs": 77,
         "loadMs": 90
       }
     },
@@ -243,28 +243,14 @@
       "overflowing": [],
       "violations": [],
       "timing": {
-        "ttfbMs": 13,
-        "domContentLoadedMs": 35,
-        "loadMs": 49
-      }
-    },
-    {
-      "persona": "Merchant",
-      "viewport": "768x1024",
-      "path": "/app/merchant",
-      "ok": true,
-      "overflowPx": 0,
-      "overflowing": [],
-      "violations": [],
-      "timing": {
-        "ttfbMs": 18,
-        "domContentLoadedMs": 44,
+        "ttfbMs": 19,
+        "domContentLoadedMs": 45,
         "loadMs": 59
       }
     },
     {
       "persona": "Merchant",
-      "viewport": "1366x768",
+      "viewport": "768x1024",
       "path": "/app/merchant",
       "ok": true,
       "overflowPx": 0,
@@ -272,8 +258,22 @@
       "violations": [],
       "timing": {
         "ttfbMs": 20,
-        "domContentLoadedMs": 43,
-        "loadMs": 48
+        "domContentLoadedMs": 45,
+        "loadMs": 61
+      }
+    },
+    {
+      "persona": "Merchant",
+      "viewport": "1366x768",
+      "path": "/app/merchant",
+      "ok": true,
+      "overflowPx": 0,
+      "overflowing": [],
+      "violations": [],
+      "timing": {
+        "ttfbMs": 21,
+        "domContentLoadedMs": 49,
+        "loadMs": 61
       }
     },
     {
@@ -285,9 +285,9 @@
       "overflowing": [],
       "violations": [],
       "timing": {
-        "ttfbMs": 25,
-        "domContentLoadedMs": 46,
-        "loadMs": 56
+        "ttfbMs": 16,
+        "domContentLoadedMs": 57,
+        "loadMs": 63
       }
     },
     {
@@ -299,9 +299,9 @@
       "overflowing": [],
       "violations": [],
       "timing": {
-        "ttfbMs": 25,
-        "domContentLoadedMs": 49,
-        "loadMs": 111
+        "ttfbMs": 21,
+        "domContentLoadedMs": 41,
+        "loadMs": 115
       }
     },
     {
@@ -313,9 +313,9 @@
       "overflowing": [],
       "violations": [],
       "timing": {
-        "ttfbMs": 23,
-        "domContentLoadedMs": 43,
-        "loadMs": 87
+        "ttfbMs": 32,
+        "domContentLoadedMs": 48,
+        "loadMs": 95
       }
     },
     {
@@ -327,9 +327,9 @@
       "overflowing": [],
       "violations": [],
       "timing": {
-        "ttfbMs": 26,
-        "domContentLoadedMs": 38,
-        "loadMs": 56
+        "ttfbMs": 30,
+        "domContentLoadedMs": 44,
+        "loadMs": 59
       }
     },
     {
@@ -341,51 +341,51 @@
       "overflowing": [],
       "violations": [],
       "timing": {
-        "ttfbMs": 23,
-        "domContentLoadedMs": 47,
-        "loadMs": 66
+        "ttfbMs": 29,
+        "domContentLoadedMs": 55,
+        "loadMs": 75
       }
     },
     {
       "persona": "Courier",
       "viewport": "1440x900",
       "path": "/app/courier",
+      "ok": true,
+      "overflowPx": 0,
+      "overflowing": [],
+      "violations": [],
+      "timing": {
+        "ttfbMs": 42,
+        "domContentLoadedMs": 69,
+        "loadMs": 90
+      }
+    },
+    {
+      "persona": "Fleet partner",
+      "viewport": "360x800",
+      "path": "/app/fleet",
+      "ok": true,
+      "overflowPx": 0,
+      "overflowing": [],
+      "violations": [],
+      "timing": {
+        "ttfbMs": 21,
+        "domContentLoadedMs": 102,
+        "loadMs": 114
+      }
+    },
+    {
+      "persona": "Fleet partner",
+      "viewport": "390x844",
+      "path": "/app/fleet",
       "ok": true,
       "overflowPx": 0,
       "overflowing": [],
       "violations": [],
       "timing": {
         "ttfbMs": 18,
-        "domContentLoadedMs": 29,
-        "loadMs": 44
-      }
-    },
-    {
-      "persona": "Fleet partner",
-      "viewport": "360x800",
-      "path": "/app/fleet",
-      "ok": true,
-      "overflowPx": 0,
-      "overflowing": [],
-      "violations": [],
-      "timing": {
-        "ttfbMs": 10,
-        "domContentLoadedMs": 61,
-        "loadMs": 69
-      }
-    },
-    {
-      "persona": "Fleet partner",
-      "viewport": "390x844",
-      "path": "/app/fleet",
-      "ok": true,
-      "overflowPx": 0,
-      "overflowing": [],
-      "violations": [],
-      "timing": {
-        "ttfbMs": 12,
-        "domContentLoadedMs": 30,
-        "loadMs": 35
+        "domContentLoadedMs": 41,
+        "loadMs": 49
       }
     },
     {
@@ -397,9 +397,9 @@
       "overflowing": [],
       "violations": [],
       "timing": {
-        "ttfbMs": 12,
-        "domContentLoadedMs": 29,
-        "loadMs": 33
+        "ttfbMs": 28,
+        "domContentLoadedMs": 65,
+        "loadMs": 74
       }
     },
     {
@@ -411,9 +411,9 @@
       "overflowing": [],
       "violations": [],
       "timing": {
-        "ttfbMs": 12,
-        "domContentLoadedMs": 32,
-        "loadMs": 38
+        "ttfbMs": 16,
+        "domContentLoadedMs": 41,
+        "loadMs": 47
       }
     },
     {
@@ -425,70 +425,28 @@
       "overflowing": [],
       "violations": [],
       "timing": {
-        "ttfbMs": 10,
-        "domContentLoadedMs": 26,
-        "loadMs": 33
-      }
-    },
-    {
-      "persona": "Customer",
-      "viewport": "360x800",
-      "path": "/app/customer",
-      "ok": true,
-      "overflowPx": 0,
-      "overflowing": [],
-      "violations": [],
-      "timing": {
-        "ttfbMs": 11,
-        "domContentLoadedMs": 55,
-        "loadMs": 64
-      }
-    },
-    {
-      "persona": "Customer",
-      "viewport": "390x844",
-      "path": "/app/customer",
-      "ok": true,
-      "overflowPx": 0,
-      "overflowing": [],
-      "violations": [],
-      "timing": {
-        "ttfbMs": 11,
-        "domContentLoadedMs": 31,
-        "loadMs": 38
-      }
-    },
-    {
-      "persona": "Customer",
-      "viewport": "768x1024",
-      "path": "/app/customer",
-      "ok": true,
-      "overflowPx": 0,
-      "overflowing": [],
-      "violations": [],
-      "timing": {
-        "ttfbMs": 10,
-        "domContentLoadedMs": 31,
-        "loadMs": 41
-      }
-    },
-    {
-      "persona": "Customer",
-      "viewport": "1366x768",
-      "path": "/app/customer",
-      "ok": true,
-      "overflowPx": 0,
-      "overflowing": [],
-      "violations": [],
-      "timing": {
-        "ttfbMs": 13,
-        "domContentLoadedMs": 42,
+        "ttfbMs": 15,
+        "domContentLoadedMs": 37,
         "loadMs": 46
       }
     },
     {
       "persona": "Customer",
-      "viewport": "1440x900",
+      "viewport": "360x800",
+      "path": "/app/customer",
+      "ok": true,
+      "overflowPx": 0,
+      "overflowing": [],
+      "violations": [],
+      "timing": {
+        "ttfbMs": 11,
+        "domContentLoadedMs": 57,
+        "loadMs": 63
+      }
+    },
+    {
+      "persona": "Customer",
+      "viewport": "390x844",
       "path": "/app/customer",
       "ok": true,
       "overflowPx": 0,
@@ -496,13 +454,111 @@
       "violations": [],
       "timing": {
         "ttfbMs": 16,
-        "domContentLoadedMs": 31,
-        "loadMs": 36
+        "domContentLoadedMs": 43,
+        "loadMs": 54
+      }
+    },
+    {
+      "persona": "Customer",
+      "viewport": "768x1024",
+      "path": "/app/customer",
+      "ok": true,
+      "overflowPx": 0,
+      "overflowing": [],
+      "violations": [],
+      "timing": {
+        "ttfbMs": 12,
+        "domContentLoadedMs": 29,
+        "loadMs": 35
+      }
+    },
+    {
+      "persona": "Customer",
+      "viewport": "1366x768",
+      "path": "/app/customer",
+      "ok": true,
+      "overflowPx": 0,
+      "overflowing": [],
+      "violations": [],
+      "timing": {
+        "ttfbMs": 17,
+        "domContentLoadedMs": 45,
+        "loadMs": 57
+      }
+    },
+    {
+      "persona": "Customer",
+      "viewport": "1440x900",
+      "path": "/app/customer",
+      "ok": true,
+      "overflowPx": 0,
+      "overflowing": [],
+      "violations": [],
+      "timing": {
+        "ttfbMs": 18,
+        "domContentLoadedMs": 44,
+        "loadMs": 50
       }
     },
     {
       "persona": "Finance",
       "viewport": "360x800",
+      "path": "/app/finance",
+      "ok": true,
+      "overflowPx": 0,
+      "overflowing": [],
+      "violations": [],
+      "timing": {
+        "ttfbMs": 21,
+        "domContentLoadedMs": 114,
+        "loadMs": 129
+      }
+    },
+    {
+      "persona": "Finance",
+      "viewport": "390x844",
+      "path": "/app/finance",
+      "ok": true,
+      "overflowPx": 0,
+      "overflowing": [],
+      "violations": [],
+      "timing": {
+        "ttfbMs": 24,
+        "domContentLoadedMs": 52,
+        "loadMs": 63
+      }
+    },
+    {
+      "persona": "Finance",
+      "viewport": "768x1024",
+      "path": "/app/finance",
+      "ok": true,
+      "overflowPx": 0,
+      "overflowing": [],
+      "violations": [],
+      "timing": {
+        "ttfbMs": 32,
+        "domContentLoadedMs": 62,
+        "loadMs": 78
+      }
+    },
+    {
+      "persona": "Finance",
+      "viewport": "1366x768",
+      "path": "/app/finance",
+      "ok": true,
+      "overflowPx": 0,
+      "overflowing": [],
+      "violations": [],
+      "timing": {
+        "ttfbMs": 26,
+        "domContentLoadedMs": 47,
+        "loadMs": 52
+      }
+    },
+    {
+      "persona": "Finance",
+      "viewport": "1440x900",
       "path": "/app/finance",
       "ok": true,
       "overflowPx": 0,
@@ -510,64 +566,78 @@
       "violations": [],
       "timing": {
         "ttfbMs": 19,
-        "domContentLoadedMs": 68,
-        "loadMs": 79
+        "domContentLoadedMs": 63,
+        "loadMs": 69
       }
     },
     {
-      "persona": "Finance",
+      "persona": "Privacy review (HQ)",
+      "viewport": "360x800",
+      "path": "/app/privacy",
+      "ok": true,
+      "overflowPx": 0,
+      "overflowing": [],
+      "violations": [],
+      "timing": {
+        "ttfbMs": 21,
+        "domContentLoadedMs": 128,
+        "loadMs": 136
+      }
+    },
+    {
+      "persona": "Privacy review (HQ)",
       "viewport": "390x844",
-      "path": "/app/finance",
+      "path": "/app/privacy",
       "ok": true,
       "overflowPx": 0,
       "overflowing": [],
       "violations": [],
       "timing": {
-        "ttfbMs": 15,
-        "domContentLoadedMs": 40,
-        "loadMs": 51
+        "ttfbMs": 17,
+        "domContentLoadedMs": 46,
+        "loadMs": 54
       }
     },
     {
-      "persona": "Finance",
+      "persona": "Privacy review (HQ)",
       "viewport": "768x1024",
-      "path": "/app/finance",
+      "path": "/app/privacy",
       "ok": true,
       "overflowPx": 0,
       "overflowing": [],
       "violations": [],
       "timing": {
-        "ttfbMs": 14,
-        "domContentLoadedMs": 39,
-        "loadMs": 51
+        "ttfbMs": 66,
+        "domContentLoadedMs": 109,
+        "loadMs": 115
       }
     },
     {
-      "persona": "Finance",
+      "persona": "Privacy review (HQ)",
       "viewport": "1366x768",
-      "path": "/app/finance",
+      "path": "/app/privacy",
       "ok": true,
       "overflowPx": 0,
       "overflowing": [],
       "violations": [],
       "timing": {
-        "ttfbMs": 23,
-        "domContentLoadedMs": 39,
-        "loadMs": 48
+        "ttfbMs": 27,
+        "domContentLoadedMs": 51,
+        "loadMs": 56
       }
     },
     {
-      "persona": "Finance",
+      "persona": "Privacy review (HQ)",
       "viewport": "1440x900",
-      "path": "/app/finance",
+      "path": "/app/privacy",
       "ok": true,
       "overflowPx": 0,
       "overflowing": [],
       "violations": [],
       "timing": {
         "ttfbMs": 20,
-        "domContentLoadedMs": 46,
-        "loadMs": 62
+        "domContentLoadedMs": 38,
+        "loadMs": 43
       }
     },
     {
@@ -579,9 +649,9 @@
       "overflowing": [],
       "violations": [],
       "timing": {
-        "ttfbMs": 33,
-        "domContentLoadedMs": 93,
-        "loadMs": 101
+        "ttfbMs": 28,
+        "domContentLoadedMs": 86,
+        "loadMs": 90
       }
     },
     {
@@ -593,9 +663,9 @@
       "overflowing": [],
       "violations": [],
       "timing": {
-        "ttfbMs": 25,
-        "domContentLoadedMs": 46,
-        "loadMs": 55
+        "ttfbMs": 26,
+        "domContentLoadedMs": 51,
+        "loadMs": 59
       }
     },
     {
@@ -607,9 +677,9 @@
       "overflowing": [],
       "violations": [],
       "timing": {
-        "ttfbMs": 29,
+        "ttfbMs": 32,
         "domContentLoadedMs": 51,
-        "loadMs": 58
+        "loadMs": 56
       }
     },
     {
@@ -621,9 +691,9 @@
       "overflowing": [],
       "violations": [],
       "timing": {
-        "ttfbMs": 32,
-        "domContentLoadedMs": 54,
-        "loadMs": 66
+        "ttfbMs": 29,
+        "domContentLoadedMs": 55,
+        "loadMs": 61
       }
     },
     {
@@ -635,9 +705,9 @@
       "overflowing": [],
       "violations": [],
       "timing": {
-        "ttfbMs": 26,
-        "domContentLoadedMs": 59,
-        "loadMs": 66
+        "ttfbMs": 39,
+        "domContentLoadedMs": 64,
+        "loadMs": 74
       }
     }
   ]

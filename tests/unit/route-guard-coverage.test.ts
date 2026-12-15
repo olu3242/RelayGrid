@@ -18,7 +18,7 @@ const pages = files.filter((f) => f.endsWith("page.tsx")).map((f) => ({ file: f,
 const handlers = files.filter((f) => f.endsWith("route.ts")).map((f) => ({ file: f, route: toRoute(f), src: readFileSync(f, "utf8") }));
 
 // Shared /app pages any signed-in user may open (the layout still requires a session).
-const SHARED_APP_PAGES = ["/app", "/app/disabled"];
+const SHARED_APP_PAGES = ["/app", "/app/disabled", "/app/privacy"];
 // Reviewed routes outside the /app guard, with the control that protects each one.
 const PUBLIC: Record<string, string> = {
   "/": "marketing page; the pilot-interest form writes nothing without consent",
@@ -71,7 +71,8 @@ describe("B38 route-guard coverage", () => {
     const appHandlers = handlers.filter((h) => h.route.startsWith("/app/"));
     expect(appHandlers.length).toBeGreaterThanOrEqual(3);
     // platform exports name the roles; the merchant statement is refused in SQL unless the caller is org owner/admin/finance
-    for (const h of appHandlers) expect(/requirePlatformRole\(|merchant_statement\(/.test(h.src), h.route).toBe(true);
+    // the privacy export returns only the caller's own data (my_data_export reads auth.uid())
+    for (const h of appHandlers) expect(/requirePlatformRole\(|merchant_statement\(|my_data_export\(/.test(h.src), h.route).toBe(true);
   });
 
   it("routeAllowed: personas reach only their own workspaces (including nested paths)", () => {
