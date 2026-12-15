@@ -12,13 +12,14 @@
 | A | B27 recovery, B29 return billing, B24 revalidation | committed |
 | B | B32 founder economics, B24 density simulation | committed |
 | C | B23 routing quality, B26 evidence storage, B28 payments/payouts/screening, B31 notifications, B30 governed inference | committed |
-| D | B25 offline PWA, B22 Supabase Auth adapter, B33 reliability, B34 persona E2E/a11y, B35 readiness, docs | next |
+| D1 | B25 offline PWA: manifest, service worker, IndexedDB queue, sync receipts, real-browser offline E2E (G27/G28), sign-out cleanup | committed |
+| D2 | B22 Supabase Auth adapter, B33 reliability, B34 persona E2E/a11y, B35 readiness, docs | next |
 
 Local suite counts at this checkpoint:
-- DB: 443 assertions
-- unit: 118
-- integration: 45
-- E2E: 4
+- DB: 466 assertions
+- unit: 125
+- integration: 47
+- E2E: 6 (Chromium)
 
 **Completed (local/CI scope):** B01, B02, B03 (tokens + prelaunch landing with live coverage and interest capture), and B04–B20.
 

@@ -2,6 +2,7 @@ import { asUser } from "@/server/auth";
 import { myWorkspaces, navFor } from "@/server/workspaces";
 import { NavLink, Button } from "../_ui/ui";
 import { doSignOut } from "../actions";
+import { SignOutCleanup } from "./sign-out-cleanup";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +17,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <div className="mt-6 hidden border-t border-cloud/10 px-3 pt-4 text-xs text-cloud/50 md:block">
           <div className="truncate">{email}</div>
           <div className="mt-1">{ws.filter((w) => w.organization_name).map((w) => `${w.organization_name} · ${w.role}`).join(", ")}</div>
-          <form action={doSignOut} className="mt-3"><Button variant="ghost" type="submit">Sign out</Button></form>
+          <SignOutCleanup action={doSignOut}><Button variant="ghost" type="submit">Sign out</Button></SignOutCleanup>
         </div>
         <div className="mt-4 hidden rounded-lg border border-amber-300/20 bg-amber-300/5 p-3 text-[11px] text-amber-200/80 md:block">
           Pilot safeguards: dispatch, payments and notifications run in simulation / capture mode.
