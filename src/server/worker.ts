@@ -158,6 +158,8 @@ export async function tick(workerId: string, opts: { evaluate?: boolean } = {}) 
   const r = await processBatch(20, workerId).catch((e: unknown) => { log.error("outbox batch failed", { worker: workerId, error: (e as Error).message }); return { done: 0, failed: 0, skipped: 0, released: 0 }; });
   // B64/B65 timer: offers past their expiry are expired every tick (was only an ops button), emitting offer.expired -> RELAY
   await withService(null, (q) => q("select public.expire_offers()")).catch((e: unknown) => log.error("offer expiry failed", { worker: workerId, error: (e as Error).message }));
+  // B67 timer: recurring schedules generate the next local day(s); idempotent per schedule and date, so every tick is safe
+  await withService(null, (q) => q("select public.generate_due_recurring_orders()")).catch((e: unknown) => log.error("recurring generation failed", { worker: workerId, error: (e as Error).message }));
   await withService(null, (q) => deliverPending(q)).catch((e: unknown) => log.error("notification delivery failed", { worker: workerId, error: (e as Error).message }));
   await withService(null, (q) => q("select public.worker_heartbeat($1, $2, $3, $4)", [workerId, r.done, r.failed, appVersion()]));
   type Alerts = { raised: number; resolved: number; active: string[] };

@@ -76,7 +76,7 @@ signals, dead letter → failed → requeue → consumed, stuck detection, RLS, 
 |---|---|---|---|---|---|
 | WF01 | Merchant onboarding | completed | onboarded | 10 | submit_merchant_interest → advance_prospect → create_partner_organization → accept_invitation → set_organization_verification → set_merchant_agreement → create_order |
 | WF02 | Customer delivery | completed | delivered_and_settled | 13 | create_order → quote → transition_order → planTerritory → accept_offer → custody → settle_order → run_settlement_batch → feedback |
-| WF03 | Recurring merchant delivery | running | — | 2 | upsert_recurring_schedule → generate_recurring_orders (ops action; no timer yet) — long-running: stays open while the schedule is active; generated orders run WF02 |
+| WF03 | Recurring merchant delivery | running | — | 2 | upsert_recurring_schedule → worker tick `generate_due_recurring_orders` (B67 timer; pause, holiday override, version and per-date log; failures emit `recurring.generation_failed`) — long-running: stays open while the schedule is active; generated orders run WF02 |
 | WF04 | Courier onboarding | completed | offered | 10 | create_invitation → accept_invitation → upsert_my_courier_profile → set_courier_verification → request_screening/record_screening_result (simulated) → set_courier_status → set_my_availability → dispatchRoute |
 | WF05 | Fleet onboarding | completed | assigned | 5 | seeded fleet org + owner + driver → route assigned to the fleet driver |
 | WF06 | Route creation | completed | approved | 2 | planTerritory → revalidate_route_economics |
@@ -134,7 +134,7 @@ hosted or staging verification.
 | NOT_IMPLEMENTED | WF21 outcome feedback to agents |
 | NOT_IMPLEMENTED | WF22 document-expiry reminder timer |
 | NOT_IMPLEMENTED / BLOCKED_EXTERNAL | WF24 backup operator (none is staffed) |
-| PARTIALLY_AUTOMATED | WF03 recurring generation is an ops action with no scheduler |
+| PARTIALLY_AUTOMATED | WF20 operating-day close is an ops action with no scheduler (WF03 is timer-driven since B67) |
 | PARTIALLY_AUTOMATED | WF20 day close is an ops action with no scheduled close |
 | BLOCKED_EXTERNAL | WF23 provider delivery reconciliation (no SMS/email provider account) |
 | MANUAL | WF14 courier-to-courier custody hand-off |
