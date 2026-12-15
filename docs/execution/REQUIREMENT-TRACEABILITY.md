@@ -1,4 +1,4 @@
-# Requirement traceability (B01–B35)
+# Requirement traceability (B01–B69)
 
 ## Reading this document
 
@@ -66,6 +66,19 @@ NOT_IMPLEMENTED · PARTIALLY_IMPLEMENTED · IMPLEMENTED · SIMULATED · VERIFIED
 | B37 | Race safety: idempotent create, double accept, double settle, duplicate provider callbacks, concurrent outbox workers | Implemented (one defect fixed) | E | Staging load test | `apply_payment_transition`, `apply_payout_event` (lock first) | `worker.ts` | `/api/webhooks/payments` | — | INT wave-e-concurrency | Staging | VERIFIED_CI |
 | B38 | Route-guard coverage for every page and handler | Implemented | E | — | — | `workspaces.ts` | all | all | UNIT route-guard-coverage | — | VERIFIED_CI |
 | B39 | Request correlation across database, worker and logs | Implemented | E | Hosted log drain | `audit_events.correlation_id`, stamping triggers | `context.ts`, `db.ts`, `log.ts` | all | — | SQL 99_b39; INT wave-e-correlation | — | VERIFIED_CI |
+| B40–B55 | Hardening: rate limits, CSP, privacy, retention panel, audit viewer, a11y and soft-navigation guard, outbox lease, pruning, FK indexes, supply chain, multi-wave rehearsal, persona sweep | Implemented (see IMPLEMENTATION-REGISTER B40–B55) | E | Hosted TLS; deployed worker | per register | per register | per register | all | per register | BLK-001 | VERIFIED_CI | — |
+| B56 | Current-state reconciliation, generated automation inventory, missing subscription test | CURRENT-STATE.md, AUTOMATION-INVENTORY.md (`scripts/inventory/automation-inventory.ts`) | E | — | — | — | — | — | INT wave-f-agent-subscriptions (deferred route) | — | VERIFIED_CI | Every subscription has an end-to-end test |
+| B57 | Test integrity: per-file isolated integration databases; silent event loss fixed | `tests/integration/_isolate.ts` | E | — | — | worker | — | — | INT wave-f-event-consumption | — | VERIFIED_CI | — |
+| B60 | OSRM adapter against the real engine; far snaps are not road measurements | `adapters/routing.ts` | E | San Antonio extract | — | routing | — | ops | INT G24; `osrm-local-contract.json` | OSRM deployment (R23) | VERIFIED_LOCAL (contract) | Real extract, measured routes |
+| B61 | Database-authoritative courier floors at quote, offer, acceptance and material change | `offer_economics`, `accept_offer` | F | — | migration b61 | operations | `/app/ops` | courier, ops | SQL 99_b61; INT zz-multi-wave | — | VERIFIED_CI | — |
+| B62 | Density before/after on identical demand | DENSITY-OPTIMIZATION.md | F | Real demand | — | planner | — | founder | `density-before-after.json` | — | SIMULATED | Pilot routes |
+| B63 | Founder scenario grid, income-target requirements, zero-residual bridge | FOUNDER-ECONOMICS.md | F | Real invoices | — | `domains/economics` | `/app/economics` | founder | UNIT; `founder-scenarios.json` | — | SIMULATED | Pilot ledger |
+| B64 | Every agent subscribed to a real business event | B64 migration, worker handlers | E | Live model evaluation | `agent_definitions.triggers` | worker | — | HQ | SQL 99_b64; INT wave-f-agent-subscriptions | Inference approval | VERIFIED_CI | — |
+| B65 | Workflow OS WF01–WF25 with monitor and requeue | WORKFLOW-OS.md | E | Staging verification | `workflow_*` | — | `/app/hq` | HQ | SQL 99_b65; INT wave-f-workflows | BLK-001 | VERIFIED_CI | AUTOMATED_VERIFIED_STAGING needs staging |
+| B66 | Provider callbacks (inbox, parking, replay, refund reversal, reconciliation queue) and payout controls | PROVIDER-INTEGRATIONS.md | Fin | Contracted providers | `provider_event_inbox`, `payment_ledger`, `payout_instructions` | webhook route | `/api/webhooks/payments`, `/app/finance` | finance | INT provider-callbacks (11); SQL 50 | BLK-003 | VERIFIED_CI (simulated provider) | Sandbox certification with a contracted processor |
+| B67 | Recurring orders (timer-driven, versioned, holiday-aware) and evidence-derived merchant pipeline | RECURRING-ORDERS.md, MERCHANT-DISCOVERY.md | F/O | Real merchants | recurring, pipeline tables | worker timers | `/app/merchant`, `/app/crm` | merchant, HQ | SQL 99_b67_*; INT merchant-pipeline | BLK-006 | VERIFIED_CI | — |
+| B68 | Interventions, failure injection, backup drill, local load and soak | BUSINESS-CONTINUITY.md | E/O | Staffed backup; hosted capacity | `interventions`, `courier_sync_conflicts` | worker, `db.ts` | `/app/hq` | HQ | SQL 99_b68; INT wave-g-reliability (9); drill; `load-local.json` | L16, L30 | VERIFIED_CI | Hosted measurement |
+| B69 | Seven-day integrated rehearsal A/B/C; overrun reservation, return-close reconciliation and escalate-once defects fixed | SEVEN-DAY-REHEARSAL.md, `scripts/rehearsal/*` | F/E | Measured roads; real providers | migrations b69 ×3 | — | — | all | SQL 99_b69, 99_b68; `seven-day-*.json` (9 runs, 69/69 checks) | L31–L33 | VERIFIED_LOCAL (SIMULATED providers, APPROXIMATE distances) | Pilot with measured routes |
 
 ## Gap areas named by B21
 

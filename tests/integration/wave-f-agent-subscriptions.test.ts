@@ -95,6 +95,19 @@ describe("B64 agent workforce: business event -> outbox -> worker -> governed ru
     expect(r!.trigger).toBe("route.economics_rejected");
   });
 
+  it("GUARDIAN: a route made unprofitable by a pay raise, with time left, is deferred (route.economics_deferred), not rejected", async () => {
+    const id = await bookReady(ORG.alamo, U.alamo, uniq("DEFER"));
+    await withService(U.ops, (q) => planTerritory(q, TERRITORY, new Date(Date.now() + 3 * 3600000)));
+    const route = await routeOf(id);
+    // operations proposes a pay well above what the route's revenue supports (B24): the route is held, not offered
+    const [{ e }] = await withService(U.ops, (q) => q<{ e: { status: string } }>("select public.revalidate_route_economics($1, 9000) e", [route])) as [{ e: { status: string } }];
+    expect(e.status).toBe("deferred");
+    expect(await events("route.economics_deferred", route)).toHaveLength(1);
+    await drain();
+    const r = (await runs("GUARDIAN", "POLICY_EXCEPTION")).filter((x) => x.trigger === "route.economics_deferred").at(-1);
+    governed(r, "risk.flag");
+  });
+
   it("CLARA: an exception opened by operations (CUSTOMER_ISSUE) gets a capture-only draft", async () => {
     const id = await bookReady(ORG.alamo, U.alamo, uniq("CLARA"));
     await as(U.ops)((q) => q("select public.open_exception('damaged_package', $1, 'box crushed at pickup')", [id]));
