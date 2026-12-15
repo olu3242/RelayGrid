@@ -39,15 +39,42 @@ export async function reconcileEvidence(svc: Q, store: EvidenceStore): Promise<R
   return report;
 }
 
-/** Retention sweep: bytes deleted first, then the record is marked purged (the DB re-checks hold/retention/open cases). */
-export async function runRetention(svc: Q, store: EvidenceStore, asOf = new Date()): Promise<{ purged: string[] }> {
-  const day = asOf.toISOString().slice(0, 10);
-  const due = await svc<{ id: string; storage_path: string }>("select id::text, storage_path from public.evidence_retention_candidates($1::date) where backend = $2", [day, store.backend]);
-  const purged: string[] = [];
-  for (const d of due) {
-    await store.delete(d.storage_path);
-    await svc("select public.mark_evidence_purged($1, $2::date)", [d.id, day]);
-    purged.push(d.storage_path);
+export interface RetentionReport { runId: string | null; dryRun: boolean; candidates: number; purged: string[]; failures: { path: string; error: string }[] }
+type Tx = <T>(fn: (q: Q) => Promise<T>) => Promise<T>;
+
+/**
+ * Retention sweep (B36, L15). The database decides first: each object gets its own transaction in which
+ * `mark_evidence_purged` re-checks retention, legal hold and open cases and locks the row; only then are the bytes deleted,
+ * and the transaction commits after the delete succeeds. A refused purge deletes nothing; a failed delete rolls the
+ * record back to active (retried next run). The residual case — bytes deleted, commit lost — is reported by
+ * `reconcileEvidence` as missing bytes and raises the `evidence_missing` alert; held evidence is never deleted, because a
+ * hold makes the row ineligible before any byte is touched (and `legal_hold and purged` is a table constraint).
+ *
+ * A real sweep runs only when `claim_evidence_retention_run` grants the day (switch on, one sweep per day across workers).
+ * A dry run lists candidates and deletes nothing.
+ */
+export async function runRetention(tx: Tx, store: EvidenceStore, opts: { asOf?: Date; workerId: string; dryRun?: boolean }): Promise<RetentionReport> {
+  const day = (opts.asOf ?? new Date()).toISOString().slice(0, 10);
+  const dryRun = opts.dryRun ?? false;
+  const report: RetentionReport = { runId: null, dryRun, candidates: 0, purged: [], failures: [] };
+  report.runId = (await tx((q) => q<{ id: string | null }>("select public.claim_evidence_retention_run($1::date, $2, $3)::text id", [day, opts.workerId, dryRun])))[0]!.id;
+  if (!report.runId) return report;
+  const due = await tx((q) => q<{ id: string; storage_path: string }>(
+    "select id::text, storage_path from public.evidence_retention_candidates($1::date) where backend = $2", [day, store.backend]));
+  report.candidates = due.length;
+  if (!dryRun) {
+    for (const d of due) {
+      try {
+        await tx(async (q) => {
+          await q("select public.mark_evidence_purged($1, $2::date)", [d.id, day]);
+          await store.delete(d.storage_path);
+        });
+        report.purged.push(d.storage_path);
+      } catch (e) {
+        report.failures.push({ path: d.storage_path, error: String((e as Error).message).slice(0, 300) });
+      }
+    }
   }
-  return { purged };
+  await tx((q) => q("select public.finish_evidence_retention_run($1, $2, $3, $4)", [report.runId, report.candidates, report.purged.length, JSON.stringify(report.failures)]));
+  return report;
 }

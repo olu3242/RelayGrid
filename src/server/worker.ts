@@ -4,6 +4,8 @@ import { deliverPending } from "./services/notifications";
 import { hostname } from "node:os";
 import { log } from "./log";
 import { appVersion } from "./services/health";
+import { runRetention } from "./services/evidence";
+import { storeFromEnv } from "./adapters/storage";
 
 /**
  * Transactional-outbox worker. Each event is claimed (SKIP LOCKED), handled in its own transaction and completed,
@@ -80,8 +82,15 @@ export async function tick(workerId: string, opts: { evaluate?: boolean } = {}) 
   type Alerts = { raised: number; resolved: number; active: string[] };
   const alerts: Alerts | null = opts.evaluate
     ? (await withService(null, (q) => q<{ a: Alerts }>("select public.evaluate_alerts() a")))[0]!.a : null;
+  // B36: the retention sweep is attempted with each alert evaluation; the database grants at most one real sweep per day,
+  // and none while `evidence_retention_sweep_enabled` is off (the default).
+  const retention = opts.evaluate
+    ? await runRetention((fn) => withService(null, fn), storeFromEnv(), { workerId }).catch((e: unknown) => {
+        log.error("retention sweep failed", { worker: workerId, error: (e as Error).message }); return null; })
+    : null;
+  if (retention?.runId) log.info("retention sweep", { worker: workerId, candidates: retention.candidates, purged: retention.purged.length, failed: retention.failures.length });
   if (r.done + r.failed > 0 || (alerts && alerts.raised + alerts.resolved > 0)) log.info("worker tick", { worker: workerId, ...r, alerts });
-  return { ...r, alerts };
+  return { ...r, alerts, retention };
 }
 
 // CLI: `npm run worker` polls until interrupted.

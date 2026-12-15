@@ -57,7 +57,7 @@ Every row's verification plan and closure condition is in `docs/execution/GAP-CL
 |---|---|---|---|
 | L13 | Firefox and WebKit run only in CI; the local machine has Chromium only | Cross-browser failures surface only after a push | Keep the CI step; run locally where browsers are installed |
 | L14 | No load or soak test; timing evidence is page-level navigation timing only | Capacity under concurrency unknown | Load test on staging before UAT |
-| L15 | Evidence purge job not deployed (the functions exist); record-retention periods not published | Retention not enforced in practice | R24 policy, then a scheduled purge on staging |
+| L15 | Retention sweep implemented and scheduled in the worker (B36, off by default, gated on R24); not deployed; record-retention periods not published | Retention not enforced until R24 is published and a worker is deployed | Publish R24, enable the switch, deploy the worker (R11) |
 | L16 | No backup operator | A founder outage pauses operations | Staff R10 before the controlled pilot |
 | L17 | Statements and the journal export show simulated money until a processor is integrated | Not usable for real accounting | R14/R45 |
 | L18 | `x-rg-pathname` route guard depends on the proxy matcher; a route outside `/app` is not guarded by it (RLS still applies) | Defence in depth only | Keep new workspaces under `/app` |
