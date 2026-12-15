@@ -66,6 +66,8 @@ export const handlers: Record<string, (q: Q, e: OutboxEvent) => Promise<string>>
   // B64 GUARDIAN (POLICY_EXCEPTION): route economics refused or deferred dispatch -> policy review
   async "route.economics_rejected"(q, e) { return guardian(q, e); },
   async "route.economics_deferred"(q, e) { return guardian(q, e); },
+  // B61: an order cancelled on a committed route left contribution below minimum; courier pay stays guaranteed
+  async "route.contribution_shortfall"(q, e) { return guardian(q, e); },
   // B64 FINN (RECONCILIATION_DIFFERENCE)
   async "finance.reconciliation_difference"(q, e) {
     const p = e.payload as { trial_balance_cents?: number; unbalanced_entries?: number; settled_without_revenue?: number };

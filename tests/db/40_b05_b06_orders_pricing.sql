@@ -4,8 +4,8 @@
 create temp table ids (k text primary key, v uuid); grant all on ids to public;
 create function t.quote(o uuid, viable boolean default true, price int default 1899) returns uuid language sql as $$
   select public.record_quote(o, (select version from public.delivery_orders where id=o), jsonb_build_object(
-    'pricing_version',(public.active_policy('merchant_pricing')).version,'compensation_version',(public.active_policy('courier_compensation')).version,'inputs','{}'::jsonb,'breakdown','{}'::jsonb,
-    'price_cents',price,'courier_pay_cents',1100,'variable_costs_cents',120,'contribution_cents',price-1220,'distance_source','approximate',
+    'pricing_version',(public.active_policy('merchant_pricing')).version,'compensation_version',(public.active_policy('courier_compensation')).version,'inputs','{}'::jsonb,'breakdown',jsonb_build_object('metrics',t.quote_metrics(o)),
+    'price_cents',price,'courier_pay_cents',t.floor_pay(o,1100),'variable_costs_cents',120,'contribution_cents',price-1220,'distance_source','approximate',
     'economically_viable',viable))
 $$;
 
