@@ -1,0 +1,1128 @@
+{
+  "generated_by": "scripts/rehearsal/summarize.ts",
+  "note": "ranges across independent runs; demand identical per model",
+  "models": {
+    "A": {
+      "label": "LEAN: 3 merchants, 10–15/day, founder-operated",
+      "runs": 3,
+      "week": {
+        "requested": {
+          "min": 90,
+          "max": 90,
+          "mean": 90
+        },
+        "accepted": {
+          "min": 90,
+          "max": 90,
+          "mean": 90
+        },
+        "rejected": {
+          "min": 0,
+          "max": 0,
+          "mean": 0
+        },
+        "deferred": {
+          "min": 59,
+          "max": 63,
+          "mean": 61.33
+        },
+        "completed": {
+          "min": 73,
+          "max": 73,
+          "mean": 73
+        },
+        "failed": {
+          "min": 5,
+          "max": 6,
+          "mean": 5.67
+        },
+        "routes": {
+          "min": 13,
+          "max": 13,
+          "mean": 13
+        },
+        "engaged_hours": {
+          "min": 30.86,
+          "max": 31.44,
+          "mean": 31.08
+        },
+        "loaded_miles_estimated": {
+          "min": 309.5,
+          "max": 331.6,
+          "mean": 318.5
+        },
+        "empty_miles_estimated": {
+          "min": 78.2,
+          "max": 83.6,
+          "mean": 80.8
+        },
+        "route_compensation_cents": {
+          "min": 74070,
+          "max": 76875,
+          "mean": 75012
+        },
+        "courier_gross_cents": {
+          "min": 74070,
+          "max": 76875,
+          "mean": 75012
+        },
+        "courier_net_est_cents": {
+          "min": 62291,
+          "max": 64414,
+          "mean": 63031.67
+        },
+        "revenue_cents": {
+          "min": 141791,
+          "max": 144275,
+          "mean": 142956
+        },
+        "variable_expense_cents": {
+          "min": 0,
+          "max": 0,
+          "mean": 0
+        },
+        "platform_contribution_cents": {
+          "min": 67400,
+          "max": 68711,
+          "mean": 67944
+        },
+        "fixed_allocation_cents": {
+          "min": 14000,
+          "max": 14000,
+          "mean": 14000
+        },
+        "operating_profit_cents": {
+          "min": 53400,
+          "max": 54711,
+          "mean": 53944
+        },
+        "cash_collected_cents": {
+          "min": 33319,
+          "max": 33783,
+          "mean": 33623
+        },
+        "founder_earnings_cents": {
+          "min": 127791,
+          "max": 130275,
+          "mean": 128956
+        },
+        "founder_driving_pay_cents": {
+          "min": 74070,
+          "max": 76875,
+          "mean": 75012
+        },
+        "founder_workload_minutes_modelled": {
+          "min": 3112,
+          "max": 3156,
+          "mean": 3133
+        },
+        "interventions_opened": {
+          "min": 66,
+          "max": 67,
+          "mean": 66.67
+        },
+        "interventions_resolved": {
+          "min": 44,
+          "max": 45,
+          "mean": 44.33
+        },
+        "deliveries_per_engaged_hour": {
+          "min": 2.32,
+          "max": 2.37,
+          "mean": 2.35
+        },
+        "checks_passed": {
+          "min": 69,
+          "max": 69,
+          "mean": 69
+        },
+        "checks_total": {
+          "min": 69,
+          "max": 69,
+          "mean": 69
+        },
+        "errors": {
+          "min": 0,
+          "max": 0,
+          "mean": 0
+        },
+        "empty_miles_pct": {
+          "min": 19.9,
+          "max": 20.7,
+          "mean": 20.23
+        },
+        "founder_earnings_monthly_equiv_cents": {
+          "min": 553761,
+          "max": 564525,
+          "mean": 558809.33
+        }
+      },
+      "per_courier": {
+        "founder": {
+          "routes": {
+            "min": 13,
+            "max": 13,
+            "mean": 13
+          },
+          "deliveries": {
+            "min": 73,
+            "max": 73,
+            "mean": 73
+          },
+          "available_hours": {
+            "min": 58.5,
+            "max": 58.5,
+            "mean": 58.5
+          },
+          "engaged_hours": {
+            "min": 30.9,
+            "max": 31.4,
+            "mean": 31.07
+          },
+          "utilization_pct": {
+            "min": 52.8,
+            "max": 53.8,
+            "mean": 53.17
+          },
+          "gross_ex_tips_cents": {
+            "min": 74070,
+            "max": 76875,
+            "mean": 75012
+          },
+          "tips_cents": {
+            "min": 0,
+            "max": 0,
+            "mean": 0
+          },
+          "gross_per_engaged_hour_cents": {
+            "min": 2394,
+            "max": 2444,
+            "mean": 2412.67
+          },
+          "gross_per_available_hour_cents": {
+            "min": 1266,
+            "max": 1314,
+            "mean": 1282.33
+          },
+          "deliveries_per_engaged_hour": {
+            "min": 2.32,
+            "max": 2.37,
+            "mean": 2.35
+          },
+          "loaded_miles": {
+            "min": 309.5,
+            "max": 331.8,
+            "mean": 318.57
+          },
+          "empty_miles": {
+            "min": 78.1,
+            "max": 83.6,
+            "mean": 80.73
+          },
+          "empty_miles_pct": {
+            "min": 19.9,
+            "max": 20.6,
+            "mean": 20.2
+          },
+          "net_est_cents": {
+            "min": 62292,
+            "max": 64414,
+            "mean": 63032
+          }
+        }
+      }
+    },
+    "B": {
+      "label": "MIXED: 6 merchants, 25–40/day, founder + flexible couriers",
+      "runs": 3,
+      "week": {
+        "requested": {
+          "min": 248,
+          "max": 248,
+          "mean": 248
+        },
+        "accepted": {
+          "min": 248,
+          "max": 248,
+          "mean": 248
+        },
+        "rejected": {
+          "min": 0,
+          "max": 0,
+          "mean": 0
+        },
+        "deferred": {
+          "min": 145,
+          "max": 178,
+          "mean": 166.33
+        },
+        "completed": {
+          "min": 190,
+          "max": 198,
+          "mean": 195.33
+        },
+        "failed": {
+          "min": 9,
+          "max": 9,
+          "mean": 9
+        },
+        "routes": {
+          "min": 32,
+          "max": 33,
+          "mean": 32.67
+        },
+        "engaged_hours": {
+          "min": 81.16,
+          "max": 83.48,
+          "mean": 82.48
+        },
+        "loaded_miles_estimated": {
+          "min": 872.5,
+          "max": 889.3,
+          "mean": 878.23
+        },
+        "empty_miles_estimated": {
+          "min": 230.8,
+          "max": 258.7,
+          "mean": 240.47
+        },
+        "route_compensation_cents": {
+          "min": 202248,
+          "max": 207295,
+          "mean": 205094
+        },
+        "courier_gross_cents": {
+          "min": 202248,
+          "max": 207295,
+          "mean": 205094
+        },
+        "courier_net_est_cents": {
+          "min": 169141,
+          "max": 173654,
+          "mean": 171529.33
+        },
+        "revenue_cents": {
+          "min": 357489,
+          "max": 372033,
+          "mean": 366282.33
+        },
+        "variable_expense_cents": {
+          "min": 0,
+          "max": 0,
+          "mean": 0
+        },
+        "platform_contribution_cents": {
+          "min": 155241,
+          "max": 164738,
+          "mean": 161188.33
+        },
+        "fixed_allocation_cents": {
+          "min": 14000,
+          "max": 14000,
+          "mean": 14000
+        },
+        "operating_profit_cents": {
+          "min": 141241,
+          "max": 150738,
+          "mean": 147188.33
+        },
+        "cash_collected_cents": {
+          "min": 91123,
+          "max": 101177,
+          "mean": 94837
+        },
+        "founder_earnings_cents": {
+          "min": 254711,
+          "max": 268712,
+          "mean": 263468.67
+        },
+        "founder_driving_pay_cents": {
+          "min": 113470,
+          "max": 117974,
+          "mean": 116280.33
+        },
+        "founder_workload_minutes_modelled": {
+          "min": 4691,
+          "max": 4820,
+          "mean": 4742.67
+        },
+        "interventions_opened": {
+          "min": 162,
+          "max": 167,
+          "mean": 165
+        },
+        "interventions_resolved": {
+          "min": 115,
+          "max": 117,
+          "mean": 115.67
+        },
+        "deliveries_per_engaged_hour": {
+          "min": 2.34,
+          "max": 2.39,
+          "mean": 2.37
+        },
+        "checks_passed": {
+          "min": 69,
+          "max": 69,
+          "mean": 69
+        },
+        "checks_total": {
+          "min": 69,
+          "max": 69,
+          "mean": 69
+        },
+        "errors": {
+          "min": 0,
+          "max": 0,
+          "mean": 0
+        },
+        "empty_miles_pct": {
+          "min": 20.7,
+          "max": 22.9,
+          "mean": 21.5
+        },
+        "founder_earnings_monthly_equiv_cents": {
+          "min": 1103748,
+          "max": 1164419,
+          "mean": 1141697.67
+        }
+      },
+      "per_courier": {
+        "founder": {
+          "routes": {
+            "min": 18,
+            "max": 19,
+            "mean": 18.67
+          },
+          "deliveries": {
+            "min": 102,
+            "max": 114,
+            "mean": 108.67
+          },
+          "available_hours": {
+            "min": 63,
+            "max": 63,
+            "mean": 63
+          },
+          "engaged_hours": {
+            "min": 45.4,
+            "max": 47.2,
+            "mean": 46.57
+          },
+          "utilization_pct": {
+            "min": 72,
+            "max": 74.9,
+            "mean": 73.9
+          },
+          "gross_ex_tips_cents": {
+            "min": 113470,
+            "max": 117974,
+            "mean": 116280.33
+          },
+          "tips_cents": {
+            "min": 0,
+            "max": 0,
+            "mean": 0
+          },
+          "gross_per_engaged_hour_cents": {
+            "min": 2488,
+            "max": 2502,
+            "mean": 2496.67
+          },
+          "gross_per_available_hour_cents": {
+            "min": 1801,
+            "max": 1873,
+            "mean": 1845.67
+          },
+          "deliveries_per_engaged_hour": {
+            "min": 2.25,
+            "max": 2.42,
+            "mean": 2.33
+          },
+          "loaded_miles": {
+            "min": 508.7,
+            "max": 528.8,
+            "mean": 516.63
+          },
+          "empty_miles": {
+            "min": 104.3,
+            "max": 117,
+            "mean": 110.67
+          },
+          "empty_miles_pct": {
+            "min": 16.9,
+            "max": 18.7,
+            "mean": 17.63
+          },
+          "net_est_cents": {
+            "min": 94971,
+            "max": 98788,
+            "mean": 97462
+          }
+        },
+        "flex1": {
+          "routes": {
+            "min": 7,
+            "max": 8,
+            "mean": 7.67
+          },
+          "deliveries": {
+            "min": 45,
+            "max": 52,
+            "mean": 48
+          },
+          "available_hours": {
+            "min": 35,
+            "max": 35,
+            "mean": 35
+          },
+          "engaged_hours": {
+            "min": 18.8,
+            "max": 20.5,
+            "mean": 19.8
+          },
+          "utilization_pct": {
+            "min": 53.8,
+            "max": 58.7,
+            "mean": 56.6
+          },
+          "gross_ex_tips_cents": {
+            "min": 45032,
+            "max": 50035,
+            "mean": 47920
+          },
+          "tips_cents": {
+            "min": 0,
+            "max": 0,
+            "mean": 0
+          },
+          "gross_per_engaged_hour_cents": {
+            "min": 2393,
+            "max": 2437,
+            "mean": 2419
+          },
+          "gross_per_available_hour_cents": {
+            "min": 1287,
+            "max": 1430,
+            "mean": 1369.33
+          },
+          "deliveries_per_engaged_hour": {
+            "min": 2.24,
+            "max": 2.53,
+            "mean": 2.42
+          },
+          "loaded_miles": {
+            "min": 166.1,
+            "max": 198.8,
+            "mean": 184.53
+          },
+          "empty_miles": {
+            "min": 73.4,
+            "max": 83.3,
+            "mean": 78.37
+          },
+          "empty_miles_pct": {
+            "min": 27,
+            "max": 32.1,
+            "mean": 29.9
+          },
+          "net_est_cents": {
+            "min": 37696,
+            "max": 41875,
+            "mean": 40033
+          }
+        },
+        "flex2": {
+          "routes": {
+            "min": 6,
+            "max": 7,
+            "mean": 6.33
+          },
+          "deliveries": {
+            "min": 37,
+            "max": 41,
+            "mean": 39.33
+          },
+          "available_hours": {
+            "min": 36,
+            "max": 36,
+            "mean": 36
+          },
+          "engaged_hours": {
+            "min": 15.3,
+            "max": 17.5,
+            "mean": 16.13
+          },
+          "utilization_pct": {
+            "min": 42.4,
+            "max": 48.7,
+            "mean": 44.77
+          },
+          "gross_ex_tips_cents": {
+            "min": 38743,
+            "max": 44289,
+            "mean": 40893.67
+          },
+          "tips_cents": {
+            "min": 0,
+            "max": 0,
+            "mean": 0
+          },
+          "gross_per_engaged_hour_cents": {
+            "min": 2528,
+            "max": 2550,
+            "mean": 2539.67
+          },
+          "gross_per_available_hour_cents": {
+            "min": 1076,
+            "max": 1230,
+            "mean": 1135.67
+          },
+          "deliveries_per_engaged_hour": {
+            "min": 2.34,
+            "max": 2.57,
+            "mean": 2.45
+          },
+          "loaded_miles": {
+            "min": 165.4,
+            "max": 194.5,
+            "mean": 177.17
+          },
+          "empty_miles": {
+            "min": 42.8,
+            "max": 68.3,
+            "mean": 51.47
+          },
+          "empty_miles_pct": {
+            "min": 18.1,
+            "max": 29.2,
+            "mean": 22.5
+          },
+          "net_est_cents": {
+            "min": 32296,
+            "max": 37169,
+            "mean": 34034.33
+          }
+        }
+      }
+    },
+    "C": {
+      "label": "SUSTAINABILITY: 12 merchants, 50–70/day, mixed couriers",
+      "runs": 3,
+      "week": {
+        "requested": {
+          "min": 414,
+          "max": 414,
+          "mean": 414
+        },
+        "accepted": {
+          "min": 414,
+          "max": 414,
+          "mean": 414
+        },
+        "rejected": {
+          "min": 0,
+          "max": 0,
+          "mean": 0
+        },
+        "deferred": {
+          "min": 175,
+          "max": 201,
+          "mean": 189.33
+        },
+        "completed": {
+          "min": 351,
+          "max": 354,
+          "mean": 353
+        },
+        "failed": {
+          "min": 19,
+          "max": 19,
+          "mean": 19
+        },
+        "routes": {
+          "min": 60,
+          "max": 68,
+          "mean": 64.33
+        },
+        "engaged_hours": {
+          "min": 149.85,
+          "max": 153.12,
+          "mean": 150.99
+        },
+        "loaded_miles_estimated": {
+          "min": 1499.5,
+          "max": 1593.3,
+          "mean": 1547.13
+        },
+        "empty_miles_estimated": {
+          "min": 396.2,
+          "max": 481.3,
+          "mean": 440.4
+        },
+        "route_compensation_cents": {
+          "min": 368056,
+          "max": 376765,
+          "mean": 371189.33
+        },
+        "courier_gross_cents": {
+          "min": 368056,
+          "max": 376765,
+          "mean": 371189.33
+        },
+        "courier_net_est_cents": {
+          "min": 309763,
+          "max": 314531,
+          "mean": 311565.33
+        },
+        "revenue_cents": {
+          "min": 652345,
+          "max": 659295,
+          "mean": 656749.33
+        },
+        "variable_expense_cents": {
+          "min": 0,
+          "max": 0,
+          "mean": 0
+        },
+        "platform_contribution_cents": {
+          "min": 275580,
+          "max": 290552,
+          "mean": 285560
+        },
+        "fixed_allocation_cents": {
+          "min": 14000,
+          "max": 14000,
+          "mean": 14000
+        },
+        "operating_profit_cents": {
+          "min": 261580,
+          "max": 276552,
+          "mean": 271560
+        },
+        "cash_collected_cents": {
+          "min": 163713,
+          "max": 174183,
+          "mean": 168428.67
+        },
+        "founder_earnings_cents": {
+          "min": 261580,
+          "max": 276552,
+          "mean": 271560
+        },
+        "founder_driving_pay_cents": {
+          "min": 0,
+          "max": 0,
+          "mean": 0
+        },
+        "founder_workload_minutes_modelled": {
+          "min": 2798,
+          "max": 2839,
+          "mean": 2817.33
+        },
+        "interventions_opened": {
+          "min": 270,
+          "max": 293,
+          "mean": 284
+        },
+        "interventions_resolved": {
+          "min": 180,
+          "max": 183,
+          "mean": 181.67
+        },
+        "deliveries_per_engaged_hour": {
+          "min": 2.29,
+          "max": 2.36,
+          "mean": 2.34
+        },
+        "checks_passed": {
+          "min": 69,
+          "max": 69,
+          "mean": 69
+        },
+        "checks_total": {
+          "min": 69,
+          "max": 69,
+          "mean": 69
+        },
+        "errors": {
+          "min": 0,
+          "max": 0,
+          "mean": 0
+        },
+        "empty_miles_pct": {
+          "min": 20.4,
+          "max": 23.2,
+          "mean": 22.13
+        },
+        "founder_earnings_monthly_equiv_cents": {
+          "min": 1133513,
+          "max": 1198392,
+          "mean": 1176760
+        }
+      },
+      "per_courier": {
+        "full1": {
+          "routes": {
+            "min": 16,
+            "max": 17,
+            "mean": 16.67
+          },
+          "deliveries": {
+            "min": 89,
+            "max": 100,
+            "mean": 94.67
+          },
+          "available_hours": {
+            "min": 70,
+            "max": 70,
+            "mean": 70
+          },
+          "engaged_hours": {
+            "min": 39.7,
+            "max": 41.9,
+            "mean": 40.97
+          },
+          "utilization_pct": {
+            "min": 56.7,
+            "max": 59.9,
+            "mean": 58.5
+          },
+          "gross_ex_tips_cents": {
+            "min": 98432,
+            "max": 102184,
+            "mean": 100416.67
+          },
+          "tips_cents": {
+            "min": 0,
+            "max": 0,
+            "mean": 0
+          },
+          "gross_per_engaged_hour_cents": {
+            "min": 2439,
+            "max": 2479,
+            "mean": 2452.67
+          },
+          "gross_per_available_hour_cents": {
+            "min": 1406,
+            "max": 1460,
+            "mean": 1434.67
+          },
+          "deliveries_per_engaged_hour": {
+            "min": 2.24,
+            "max": 2.39,
+            "mean": 2.31
+          },
+          "loaded_miles": {
+            "min": 410.1,
+            "max": 429.9,
+            "mean": 419.93
+          },
+          "empty_miles": {
+            "min": 98.8,
+            "max": 119.7,
+            "mean": 107.23
+          },
+          "empty_miles_pct": {
+            "min": 19.1,
+            "max": 21.8,
+            "mean": 20.33
+          },
+          "net_est_cents": {
+            "min": 81944,
+            "max": 86626,
+            "mean": 84602.33
+          }
+        },
+        "full2": {
+          "routes": {
+            "min": 14,
+            "max": 16,
+            "mean": 15.33
+          },
+          "deliveries": {
+            "min": 81,
+            "max": 83,
+            "mean": 82
+          },
+          "available_hours": {
+            "min": 70,
+            "max": 70,
+            "mean": 70
+          },
+          "engaged_hours": {
+            "min": 34.3,
+            "max": 37.5,
+            "mean": 35.57
+          },
+          "utilization_pct": {
+            "min": 49,
+            "max": 53.6,
+            "mean": 50.8
+          },
+          "gross_ex_tips_cents": {
+            "min": 84463,
+            "max": 91707,
+            "mean": 87686
+          },
+          "tips_cents": {
+            "min": 0,
+            "max": 0,
+            "mean": 0
+          },
+          "gross_per_engaged_hour_cents": {
+            "min": 2443,
+            "max": 2492,
+            "mean": 2465
+          },
+          "gross_per_available_hour_cents": {
+            "min": 1207,
+            "max": 1310,
+            "mean": 1252.67
+          },
+          "deliveries_per_engaged_hour": {
+            "min": 2.21,
+            "max": 2.36,
+            "mean": 2.31
+          },
+          "loaded_miles": {
+            "min": 332.1,
+            "max": 389.5,
+            "mean": 365.93
+          },
+          "empty_miles": {
+            "min": 96.6,
+            "max": 113,
+            "mean": 103.97
+          },
+          "empty_miles_pct": {
+            "min": 20.4,
+            "max": 23.6,
+            "mean": 22.17
+          },
+          "net_est_cents": {
+            "min": 71431,
+            "max": 76633,
+            "mean": 73590
+          }
+        },
+        "full3": {
+          "routes": {
+            "min": 13,
+            "max": 14,
+            "mean": 13.33
+          },
+          "deliveries": {
+            "min": 89,
+            "max": 89,
+            "mean": 89
+          },
+          "available_hours": {
+            "min": 63,
+            "max": 63,
+            "mean": 63
+          },
+          "engaged_hours": {
+            "min": 34.5,
+            "max": 35.7,
+            "mean": 35.13
+          },
+          "utilization_pct": {
+            "min": 54.8,
+            "max": 56.6,
+            "mean": 55.77
+          },
+          "gross_ex_tips_cents": {
+            "min": 83340,
+            "max": 86598,
+            "mean": 85026.33
+          },
+          "tips_cents": {
+            "min": 0,
+            "max": 0,
+            "mean": 0
+          },
+          "gross_per_engaged_hour_cents": {
+            "min": 2414,
+            "max": 2427,
+            "mean": 2419
+          },
+          "gross_per_available_hour_cents": {
+            "min": 1323,
+            "max": 1375,
+            "mean": 1349.67
+          },
+          "deliveries_per_engaged_hour": {
+            "min": 2.49,
+            "max": 2.58,
+            "mean": 2.53
+          },
+          "loaded_miles": {
+            "min": 338.9,
+            "max": 367.6,
+            "mean": 353.13
+          },
+          "empty_miles": {
+            "min": 88.9,
+            "max": 99.7,
+            "mean": 95.97
+          },
+          "empty_miles_pct": {
+            "min": 20.1,
+            "max": 22.7,
+            "mean": 21.37
+          },
+          "net_est_cents": {
+            "min": 70194,
+            "max": 72578,
+            "mean": 71553
+          }
+        },
+        "flex1": {
+          "routes": {
+            "min": 9,
+            "max": 12,
+            "mean": 10.67
+          },
+          "deliveries": {
+            "min": 47,
+            "max": 50,
+            "mean": 49
+          },
+          "available_hours": {
+            "min": 35,
+            "max": 35,
+            "mean": 35
+          },
+          "engaged_hours": {
+            "min": 19.3,
+            "max": 22.3,
+            "mean": 20.77
+          },
+          "utilization_pct": {
+            "min": 55.2,
+            "max": 63.7,
+            "mean": 59.33
+          },
+          "gross_ex_tips_cents": {
+            "min": 48553,
+            "max": 56359,
+            "mean": 52621.33
+          },
+          "tips_cents": {
+            "min": 0,
+            "max": 0,
+            "mean": 0
+          },
+          "gross_per_engaged_hour_cents": {
+            "min": 2511,
+            "max": 2558,
+            "mean": 2532
+          },
+          "gross_per_available_hour_cents": {
+            "min": 1387,
+            "max": 1610,
+            "mean": 1503.33
+          },
+          "deliveries_per_engaged_hour": {
+            "min": 2.24,
+            "max": 2.43,
+            "mean": 2.36
+          },
+          "loaded_miles": {
+            "min": 192.3,
+            "max": 226.1,
+            "mean": 210.3
+          },
+          "empty_miles": {
+            "min": 57.1,
+            "max": 85.5,
+            "mean": 74.77
+          },
+          "empty_miles_pct": {
+            "min": 22.9,
+            "max": 27.8,
+            "mean": 26.03
+          },
+          "net_est_cents": {
+            "min": 41073,
+            "max": 47011,
+            "mean": 44070
+          }
+        },
+        "flex2": {
+          "routes": {
+            "min": 7,
+            "max": 10,
+            "mean": 8.33
+          },
+          "deliveries": {
+            "min": 43,
+            "max": 46,
+            "mean": 44.33
+          },
+          "available_hours": {
+            "min": 36,
+            "max": 36,
+            "mean": 36
+          },
+          "engaged_hours": {
+            "min": 17.9,
+            "max": 19.1,
+            "mean": 18.57
+          },
+          "utilization_pct": {
+            "min": 49.7,
+            "max": 52.9,
+            "mean": 51.5
+          },
+          "gross_ex_tips_cents": {
+            "min": 43669,
+            "max": 46667,
+            "mean": 45439
+          },
+          "tips_cents": {
+            "min": 0,
+            "max": 0,
+            "mean": 0
+          },
+          "gross_per_engaged_hour_cents": {
+            "min": 2440,
+            "max": 2461,
+            "mean": 2450.33
+          },
+          "gross_per_available_hour_cents": {
+            "min": 1213,
+            "max": 1296,
+            "mean": 1262
+          },
+          "deliveries_per_engaged_hour": {
+            "min": 2.3,
+            "max": 2.46,
+            "mean": 2.39
+          },
+          "loaded_miles": {
+            "min": 180.3,
+            "max": 207.4,
+            "mean": 197.93
+          },
+          "empty_miles": {
+            "min": 54.9,
+            "max": 63.2,
+            "mean": 58.37
+          },
+          "empty_miles_pct": {
+            "min": 20.9,
+            "max": 26,
+            "mean": 22.87
+          },
+          "net_est_cents": {
+            "min": 36364,
+            "max": 38775,
+            "mean": 37750
+          }
+        }
+      }
+    }
+  }
+}

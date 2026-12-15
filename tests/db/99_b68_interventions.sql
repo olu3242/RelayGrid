@@ -59,6 +59,14 @@ select t.ok((select status = 'escalated' and escalation like '%no backup operato
 select t.ok((select count(*) = 1 from app_private.outbox where topic = 'intervention.escalated' and aggregate_id = (t.iv('dead_letter')).id::text),
   'B68: escalation emits intervention.escalated');
 select t.ok((public.refresh_interventions()->>'escalated')::int = 0, 'B68: escalation is not repeated');
+-- B69: acknowledging an escalated item that is still overdue must not re-escalate it on the next refresh (once per item)
+select t.as_user('00000000-0000-0000-0000-0000000000f1');
+select public.acknowledge_intervention((t.iv('dead_letter')).id, 'founder working the escalation');
+select t.as_service();
+select t.ok((public.refresh_interventions()->>'escalated')::int = 0 and (select status = 'acknowledged' from t.iv('dead_letter')),
+  'B69: an acknowledged overdue item stays acknowledged (escalation is once per item)');
+select t.ok((select count(*) = 1 from app_private.outbox where topic = 'intervention.escalated' and aggregate_id = (t.iv('dead_letter')).id::text),
+  'B69: still exactly one intervention.escalated event for the item');
 
 -- with a backup operator recorded, overdue items are handed to them
 update app_private.settings set value = '"00000000-0000-0000-0000-0000000000f2"' where key = 'backup_operator_user_id';

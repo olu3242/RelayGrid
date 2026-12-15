@@ -186,3 +186,6 @@ Local simulations never satisfy these on their own.
 
 ### 6.12 Intervention queue (B68)
 The founder works `/app/hq` → Interventions, ordered by severity, then deadline. Each item names its recovery action. RPC actions run with the listed roles; `manual:` actions map to the sections in BUSINESS-CONTINUITY.md §4.
+
+### 6.13 Seven-day rehearsal (B69)
+`scripts/rehearsal/run.sh` runs models A, B and C three times each on disposable databases under a controlled clock (needs `faketime`). `RUNS=1 scripts/rehearsal/run.sh B` runs one model once. Evidence goes to `docs/execution/evidence/seven-day-*.json`, with ranges in `seven-day-summary.json`. Results and findings: SEVEN-DAY-REHEARSAL.md. `route.overran` (D-051) means a courier finished a route after its window while already committed to the next one: check the next route's pickup ETA and tell the merchant if it will be late.
