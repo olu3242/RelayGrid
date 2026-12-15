@@ -15,7 +15,7 @@ export async function settleReturn(f: FormData) {
 export async function runBatch(f: FormData) {
   return act(P, async () => {
     const id = await asUser(async (q) => (await q<{ id: string }>("select public.run_settlement_batch($1, $2)::text id", [str(f, "start"), str(f, "end")]))[0]!.id);
-    return `Settlement batch ${id.slice(0, 8)} posted (simulated payouts — no money moves).`;
+    return `Settlement batch ${id.slice(0, 8)} created: orders settled; courier payouts are instructions awaiting screening and approval (simulated — no money moves).`;
   });
 }
 
