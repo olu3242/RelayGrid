@@ -1,7 +1,8 @@
 import { closePool, withService, type Q } from "./db";
 import { withCorrelation } from "./context";
 import { runGovernedAgent } from "./services/agents";
-import { rankRoute } from "./services/operations";
+import { loadPolicies, rankRoute } from "./services/operations";
+import { assessProspectPricing, followupDraft } from "@/domains/commercial/pipeline";
 import { deliverPending } from "./services/notifications";
 import { hostname } from "node:os";
 import { log } from "./log";
@@ -51,6 +52,23 @@ export const handlers: Record<string, (q: Q, e: OutboxEvent) => Promise<string>>
     const run = await runGovernedAgent(q, "NEXUS", { organizationId: e.organization_id, trigger: "prospect.created",
       input: { prospects: [{ id: e.aggregate_id, stage: "lead", daysSinceTouch: 5 }] } }, { eventType: "MERCHANT_INTEREST_RECEIVED" });
     return `NEXUS ${run.status}`;
+  },
+  // B67 merchant pipeline: the DB derives the stage and creates the work items; this subscriber adds what needs the TS engines
+  async "prospect.pipeline_changed"(q, e) {
+    const to = String(e.payload.to ?? "");
+    if (!e.aggregate_id || !["INTEREST_RECEIVED", "QUALIFIED", "AT_RISK"].includes(to)) return `no automation for ${to}`;
+    const [p] = await q<{ business_name: string; consent_to_contact: boolean; est_daily_orders: number | null; category: string | null; pipeline_stage: string }>(
+      "select business_name, consent_to_contact, est_daily_orders, category, pipeline_stage from public.merchant_prospects where id = $1", [e.aggregate_id]);
+    if (!p) return "prospect gone";
+    if (to === "QUALIFIED") {
+      const { pricing, compensation } = await loadPolicies(q);
+      const a = assessProspectPricing({ estDailyOrders: p.est_daily_orders, category: p.category }, pricing, compensation);
+      const [r] = await q<{ r: string }>("select public.record_pricing_assessment($1, $2) r", [e.aggregate_id, JSON.stringify(a)]);
+      return `pricing assessment ${r!.r} (${a.recommendation})`;
+    }
+    const d = followupDraft({ businessName: p.business_name, consent: p.consent_to_contact, reason: to === "AT_RISK" ? "at_risk" : "interest" });
+    const [r] = await q<{ r: string }>("select public.record_followup_draft($1, $2, $3, $4) r", [e.aggregate_id, to === "AT_RISK" ? "at_risk" : "interest", d.subject, d.body]);
+    return `follow-up draft ${r!.r}`;
   },
   // B64 RELAY (DISPATCH_TIMEOUT): an offer was rejected or expired -> re-rank with the dispatch engine and recommend
   async "offer.rejected"(q, e) { return relay(q, e); },
@@ -160,6 +178,8 @@ export async function tick(workerId: string, opts: { evaluate?: boolean } = {}) 
   await withService(null, (q) => q("select public.expire_offers()")).catch((e: unknown) => log.error("offer expiry failed", { worker: workerId, error: (e as Error).message }));
   // B67 timer: recurring schedules generate the next local day(s); idempotent per schedule and date, so every tick is safe
   await withService(null, (q) => q("select public.generate_due_recurring_orders()")).catch((e: unknown) => log.error("recurring generation failed", { worker: workerId, error: (e as Error).message }));
+  // B67 timer: lifecycle stages that depend on time or on facts outside the prospect row (AT_RISK, INACTIVE, activation)
+  await withService(null, (q) => q("select public.pipeline_sweep()")).catch((e: unknown) => log.error("pipeline sweep failed", { worker: workerId, error: (e as Error).message }));
   await withService(null, (q) => deliverPending(q)).catch((e: unknown) => log.error("notification delivery failed", { worker: workerId, error: (e as Error).message }));
   await withService(null, (q) => q("select public.worker_heartbeat($1, $2, $3, $4)", [workerId, r.done, r.failed, appVersion()]));
   type Alerts = { raised: number; resolved: number; active: string[] };

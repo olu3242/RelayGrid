@@ -25,8 +25,8 @@ create temp table p as select id from public.merchant_prospects where contact_em
 select t.ok((select status = 'running' and current_step = 'interest' from public.workflow_instances where definition_code = 'WF01' and aggregate_id = (select id::text from p)),
   'B65: landing interest starts WF01; the NEXUS event step is passive (does not move the current step)');
 select t.ok((select array_agg(r.step_key || ':' || r.status order by r.seq) from public.workflow_step_runs r join public.workflow_instances i on i.id = r.instance_id
-              where i.definition_code = 'WF01' and i.aggregate_id = (select id::text from p)) = array['interest:recorded','nexus_followup:emitted'],
-  'B65: the state step is recorded and the event step awaits the worker');
+              where i.definition_code = 'WF01' and i.aggregate_id = (select id::text from p)) = array['interest:recorded','nexus_followup:emitted','pipeline_interest:recorded'],
+  'B65: the state step is recorded and the event step awaits the worker (B67: the passive pipeline step is recorded too)');
 select t.ok((select outstanding_events = 1 from public.workflow_monitor where definition_code = 'WF01' and aggregate_id = (select id::text from p)),
   'B65: the monitor shows one outstanding event');
 select t.as_user('00000000-0000-0000-0000-0000000000f2');
