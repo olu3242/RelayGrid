@@ -41,7 +41,11 @@ async function signIn(page: Page, email: string) {
   await page.goto("/signin");
   await page.getByLabel("Email").fill(email);
   await page.getByRole("button", { name: "Continue" }).click();
-  await page.waitForURL(/\/app/);
+  // The sign-in action redirects to /app, which redirects again to the persona's workspace. Wait for that final page so a
+  // following page.goto is not interrupted by the in-flight client navigation (seen in Firefox and WebKit).
+  await page.waitForURL(/\/app\/[a-z]/);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await page.waitForLoadState("networkidle");
 }
 
 for (const p of PERSONAS) {
