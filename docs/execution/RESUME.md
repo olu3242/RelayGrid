@@ -26,11 +26,20 @@
 
 **After B36–B40:** DB 560, unit 150, integration 79, E2E 20.
 
+**After B41–B55:**
+- DB 642
+- unit 154
+- integration 90
+- E2E 26 (Chromium full suite) plus the persona sweep for 13 pages
+- CI supply-chain job added
+
+See FINAL-REPORT, addendum B41–B55.
+
 Final report: `docs/execution/FINAL-REPORT-B21-B35.md`.
 
 **Completed (local/CI scope):** B01–B35, apart from the open items below.
 
-**Open engineering items:** none without an external dependency. B36–B40 add the retention sweep, race safety, route-guard coverage and request correlation (see TEST-EVIDENCE, B36–B40).
+**Open engineering items:** none without an external dependency. B36–B40 added the retention sweep, race safety, route-guard coverage and request correlation. B41–B55 added rate limits, CSP, privacy requests, the audit viewer, accessibility, outbox leases, pruning, FK indexes, supply-chain CI and the multi-wave rehearsal. See TEST-EVIDENCE for both programs.
 
 **Records:**
 - `IMPLEMENTATION-REGISTER.md`
@@ -39,7 +48,7 @@ Final report: `docs/execution/FINAL-REPORT-B21-B35.md`.
 - `GOLDEN-SCENARIOS.md` (G01–G50)
 - `PILOT-READINESS.md` (R01–R50, 10 gates)
 - `TEST-EVIDENCE.md`
-- `DECISION-REGISTER.md` (D-001–D-031)
+- `DECISION-REGISTER.md` (D-001–D-042)
 - `BLOCKERS.md`
 
 ## Commands

@@ -178,3 +178,32 @@ A temporary unowned page `/app/rogue` and an unchecked handler `/api/rogue` made
 
 ### Local latency (B37; recorded, not a load test)
 40 order submissions at concurrency 10: p50 10 ms, p95 22 ms, max 28 ms. Same machine as the database, no network.
+
+## B41–B55 (same branch, 2026-12-15)
+
+Local runs on `64ecbce` (ephemeral PostgreSQL 16, synthetic seed):
+
+| Suite | Result |
+|---|---|
+| SQL | **642 assertions, 0 failing files** (+17 `99_b41`, +29 `99_b43`, +7 `99_b46`, +16 `99_b49`, +12 `99_b50`, +2 `99_b51`) |
+| Unit | **154 / 154** (+3 `csp`, +1 route-guard B48) |
+| Integration | **90 / 90** (+4 `wave-e-rate-limits`, +3 `wave-e-worker-shutdown`, +4 `zz-multi-wave`) |
+| E2E Chromium | **26 / 26** full suite at 05cb5be; persona sweep 14 / 14 at 64ecbce |
+| Upgrade path | ok: 16 baseline + 17 new migrations; 54 baseline rows unchanged |
+| Supply chain | secret scan, lockfile sources (548 packages), `npm audit` 0 vulnerabilities; mutation-checked |
+| CI | run 49550302246 on 64ecbce: all three jobs green. DB 642, unit 154, integration 90, E2E Chromium 28, Firefox + WebKit 28 (persona sweep incl. the new pages), upgrade path ok, supply chain ok (0 vulnerabilities) |
+
+### Defects found and fixed
+- **B48, soft-navigation route guard.** The workspace guard lived in the shared `/app` layout. App Router does not re-render that layout, or a template, on client-side navigation, so a customer reached the shells of 9 foreign workspaces. Data stayed RLS-scoped, and 4 pages refused on their own. The guard is now a per-route layout. A probe found the defect, and an E2E regression now covers it.
+- **B49, stranded outbox events.** Claimed events had no lease, so a worker that died mid-batch left them in `processing` forever. Claims are now leased and reclaimed.
+- **B53, vacuous G49 assertion.** The "outbox drained" check queried a non-existent column under a role without read access and swallowed the error, so it always passed. It now checks for real, and passes.
+- **B53, suite order.** The default vitest ordering ran failed or slow files first, so one failure cascaded through the shared database. A path-order sequencer fixes this.
+- **B43/B44, erased account reactivation.** `set_account_status` could reactivate an erased profile. The `profiles_erased_guard` trigger now refuses it.
+
+### Measured, not asserted (B53, SIMULATED)
+Three synthetic waves of 6 orders each:
+- guaranteed courier pay: 2302–2354 cents per route-hour (target ≥ 2000, excluding tips);
+- 3.56 deliveries per route-hour (target ≥ 3);
+- empty-mile share: NOT_MEASURED.
+
+These figures use estimated minutes and approximate distances. Evidence: `docs/execution/evidence/rehearsal-multi-wave.json`.

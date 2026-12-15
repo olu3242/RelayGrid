@@ -89,3 +89,14 @@ NOT_IMPLEMENTED · PARTIALLY_IMPLEMENTED · IMPLEMENTED · SIMULATED · VERIFIED
 | Agent lifecycle | registry, enable/kill, instruction versions, reviews (B15/B30) | VERIFIED_CI |
 | Operational alerts | 13 alert rules, acknowledgement, dead letters (B33) | VERIFIED_CI; deployed alerting NOT_TESTED (R11) |
 | Network analytics | coverage, capacity balance, expansion gates (B18) | VERIFIED_CI |
+| Abuse protection | DB rate limits on sign-in, recovery, interest, coverage, tracking, feedback, courier sync (B41) | VERIFIED_CI; edge limits NOT_TESTED (L19) |
+| Browser security headers | nonce CSP, HSTS, COOP, frame-ancestors none (B42) | VERIFIED_CI |
+| Data-subject rights | export, reviewed erasure with blockers, privacy page and queue (B43–B45) | VERIFIED_CI; legal review pending (L20) |
+| Audit visibility | audit trail viewer with correlation search (B47) | VERIFIED_CI |
+| Accessibility (WCAG 2.2 AA automated) | skip link, aria-current, outcome focus; persona sweep 13 pages × 5 viewports × 3 browsers (B48, B54) | VERIFIED_CI; manual assessment NOT_TESTED |
+| Workspace isolation on soft navigation | per-route WorkspaceGuard (B48 defect fix) | VERIFIED_CI |
+| Worker reliability | outbox leases, reclaim, SIGTERM drain, pruning (B49, B50) | VERIFIED_CI; deployed worker NOT_TESTED (R11) |
+| Schema performance hygiene | every FK indexed, lint in CI (B51) | VERIFIED_CI |
+| Supply chain | secret scan, lockfile sources, npm audit gate (B52) | VERIFIED_CI; action SHA pinning not done (L22) |
+| Repeated operation | three-wave synthetic rehearsal, cross-wave invariants (B53) | VERIFIED_CI (SIMULATED); staging rehearsal NOT_TESTED (R12/R49) |
+

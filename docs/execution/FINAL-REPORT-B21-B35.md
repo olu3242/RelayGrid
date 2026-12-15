@@ -385,3 +385,36 @@ The goal was 20 batches; B21–B35 is 15. The registers left no further in-repo 
 - all 10 gates recorded NO-GO;
 - the purge switch stays off until R24 is published;
 - local latency figures are not a load test (staging load test NOT_TESTED).
+
+## Addendum: B41–B55 (second hardening program)
+
+These 15 batches harden the security, privacy, reliability, data, CI and accessibility layers. None needs an external dependency.
+
+| Batch | What | Status | Commit |
+|---|---|---|---|
+| B41 | Database rate limits on auth and public entry points (salted subject hashes; sign-in/recovery fail closed) | VERIFIED_CI | 2029075 |
+| B42 | Per-request nonce CSP, HSTS, COOP | VERIFIED_CI | 23684bc |
+| B43/B44 | Self-service data export; reviewed, blocker-checked, pseudonymizing erasure | VERIFIED_CI | e1ae52f |
+| B45 | `/app/privacy`: export download, erasure request, owner/admin queue | VERIFIED_CI | b5b0e6f |
+| B46 | Retention panel on `/app/health` | VERIFIED_CI | 9778a5b |
+| B47 | `/app/audit`, with correlation-id search | VERIFIED_CI | fe23e2c |
+| B48 | Skip link, `aria-current`, focus on form outcomes; **soft-navigation guard defect fixed** | VERIFIED_CI | 05cb5be |
+| B49 | Outbox lease and reclaim; SIGTERM drain | VERIFIED_CI | cbc7686 |
+| B50 | Batch-limited pruning of operational tables | VERIFIED_CI | 85be9a5 |
+| B51 | 45 missing FK indexes, plus a lint | VERIFIED_CI | 3bb998a |
+| B52 | CI supply-chain job | VERIFIED_CI (job green on 64ecbce) | 4207bff |
+| B53 | Three-wave synthetic rehearsal; vacuous G49 assertion fixed | VERIFIED_CI (SIMULATED) | 222b1fc |
+| B54 | Persona/axe sweep extended to 13 pages | VERIFIED_CI (Chromium, Firefox, WebKit) | 64ecbce |
+| B55 | Records: D-036..D-042, L19..L22, registers, this addendum | — | this commit |
+
+**CI:** run 49550302246 on 64ecbce: all three jobs green. DB 642, unit 154, integration 90, E2E Chromium 28, Firefox + WebKit 28 (persona sweep incl. the new pages), upgrade path ok, supply chain ok (0 vulnerabilities)
+
+**Unchanged by B41–B55:**
+- every hosted, provider, commercial and human item;
+- BLK-001;
+- all 10 gates recorded NO-GO;
+- erasure legal review (L20);
+- edge rate limiting (L19);
+- action SHA pinning (L22).
+
+E2E completion on a hosted environment, human UAT and the GO gates still need external access and people. They cannot be reached from this repository.
