@@ -348,3 +348,40 @@ The CI also runs:
 4. Restore BLK-001 and run G01–G50 on staging.
 5. Run the provider sandboxes.
 6. Run human UAT.
+
+---
+
+## Addendum: B36–B40 (in-repo hardening after B35)
+
+The goal was 20 batches; B21–B35 is 15. The registers left no further in-repo gaps in the B21 gap areas, so the five extra batches close the remaining limitations that need no external dependency.
+
+| Batch | What | Status | Commit |
+|---|---|---|---|
+| B36 | Evidence retention sweep (L15): database-first purge, one object per transaction, one real sweep per day, off by default, switch gated on R24 PASS and audited | VERIFIED_CI (SQL 20, INT 6) | 28086cf |
+| B37 | Race safety under parallel connections (L14, local scope); fixed the provider-event replay race | VERIFIED_CI (INT 7) | 57333ab |
+| B38 | Route-guard coverage (L18): every page and handler classified; every handler self-checked | VERIFIED_CI (UNIT 7, mutation-checked) | bd107fc |
+| B39 | Request correlation into the database, the worker and the logs | VERIFIED_CI (SQL 8, INT 5) | 275570f |
+| B40 | Records (D-032..D-035, registers, evidence) and this addendum | — | this commit |
+
+**Defects found by the new suites:**
+- **Evidence purge order (B36).** Bytes were deleted before the legal-hold re-check. Fixed.
+- **Provider-event replay race (B37).** Concurrent duplicate callbacks returned 422 for an event already applied. Money was never double-posted. Fixed with lock-before-replay-check.
+
+**Counts after B36–B40 (local, 275570f):**
+
+| Suite | Result |
+|---|---|
+| SQL | 560 assertions, 0 failing |
+| Unit | 150 / 150 |
+| Integration | 79 / 79 |
+| E2E Chromium | 20 / 20 |
+| Upgrade path | ok (11 new migrations) |
+
+**CI on 275570f: both jobs green.** DB 560; unit 150; integration 79; Chromium 20; Firefox + WebKit 20; upgrade path ok. B36–B39 are VERIFIED_CI.
+
+**Unchanged by B36–B40:**
+- every hosted, provider, commercial and human item;
+- BLK-001 (hosted Supabase access);
+- all 10 gates recorded NO-GO;
+- the purge switch stays off until R24 is published;
+- local latency figures are not a load test (staging load test NOT_TESTED).

@@ -62,6 +62,10 @@ NOT_IMPLEMENTED · PARTIALLY_IMPLEMENTED · IMPLEMENTED · SIMULATED · VERIFIED
 | B33 | Reliability: health and readiness, logs, correlation ids, heartbeats, alerts, dead letters, backup/restore drill, upgrade path | Implemented | E | Deployed worker and hosted PITR | `worker_heartbeats`, `ops_alerts`, `health_snapshot` | `log.ts`, `health.ts`, `worker.ts` | `/api/health`, `/api/ready`, `/app/health` | ops, HQ | SQL 97; UNIT log; INT reliability; E2E reliability; `backup-drill.sh` (G48); `upgrade-test.sh` | BLK-001 | VERIFIED_CI | R07, R11 on staging |
 | B34 | Persona E2E: 9 personas × 5 viewports, WCAG 2.2 AA (automated), keyboard, reduced motion, route guard, cross-browser | Implemented | E | Human UAT | — | `workspaces.routeAllowed`, `proxy.ts` | all `/app/*` | all 9 | E2E x-personas (Chromium locally; Firefox/WebKit in CI) | Human testers | VERIFIED_CI (automated); human NOT_TESTED | UAT-HANDBOOK sign-off |
 | B35 | R31–R50 readiness, provenance, 10 GO/NO-GO gates | Implemented | F | Recorded evidence | `readiness_gates`, `readiness_gate_decisions`, `record_readiness_evidence`, `record_gate_decision` | — | `/app/readiness` | HQ | SQL 98 (G50); E2E readiness (G50) | Human verifiers | VERIFIED_LOCAL (CI pending on final push) | Gates decided by a named approver |
+| B36 | Evidence retention sweep: database-first purge, once per day, off by default, R24-gated switch | Implemented | O | R24 policy; deployed worker | `evidence_retention_runs`, `claim_evidence_retention_run`, `set_evidence_retention_sweep` | `services/evidence.ts`, `worker.ts` | — | HQ | SQL 99_b36; INT wave-e-retention | R24, R11 | VERIFIED_CI |
+| B37 | Race safety: idempotent create, double accept, double settle, duplicate provider callbacks, concurrent outbox workers | Implemented (one defect fixed) | E | Staging load test | `apply_payment_transition`, `apply_payout_event` (lock first) | `worker.ts` | `/api/webhooks/payments` | — | INT wave-e-concurrency | Staging | VERIFIED_CI |
+| B38 | Route-guard coverage for every page and handler | Implemented | E | — | — | `workspaces.ts` | all | all | UNIT route-guard-coverage | — | VERIFIED_CI |
+| B39 | Request correlation across database, worker and logs | Implemented | E | Hosted log drain | `audit_events.correlation_id`, stamping triggers | `context.ts`, `db.ts`, `log.ts` | all | — | SQL 99_b39; INT wave-e-correlation | — | VERIFIED_CI |
 
 ## Gap areas named by B21
 
@@ -78,10 +82,10 @@ NOT_IMPLEMENTED · PARTIALLY_IMPLEMENTED · IMPLEMENTED · SIMULATED · VERIFIED
 | CSV imports | all-or-nothing import with row errors (B05) | VERIFIED_CI |
 | Multi-stop delivery | consolidated routes (G03), partial failure (G31) | VERIFIED_CI |
 | Capacity management | reservations, release at completion (D-021) | VERIFIED_CI |
-| Merchant statements | `merchant_statement`, `/app/merchant/statement` (closed in B21) | VERIFIED_LOCAL |
+| Merchant statements | `merchant_statement`, `/app/merchant/statement` (closed in B21) | VERIFIED_CI |
 | Customer refunds | dispute refund credit (`resolve_dispute`); simulated provider refund events (B28) | SIMULATED; processor refunds BLOCKED_EXTERNAL (BLK-003) |
 | Exception handling | exceptions with SLA, recovery (B11/B27) | VERIFIED_CI |
-| Accounting exports | `export_journal`, `/app/finance/export` (closed in B21) | VERIFIED_LOCAL |
+| Accounting exports | `export_journal`, `/app/finance/export` (closed in B21) | VERIFIED_CI |
 | Agent lifecycle | registry, enable/kill, instruction versions, reviews (B15/B30) | VERIFIED_CI |
 | Operational alerts | 13 alert rules, acknowledgement, dead letters (B33) | VERIFIED_CI; deployed alerting NOT_TESTED (R11) |
 | Network analytics | coverage, capacity balance, expansion gates (B18) | VERIFIED_CI |

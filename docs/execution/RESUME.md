@@ -24,11 +24,13 @@
 - integration: 61
 - E2E: 20 (Chromium)
 
+**After B36–B40:** DB 560, unit 150, integration 79, E2E 20.
+
 Final report: `docs/execution/FINAL-REPORT-B21-B35.md`.
 
 **Completed (local/CI scope):** B01–B35, apart from the open items below.
 
-**Open engineering items:** none without an external dependency. CI is fully green at e3e220e.
+**Open engineering items:** none without an external dependency. B36–B40 add the retention sweep, race safety, route-guard coverage and request correlation (see TEST-EVIDENCE, B36–B40).
 
 **Records:**
 - `IMPLEMENTATION-REGISTER.md`

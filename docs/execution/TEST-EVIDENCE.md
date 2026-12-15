@@ -155,3 +155,26 @@ Some assertions run in loops; the runner counts executed assertions (532).
 - **Reduced motion not honoured** for transitions: fixed globally (D-029).
 - **Firefox/WebKit interrupted navigation** after sign-in: a test synchronization defect.
 - **WebKit page widening** caused by a select's longest option on `/app/economics`: fixed at the label (e3e220e).
+
+## B36–B40 (same branch, 2026-12-15)
+
+Local runs on `275570f` (ephemeral PostgreSQL 16, synthetic seed). CI run 49539581059 on the same commit: both jobs green with identical counts, plus Firefox + WebKit 20/20:
+
+| Suite | Result |
+|---|---|
+| SQL | **560 assertions, 0 failing files** (+20 in `99_b36_retention`, +8 in `99_b39_correlation`) |
+| Unit | **150 / 150** (+7 `route-guard-coverage`) |
+| Integration | **79 / 79** (+6 `wave-e-retention`, +7 `wave-e-concurrency`, +5 `wave-e-correlation`) |
+| E2E Chromium | **20 / 20** |
+| Upgrade path | ok: 16 baseline + 11 new migrations; 54 baseline rows unchanged |
+| Typecheck / lint / build | clean |
+
+### Defects found and fixed
+- **B36, evidence purge order.** `runRetention` deleted bytes before `mark_evidence_purged` re-checked legal hold and open cases. A hold placed between the two would have lost held evidence. The sweep now asks the database first, per object, in one transaction. A failed delete rolls back and is retried the next day.
+- **B37, provider-event replay race.** Five simultaneous deliveries of one capture event returned `200, 422, 422, 200, 200`. The 422 said "illegal payment transition CAPTURED -> CAPTURED" for an event that had already been applied. Money stayed correct: one capture, guarded by the state machine and the unique `(intent_id, provider_event_id)`. A provider would still have retried. Fixed by locking before the replay check (`20261221010000`); after the fix all five return 200 and one `CAPTURED` event is recorded.
+
+### Mutation check (B38)
+A temporary unowned page `/app/rogue` and an unchecked handler `/api/rogue` made 3 of 7 coverage tests fail. Both were removed and the suite is green again.
+
+### Local latency (B37; recorded, not a load test)
+40 order submissions at concurrency 10: p50 10 ms, p95 22 ms, max 28 ms. Same machine as the database, no network.
