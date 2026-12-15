@@ -5,29 +5,41 @@
 - B04–B20: `claude/relaygrid-b04-b20`, PR olu3242/RelayGrid#2 (draft), based on the PR #1 branch.
 - B21–B35: `claude/relaygrid-b21-b35`, PR olu3242/RelayGrid#3 (draft), stacked on PR #2.
 
-**B21–B35 checkpoint (2026-12-15):**
+**B21–B35 checkpoint (2026-12-15, final for this program):**
 
 | Wave | Batches | State |
 |---|---|---|
-| A | B27 recovery, B29 return billing, B24 revalidation | committed |
-| B | B32 founder economics, B24 density simulation | committed |
-| C | B23 routing quality, B26 evidence storage, B28 payments/payouts/screening, B31 notifications, B30 governed inference | committed |
-| D1 | B25 offline PWA: manifest, service worker, IndexedDB queue, sync receipts, real-browser offline E2E (G27/G28), sign-out cleanup | committed |
-| D2 | B22 Supabase Auth adapter, B33 reliability, B34 persona E2E/a11y, B35 readiness, docs | next |
+| A | B27 recovery, B29 return billing, B24 revalidation | committed, CI green |
+| B | B32 founder economics, B24 density simulation | committed, CI green |
+| C | B23, B26, B28, B31, B30 | committed, CI green |
+| D1 | B25 offline PWA | committed, CI green |
+| D2 | B22 Supabase Auth adapter | committed, CI green |
+| D3 | B33 reliability, backup drill, upgrade path | committed, CI green |
+| E | B34 persona/a11y E2E (Chromium and Firefox green in CI; WebKit Founder overflow open), B35 readiness gates, G49 operating day | committed |
+| F | B21 reconciliation, statements, journal export, all docs, final report | committed |
 
-Local suite counts at this checkpoint:
-- DB: 466 assertions
-- unit: 125
-- integration: 47
-- E2E: 6 (Chromium)
+**Local suite counts at this checkpoint:**
+- DB: 532 assertions
+- unit: 143
+- integration: 61
+- E2E: 20 (Chromium)
 
-**Completed (local/CI scope):** B01, B02, B03 (tokens + prelaunch landing with live coverage and interest capture), and B04–B20.
+Final report: `docs/execution/FINAL-REPORT-B21-B35.md`.
+
+**Completed (local/CI scope):** B01–B35, apart from the open items below.
+
+**Open engineering item:**
+- WebKit horizontal overflow on `/app/economics` at 360/390 px. The CI diagnostic names the element; see TEST-EVIDENCE.
 
 **Records:**
 - `IMPLEMENTATION-REGISTER.md`
-- `GOLDEN-SCENARIOS.md`
-- `PILOT-READINESS.md`
+- `REQUIREMENT-TRACEABILITY.md`
+- `GAP-CLOSURE-REGISTER.md`
+- `GOLDEN-SCENARIOS.md` (G01–G50)
+- `PILOT-READINESS.md` (R01–R50, 10 gates)
 - `TEST-EVIDENCE.md`
+- `DECISION-REGISTER.md` (D-001–D-031)
+- `BLOCKERS.md`
 
 ## Commands
 ```bash
@@ -40,17 +52,19 @@ scripts/with-db.sh npx next start -p 3000            # demo: http://localhost:30
 ```
 
 ## Next executable tasks
-1. **Founder decisions:**
-   - D-020 return billing;
-   - D-015 agent names;
-   - confirm v2 pricing through merchant conversations (R16).
-2. **When BLK-001 clears:**
+1. **Engineering:** close the WebKit `/app/economics` overflow using the CI diagnostic.
+2. **Founder, recording evidence:**
+   - Record CI evidence for R01, R04, R05 and R08 in `/app/readiness`, then decide the `local_development` gate.
+   - Do the same for `integrated_demo` (R30, R32, R34, R35, R48).
+3. **Founder, merchant discovery:** publish the privacy and retention policy (R24). Then run founder-led merchant discovery (10 interviews, 3 price conversations, 3 written commitments). Use `docs/MERCHANT-DISCOVERY.md`, with no outreach automation.
+4. **When BLK-001 clears:**
    - diff the hosted schema against `supabase/migrations`;
-   - build the Supabase Auth adapter (replacing the local session adapter);
-   - apply migrations to a staging branch;
-   - run G01–G20 against staging (R09).
-3. **Evidence storage:** move from local disk to a private bucket.
-4. **Accessibility, mobile and performance audits.** R-items for these are NOT_TESTED.
+   - apply to a staging branch;
+   - configure `AUTH_MODE=supabase`;
+   - run G01–G50 on staging (R09, R49);
+   - run the backup drill against staging (R07).
+5. **Providers (sandbox only):** routing (OSRM), payments/payouts, screening and notifications (R31, R45–R47).
+6. **Human UAT:** `docs/UAT-HANDBOOK.md`.
 
 ## Restrictions in force
 - No hosted DB changes, no deploy, no merge.

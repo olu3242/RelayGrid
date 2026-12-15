@@ -54,3 +54,102 @@ None of these fixes weakened or removed a test.
 - **Session validation rejected fixture ids:** zod's strict UUID check rejected non-RFC-variant ids. Fixed with a uuid-shape regex.
 - **Stale capacity reservation:** a route completed before its planned start kept blocking the courier at that start. Fixed per D-021.
 - **Test helper offered unviable pay:** it offered the planner's conservative target pay, which the DB correctly refused. The helper now uses production RELAY pricing.
+
+## B21–B35 (branch `claude/relaygrid-b21-b35`, 2026-12-15)
+
+All counts below are pasted from local runs on the commit named, on an ephemeral PostgreSQL 16 cluster with the Supabase shim and the synthetic seed.
+
+| Suite | Command | Result | Commit |
+|---|---|---|---|
+| SQL | `scripts/db-test.sh` | **532 assertions, 0 failing files** (23 migrations from empty) | 29437d9 |
+| Unit | `npx vitest run` | **143 passed / 143** | 29437d9 |
+| Integration | `scripts/with-db.sh npm run test:integration` | **61 passed / 61** | 29437d9 |
+| E2E (Chromium) | `npm run build && npm run test:e2e` | **20 passed / 20** | cfaa869 |
+| Upgrade path | `scripts/upgrade-test.sh` | ok: 16 baseline migrations (76da1e2, byte-identical) + 7 new; 54 baseline rows preserved unchanged | 646193e |
+| Backup/restore drill | `scripts/backup-drill.sh` | ok: backup 124 ms, restore 1,201 ms, validate 1,013 ms; 68 tables / 1,017 rows; ledger 17 entries balanced; schema fingerprint equal (189 functions, 85 policies, 218 relations, 42 triggers); evidence refs 11 (1 verified, 10 not in source storage, reported, not passed) | evidence file records d45da28 (B33 work tree, committed as 2a81c84); re-run by CI on every push |
+| Typecheck / lint / build | `npx tsc --noEmit`, `npm run lint`, `npm run build` | clean | cfaa869 |
+
+The upgrade-path run predates the B21 statements migration (+1). CI re-runs it on every push.
+
+### Per suite
+**SQL assertions per file (rows with `t.ok`/`t.throws`):**
+
+| File | Assertions |
+|---|---|
+| 10 | 21 |
+| 20 | 33 |
+| 30 | 31 |
+| 40 | 49 |
+| 50 | 74 |
+| 60 | 67 |
+| 70 | 60 |
+| 80 | 14 |
+| 90 | 86 |
+| 95 | 23 |
+| 96 | 13 |
+| 97 | 22 |
+| 98 | 31 |
+
+Some assertions run in loops; the runner counts executed assertions (532).
+
+**Unit tests per file:**
+
+| File | Tests |
+|---|---|
+| csv-out | 3 |
+| env-auth-mode | 3 |
+| flash | 3 |
+| founder-economics | 17 |
+| inference-adapter | 8 |
+| log | 3 |
+| money-geo | 9 |
+| offline-queue | 7 |
+| payments-adapters | 4 |
+| pricing | 19 |
+| routing-adapters | 7 |
+| routing-dispatch | 13 |
+| sim-agents-network | 30 |
+| storage-adapters | 8 |
+| supabase-auth | 9 |
+
+**Integration tests per file:**
+
+| File | Tests |
+|---|---|
+| golden | 17 |
+| scenarios | 19 |
+| wave-c | 9 |
+| wave-d-identity | 5 |
+| wave-d-offline | 2 |
+| wave-d-reliability | 3 |
+| z-operating-day (G49) | 6 |
+
+**E2E tests per spec:**
+
+| Spec | Tests |
+|---|---|
+| pilot | 4 |
+| wave-d-offline (G27, G28) | 2 |
+| wave-e-readiness (G50, B21 exports) | 2 |
+| wave-e-reliability | 2 |
+| x-personas (9 personas + authorization) | 10 |
+
+### Cross-browser persona suite (CI only; Firefox and WebKit are not installed locally)
+
+| CI run | Firefox | WebKit |
+|---|---|---|
+| 861bd8e | 3 failed | 10 failed: "navigation interrupted" after sign-in. A test synchronization defect, fixed in aaa273f by waiting for the landing workspace |
+| b256657 | 10 passed | 9 passed, 1 failed: Founder economics overflowed 133 px at 360 px and 103 px at 390 px. A real WebKit layout defect, under investigation |
+| 29437d9 | 10 passed | same Founder overflow. The label-track fix did not resolve it; the diagnostic pointed at clipped nav links (false positive) |
+| cfaa869 | see CI | improved diagnostic (ignores content inside scrolling ancestors) |
+
+### Tightened assertions
+- **SQL 60 (B20 readiness).** The fixed count of 30 is scoped to R01–R30, because B35 appends R31–R50; "no item pre-marked PASS" now covers the whole register. The B20 PASS example now carries provenance (environment and commit), because B35 made PASS without provenance impossible. Both changes tighten the assertions; neither removes one.
+- **Route guard text.** The guard reuses the existing "This workspace is not available to you" wording asserted by `pilot.spec.ts`. That test was not modified.
+
+### Defects found by the new suites and fixed
+- **Mobile overflow** on the HQ, founder, ops, fleet and finance workspaces at 360/390 px: fixed with a minmax grid and `min-w-0` cards.
+- **Missing label** on the CSV file input (axe critical).
+- **Merchant dispatcher could render the `/app/finance` shell:** fixed with the central route guard (D-028).
+- **Reduced motion not honoured** for transitions: fixed globally (D-029).
+- **Firefox/WebKit interrupted navigation** after sign-in: a test synchronization defect.

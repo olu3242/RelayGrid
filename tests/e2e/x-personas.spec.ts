@@ -63,7 +63,13 @@ for (const p of PERSONAS) {
         // content inside a clipping/scrolling ancestor (e.g. the mobile nav strip, table regions) cannot widen the page
         for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) if (getComputedStyle(a).overflowX !== "visible") return false;
         return r.right > window.innerWidth + 1 && (!pr || pr.right <= window.innerWidth + 1);
-      }).slice(0, 6).map((e) => `${e.tagName.toLowerCase()}.${(e.getAttribute("class") ?? "").split(" ").slice(0, 4).join(".")} w=${Math.round(e.getBoundingClientRect().width)}`)) : [];
+      }).slice(0, 6).map((e) => `${e.tagName.toLowerCase()}.${(e.getAttribute("class") ?? "").split(" ").slice(0, 4).join(".")} w=${Math.round(e.getBoundingClientRect().width)}`)
+        .concat((() => {
+          // roots and the furthest-right boxes (any ancestor), so an overflowing container is named even when nothing escapes it
+          const d = (e: Element | null) => e ? `${e.tagName.toLowerCase()}.${(e.getAttribute("class") ?? "").split(" ").slice(0, 3).join(".")} r=${Math.round(e.getBoundingClientRect().right)} sw=${e.scrollWidth} pos=${getComputedStyle(e).position}` : "-";
+          const far = [...document.querySelectorAll("body *")].sort((a, b) => b.getBoundingClientRect().right - a.getBoundingClientRect().right).slice(0, 3);
+          return [`html sw=${document.documentElement.scrollWidth}`, `body ${d(document.body)}`, `main ${d(document.querySelector("main"))}`, ...far.map((e) => `far ${d(e)} < ${d(e.parentElement)}`)];
+        })())) : [];
       const timing = await page.evaluate(() => {
         const n = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming;
         return { ttfbMs: Math.round(n.responseStart), domContentLoadedMs: Math.round(n.domContentLoadedEventEnd), loadMs: Math.round(n.loadEventEnd) };
