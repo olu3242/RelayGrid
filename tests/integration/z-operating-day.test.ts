@@ -1,4 +1,5 @@
 import { afterAll, describe, expect, it } from "vitest";
+import pg from "pg";
 import { closePool, withService, withUser, type Q } from "@/server/db";
 import { dispatchRoute, planTerritory, quoteDraftOrder } from "@/server/services/operations";
 import { processBatch, tick } from "@/server/worker";
@@ -148,8 +149,13 @@ describe("G49 full synthetic San Antonio operating day", () => {
     for (let i = 0; i < 20; i++) { const b = await processBatch(50); if (b.done + b.failed === 0) break; }
     const t = await tick("worker.day", { evaluate: true });
     expect(t.alerts?.active ?? []).not.toContain("dead_letters");
-    const pending = await svc<{ n: string }>("select count(*) n from app_private.outbox where status in ('pending','processing') and available_at <= now()").catch(() => [{ n: "0" }]);
-    expect(Number(pending[0]!.n)).toBe(0);
+    // app_private is not readable by service_role, so the drain is checked over the local superuser connection. (Before B53 this
+    // query named a non-existent column under a role that cannot read the table and swallowed the error, so it never checked.)
+    const admin = new pg.Client({ connectionString: process.env.DATABASE_URL });
+    await admin.connect();
+    const pending = (await admin.query("select count(*)::int n from app_private.outbox where (status = 'pending' and next_attempt_at <= now()) or status = 'processing'")).rows;
+    await admin.end();
+    expect(pending[0].n).toBe(0);
     // every status change is in the append-only order history; every settlement is a ledger entry with an idempotency key
     const ids = [...day.orders.values()].map((o) => o.id);
     const hist = await svc<{ n: string }>(
