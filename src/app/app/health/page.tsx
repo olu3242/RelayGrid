@@ -1,12 +1,14 @@
 import { asUser } from "@/server/auth";
 import { readiness } from "@/server/services/health";
-import { Badge, Button, Card, Flash, PageHeader, Stat, Table } from "../../_ui/ui";
-import { acknowledge, requeue } from "./actions";
+import { Badge, Button, Card, Flash, PageHeader, Stat, Table, when } from "../../_ui/ui";
+import { acknowledge, requeue, setRetentionSweep } from "./actions";
 
 export const dynamic = "force-dynamic";
 type H = { outbox: Record<string, number>; workers: { worker_id: string; age_seconds: number; processed: number; failed: number; version: string | null }[];
   orders: Record<string, number>; routes: Record<string, number>; exceptions: Record<string, number>; payments: Record<string, number>; payouts: Record<string, number>;
   notifications: Record<string, number>; evidence: Record<string, number>; inference: { budget_cents: number; spent_cents: number; pct: number } };
+
+type Retention = { enabled: boolean; policy_recorded: boolean; candidates: number; legal_holds: number; as_of: string };
 
 export default async function Health({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
@@ -15,6 +17,9 @@ export default async function Health({ searchParams }: { searchParams: Promise<R
     ready: await readiness(q),
     alerts: await q<{ id: string; rule: string; severity: string; status: string; summary: string; opened_at: Date; ack_note: string | null }>(
       "select id::text, rule, severity, status, summary, opened_at, ack_note from public.ops_alerts order by (status = 'resolved'), opened_at desc limit 30"),
+    retention: (await q<{ r: Retention | null }>("select public.evidence_retention_status() r"))[0]!.r,
+    runs: await q<{ id: string; as_of: string; dry_run: boolean; worker_id: string; started_at: string; finished_at: string | null; candidates: number | null; purged: number | null; failed: number | null }>(
+      "select id::text, as_of::text, dry_run, worker_id, started_at, finished_at, candidates, purged, failed from public.evidence_retention_runs order by started_at desc limit 8"),
     dead: await q<{ id: string; topic: string; attempts: number; last_error: string | null }>("select id::text, topic, attempts, last_error from public.list_dead_letters(20)"),
   }));
   const { h } = d, tone = (n: number) => (n > 0 ? "warn" : "good") as "warn" | "good";
@@ -51,6 +56,24 @@ export default async function Health({ searchParams }: { searchParams: Promise<R
             <form key="f" action={requeue} className="flex gap-1"><input type="hidden" name="id" value={e.id} /><input name="reason" aria-label={`Requeue reason for event ${e.id}`} placeholder="reason" required className="w-28" /><Button variant="ghost" type="submit">Requeue</Button></form>])} />
           <p className="mt-2 text-xs text-cloud/45">Requeue is owner/admin only and audited. Events are never edited or dropped.</p>
         </Card>
+        {d.retention && (
+          <Card title="Evidence retention sweep" label="recorded" className="xl:col-span-2">
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <Badge tone={d.retention.enabled ? "warn" : "info"}>{d.retention.enabled ? "purge enabled" : "dry runs only"}</Badge>
+              <Badge tone={d.retention.policy_recorded ? "good" : "warn"}>{d.retention.policy_recorded ? "R24 policy recorded" : "R24 policy not recorded"}</Badge>
+              <span className="text-cloud/70">{d.retention.candidates} object(s) past retention today · {d.retention.legal_holds} on legal hold (never purged)</span>
+            </div>
+            <Table head={["Started", "Day", "Mode", "Worker", "Candidates", "Purged", "Failed"]} empty="No sweep has run. The worker records one each evaluation tick."
+              rows={d.runs.map((r) => [when(r.started_at), r.as_of, r.dry_run ? "dry run" : "purge", r.worker_id, r.candidates ?? "running", r.purged ?? "—",
+                r.failed ? <Badge key="f" tone="bad">{r.failed}</Badge> : (r.failed ?? "—")])} />
+            <form action={setRetentionSweep} className="mt-3 flex flex-wrap items-end gap-2">
+              <input type="hidden" name="enabled" value={d.retention.enabled ? "false" : "true"} />
+              <label className="min-w-64 flex-1">Reason (20+ characters, audited)<input name="reason" required minLength={20} /></label>
+              <Button variant={d.retention.enabled ? "ghost" : "danger"} disabled={!d.retention.enabled && !d.retention.policy_recorded}>
+                {d.retention.enabled ? "Disable purge" : "Enable purge"}</Button>
+            </form>
+            {!d.retention.enabled && !d.retention.policy_recorded && <p className="mt-2 text-xs text-cloud/50">Enabling waits for the published record-retention policy (readiness R24). Until then every sweep is a dry run that deletes nothing.</p>}
+          </Card>)}
         <Card title="Workers" label="recorded" className="xl:col-span-2">
           <Table head={["Worker", "Last heartbeat", "Processed", "Failed", "Version"]} empty="No worker has reported. Start one with npm run worker." rows={h.workers.map((w) => [w.worker_id, `${w.age_seconds}s ago`, w.processed, w.failed, w.version ?? "—"])} />
         </Card>

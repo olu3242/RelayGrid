@@ -23,6 +23,10 @@ test("founder ops console shows live health, alerts and dead letters; merchants 
   await expect(page.getByRole("heading", { name: "System health" })).toBeVisible();
   await expect(page.getByText("Readiness checks")).toBeVisible();
   await expect(page.getByText("Outbox pending")).toBeVisible();
+  // B46: the retention panel shows the real switch state and refuses to enable the purge before the R24 policy exists
+  await expect(page.getByText("dry runs only")).toBeVisible();
+  await expect(page.getByText("R24 policy not recorded")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Enable purge" })).toBeDisabled();
   await page.context().clearCookies();
   await page.goto("/signin");
   await page.getByLabel("Email").fill("owner@alamo-florist.test");
