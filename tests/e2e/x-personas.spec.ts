@@ -82,7 +82,12 @@ for (const p of PERSONAS) {
           // form controls whose rendered content is wider than their box (WebKit menulists)
           const controls = [...document.querySelectorAll("select, input, textarea, button")].filter((e) => e.scrollWidth > e.clientWidth + 1).slice(0, 3)
             .map((e) => `control ${e.tagName.toLowerCase()}[name=${e.getAttribute("name") ?? ""}] cw=${e.clientWidth} sw=${e.scrollWidth}`);
-          return [...texts, ...controls, `html sw=${document.documentElement.scrollWidth}`, `body ${d(document.body)}`, `main ${d(document.querySelector("main"))}`, ...far.map((e) => `far ${d(e)} < ${d(e.parentElement)}`)];
+          // innermost unclipped boxes whose content reaches past the viewport (the source of the page's scroll width)
+          const clips = (e: Element) => { for (let a: Element | null = e; a && a !== document.body; a = a.parentElement) if (getComputedStyle(a).overflowX !== "visible") return true; return false; };
+          const reach = [...document.querySelectorAll("main *")].filter((e) => !clips(e) && e.getBoundingClientRect().left + e.scrollWidth > window.innerWidth + 1);
+          const leaves = reach.filter((e) => !reach.some((o) => o !== e && e.contains(o))).slice(0, 4)
+            .map((e) => `source ${d(e)} left=${Math.round(e.getBoundingClientRect().left)} disp=${getComputedStyle(e).display} kids=${e.children.length}`);
+          return [...texts, ...controls, ...leaves, `html sw=${document.documentElement.scrollWidth}`, `body ${d(document.body)}`, `main ${d(document.querySelector("main"))}`, ...far.map((e) => `far ${d(e)} < ${d(e.parentElement)}`)];
         })())) : [];
       const timing = await page.evaluate(() => {
         const n = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming;
