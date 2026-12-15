@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { ApproximateRouting, FallbackRouting, NominatimGeocoder, OsrmRouting, routingFromEnv, SA_TEST_POINTS as P, trafficPeriod } from "@/server/adapters/routing";
 
 // Synthetic responses shaped like the OSRM v5 /route API (contract fixtures; not real San Antonio measurements).
-const osrmOk = (meters: number, seconds: number) => async () => new Response(JSON.stringify({ code: "Ok", routes: [{ distance: meters, duration: seconds }] }), { status: 200 });
+// Real OSRM always returns one waypoint per input with its snap distance in metres (verified against osrm-routed v5.26, B60).
+const osrmOk = (meters: number, seconds: number, snaps: number[] = [3.2, 7.9]) => async () =>
+  new Response(JSON.stringify({ code: "Ok", routes: [{ distance: meters, duration: seconds }], waypoints: snaps.map((d) => ({ distance: d })) }), { status: 200 });
 const PEAK = new Date("2026-12-15T13:30:00Z"); // Tue 07:30 America/Chicago
 const OFF = new Date("2026-12-15T17:00:00Z"); // Tue 11:00
 
@@ -45,6 +47,22 @@ describe("B23 routing adapters", () => {
     expect((await neg.route([P.downtown!, P.south!])).distanceQuality).toBe("UNAVAILABLE");
     const slow = new OsrmRouting("http://x", { timeoutMs: 20, fetchImpl: ((_u: string, init?: RequestInit) => new Promise((_, rej) => init?.signal?.addEventListener("abort", () => rej(Object.assign(new Error("aborted"), { name: "AbortError" }))))) as typeof fetch });
     expect((await slow.route([P.downtown!, P.south!])).providerStatus).toBe("timeout");
+  });
+  it("B60: a point far from the road network is not a road measurement (OSRM snaps anyway)", async () => {
+    // shape observed from the real engine: a point 149 km from any road still answered code "Ok"
+    const far = new OsrmRouting("http://x", { fetchImpl: osrmOk(11122.6, 1602, [0, 149051.34]) as unknown as typeof fetch });
+    const r = await far.route([P.downtown!, P.south!], OFF);
+    expect(r).toMatchObject({ distanceMiles: null, distanceQuality: "UNAVAILABLE", maxSnapMeters: 149051 });
+    expect(r.fallbackReason).toMatch(/149051 m from the road network/);
+    const near = new OsrmRouting("http://x", { fetchImpl: osrmOk(16093.44, 1200, [12, 240]) as unknown as typeof fetch });
+    expect((await near.route([P.downtown!, P.south!], OFF))).toMatchObject({ distanceQuality: "ROAD_NETWORK_LOCAL", maxSnapMeters: 240 });
+    const strict = new OsrmRouting("http://x", { maxSnapMeters: 100, fetchImpl: osrmOk(16093.44, 1200, [12, 240]) as unknown as typeof fetch });
+    expect((await strict.route([P.downtown!, P.south!], OFF)).distanceQuality).toBe("UNAVAILABLE");
+    const noSnaps = new OsrmRouting("http://x", { fetchImpl: (async () => new Response(JSON.stringify({ code: "Ok", routes: [{ distance: 10, duration: 10 }] }))) as typeof fetch });
+    expect((await noSnaps.route([P.downtown!, P.south!], OFF)).fallbackReason).toMatch(/no snap distances/);
+    const fb = await new FallbackRouting(far, new ApproximateRouting()).route([P.downtown!, P.south!], OFF);
+    expect(fb.distanceQuality).toBe("APPROXIMATE");
+    expect(fb.fallbackReason).toMatch(/from the road network.*used approximate/);
   });
   it("fallback keeps the approximate figure but discloses why the road network was not used", async () => {
     const down = new OsrmRouting("http://x", { fetchImpl: (async () => new Response("", { status: 503 })) as typeof fetch });
