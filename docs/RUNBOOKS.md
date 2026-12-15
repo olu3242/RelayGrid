@@ -182,3 +182,7 @@ Local simulations never satisfy these on their own.
   2. Pause new merchant onboarding and new territories.
   3. The named backup operator (R10, not yet staffed) handles exceptions and dispatch only, and cannot change pricing, payouts or readiness decisions.
 - **Gap.** No backup operator exists. This is why R10 is NOT_TESTED and the controlled-pilot gate stays NO-GO.
+- **B68.** Overdue interventions escalate automatically. With no backup recorded, the escalation says so. The recruitment and drill procedure is in BUSINESS-CONTINUITY.md §3.
+
+### 6.12 Intervention queue (B68)
+The founder works `/app/hq` → Interventions, ordered by severity, then deadline. Each item names its recovery action. RPC actions run with the listed roles; `manual:` actions map to the sections in BUSINESS-CONTINUITY.md §4.

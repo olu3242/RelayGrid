@@ -196,10 +196,17 @@ export async function tick(workerId: string, opts: { evaluate?: boolean } = {}) 
     ? await withService(null, (q) => q<{ p: { outbox_done: number; rate_limit_buckets: number; worker_heartbeats: number } }>("select app_private.prune_operational() p")).then((x) => x[0]!.p).catch((e: unknown) => {
         log.error("operational pruning failed", { worker: workerId, error: (e as Error).message }); return null; })
     : null;
+  // B68: the intervention queue (staff can also refresh it from the founder page, so a stopped worker is still noticed)
+  type Iv = { opened: number; auto_resolved: number; escalated: number; active: number };
+  const interventions: Iv | null = opts.evaluate
+    ? await withService(null, (q) => q<{ r: Iv }>("select public.refresh_interventions() r")).then((x) => x[0]!.r).catch((e: unknown) => {
+        log.error("intervention refresh failed", { worker: workerId, error: (e as Error).message }); return null; })
+    : null;
+  if (interventions && interventions.opened + interventions.escalated > 0) log.warn("interventions", { worker: workerId, ...interventions });
   if (pruned && pruned.outbox_done + pruned.rate_limit_buckets + pruned.worker_heartbeats > 0) log.info("operational pruning", { worker: workerId, ...pruned });
   if (retention?.runId) log.info("retention sweep", { worker: workerId, candidates: retention.candidates, purged: retention.purged.length, failed: retention.failures.length });
   if (r.done + r.failed > 0 || (alerts && alerts.raised + alerts.resolved > 0)) log.info("worker tick", { worker: workerId, ...r, alerts });
-  return { ...r, alerts, retention, pruned };
+  return { ...r, alerts, retention, pruned, interventions };
 }
 
 /**

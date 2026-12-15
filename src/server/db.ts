@@ -28,6 +28,11 @@ export interface Actor { sub: string; email?: string; aal?: "aal1" | "aal2" }
 async function tx<T>(setup: (c: pg.PoolClient) => Promise<void>, fn: (q: Q) => Promise<T>): Promise<T> {
   const cid = await currentCorrelation();
   const client = await getPool().connect();
+  // B68: a connection lost while checked out (database restart, admin kill) emits 'error' on the client, not the pool;
+  // unhandled, that crashes the process. Record it, fail this unit of work, and destroy the client instead of reusing it.
+  let lost: Error | null = null;
+  const onError = (e: Error) => { lost = e; console.error(JSON.stringify({ level: "error", msg: "database connection lost", error: e.message, at: new Date().toISOString() })); };
+  client.on("error", onError);
   try {
     await client.query("begin");
     if (cid) await client.query("select set_config('app.correlation_id', $1, true)", [cid]);    // B39: stamped on audit/order/outbox rows
@@ -37,10 +42,11 @@ async function tx<T>(setup: (c: pg.PoolClient) => Promise<void>, fn: (q: Q) => P
     await client.query("commit");
     return out;
   } catch (e) {
-    await client.query("rollback").catch(() => {});
+    if (!lost) await client.query("rollback").catch(() => {});
     throw e;
   } finally {
-    client.release();
+    client.off("error", onError);
+    client.release(lost ?? undefined);
   }
 }
 

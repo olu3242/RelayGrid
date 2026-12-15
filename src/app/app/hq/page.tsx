@@ -1,7 +1,12 @@
 import Link from "next/link";
 import { asUser } from "@/server/auth";
-import { Badge, Card, PageHeader, Stat, Table, StatusBadge, usd, short, when, DataLabel } from "../../_ui/ui";
+import { Badge, Button, Card, PageHeader, Stat, Table, StatusBadge, usd, short, when, DataLabel } from "../../_ui/ui";
 import { dailyBriefing, weeklyReview, type CommandCenterExtended } from "@/domains/economics/briefing";
+import { acknowledgeIntervention, resolveIntervention } from "./actions";
+
+type Iv = { id: string; source: string; severity: string; summary: string; business_impact: string; entity_kind: string; entity_id: string;
+  owner_role: string; recommended_response: string; recovery_action: string; due_at: Date; overdue: boolean; status: string; escalation: string | null };
+const SEV_TONE = { critical: "bad", high: "warn", medium: "info", low: "muted" } as const;
 
 type CC = {
   day: string; data_label: string;
@@ -14,7 +19,13 @@ type CC = {
 };
 
 export default async function HQ() {
-  const { cc, ext, escalations, breaching } = await asUser(async (q) => ({
+  // B68: opening the page refreshes the queue (idempotent), so a stopped worker is noticed even with no worker running. Its own
+  // transaction: the page body also renders (and is discarded) for users the workspace guard denies, who may not refresh.
+  await asUser((q) => q("select public.refresh_interventions()")).catch((e: { code?: string }) => { if (e.code !== "42501") throw e; });
+  const { cc, ext, escalations, breaching, interventions } = await asUser(async (q) => ({
+    interventions: await q<Iv>(
+      `select id::text, source, severity, summary, business_impact, entity_kind, entity_id, owner_role, recommended_response, recovery_action,
+              due_at, overdue, status, escalation from public.intervention_queue order by severity_rank, due_at limit 12`),
     cc: (await q<{ cc: CC }>("select public.command_center() cc"))[0]!.cc,
     ext: (await q<{ x: CommandCenterExtended }>("select public.command_center_extended() x"))[0]!.x,
     escalations: await q<{ id: string; agent_code: string; action: string; confidence: string; created_at: Date }>(
@@ -50,6 +61,40 @@ export default async function HQ() {
             <Table head={["Exception", "Sev", "Order", "Due"]} empty="No open exceptions." rows={breaching.map((x) => [x.kind.replaceAll("_", " "), <StatusBadge key="s" s={x.severity} />, short(x.order_id), when(x.due_at)])} />
             <Table head={["Agent", "Proposal", "Conf."]} empty="No escalations." rows={escalations.map((e) => [e.agent_code, e.action, Number(e.confidence).toFixed(2)])} />
           </div>
+        </Card>
+        <Card title={`Interventions · ${interventions.length}`} className="lg:col-span-3" label="recorded">
+          {interventions.length === 0 ? <p className="text-sm text-cloud/50">Nothing needs a person right now.</p> : (
+            <ul className="grid gap-3 md:grid-cols-2">
+              {interventions.map((i) => (
+                <li key={i.id} className="rounded-xl bg-carbon/40 p-3 ring-1 ring-cloud/10">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge tone={SEV_TONE[i.severity as keyof typeof SEV_TONE] ?? "muted"}>{i.severity}</Badge>
+                    <span className="text-sm font-medium">{i.summary}</span>
+                    {i.overdue && <Badge tone="bad">overdue</Badge>}
+                    {i.status !== "open" && <Badge tone="info">{i.status}</Badge>}
+                  </div>
+                  <p className="mt-1 text-xs text-cloud/70">{i.business_impact}</p>
+                  <p className="mt-1 text-xs text-cloud/50">{i.entity_kind} {short(i.entity_id)} · owner {i.owner_role} · due {when(i.due_at)}</p>
+                  <p className="mt-1 text-xs">→ {i.recommended_response} <span className="text-cloud/50">({i.recovery_action})</span></p>
+                  {i.escalation && <p className="mt-1 text-xs text-rose-300">{i.escalation}</p>}
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {i.status !== "acknowledged" && (
+                      <form action={acknowledgeIntervention} className="flex gap-1">
+                        <input type="hidden" name="id" value={i.id} />
+                        <input name="note" required minLength={3} placeholder="note" aria-label="Acknowledgement note" className="w-28" />
+                        <Button>Acknowledge</Button>
+                      </form>
+                    )}
+                    <form action={resolveIntervention} className="flex gap-1">
+                      <input type="hidden" name="id" value={i.id} />
+                      <input name="note" required minLength={5} placeholder="what was done" aria-label="Resolution note" className="w-32" />
+                      <Button variant="ghost">Resolve</Button>
+                    </form>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
         </Card>
         <Card title="Couriers & capacity" label="recorded">
           <div className="grid grid-cols-2 gap-3">

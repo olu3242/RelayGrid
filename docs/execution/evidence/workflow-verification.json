@@ -4,7 +4,7 @@
   "note": "status/outcome/steps are read back from workflow_monitor and workflow_step_runs after driving each workflow through its entry points",
   "workflows": {
     "WF01": {
-      "aggregate": "26a9ce20-76d2-4538-9c45-4bdefe895818",
+      "aggregate": "cde25354-d335-4aca-bd4c-f5820315b13a",
       "status": "completed",
       "outcome": "onboarded",
       "steps": [
@@ -24,7 +24,7 @@
       "entry": "submit_merchant_interest → advance_prospect → create_partner_organization → accept_invitation → set_organization_verification → set_merchant_agreement → create_order"
     },
     "WF02": {
-      "aggregate": "6215760d-5d7f-4072-8f6e-1a5c315ef50f",
+      "aggregate": "5ddcd14b-a743-4780-a992-267ab2194b93",
       "status": "completed",
       "outcome": "delivered_and_settled",
       "steps": [
@@ -45,7 +45,7 @@
       "entry": "create_order → quote → transition_order → planTerritory → accept_offer → custody → settle_order → run_settlement_batch → feedback"
     },
     "WF03": {
-      "aggregate": "5fdbb70f-e5dd-4424-a1c7-bda5f64a24b6",
+      "aggregate": "ed55c4fd-a700-4705-b21d-ef736b401d09",
       "status": "running",
       "outcome": null,
       "steps": [
@@ -87,7 +87,7 @@
       "entry": "seeded fleet org + owner + driver → route assigned to the fleet driver"
     },
     "WF06": {
-      "aggregate": "02407fc3-9b7d-4365-8f7d-013fec317481",
+      "aggregate": "d7109ffd-cd11-46f3-b03a-73bf79200567",
       "status": "completed",
       "outcome": "approved",
       "steps": [
@@ -97,7 +97,7 @@
       "entry": "planTerritory → revalidate_route_economics"
     },
     "WF07": {
-      "aggregate": "02407fc3-9b7d-4365-8f7d-013fec317481",
+      "aggregate": "d7109ffd-cd11-46f3-b03a-73bf79200567",
       "status": "completed",
       "outcome": "assigned",
       "steps": [
@@ -109,7 +109,7 @@
       "entry": "dispatchRoute → accept_offer"
     },
     "WF08": {
-      "aggregate": "ab9ba82f-b06b-436e-86a5-7f3695280770",
+      "aggregate": "98c7cd40-d7b9-4590-89ba-1e3bb6e6f3f1",
       "status": "completed",
       "outcome": "reassigned",
       "steps": [
@@ -120,7 +120,7 @@
       "entry": "reject_offer → worker RELAY → accept_offer"
     },
     "WF09": {
-      "aggregate": "6215760d-5d7f-4072-8f6e-1a5c315ef50f",
+      "aggregate": "5ddcd14b-a743-4780-a992-267ab2194b93",
       "status": "completed",
       "outcome": "in_transit",
       "steps": [
@@ -132,7 +132,7 @@
       "entry": "transition_order + record_custody_event (courier)"
     },
     "WF10": {
-      "aggregate": "6215760d-5d7f-4072-8f6e-1a5c315ef50f",
+      "aggregate": "5ddcd14b-a743-4780-a992-267ab2194b93",
       "status": "completed",
       "outcome": "eligible",
       "steps": [
@@ -144,7 +144,7 @@
       "entry": "transition_order + delivery photo + settle_order"
     },
     "WF11": {
-      "aggregate": "cb2a8edd-fd73-473d-a538-751669988712",
+      "aggregate": "2de665f9-6b53-43e4-af2d-2a744a6ca57f",
       "status": "completed",
       "outcome": "synchronized",
       "steps": [
@@ -154,7 +154,7 @@
       "note": "first result applied"
     },
     "WF12": {
-      "aggregate": "b064b8be-b1a2-458c-bf7f-27b2a60bd7c6",
+      "aggregate": "b384a74f-d328-4231-bd41-e2a2974b2d61",
       "status": "completed",
       "outcome": "returning",
       "steps": [
@@ -166,7 +166,7 @@
       "entry": "report_delivery_failure → recover_failed_order(return)"
     },
     "WF13": {
-      "aggregate": "b064b8be-b1a2-458c-bf7f-27b2a60bd7c6",
+      "aggregate": "b384a74f-d328-4231-bd41-e2a2974b2d61",
       "status": "completed",
       "outcome": "billed",
       "steps": [
@@ -179,7 +179,7 @@
       "entry": "return_required → custody return_handoff → returned → assess_return → bill_return_assessment"
     },
     "WF14": {
-      "aggregate": "ab9ba82f-b06b-436e-86a5-7f3695280770",
+      "aggregate": "98c7cd40-d7b9-4590-89ba-1e3bb6e6f3f1",
       "status": "completed",
       "outcome": "recovered",
       "steps": [
@@ -192,7 +192,7 @@
       "note": "courier-to-courier custody hand-off is MANUAL (not modelled)"
     },
     "WF15": {
-      "aggregate": "e28ec612-b08d-4150-b88e-6774251f4072",
+      "aggregate": "e558632b-2dca-4cd0-87d0-d29a00a446c5",
       "status": "completed",
       "outcome": "cancelled",
       "steps": [
@@ -202,7 +202,7 @@
       "note": "courier compensation on cancellation NOT_IMPLEMENTED"
     },
     "WF16": {
-      "aggregate": "6215760d-5d7f-4072-8f6e-1a5c315ef50f",
+      "aggregate": "5ddcd14b-a743-4780-a992-267ab2194b93",
       "status": "completed",
       "outcome": "charged",
       "steps": [
@@ -213,7 +213,7 @@
       "note": "no invoice document: statement only (NOT_IMPLEMENTED step)"
     },
     "WF17": {
-      "aggregate": "dd325a52-06a2-4633-a089-62e24a4feb1a",
+      "aggregate": "90ec00fc-2c07-4376-a839-be432298c60c",
       "status": "completed",
       "outcome": "reconciled",
       "steps": [
@@ -229,7 +229,7 @@
       "entry": "run_settlement_batch → (screening) → release_payout_hold → approve_payout → payments webhook (simulated) → reconcile_settlement_batch"
     },
     "WF18": {
-      "aggregate": "6215760d-5d7f-4072-8f6e-1a5c315ef50f",
+      "aggregate": "5ddcd14b-a743-4780-a992-267ab2194b93",
       "status": "completed",
       "outcome": "adjudicated",
       "steps": [
@@ -240,7 +240,7 @@
       "entry": "payments webhook (simulated dispute) → open dispute case → resolve_dispute"
     },
     "WF19": {
-      "aggregate": "99f8c568-7176-487c-96ec-97f6cd140b1e",
+      "aggregate": "183e3351-a96b-4121-a540-577e89028805",
       "status": "completed",
       "outcome": "resolved",
       "steps": [
@@ -263,7 +263,7 @@
       "entry": "close_operating_day → worker SAGE"
     },
     "WF21": {
-      "aggregate": "82e400de-cdfa-49b8-aeb1-dd09d3cd3b5c",
+      "aggregate": "45234eb3-c271-44d0-879c-f0745c2b012e",
       "status": "completed",
       "outcome": "approved",
       "steps": [
@@ -286,7 +286,7 @@
       "note": "no expiry reminder timer (NOT_IMPLEMENTED); dispatch-time restriction is automatic"
     },
     "WF23": {
-      "aggregate": "eeb2cff0-8de2-4f68-a044-0cc445629a2e",
+      "aggregate": "9d5a04fb-7652-48f0-b009-572f9c0448f8",
       "status": "completed",
       "outcome": "held_unsafe",
       "steps": [
