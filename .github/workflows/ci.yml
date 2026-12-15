@@ -27,6 +27,10 @@ jobs:
           PGBIN: /usr/lib/postgresql/16/bin
           BASE_REF: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
         run: scripts/db-test.sh
+      - name: Upgrade path (B04–B20 baseline database → current migrations)
+        env:
+          PGBIN: /usr/lib/postgresql/16/bin
+        run: scripts/upgrade-test.sh
   app:
     name: app (typecheck, lint, unit, build, integration, e2e)
     runs-on: ubuntu-24.04
@@ -56,6 +60,10 @@ jobs:
           APP_ENV: ci
       - name: Golden-scenario integration tests (ephemeral seeded DB)
         run: npm run test:integration
+        env:
+          APP_ENV: ci
+      - name: Backup and restoration drill (G48, disposable clusters)
+        run: scripts/backup-drill.sh
         env:
           APP_ENV: ci
       - name: Install Playwright Chromium

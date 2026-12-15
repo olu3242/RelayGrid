@@ -1,6 +1,9 @@
 import { withService, type Q } from "./db";
 import { runGovernedAgent } from "./services/agents";
 import { deliverPending } from "./services/notifications";
+import { hostname } from "node:os";
+import { log } from "./log";
+import { appVersion } from "./services/health";
 
 /**
  * Transactional-outbox worker. Each event is claimed (SKIP LOCKED), handled in its own transaction and completed,
@@ -69,14 +72,27 @@ export async function processBatch(limit = 20): Promise<{ done: number; failed: 
   return { done, failed, skipped };
 }
 
+/** One worker tick: process the outbox, deliver captured notifications, report a heartbeat, evaluate alerts. */
+export async function tick(workerId: string, opts: { evaluate?: boolean } = {}) {
+  const r = await processBatch().catch((e: unknown) => { log.error("outbox batch failed", { worker: workerId, error: (e as Error).message }); return { done: 0, failed: 0, skipped: 0 }; });
+  await withService(null, (q) => deliverPending(q)).catch((e: unknown) => log.error("notification delivery failed", { worker: workerId, error: (e as Error).message }));
+  await withService(null, (q) => q("select public.worker_heartbeat($1, $2, $3, $4)", [workerId, r.done, r.failed, appVersion()]));
+  type Alerts = { raised: number; resolved: number; active: string[] };
+  const alerts: Alerts | null = opts.evaluate
+    ? (await withService(null, (q) => q<{ a: Alerts }>("select public.evaluate_alerts() a")))[0]!.a : null;
+  if (r.done + r.failed > 0 || (alerts && alerts.raised + alerts.resolved > 0)) log.info("worker tick", { worker: workerId, ...r, alerts });
+  return { ...r, alerts };
+}
+
 // CLI: `npm run worker` polls until interrupted.
 if (process.argv[1]?.endsWith("worker.ts")) {
+  const id = `worker.${hostname().toLowerCase().replace(/[^a-z0-9.-]/g, "-").slice(0, 40)}.${process.pid}`;
+  let n = 0;
   const loop = async () => {
+    log.info("worker started", { worker: id, version: appVersion() });
     for (;;) {
-      const r = await processBatch().catch((e) => { console.error("worker error", e); return { done: 0, failed: 0, skipped: 0 }; });
-      await withService(null, (q) => deliverPending(q)).catch((e) => console.error("delivery error", e));
-      if (r.done + r.failed === 0) await new Promise((res) => setTimeout(res, 2000));
-      else console.log(JSON.stringify({ at: new Date().toISOString(), ...r }));
+      const r = await tick(id, { evaluate: n++ % 15 === 0 }).catch((e: unknown) => { log.error("worker tick failed", { worker: id, error: (e as Error).message }); return null; });
+      if (!r || r.done + r.failed === 0) await new Promise((res) => setTimeout(res, 2000));
     }
   };
   void loop();
