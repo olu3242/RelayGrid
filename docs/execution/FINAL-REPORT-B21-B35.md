@@ -30,7 +30,7 @@ No single completion percentage is given.
 
 **Hosted, commercial and human work.** None has been done or claimed. The hosted Supabase project is still inaccessible (BLK-001, re-checked today: "permission denied"). Every GO/NO-GO gate is recorded NO-GO.
 
-**Open engineering defect.** WebKit shows a horizontal overflow on `/app/economics` at 360/390 px (§18).
+**Engineering defects.** None open. The WebKit horizontal overflow on `/app/economics` was found by the cross-browser suite and fixed in `e3e220e`. CI is fully green on that commit (§18, §28).
 
 ## 2. B21–B35 implementation matrix
 
@@ -43,7 +43,7 @@ See `IMPLEMENTATION-REGISTER.md` (B21–B35 section). In summary:
 | B30 | yes | yes | deterministic fallback |
 | B31 | yes | yes | capture-only |
 | B32 | yes | yes | outputs |
-| B34 | yes | yes, apart from 1 WebKit case | — |
+| B34 | yes | yes (Chromium, Firefox, WebKit) | — |
 | B21, B35, G49 | yes | locally verified; CI run on the final pushes | — |
 
 ## 3. B01–B20 outstanding requirement reconciliation
@@ -118,7 +118,7 @@ Upgrade-path check: `scripts/upgrade-test.sh` (CI) verifies that the baseline ro
 | Integration | 61 / 61 |
 | E2E, Chromium | 20 / 20 |
 | E2E, CI Firefox persona suite | 10 / 10 |
-| E2E, CI WebKit persona suite | 9 / 10 |
+| E2E, CI WebKit persona suite | 10 / 10 |
 
 The backup drill and the upgrade path both report ok. Per-file counts are in `TEST-EVIDENCE.md`.
 
@@ -126,7 +126,7 @@ The backup drill and the upgrade path both report ok. Per-file counts are in `TE
 
 | Kind | Details |
 |---|---|
-| **Failed** | WebKit › Founder persona: horizontal overflow at 360×800 and 390×844 (CI) |
+| **Failed** | none at `e3e220e`. Historical: WebKit › Founder overflow at 360/390 px, failing from `b256657` until fixed in `e3e220e` |
 | **Skipped** | none |
 | **Not executed locally** | Firefox and WebKit (binaries not installed; CI only) |
 | **Blocked** | every hosted scenario: G21–G23 against real Supabase Auth, R-items needing staging or production |
@@ -213,7 +213,14 @@ Eight governed agents with an event matrix, instruction versions, budgets, kill 
 
 **Firefox (CI):** 10/10.
 
-**WebKit (CI):** 9/10. The Founder economics page overflows 133 px at 360 px. The cause is being isolated with the root/far-element diagnostic in the latest push.
+**WebKit (CI):** 10/10 at `e3e220e`. Root cause: WebKit counts a `<select>`'s longest option text ("Historical synthetic seed … (active)") toward its parent label's scroll width, even with `overflow: hidden` on the select. That made the page 493 px wide at 360/390.
+
+The fix, in `globals.css`:
+- `label:has(> select) { overflow-x: clip }`;
+- an inset focus ring on selects, so it is never clipped;
+- labels become flex columns.
+
+The persona diagnostic now names the innermost unclipped overflow source.
 
 **Not done:** manual assistive-technology testing and load testing.
 
@@ -296,14 +303,15 @@ See `PILOT-READINESS.md` §Economics and `docs/SAN-ANTONIO-PILOT.md`.
 | https://github.com/olu3242/RelayGrid/pull/3 | `claude/relaygrid-b21-b35` | drafts, unmerged |
 
 Commits on PR #3, in order:
-`215d151`, `7304749`, `5c25338`, `aedeea1`, `d45da28`, `2a81c84`, `861bd8e`, `646193e`, `aaa273f`, `b256657`, `29437d9`, `cfaa869`, `206df4b`, plus the report commit.
+`215d151`, `7304749`, `5c25338`, `aedeea1`, `d45da28`, `2a81c84`, `861bd8e`, `646193e`, `aaa273f`, `b256657`, `29437d9`, `cfaa869`, `206df4b`, `9c32de8` (report), `f3483ae`, `e1a7805`, `e338ced`, `e3e220e` (WebKit diagnosis and fix), plus this report update.
 
 ## 28. CI results
 
 | Commits | Result |
 |---|---|
 | 215d151 … 2a81c84 | both jobs green |
-| 861bd8e onward | database job green; app job green through Chromium E2E and the Firefox suite. The WebKit persona step fails on the single Founder overflow case |
+| 861bd8e … e338ced | database job green; app job green through Chromium E2E and the Firefox suite. The WebKit persona step failed on the single Founder overflow case |
+| **e3e220e** | **both jobs green**: DB 532 assertions; unit 143; integration 61; Chromium 20; Firefox + WebKit 20 (10 + 10) |
 
 The CI also runs:
 - the upgrade path;
@@ -331,10 +339,7 @@ The CI also runs:
 
 ## 31. Exact remaining work and next executable action
 
-**Next executable action (engineering):**
-1. Read the WebKit diagnostic from the CI run for 206df4b.
-2. Fix the `/app/economics` overflow.
-3. Re-run CI until the WebKit persona suite is 10/10.
+**Engineering:** no executable engineering item remains without an external dependency. PR #3 is green and awaits review. Merging needs separate authorization.
 
 **Then, all founder/external:**
 1. Record CI evidence and decide the first two gates in `/app/readiness`.

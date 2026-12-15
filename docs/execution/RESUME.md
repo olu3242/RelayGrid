@@ -15,7 +15,7 @@
 | D1 | B25 offline PWA | committed, CI green |
 | D2 | B22 Supabase Auth adapter | committed, CI green |
 | D3 | B33 reliability, backup drill, upgrade path | committed, CI green |
-| E | B34 persona/a11y E2E (Chromium and Firefox green in CI; WebKit Founder overflow open), B35 readiness gates, G49 operating day | committed |
+| E | B34 persona/a11y E2E (Chromium, Firefox and WebKit green in CI at e3e220e), B35 readiness gates, G49 operating day | committed, CI green |
 | F | B21 reconciliation, statements, journal export, all docs, final report | committed |
 
 **Local suite counts at this checkpoint:**
@@ -28,8 +28,7 @@ Final report: `docs/execution/FINAL-REPORT-B21-B35.md`.
 
 **Completed (local/CI scope):** B01–B35, apart from the open items below.
 
-**Open engineering item:**
-- WebKit horizontal overflow on `/app/economics` at 360/390 px. The CI diagnostic names the element; see TEST-EVIDENCE.
+**Open engineering items:** none without an external dependency. CI is fully green at e3e220e.
 
 **Records:**
 - `IMPLEMENTATION-REGISTER.md`
@@ -52,7 +51,7 @@ scripts/with-db.sh npx next start -p 3000            # demo: http://localhost:30
 ```
 
 ## Next executable tasks
-1. **Engineering:** close the WebKit `/app/economics` overflow using the CI diagnostic.
+1. **Engineering:** none pending. PR #3 awaits review; merging needs separate authorization.
 2. **Founder, recording evidence:**
    - Record CI evidence for R01, R04, R05 and R08 in `/app/readiness`, then decide the `local_development` gate.
    - Do the same for `integrated_demo` (R30, R32, R34, R35, R48).

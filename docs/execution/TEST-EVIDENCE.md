@@ -141,7 +141,8 @@ Some assertions run in loops; the runner counts executed assertions (532).
 | 861bd8e | 3 failed | 10 failed: "navigation interrupted" after sign-in. A test synchronization defect, fixed in aaa273f by waiting for the landing workspace |
 | b256657 | 10 passed | 9 passed, 1 failed: Founder economics overflowed 133 px at 360 px and 103 px at 390 px. A real WebKit layout defect, under investigation |
 | 29437d9 | 10 passed | same Founder overflow. The label-track fix did not resolve it; the diagnostic pointed at clipped nav links (false positive) |
-| cfaa869 | see CI | improved diagnostic (ignores content inside scrolling ancestors) |
+| cfaa869 … e338ced | 10 passed | same Founder overflow. The diagnostics narrowed it to `label.col-span-2` (scrollWidth 456 from x = 37). Clipping the select and making labels flex columns did not help |
+| **e3e220e** | **10 passed** | **10 passed**: `label:has(> select) { overflow-x: clip }` with an inset select focus ring. WebKit counts a select's longest option text toward the parent's scroll width |
 
 ### Tightened assertions
 - **SQL 60 (B20 readiness).** The fixed count of 30 is scoped to R01–R30, because B35 appends R31–R50; "no item pre-marked PASS" now covers the whole register. The B20 PASS example now carries provenance (environment and commit), because B35 made PASS without provenance impossible. Both changes tighten the assertions; neither removes one.
@@ -153,3 +154,4 @@ Some assertions run in loops; the runner counts executed assertions (532).
 - **Merchant dispatcher could render the `/app/finance` shell:** fixed with the central route guard (D-028).
 - **Reduced motion not honoured** for transitions: fixed globally (D-029).
 - **Firefox/WebKit interrupted navigation** after sign-in: a test synchronization defect.
+- **WebKit page widening** caused by a select's longest option on `/app/economics`: fixed at the label (e3e220e).
