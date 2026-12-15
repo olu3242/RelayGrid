@@ -9,7 +9,7 @@ export interface Readiness { ready: boolean; checks: Check[]; at: string; versio
 export const appVersion = () => process.env.GIT_SHA ?? process.env.npm_package_version ?? "dev";
 
 /** Expected schema objects introduced by the newest migrations; a missing one means the DB is behind this build. */
-export const SCHEMA_SENTINELS = ["public.courier_sync_receipts", "public.identity_events", "public.ops_alerts", "public.evidence_objects", "public.payment_intents"];
+export const SCHEMA_SENTINELS = ["public.courier_sync_receipts", "public.identity_events", "public.ops_alerts", "public.evidence_objects", "public.payment_intents", "public.readiness_gate_decisions"];
 
 export function migrationFiles(root = process.cwd()) {
   try { return readdirSync(path.join(root, "supabase/migrations")).filter((f) => f.endsWith(".sql")).sort(); } catch { return []; }

@@ -157,11 +157,14 @@ select t.throws($$select public.set_founder_targets(1, 1)$$, 'owner only', 'disp
 
 -- B20 readiness
 select t.as_user('00000000-0000-0000-0000-0000000000f1');
-select t.ok((select count(*) from public.readiness_items) = 30 and (select count(*) from public.readiness_items where status = 'NOT_TESTED') = 30,
+-- B35 appends R31–R50; the B20 set is R01–R30. No item anywhere in the register may start as PASS.
+select t.ok((select count(*) from public.readiness_items where code <= 'R30') = 30 and (select count(*) from public.readiness_items where code <= 'R30' and status = 'NOT_TESTED') = 30
+  and (select count(*) from public.readiness_items where status = 'PASS') = 0,
   '30 readiness items, none pre-marked PASS');
 select t.as_claims('00000000-0000-0000-0000-0000000000f1', '{"aal":"aal2"}');
 select t.throws($$select public.set_readiness_status('R04', 'PASS', '')$$, 'readiness_pass_requires_evidence', 'PASS without evidence rejected');
-select public.set_readiness_status('R04', 'PASS', 'CI database job green on PR #2: tenant isolation suite', 'ci:database');
+-- B35 tightened PASS: it must also name the environment and commit (set_readiness_status refuses PASS without them; see 98_b35).
+select public.record_readiness_evidence('R04', 'PASS', 'CI database job green on PR #2: tenant isolation suite', 'ci:database', 'ci', '76da1e2');
 select t.ok((select verified_by from public.readiness_items where code = 'R04') = '00000000-0000-0000-0000-0000000000f1', 'PASS records verifier');
 select public.set_readiness_status('R17', 'BLOCKED', 'No background-check provider contracted (NO-GO paid commitments)');
 select t.as_service();
