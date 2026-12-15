@@ -12,8 +12,8 @@
       "orders": 6,
       "routes": 1,
       "route_hours": 1.68,
-      "guaranteed_pay_cents": 3962,
-      "pay_per_route_hour_cents": 2354,
+      "guaranteed_pay_cents": 3875,
+      "pay_per_route_hour_cents": 2302,
       "deliveries_per_route_hour": 3.56,
       "meets_hourly_target": true,
       "meets_density_target": true
@@ -23,8 +23,8 @@
       "orders": 6,
       "routes": 1,
       "route_hours": 1.68,
-      "guaranteed_pay_cents": 3875,
-      "pay_per_route_hour_cents": 2302,
+      "guaranteed_pay_cents": 3962,
+      "pay_per_route_hour_cents": 2354,
       "deliveries_per_route_hour": 3.56,
       "meets_hourly_target": true,
       "meets_density_target": true

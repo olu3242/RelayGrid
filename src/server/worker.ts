@@ -45,8 +45,12 @@ export const handlers: Record<string, (q: Q, e: OutboxEvent) => Promise<string>>
   },
   async "feedback.negative"(q, e) {
     if (!e.aggregate_id) return "no order";
-    await q("select public.open_exception('late_delivery', $1, $2, 'sev3')", [e.aggregate_id, `negative customer feedback (rating ${e.payload.rating})`]).catch(() => {});
-    return "exception requested";
+    // B57: idempotent by an explicit check (one active exception per order and kind); any other failure propagates, so the
+    // event retries and dead-letters visibly instead of completing with no exception (it used to swallow every error).
+    const open = await q<{ id: string }>("select id::text from public.exceptions where order_id = $1 and kind = 'late_delivery' and status in ('open','acknowledged')", [e.aggregate_id]);
+    if (open[0]) return `exception already open ${open[0].id}`;
+    const [{ id }] = await q<{ id: string }>("select public.open_exception('late_delivery', $1, $2, 'sev3')::text id", [e.aggregate_id, `negative customer feedback (rating ${e.payload.rating})`]) as [{ id: string }];
+    return `exception opened ${id}`;
   },
 };
 

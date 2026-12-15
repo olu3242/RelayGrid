@@ -75,6 +75,11 @@ jobs:
         run: npm run test:integration
         env:
           APP_ENV: ci
+      - name: Integration again, files in parallel (B57 isolation check; per-file cloned databases)
+        run: npm run test:integration
+        env:
+          APP_ENV: ci
+          RG_TEST_PARALLEL: "1"
       - name: Backup and restoration drill (G48, disposable clusters)
         run: scripts/backup-drill.sh
         env:

@@ -9,7 +9,12 @@ import { currentCorrelation } from "./context";
  */
 let pool: pg.Pool | null = null;
 function getPool() {
-  pool ??= new pg.Pool({ connectionString: env().DATABASE_URL, max: 10, idleTimeoutMillis: 10_000 });
+  if (!pool) {
+    pool = new pg.Pool({ connectionString: env().DATABASE_URL, max: 10, idleTimeoutMillis: 10_000 });
+    // B57: an idle client losing its connection (database restart, failover, admin shutdown) emits 'error' on the pool;
+    // unhandled, that crashes the process. The client is discarded by pg; the next query opens a new one.
+    pool.on("error", (e) => console.error(JSON.stringify({ level: "error", msg: "database pool client error", error: e.message, at: new Date().toISOString() })));
+  }
   return pool;
 }
 export async function closePool() {
