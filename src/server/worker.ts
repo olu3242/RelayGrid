@@ -55,8 +55,15 @@ function handlerFor(topic: string) {
   return null;
 }
 
+/** Claim up to `limit` pending events (FOR UPDATE SKIP LOCKED: concurrent workers receive disjoint sets). */
+export const claimEvents = (limit = 20) => withService(null, (q) => q<OutboxEvent>("select * from app_private.outbox_claim($1)", [limit]));
+
 export async function processBatch(limit = 20): Promise<{ done: number; failed: number; skipped: number }> {
-  const events = await withService(null, (q) => q<OutboxEvent>("select * from app_private.outbox_claim($1)", [limit]));
+  return handleClaimed(await claimEvents(limit));
+}
+
+/** Run each claimed event's handler in its own transaction, then complete it (or fail it with backoff). */
+export async function handleClaimed(events: OutboxEvent[]): Promise<{ done: number; failed: number; skipped: number }> {
   let done = 0, failed = 0, skipped = 0;
   for (const e of events) {
     const h = handlerFor(e.topic);

@@ -56,7 +56,7 @@ Every row's verification plan and closure condition is in `docs/execution/GAP-CL
 | # | Limitation | Impact | Path forward |
 |---|---|---|---|
 | L13 | Firefox and WebKit run only in CI; the local machine has Chromium only | Cross-browser failures surface only after a push | Keep the CI step; run locally where browsers are installed |
-| L14 | No load or soak test; timing evidence is page-level navigation timing only | Capacity under concurrency unknown | Load test on staging before UAT |
+| L14 | Race safety verified locally under parallel connections (B37: idempotent create, double accept, double settle, duplicate provider callbacks, concurrent outbox workers) and local latency recorded; no load or soak test on staging | Capacity under real concurrency and network unknown | Load test on staging before UAT |
 | L15 | Retention sweep implemented and scheduled in the worker (B36, off by default, gated on R24); not deployed; record-retention periods not published | Retention not enforced until R24 is published and a worker is deployed | Publish R24, enable the switch, deploy the worker (R11) |
 | L16 | No backup operator | A founder outage pauses operations | Staff R10 before the controlled pilot |
 | L17 | Statements and the journal export show simulated money until a processor is integrated | Not usable for real accounting | R14/R45 |
