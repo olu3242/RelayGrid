@@ -1,6 +1,6 @@
 {
   "generated_by": "scripts/inventory/traceability.ts",
-  "commands": 165,
+  "commands": 170,
   "rows": [
     {
       "command": "accept_invitation",
@@ -43,6 +43,7 @@
         "SQL 95_wave_d_offline.sql",
         "SQL 99_b61_courier_economics.sql",
         "SQL 99_b69_reservation_overrun.sql",
+        "SQL 99_b73_capacity_dispatch.sql",
         "E2E wave-d-offline.spec.ts",
         "INT _flows.ts",
         "INT golden.test.ts",
@@ -153,6 +154,7 @@
         "SQL 99_b61_courier_economics.sql",
         "SQL 99_b69_reservation_overrun.sql",
         "SQL 99_b71_command_coverage.sql",
+        "SQL 99_b73_capacity_dispatch.sql",
         "SQL _fixtures.sql",
         "INT scenarios.test.ts",
         "INT wave-g-merchant-pipeline.test.ts"
@@ -481,6 +483,23 @@
       "ui_gap": false
     },
     {
+      "command": "claim_replan_request",
+      "grant": "service_role",
+      "surface": "server only (worker)",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b73_capacity_dispatch.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "L28 road network",
+      "ui_gap": false
+    },
+    {
       "command": "clear_my_availability",
       "grant": "authenticated, service_role",
       "surface": "courier",
@@ -642,6 +661,23 @@
       "ui_gap": true
     },
     {
+      "command": "complete_replan_request",
+      "grant": "authenticated, service_role",
+      "surface": "server only (worker)",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b73_capacity_dispatch.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "L28 road network",
+      "ui_gap": true
+    },
+    {
       "command": "courier_candidates",
       "grant": "authenticated, service_role",
       "surface": "server only (service)",
@@ -768,6 +804,7 @@
         "SQL 99_b67_pipeline.sql",
         "SQL 99_b69_reservation_overrun.sql",
         "SQL 99_b71_command_coverage.sql",
+        "SQL 99_b73_capacity_dispatch.sql",
         "E2E wave-d-offline.spec.ts",
         "INT _flows.ts",
         "INT golden.test.ts",
@@ -908,6 +945,7 @@
         "SQL 95_wave_d_offline.sql",
         "SQL 99_b61_courier_economics.sql",
         "SQL 99_b69_reservation_overrun.sql",
+        "SQL 99_b73_capacity_dispatch.sql",
         "INT golden.test.ts"
       ],
       "test_kinds": [
@@ -934,7 +972,8 @@
         "SQL 95_wave_d_offline.sql",
         "SQL 99_b61_courier_economics.sql",
         "SQL 99_b69_reservation_overrun.sql",
-        "SQL 99_b71_command_coverage.sql"
+        "SQL 99_b71_command_coverage.sql",
+        "SQL 99_b73_capacity_dispatch.sql"
       ],
       "test_kinds": [
         "SQL"
@@ -1024,6 +1063,23 @@
       "ui_gap": false
     },
     {
+      "command": "dispatch_courier_states",
+      "grant": "authenticated, service_role",
+      "surface": "server only (service)",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b73_capacity_dispatch.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "L28 road network",
+      "ui_gap": true
+    },
+    {
       "command": "evaluate_alerts",
       "grant": "service_role",
       "surface": "server only (worker)",
@@ -1077,6 +1133,23 @@
       "classification": "VERIFIED_LOCAL",
       "dependency": "BLK-001 hosted storage",
       "ui_gap": false
+    },
+    {
+      "command": "expire_dispatch_holds",
+      "grant": "authenticated, service_role",
+      "surface": "server only (worker)",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b73_capacity_dispatch.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "L28 road network",
+      "ui_gap": true
     },
     {
       "command": "expire_offers",
@@ -1239,6 +1312,23 @@
       "classification": "VERIFIED_LOCAL",
       "dependency": "—",
       "ui_gap": false
+    },
+    {
+      "command": "hold_courier_for_route",
+      "grant": "authenticated, service_role",
+      "surface": "server only (service)",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b73_capacity_dispatch.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "L28 road network",
+      "ui_gap": true
     },
     {
       "command": "ingest_payment_event",
@@ -1473,6 +1563,7 @@
         "SQL 50_b07_b12_operations.sql",
         "SQL 99_b61_courier_economics.sql",
         "SQL 99_b71_command_coverage.sql",
+        "SQL 99_b73_capacity_dispatch.sql",
         "INT golden.test.ts",
         "INT wave-f-agent-subscriptions.test.ts",
         "INT wave-f-workflows.test.ts"
@@ -1950,7 +2041,8 @@
         "SQL 95_wave_d_offline.sql",
         "SQL 99_b61_courier_economics.sql",
         "SQL 99_b69_reservation_overrun.sql",
-        "SQL 99_b71_command_coverage.sql"
+        "SQL 99_b71_command_coverage.sql",
+        "SQL 99_b73_capacity_dispatch.sql"
       ],
       "test_kinds": [
         "SQL"
@@ -2167,8 +2259,10 @@
       "tests": [
         "SQL 50_b07_b12_operations.sql",
         "SQL 99_b61_courier_economics.sql",
+        "SQL 99_b73_capacity_dispatch.sql",
         "INT wave-f-agent-subscriptions.test.ts",
-        "INT wave-f-workflows.test.ts"
+        "INT wave-f-workflows.test.ts",
+        "INT wave-h-capacity-dispatch.test.ts"
       ],
       "test_kinds": [
         "INT",
@@ -2462,6 +2556,7 @@
         "SQL 95_wave_d_offline.sql",
         "SQL 99_b61_courier_economics.sql",
         "SQL 99_b69_reservation_overrun.sql",
+        "SQL 99_b73_capacity_dispatch.sql",
         "INT wave-f-agent-subscriptions.test.ts"
       ],
       "test_kinds": [
@@ -2737,6 +2832,7 @@
         "SQL 99_b61_courier_economics.sql",
         "SQL 99_b69_reservation_overrun.sql",
         "SQL 99_b72_fleet_registry.sql",
+        "SQL 99_b73_capacity_dispatch.sql",
         "INT wave-f-workflows.test.ts"
       ],
       "test_kinds": [
@@ -2764,6 +2860,7 @@
         "SQL 99_b61_courier_economics.sql",
         "SQL 99_b69_reservation_overrun.sql",
         "SQL 99_b72_fleet_registry.sql",
+        "SQL 99_b73_capacity_dispatch.sql",
         "INT wave-f-workflows.test.ts"
       ],
       "test_kinds": [
@@ -2960,6 +3057,7 @@
         "SQL 99_b61_courier_economics.sql",
         "SQL 99_b69_reservation_overrun.sql",
         "SQL 99_b71_command_coverage.sql",
+        "SQL 99_b73_capacity_dispatch.sql",
         "INT scenarios.test.ts",
         "INT wave-f-workflows.test.ts"
       ],
@@ -3194,6 +3292,7 @@
         "SQL 99_b65_workflow_os.sql",
         "SQL 99_b69_reservation_overrun.sql",
         "SQL 99_b71_command_coverage.sql",
+        "SQL 99_b73_capacity_dispatch.sql",
         "E2E wave-d-offline.spec.ts",
         "INT _flows.ts",
         "INT golden.test.ts",
@@ -3320,6 +3419,7 @@
         "SQL 99_b69_reservation_overrun.sql",
         "SQL 99_b71_command_coverage.sql",
         "SQL 99_b72_fleet_registry.sql",
+        "SQL 99_b73_capacity_dispatch.sql",
         "INT wave-f-workflows.test.ts"
       ],
       "test_kinds": [

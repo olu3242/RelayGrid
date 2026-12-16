@@ -5,6 +5,7 @@ import { withService } from "@/server/db";
 import { requirePlatformRole } from "@/server/guards";
 import { dispatchRoute, planTerritory } from "@/server/services/operations";
 import { processBatch } from "@/server/worker";
+import { planCapacityAwareTerritory } from "@/server/services/capacity-dispatch";
 import { recommendRecovery, type ExceptionKind } from "@/domains/recovery/recommend";
 
 const P = "/app/ops";
@@ -16,6 +17,16 @@ export async function planRoutes(f: FormData) {
     const startIn = Math.min(Math.max(Number(str(f, "start_in") || 60), 15), 24 * 60);
     const r = await withService(actor, (q) => planTerritory(q, str(f, "territory"), new Date(Date.now() + startIn * 60000)));
     return `Planned ${r.created.length} route(s) covering ${r.created.reduce((s, x) => s + x.orders, 0)} order(s).${r.unroutable.length ? ` ${r.unroutable.length} order(s) could not be routed under hard constraints.` : ""}`;
+  });
+}
+
+/** B73: capacity-aware planning; routes only for couriers free within the hour, each held for and offered to its courier. */
+export async function planCapacity(f: FormData) {
+  return act(P, async () => {
+    const actor = await requirePlatformRole(OPS);
+    const r = await withService(actor, (q) => planCapacityAwareTerritory(q, str(f, "territory")));
+    const carried = Object.entries(r.carried).map(([k, n]) => `${n} ${k.replaceAll("_", " ")}`).join(", ");
+    return `Capacity plan: ${r.created} route(s) for ${r.freeCouriers} free courier(s), ${r.offered} offered and held.${r.refused.length ? ` ${r.refused.length} refused (${r.refused.map((x) => x.reason).join("; ")}).` : ""}${carried ? ` Carried: ${carried}.` : ""}${r.escalations.length ? ` ${r.escalations.length} order(s) escalated.` : ""}`;
   });
 }
 

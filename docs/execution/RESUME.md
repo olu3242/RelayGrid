@@ -10,7 +10,17 @@
 **B71–B85 checkpoints:**
 - B71 (done): `docs/execution/TRACEABILITY-MATRIX.md` generated from pg_proc + callers + subscriptions + tests; 0 untested public commands (`tests/db/99_b71_command_coverage.sql`).
 - B72 (done): fleet vehicle registry and driver lifecycle (`fleet_vehicles`, WF05 vehicles step observable), activation guard (platform ops only, verified and unexpired), HQ verification queue and partner-organization creation, intervention assignment, merchant member roles/removal, finance adjustments/reversals. E2E `workspace-fleet-hq.spec.ts`. UI gaps 50 → 41.
-- Next: B73 capacity-aware dispatch (L32).
+- B73 (done): capacity-aware dispatch, which closes L32 partially.
+  - Engine `src/domains/dispatch/capacity-aware.ts` plans against courier free time, readiness, a wait limit and an economics gate.
+  - Benchmark `docs/execution/DISPATCH-BENCHMARK.md`: capacity beats wave on completed, rejected, unserved, utilization and contribution in all 6 runs, and delays more orders in 4 of them.
+  - DB (`20261225010000_b73_capacity_dispatch.sql`):
+    - dispatch holds, with 55006 refusal;
+    - event-driven `replan_requests` from 9 triggers;
+    - `dispatch_courier_states()`.
+  - The worker drains replans only when `capacity_dispatch_mode` is `"auto"`; the default is `"off"`. Ops has a "Plan for free couriers" button.
+  - Integration `wave-h-capacity-dispatch.test.ts` covers event → replan → held offer, decline → re-offer, and racing planners.
+  - Counts: DB 945, unit 184 (+6 skipped), integration 144, E2E 41.
+- Next: B74 courier true economics (L26: return travel, WF15 cancellation compensation).
 
 **B56–B70 checkpoint (2026-12-16, closed):** every batch has local/CI evidence; B59 hosted half BLOCKED (BLK-001).
 - Local counts: DB 865 assertions (0 failing files), unit 172 (+6 skipped, OSRM live), integration 140, E2E 36 Chromium.

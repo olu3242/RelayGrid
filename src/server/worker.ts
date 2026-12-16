@@ -2,6 +2,7 @@ import { closePool, withService, type Q } from "./db";
 import { withCorrelation } from "./context";
 import { runGovernedAgent } from "./services/agents";
 import { loadPolicies, rankRoute } from "./services/operations";
+import { planCapacityAwareTerritory } from "./services/capacity-dispatch";
 import { assessProspectPricing, followupDraft } from "@/domains/commercial/pipeline";
 import { deliverPending } from "./services/notifications";
 import { hostname } from "node:os";
@@ -176,6 +177,10 @@ export async function tick(workerId: string, opts: { evaluate?: boolean } = {}) 
   const r = await processBatch(20, workerId).catch((e: unknown) => { log.error("outbox batch failed", { worker: workerId, error: (e as Error).message }); return { done: 0, failed: 0, skipped: 0, released: 0 }; });
   // B64/B65 timer: offers past their expiry are expired every tick (was only an ops button), emitting offer.expired -> RELAY
   await withService(null, (q) => q("select public.expire_offers()")).catch((e: unknown) => log.error("offer expiry failed", { worker: workerId, error: (e as Error).message }));
+  // B73: expired dispatch holds free their couriers; with capacity_dispatch_mode = 'auto' one replan request is drained per tick
+  await withService(null, (q) => q("select public.expire_dispatch_holds()")).catch((e: unknown) => log.error("hold expiry failed", { worker: workerId, error: (e as Error).message }));
+  const replan = await drainReplan(workerId).catch((e: unknown) => { log.error("capacity replan failed", { worker: workerId, error: (e as Error).message }); return null; });
+  if (replan) log.info("capacity replan", { worker: workerId, ...replan });
   // B67 timer: recurring schedules generate the next local day(s); idempotent per schedule and date, so every tick is safe
   await withService(null, (q) => q("select public.generate_due_recurring_orders()")).catch((e: unknown) => log.error("recurring generation failed", { worker: workerId, error: (e as Error).message }));
   // B67 timer: lifecycle stages that depend on time or on facts outside the prospect row (AT_RISK, INACTIVE, activation)
@@ -207,6 +212,22 @@ export async function tick(workerId: string, opts: { evaluate?: boolean } = {}) 
   if (retention?.runId) log.info("retention sweep", { worker: workerId, candidates: retention.candidates, purged: retention.purged.length, failed: retention.failures.length });
   if (r.done + r.failed > 0 || (alerts && alerts.raised + alerts.resolved > 0)) log.info("worker tick", { worker: workerId, ...r, alerts });
   return { ...r, alerts, retention, pruned, interventions };
+}
+
+/** B73: claim, plan and complete in separate transactions, so a failed plan rolls back fully and the request is retried visibly. */
+export async function drainReplan(workerId: string) {
+  const [{ m } = { m: null }] = await withService(null, (q) => q<{ m: string | null }>("select app_private.setting('capacity_dispatch_mode') #>> '{}' m"));
+  if (m !== "auto") return null;
+  const [{ r } = { r: null }] = await withService(null, (q) => q<{ r: { id: string; territory_id: string; reasons: string[] } | null }>("select public.claim_replan_request($1) r", [workerId]));
+  if (!r) return null;
+  try {
+    const res = await withService(null, (q) => planCapacityAwareTerritory(q, r.territory_id));
+    await withService(null, (q) => q("select public.complete_replan_request($1, true, $2)", [r.id, JSON.stringify({ reasons: r.reasons, ...res })]));
+    return { request: r.id, reasons: r.reasons, created: res.created, offered: res.offered, refused: res.refused.length };
+  } catch (e) {
+    await withService(null, (q) => q("select public.complete_replan_request($1, false, $2)", [r.id, JSON.stringify({ reasons: r.reasons, error: (e as Error).message })]));
+    throw e;
+  }
 }
 
 /**

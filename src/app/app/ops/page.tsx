@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { asUser } from "@/server/auth";
 import { Button, Card, Flash, PageHeader, StatusBadge, Table, usd, short, when, Stat } from "../../_ui/ui";
-import { assessReturn, closeDay, dispatch, exceptionAction, housekeeping, planRoutes, recoverFailed, routeControl } from "./actions";
+import { assessReturn, closeDay, dispatch, exceptionAction, housekeeping, planRoutes, recoverFailed, routeControl, planCapacity } from "./actions";
 
 type Rec = { action: string; requiresHuman: boolean };
 
@@ -29,6 +29,9 @@ export default async function Ops({ searchParams }: { searchParams: Promise<Reco
       "select id::text, kind, severity, status, order_id::text, due_at, description, recommended_actions from public.exceptions where status in ('open','acknowledged') order by due_at limit 30"),
     closes: await q<{ day: string; closed_at: Date; reconciled: boolean; metrics: Record<string, unknown> }>(
       "select day::text, closed_at, reconciled, metrics from public.operating_day_closes order by day desc limit 7"),
+    replan: await q<{ territory_id: string; reasons: string[]; status: string; last_reason_at: Date; result: { created?: number; offered?: number } | null }>(
+      "select territory_id::text, reasons, status, last_reason_at, result from public.replan_requests order by last_reason_at desc limit 5"),
+    holds: (await q<{ n: number }>("select count(*)::int n from public.dispatch_holds where status = 'active' and expires_at > now()"))[0]!.n,
     today: (await q<{ d: string }>("select (now() at time zone 'America/Chicago')::date::text d"))[0]!.d,
   }));
   const hidden = (n: string, v: string) => <input type="hidden" name={n} value={v} />;
@@ -43,9 +46,13 @@ export default async function Ops({ searchParams }: { searchParams: Promise<Reco
               {hidden("territory", t.id)}
               <Stat label={t.name} value={t.ready} hint="ready orders awaiting a route" />
               <label>Route start in (minutes)<input name="start_in" type="number" defaultValue={60} min={15} max={1440} /></label>
-              <Button disabled={!t.ready}>Plan routes</Button>
+              <div className="flex flex-wrap gap-2"><Button disabled={!t.ready}>Plan routes</Button>
+                <Button variant="ghost" formAction={planCapacity} disabled={!t.ready}>Plan for free couriers</Button></div>
             </form>
           ))}
+          <p className="text-xs text-cloud/45">&ldquo;Plan for free couriers&rdquo; (B73) plans only as many routes as couriers will be free within the hour, holds each route for its courier and offers it to them. {d.holds} courier hold(s) active.</p>
+          {d.replan.length > 0 && <div className="mt-2 text-xs text-cloud/60"><div className="font-medium text-cloud/70">Replan requests</div>
+            <ul>{d.replan.map((r, i) => <li key={i}>{r.status} · {r.reasons.join(", ")} · {when(r.last_reason_at)}{r.result?.created !== undefined ? ` · ${r.result.created} route(s), ${r.result.offered ?? 0} offered` : ""}</li>)}</ul></div>}
           <div className="mt-4 flex flex-wrap gap-2 border-t border-cloud/10 pt-4">
             {[["worker", "Process event queue"], ["expire", "Expire stale offers"], ["late", "Detect late deliveries"], ["recurring", "Generate today's recurring"]].map(([w, l]) => (
               <form key={w} action={housekeeping}>{hidden("what", w!)}<Button variant="ghost">{l}</Button></form>
