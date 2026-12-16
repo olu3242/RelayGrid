@@ -25,7 +25,7 @@ test("merchant invites a user; the invitee redeems the code and gains the worksp
   await page.goto(`/app/merchant?org=${ALAMO}`);
   const team = page.locator("section", { has: page.getByRole("heading", { name: "Team", exact: true }) });
   await team.getByRole("textbox", { name: "Email" }).fill("owner@pearl-bakery.test");
-  await team.getByLabel("Role").selectOption("viewer");
+  await team.getByRole("combobox", { name: "Role", exact: true }).selectOption("viewer");
   await team.getByRole("button", { name: "Invite" }).click();
   await expect(flash(page)).toContainText("Invitation created");
   const code = /after signing in with that email: (\S+)/.exec((await flash(page).textContent()) ?? "")![1]!;
@@ -62,7 +62,10 @@ test("merchant invites a user; the invitee redeems the code and gains the worksp
 
   await signIn(page, "owner@alamo-florist.test");
   await page.goto(`/app/merchant?org=${ALAMO}`);
-  await expect(page.locator("tr", { hasText: "owner@pearl-bakery.test" })).toContainText("accepted");
+  const rows = page.locator("tr", { hasText: "owner@pearl-bakery.test" });
+  const saveRole = page.getByRole("button", { name: "Save role" });
+  await expect(rows.filter({ hasNot: saveRole })).toContainText("accepted");                  // invitation
+  await expect(rows.filter({ has: saveRole }).getByRole("combobox")).toHaveValue("viewer");  // B72: now a member, with the invited role
 });
 
 test("merchant defines a recurring schedule and pauses it", async ({ page }) => {

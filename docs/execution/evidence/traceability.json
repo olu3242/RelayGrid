@@ -1,6 +1,6 @@
 {
   "generated_by": "scripts/inventory/traceability.ts",
-  "commands": 159,
+  "commands": 165,
   "rows": [
     {
       "command": "accept_invitation",
@@ -326,10 +326,31 @@
       "ui_gap": false
     },
     {
+      "command": "assign_fleet_vehicle",
+      "grant": "authenticated, service_role",
+      "surface": "fleet",
+      "entry": [
+        "/app/fleet/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b72_fleet_registry.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
       "command": "assign_intervention",
       "grant": "authenticated, service_role",
-      "surface": "none",
-      "entry": [],
+      "surface": "HQ",
+      "entry": [
+        "/app/hq/actions.ts"
+      ],
       "emits": [],
       "subscribers": [],
       "tests": [
@@ -340,7 +361,7 @@
       ],
       "classification": "VERIFIED_LOCAL",
       "dependency": "—",
-      "ui_gap": true
+      "ui_gap": false
     },
     {
       "command": "authorize_evidence_access",
@@ -640,6 +661,25 @@
       "ui_gap": true
     },
     {
+      "command": "courier_onboarding_queue",
+      "grant": "authenticated, service_role",
+      "surface": "HQ",
+      "entry": [
+        "/app/hq/page.tsx"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b72_fleet_registry.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
       "command": "courier_release_route",
       "grant": "authenticated, service_role",
       "surface": "courier",
@@ -772,8 +812,10 @@
     {
       "command": "create_partner_organization",
       "grant": "authenticated, service_role",
-      "surface": "none",
-      "entry": [],
+      "surface": "HQ",
+      "entry": [
+        "/app/hq/actions.ts"
+      ],
       "emits": [
         "invitation.created"
       ],
@@ -786,7 +828,7 @@
       ],
       "classification": "VERIFIED_LOCAL",
       "dependency": "—",
-      "ui_gap": true
+      "ui_gap": false
     },
     {
       "command": "create_payment_intent",
@@ -1119,6 +1161,25 @@
       "ui_gap": false
     },
     {
+      "command": "fleet_drivers",
+      "grant": "authenticated, service_role",
+      "surface": "fleet",
+      "entry": [
+        "/app/fleet/page.tsx"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b72_fleet_registry.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
       "command": "generate_due_recurring_orders",
       "grant": "authenticated, service_role",
       "surface": "server only (worker)",
@@ -1446,6 +1507,26 @@
       "ui_gap": false
     },
     {
+      "command": "org_members",
+      "grant": "authenticated, service_role",
+      "surface": "HQ, merchant",
+      "entry": [
+        "/app/hq/page.tsx",
+        "/app/merchant/page.tsx"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b72_fleet_registry.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "BLK-001 hosted identity",
+      "ui_gap": false
+    },
+    {
       "command": "pause_recurring_schedule",
       "grant": "authenticated, service_role",
       "surface": "merchant",
@@ -1484,8 +1565,10 @@
     {
       "command": "post_adjustment",
       "grant": "authenticated, service_role",
-      "surface": "none",
-      "entry": [],
+      "surface": "finance",
+      "entry": [
+        "/app/finance/actions.ts"
+      ],
       "emits": [],
       "subscribers": [],
       "tests": [
@@ -1496,7 +1579,7 @@
       ],
       "classification": "VERIFIED_LOCAL",
       "dependency": "—",
-      "ui_gap": true
+      "ui_gap": false
     },
     {
       "command": "preview_offer_economics",
@@ -2122,8 +2205,10 @@
     {
       "command": "remove_member",
       "grant": "authenticated, service_role",
-      "surface": "none",
-      "entry": [],
+      "surface": "merchant",
+      "entry": [
+        "/app/merchant/actions.ts"
+      ],
       "emits": [],
       "subscribers": [],
       "tests": [
@@ -2134,7 +2219,7 @@
       ],
       "classification": "VERIFIED_LOCAL",
       "dependency": "BLK-001 hosted identity",
-      "ui_gap": true
+      "ui_gap": false
     },
     {
       "command": "report_capacity_shortage",
@@ -2390,8 +2475,10 @@
     {
       "command": "reverse_entry",
       "grant": "authenticated, service_role",
-      "surface": "none",
-      "entry": [],
+      "surface": "finance",
+      "entry": [
+        "/app/finance/actions.ts"
+      ],
       "emits": [],
       "subscribers": [],
       "tests": [
@@ -2402,7 +2489,7 @@
       ],
       "classification": "VERIFIED_LOCAL",
       "dependency": "—",
-      "ui_gap": true
+      "ui_gap": false
     },
     {
       "command": "review_agent_run",
@@ -2635,8 +2722,11 @@
     {
       "command": "set_courier_status",
       "grant": "authenticated, service_role",
-      "surface": "none",
-      "entry": [],
+      "surface": "fleet, HQ",
+      "entry": [
+        "/app/fleet/actions.ts",
+        "/app/hq/actions.ts"
+      ],
       "emits": [],
       "subscribers": [],
       "tests": [
@@ -2646,6 +2736,7 @@
         "SQL 95_wave_d_offline.sql",
         "SQL 99_b61_courier_economics.sql",
         "SQL 99_b69_reservation_overrun.sql",
+        "SQL 99_b72_fleet_registry.sql",
         "INT wave-f-workflows.test.ts"
       ],
       "test_kinds": [
@@ -2654,13 +2745,15 @@
       ],
       "classification": "VERIFIED_LOCAL",
       "dependency": "—",
-      "ui_gap": true
+      "ui_gap": false
     },
     {
       "command": "set_courier_verification",
       "grant": "authenticated, service_role",
-      "surface": "none",
-      "entry": [],
+      "surface": "HQ",
+      "entry": [
+        "/app/hq/actions.ts"
+      ],
       "emits": [],
       "subscribers": [],
       "tests": [
@@ -2670,6 +2763,7 @@
         "SQL 95_wave_d_offline.sql",
         "SQL 99_b61_courier_economics.sql",
         "SQL 99_b69_reservation_overrun.sql",
+        "SQL 99_b72_fleet_registry.sql",
         "INT wave-f-workflows.test.ts"
       ],
       "test_kinds": [
@@ -2678,7 +2772,7 @@
       ],
       "classification": "VERIFIED_LOCAL",
       "dependency": "—",
-      "ui_gap": true
+      "ui_gap": false
     },
     {
       "command": "set_evidence_legal_hold",
@@ -2740,6 +2834,25 @@
       "ui_gap": false
     },
     {
+      "command": "set_fleet_vehicle_status",
+      "grant": "authenticated, service_role",
+      "surface": "fleet",
+      "entry": [
+        "/app/fleet/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b72_fleet_registry.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
       "command": "set_founder_targets",
       "grant": "authenticated, service_role",
       "surface": "none",
@@ -2776,8 +2889,10 @@
     {
       "command": "set_member_role",
       "grant": "authenticated, service_role",
-      "surface": "none",
-      "entry": [],
+      "surface": "merchant",
+      "entry": [
+        "/app/merchant/actions.ts"
+      ],
       "emits": [],
       "subscribers": [],
       "tests": [
@@ -2788,7 +2903,7 @@
       ],
       "classification": "VERIFIED_LOCAL",
       "dependency": "BLK-001 hosted identity",
-      "ui_gap": true
+      "ui_gap": false
     },
     {
       "command": "set_member_status",
@@ -2881,8 +2996,10 @@
     {
       "command": "set_organization_verification",
       "grant": "authenticated, service_role",
-      "surface": "none",
-      "entry": [],
+      "surface": "HQ",
+      "entry": [
+        "/app/hq/actions.ts"
+      ],
       "emits": [],
       "subscribers": [],
       "tests": [
@@ -2893,7 +3010,7 @@
       ],
       "classification": "VERIFIED_LOCAL",
       "dependency": "—",
-      "ui_gap": true
+      "ui_gap": false
     },
     {
       "command": "set_rate_limit",
@@ -3167,6 +3284,25 @@
       "ui_gap": false
     },
     {
+      "command": "upsert_fleet_vehicle",
+      "grant": "authenticated, service_role",
+      "surface": "fleet",
+      "entry": [
+        "/app/fleet/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b72_fleet_registry.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
       "command": "upsert_my_courier_profile",
       "grant": "authenticated, service_role",
       "surface": "courier",
@@ -3183,6 +3319,7 @@
         "SQL 99_b61_courier_economics.sql",
         "SQL 99_b69_reservation_overrun.sql",
         "SQL 99_b71_command_coverage.sql",
+        "SQL 99_b72_fleet_registry.sql",
         "INT wave-f-workflows.test.ts"
       ],
       "test_kinds": [

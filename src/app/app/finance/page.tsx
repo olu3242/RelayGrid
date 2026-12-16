@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { asUser } from "@/server/auth";
 import { Badge, Button, Card, Flash, PageHeader, StatusBadge, Table, usd, short, when } from "../../_ui/ui";
-import { adjudicateReturn, billReturn, payoutControl, reconcile, recordTip, resolveDispute, resolveProviderEvent, runBatch, saveFixedCost, settle, settleReturn } from "./actions";
+import { adjudicateReturn, adjustment, billReturn, payoutControl, reverseEntry, reconcile, recordTip, resolveDispute, resolveProviderEvent, runBatch, saveFixedCost, settle, settleReturn } from "./actions";
 
 export default async function Finance({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
@@ -13,8 +13,8 @@ export default async function Finance({ searchParams }: { searchParams: Promise<
       "select id::text, merchant_reference, updated_at from public.delivery_orders where status = 'returned' order by updated_at limit 30"),
     batches: await q<{ id: string; period_start: string; period_end: string; status: string; totals: Record<string, number> }>(
       "select id::text, period_start::text, period_end::text, status, totals from public.settlement_batches order by created_at desc limit 10"),
-    entries: await q<{ id: string; kind: string; memo: string | null; posted_at: Date; simulated: boolean; total: string }>(
-      "select e.id::text, e.kind, e.memo, e.posted_at, e.simulated, (select sum(amount_cents) filter (where amount_cents > 0) from public.journal_lines l where l.entry_id = e.id)::bigint total from public.journal_entries e order by posted_at desc limit 15"),
+    entries: await q<{ id: string; kind: string; memo: string | null; posted_at: Date; simulated: boolean; reversed: boolean; total: string }>(
+      "select e.id::text, e.kind, e.memo, e.posted_at, e.simulated, exists (select 1 from public.journal_entries r where r.reverses_entry_id = e.id) reversed, (select sum(amount_cents) filter (where amount_cents > 0) from public.journal_lines l where l.entry_id = e.id)::bigint total from public.journal_entries e order by posted_at desc limit 15"),
     assessments: await q<{ id: string; ref: string; charge_kind: string; scenario: string; decision: string; amount_cents: number; basis: string; source: string | null; created_at: Date }>(
       `select a.id::text, coalesce(o.merchant_reference, left(o.id::text, 8)) ref, a.charge_kind, a.scenario, a.decision, a.amount_cents, a.basis,
               a.pricing_snapshot->>'source' source, a.created_at
@@ -25,6 +25,7 @@ export default async function Finance({ searchParams }: { searchParams: Promise<
       "select id::text, coalesce(merchant_reference, left(id::text, 8)) ref, quoted_price_cents, updated_at from public.delivery_orders where status = 'disputed' order by updated_at limit 30"),
     inbox: await q<{ id: string; provider: string; event_type: string; target_kind: string; status: string; reason: string | null; received_at: Date }>(
       "select id::text, provider, event_type, target_kind, status, reason, received_at from public.provider_event_inbox where status in ('parked','mismatch','rejected') and resolved_at is null order by received_at limit 30"),
+    accounts: await q<{ code: string; name: string }>("select code, name from public.ledger_accounts order by code"),
     costs: await q<{ id: string; label: string; category: string; monthly_cents: number; active: boolean }>("select id::text, label, category, monthly_cents, active from public.fixed_costs order by created_at"),
   }));
   const net = d.tb.reduce((s, r) => s + Number(r.balance_cents), 0);
@@ -107,7 +108,21 @@ export default async function Finance({ searchParams }: { searchParams: Promise<
           </form>
         </Card>
         <Card title="Recent journal entries" className="xl:col-span-3" label="recorded">
-          <Table head={["Entry", "Kind", "Memo", "Posted", "Amount", ""]} rows={d.entries.map((e) => [short(e.id), e.kind, e.memo ?? "", when(e.posted_at), usd(e.total), e.simulated ? <Badge key="s" tone="warn">simulated</Badge> : null])} />
+          <Table head={["Entry", "Kind", "Memo", "Posted", "Amount", "", ""]} rows={d.entries.map((e) => [short(e.id), e.kind, e.memo ?? "", when(e.posted_at), usd(e.total),
+            e.simulated ? <Badge key="s" tone="warn">simulated</Badge> : null,
+            e.reversed ? <Badge key="r">reversed</Badge> : e.kind !== "reversal" ? <form key="r" action={reverseEntry} className="flex gap-1">{hidden("id", e.id)}
+              <input name="reason" required minLength={5} placeholder="reason" aria-label={`Reversal reason for ${short(e.id)}`} className="w-28" /><Button variant="ghost">Reverse</Button></form> : null])} />
+        </Card>
+        <Card title="Manual adjustment" className="xl:col-span-3" label="recorded">
+          <form action={adjustment} className="grid gap-2 md:grid-cols-5">
+            {hidden("key", randomUUID())}
+            <label>Debit<select name="debit" required>{d.accounts.map((a) => <option key={a.code} value={a.code}>{a.code} {a.name}</option>)}</select></label>
+            <label>Credit<select name="credit" required>{d.accounts.map((a) => <option key={a.code} value={a.code}>{a.code} {a.name}</option>)}</select></label>
+            <label>Amount ($)<input name="amount" type="number" step="0.01" min="0.01" required /></label>
+            <label>Memo<input name="memo" required minLength={5} /></label>
+            <div className="flex items-end"><Button>Post adjustment</Button></div>
+          </form>
+          <p className="mt-2 text-xs text-cloud/45">Entries are immutable: a mistake is corrected by reversal or a new adjustment, never by editing. Every posting is audited and balanced.</p>
         </Card>
       </div>
     </>

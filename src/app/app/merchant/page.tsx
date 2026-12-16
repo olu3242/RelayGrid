@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { asUser } from "@/server/auth";
 import { myWorkspaces } from "@/server/workspaces";
 import { Button, Card, Flash, PageHeader, StatusBadge, Table, usd, short, when, Badge } from "../../_ui/ui";
-import { createOrder, importCsv, invite, pauseRecurring, requote, revokeInvite, saveRecurring, trackingLink, transition } from "./actions";
+import { createOrder, importCsv, invite, memberControl, pauseRecurring, requote, revokeInvite, saveRecurring, trackingLink, transition } from "./actions";
 
 const NEXT: Record<string, { to: string; label: string }[]> = {
   quoted: [{ to: "confirmed", label: "Confirm" }, { to: "cancelled", label: "Cancel" }],
@@ -25,10 +25,12 @@ export default async function Merchant({ searchParams }: { searchParams: Promise
     const isAdmin = ["owner", "admin"].includes(org.role ?? "");
     const invitations = isAdmin ? await q<{ id: string; email: string; role: string; expires_at: Date; accepted_at: Date | null; revoked_at: Date | null }>(
       "select id::text, email, role, expires_at, accepted_at, revoked_at from public.invitations where organization_id = $1 order by created_at desc limit 20", [org.organization_id]) : [];
-    return { org, orders, onboarding, feedback, schedules, invitations, isAdmin, canWrite: ["owner", "admin", "dispatcher"].includes(org.role ?? "") };
+    const members = isAdmin ? await q<{ user_id: string; display_name: string; email: string; role: string; status: string }>(
+      "select user_id::text, display_name, email, role, status from public.org_members($1)", [org.organization_id]) : [];
+    return { org, orders, onboarding, feedback, schedules, invitations, members, isAdmin, canWrite: ["owner", "admin", "dispatcher"].includes(org.role ?? "") };
   });
   if (!data) return <PageHeader title="Deliveries" subtitle="You are not a member of a merchant organization." />;
-  const { org, orders, onboarding, feedback, schedules, invitations, isAdmin, canWrite } = data;
+  const { org, orders, onboarding, feedback, schedules, invitations, members, isAdmin, canWrite } = data;
   const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   return (
     <>
@@ -131,6 +133,13 @@ export default async function Merchant({ searchParams }: { searchParams: Promise
         )}
         {isAdmin && (
           <Card title="Team" className="xl:col-span-3" label="recorded">
+            <Table head={["Member", "Email", "Role", "Status", ""]} empty="No members." rows={members.map((m) => [m.display_name, m.email,
+              <form key="r" action={memberControl} className="flex items-center gap-1"><input type="hidden" name="org" value={org.organization_id!} /><input type="hidden" name="user" value={m.user_id} /><input type="hidden" name="op" value="role" />
+                <select name="role" defaultValue={m.role} aria-label={`Role for ${m.email}`}>{["owner", "admin", "dispatcher", "finance", "viewer"].map((r) => <option key={r} value={r}>{r}</option>)}</select>
+                <Button variant="ghost">Save role</Button></form>,
+              <StatusBadge key="s" s={m.status} />,
+              <form key="x" action={memberControl}><input type="hidden" name="org" value={org.organization_id!} /><input type="hidden" name="user" value={m.user_id} /><input type="hidden" name="op" value="remove" /><Button variant="ghost">Remove</Button></form>])} />
+            <h3 className="mt-4 text-sm font-medium text-cloud/70">Invitations</h3>
             <Table head={["Email", "Role", "Expires", "State", ""]} empty="No invitations yet." rows={invitations.map((i) => [i.email, i.role, when(i.expires_at),
               <StatusBadge key="s" s={i.accepted_at ? "accepted" : i.revoked_at ? "revoked" : new Date(i.expires_at) < new Date() ? "expired" : "pending"} />,
               !i.accepted_at && !i.revoked_at ? <form key="r" action={revokeInvite}><input type="hidden" name="id" value={i.id} /><Button variant="ghost">Revoke</Button></form> : null])} />

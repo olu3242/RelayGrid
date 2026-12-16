@@ -80,3 +80,23 @@ export async function resolveProviderEvent(f: FormData) {
     return "Provider event marked resolved with your note.";
   });
 }
+
+/** B72: balanced two-line adjustment and full reversal (immutable ledger). Finance actor checks run in the database. */
+export async function adjustment(f: FormData) {
+  return act(P, async () => {
+    const debit = str(f, "debit"), credit = str(f, "credit");
+    if (debit === credit) throw new Error("Debit and credit accounts must differ.");
+    const cents = Math.round(Number(str(f, "amount")) * 100);
+    if (!Number.isInteger(cents) || cents <= 0) throw new Error("Enter a positive amount.");
+    await asUser((q) => q("select public.post_adjustment($1, $2, $3::jsonb)", [`adjustment:${str(f, "key")}`, str(f, "memo"),
+      JSON.stringify([{ account: debit, amount_cents: cents }, { account: credit, amount_cents: -cents }])]));
+    return "Adjustment posted.";
+  });
+}
+
+export async function reverseEntry(f: FormData) {
+  return act(P, async () => {
+    await asUser((q) => q("select public.reverse_entry($1, $2)", [str(f, "id"), str(f, "reason")]));
+    return "Entry reversed.";
+  });
+}

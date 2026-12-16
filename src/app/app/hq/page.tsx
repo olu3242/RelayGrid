@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { asUser } from "@/server/auth";
-import { Badge, Button, Card, PageHeader, Stat, Table, StatusBadge, usd, short, when, DataLabel } from "../../_ui/ui";
+import { Badge, Button, Card, Flash, PageHeader, Stat, Table, StatusBadge, usd, short, when, DataLabel } from "../../_ui/ui";
 import { dailyBriefing, weeklyReview, type CommandCenterExtended } from "@/domains/economics/briefing";
-import { acknowledgeIntervention, resolveIntervention } from "./actions";
+import { acknowledgeIntervention, assignIntervention, courierStatus, createPartner, resolveIntervention, verifyCourier, verifyOrganization } from "./actions";
 
 type Iv = { id: string; source: string; severity: string; summary: string; business_impact: string; entity_kind: string; entity_id: string;
   owner_role: string; recommended_response: string; recovery_action: string; due_at: Date; overdue: boolean; status: string; escalation: string | null };
@@ -18,11 +18,18 @@ type CC = {
   methodology: Record<string, string>;
 };
 
-export default async function HQ() {
+export default async function HQ({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const sp = await searchParams;
   // B68: opening the page refreshes the queue (idempotent), so a stopped worker is noticed even with no worker running. Its own
   // transaction: the page body also renders (and is discarded) for users the workspace guard denies, who may not refresh.
   await asUser((q) => q("select public.refresh_interventions()")).catch((e: { code?: string }) => { if (e.code !== "42501") throw e; });
-  const { cc, ext, escalations, breaching, interventions } = await asUser(async (q) => ({
+  const { cc, ext, escalations, breaching, interventions, orgQueue, courierQueue, staff } = await asUser(async (q) => ({
+    orgQueue: await q<{ id: string; name: string; kind: string; verification_status: string; created_at: Date }>(
+      "select id::text, name, kind, verification_status, created_at from public.organizations where kind in ('merchant','fleet','enterprise') and verification_status <> 'verified' order by created_at limit 20"),
+    courierQueue: await q<{ user_id: string; display_name: string; organization_name: string; status: string; document_status: string; insurance_status: string; eligibility_expires_on: string | null; screening_status: string | null }>(
+      "select user_id::text, display_name, organization_name, status, document_status, insurance_status, eligibility_expires_on::text, screening_status from public.courier_onboarding_queue() limit 20").catch(() => []),
+    staff: await q<{ user_id: string; display_name: string; role: string }>(
+      "select user_id::text, display_name, role from public.org_members((select id from public.organizations where kind = 'platform' order by created_at limit 1)) where status = 'active'").catch(() => []),
     interventions: await q<Iv>(
       `select id::text, source, severity, summary, business_impact, entity_kind, entity_id, owner_role, recommended_response, recovery_action,
               due_at, overdue, status, escalation from public.intervention_queue order by severity_rank, due_at limit 12`),
@@ -47,6 +54,7 @@ export default async function HQ() {
       <PageHeader title="Good morning." subtitle={`Founder command center for ${cc.day} (America/Chicago). Every figure is computed live from database records; nothing is a placeholder.`}>
         <DataLabel kind={label} />
       </PageHeader>
+      <Flash sp={sp} />
       <div className="grid gap-4 lg:grid-cols-3">
         <Card title="1 · Needs you now" className="lg:col-span-2" label="recorded">
           <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
@@ -85,6 +93,14 @@ export default async function HQ() {
                         <Button>Acknowledge</Button>
                       </form>
                     )}
+                    {staff.length > 0 && (
+                      <form action={assignIntervention} className="flex gap-1">
+                        <input type="hidden" name="id" value={i.id} />
+                        <select name="user" aria-label="Assign to" defaultValue="">{[<option key="" value="" disabled>assign to…</option>, ...staff.map((m) => <option key={m.user_id} value={m.user_id}>{m.display_name} ({m.role})</option>)]}</select>
+                        <input type="hidden" name="note" value="assigned from command center" />
+                        <Button variant="ghost">Assign</Button>
+                      </form>
+                    )}
                     <form action={resolveIntervention} className="flex gap-1">
                       <input type="hidden" name="id" value={i.id} />
                       <input name="note" required minLength={5} placeholder="what was done" aria-label="Resolution note" className="w-32" />
@@ -95,6 +111,31 @@ export default async function HQ() {
               ))}
             </ul>
           )}
+        </Card>
+        <Card title="Verification queue" className="lg:col-span-3" label="recorded">
+          <Table head={["Organization", "Kind", "Status", "Since", "Decision"]} empty="No organizations awaiting verification." rows={orgQueue.map((o) => [o.name, o.kind, <StatusBadge key="s" s={o.verification_status} />, when(o.created_at),
+            <form key="f" action={verifyOrganization} className="flex flex-wrap items-center gap-1"><input type="hidden" name="org" value={o.id} />
+              <select name="status" defaultValue="verified" aria-label={`Outcome for ${o.name}`}><option value="verified">verified</option><option value="pending">pending</option><option value="rejected">rejected</option></select>
+              <input name="note" required minLength={5} placeholder="what was checked" aria-label={`Verification note for ${o.name}`} /><Button variant="ghost">Record</Button></form>])} />
+          <h3 className="mt-4 text-sm font-medium text-cloud/70">Couriers</h3>
+          <Table head={["Courier", "Organization", "Status", "Documents", "Insurance", "Expires", "Screening", "Review", "Lifecycle"]} empty="No couriers awaiting review." rows={courierQueue.map((c) => [c.display_name, c.organization_name,
+            <StatusBadge key="s" s={c.status} />, c.document_status, c.insurance_status, c.eligibility_expires_on ?? "—", c.screening_status ?? "none",
+            <form key="v" action={verifyCourier} className="flex flex-wrap items-center gap-1"><input type="hidden" name="user" value={c.user_id} />
+              <select name="document" defaultValue="verified" aria-label={`Documents for ${c.display_name}`}>{["verified", "pending", "rejected"].map((x) => <option key={x}>{x}</option>)}</select>
+              <select name="insurance" defaultValue="verified" aria-label={`Insurance for ${c.display_name}`}>{["verified", "pending", "rejected"].map((x) => <option key={x}>{x}</option>)}</select>
+              <input name="expires" type="date" required aria-label={`Verification expires for ${c.display_name}`} /><Button variant="ghost">Record review</Button></form>,
+            <form key="a" action={courierStatus} className="flex flex-wrap items-center gap-1"><input type="hidden" name="user" value={c.user_id} />
+              <select name="status" defaultValue={c.status === "active" ? "suspended" : "active"} aria-label={`Status for ${c.display_name}`}>{["active", "inactive", "suspended"].filter((x) => x !== c.status).map((x) => <option key={x}>{x}</option>)}</select>
+              <input name="reason" required minLength={3} placeholder="reason" aria-label={`Status reason for ${c.display_name}`} className="w-24" /><Button variant="ghost">Set</Button></form>])} />
+          <p className="mt-2 text-xs text-cloud/45">Reviews here are manual attestations by RelayGrid staff (no provider is connected, BLK-004). Activation requires verified documents and insurance that have not expired.</p>
+          <details className="mt-3"><summary className="cursor-pointer text-sm text-signal">Create partner organization</summary>
+            <form action={createPartner} className="mt-2 flex flex-wrap items-end gap-2">
+              <label>Organization name<input name="name" required minLength={2} maxLength={120} /></label>
+              <label>Kind<select name="kind" defaultValue="merchant"><option value="merchant">merchant</option><option value="fleet">fleet</option></select></label>
+              <label>Owner email<input name="email" type="email" required /></label>
+              <Button>Create organization</Button>
+            </form>
+          </details>
         </Card>
         <Card title="Couriers & capacity" label="recorded">
           <div className="grid grid-cols-2 gap-3">

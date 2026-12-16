@@ -5,7 +5,12 @@
 - B04–B20: `claude/relaygrid-b04-b20`, PR olu3242/RelayGrid#2 (draft), based on the PR #1 branch.
 - B21–B35: `claude/relaygrid-b21-b35`, PR olu3242/RelayGrid#3 (draft), stacked on PR #2.
 - B56–B70: `claude/relaygrid-b56-b70`, PR olu3242/RelayGrid#4 (draft), stacked on PR #3.
-- B71–B85: `claude/relaygrid-b71-b85`, stacked on PR #4 (created after B70 closure).
+- B71–B85: `claude/relaygrid-b71-b85`, draft PR olu3242/RelayGrid#5, stacked on PR #4.
+
+**B71–B85 checkpoints:**
+- B71 (done): `docs/execution/TRACEABILITY-MATRIX.md` generated from pg_proc + callers + subscriptions + tests; 0 untested public commands (`tests/db/99_b71_command_coverage.sql`).
+- B72 (done): fleet vehicle registry and driver lifecycle (`fleet_vehicles`, WF05 vehicles step observable), activation guard (platform ops only, verified and unexpired), HQ verification queue and partner-organization creation, intervention assignment, merchant member roles/removal, finance adjustments/reversals. E2E `workspace-fleet-hq.spec.ts`. UI gaps 50 → 41.
+- Next: B73 capacity-aware dispatch (L32).
 
 **B56–B70 checkpoint (2026-12-16, closed):** every batch has local/CI evidence; B59 hosted half BLOCKED (BLK-001).
 - Local counts: DB 865 assertions (0 failing files), unit 172 (+6 skipped, OSRM live), integration 140, E2E 36 Chromium.

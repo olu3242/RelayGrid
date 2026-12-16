@@ -117,3 +117,18 @@ export async function invite(f: FormData) {
 export async function revokeInvite(f: FormData) {
   return act(P, async () => { await asUser((q) => q("select public.revoke_invitation($1)", [str(f, "id")])); return "Invitation revoked."; });
 }
+
+/** B72: role changes and removal. The database refuses removing or demoting the last owner and owner grants by non-owners. */
+export async function memberControl(f: FormData) {
+  return act(P, async () => {
+    const org = str(f, "org"), user = str(f, "user");
+    if (str(f, "op") === "remove") {
+      await asUser((q) => q("select public.remove_member($1, $2)", [org, user]));
+      return "Member removed.";
+    }
+    const role = str(f, "role");
+    if (!["owner", "admin", "dispatcher", "finance", "viewer"].includes(role)) throw new Error("Choose a role.");
+    await asUser((q) => q("select public.set_member_role($1, $2, $3)", [org, user, role]));
+    return `Role changed to ${role}.`;
+  });
+}
