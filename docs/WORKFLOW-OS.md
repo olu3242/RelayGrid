@@ -95,7 +95,7 @@ signals, dead letter → failed → requeue → consumed, stuck detection, RLS, 
 | WF19 | Exception escalation | completed | resolved | 5 | open_exception → worker CLARA → acknowledge_exception → resolve_exception |
 | WF20 | Founder daily close | completed | briefed | 3 | close_operating_day (scheduled by the worker tick, or manual) → `capacity.released` consumed → worker SAGE |
 | WF21 | Agent governance | completed | approved | 4 | business event → worker agent run → review_agent_run → (a person runs the governed command) → record_agent_outcome (B79 `outcome_feedback`, ASSISTED). Executing an approved recommendation stays MANUAL |
-| WF22 | Document expiration | completed | reinstated | 2 | set_courier_verification(expired) → set_courier_verification(verified) — no expiry reminder timer (NOT_IMPLEMENTED); dispatch-time restriction is automatic |
+| WF22 | Document expiration | completed | reinstated | 2 | v2 (B82): worker `document_expiry_sweep` → 30/14/7/1-day reminders captured in-app + email intent (never sent) → eligibility review at ≤ 7 days (ASSISTED, `courier_documents` intervention) → automatic restriction at expiry → verified renewal (human) closes as `renewed` or `reinstated`. Evidence: `merchant-growth.json` |
 | WF23 | Provider failure | completed | held_unsafe | 1 | captureFromTemplate(sms) → worker deliverPending — no provider account: reconciliation BLOCKED_EXTERNAL |
 | WF24 | Business continuity | not_observable | — | 0 | none — no backup operator is staffed; definition only (NOT_IMPLEMENTED / BLOCKED_EXTERNAL) |
 | WF25 | Commercial readiness | completed | pass | 3 | record_readiness_evidence (HQ) — release assessment and independent approval are human steps |
@@ -157,7 +157,6 @@ This extends the B65 engine; it is not a second runtime. All evidence is from lo
 | Class | Gap |
 |---|---|
 | NOT_IMPLEMENTED | WF15 courier compensation on cancellation |
-| NOT_IMPLEMENTED | WF22 document-expiry reminder timer |
 | NOT_IMPLEMENTED / BLOCKED_EXTERNAL | WF24 backup operator (none is staffed) |
 | AUTOMATED_LOCAL (not staging) | WF20 scheduled close and capacity release run on the worker tick (B77). Hosted scheduling is unverified until a hosted worker exists (BLK-001) |
 | BLOCKED_EXTERNAL | WF23 provider delivery reconciliation (no SMS/email provider account) |

@@ -5,15 +5,15 @@
     "docs/execution/evidence/seven-day-{A,B,C}.json"
   ],
   "totals": {
-    "steps": 205,
-    "implemented": 201,
+    "steps": 207,
+    "implemented": 205,
     "eligible": 94,
-    "automated": 87,
+    "automated": 89,
     "staging": 0,
-    "human": 111,
+    "human": 113,
     "simulated": 10,
-    "implementation_coverage": "98.0%",
-    "verified_automation_coverage": "92.6%",
+    "implementation_coverage": "99.0%",
+    "verified_automation_coverage": "94.7%",
     "staging_verified": "0.0%"
   },
   "workflows": [
@@ -356,21 +356,18 @@
     {
       "code": "WF22",
       "name": "Document expiration",
-      "steps": 7,
-      "implemented": 5,
+      "steps": 9,
+      "implemented": 9,
       "eligible": 3,
-      "automated": 1,
-      "local": 1,
+      "automated": 3,
+      "local": 3,
       "simulated": 0,
       "staging": 0,
-      "human": 4,
+      "human": 6,
       "partial": 0,
       "blocked": 0,
-      "notImpl": 2,
-      "gaps": [
-        "Expiration threshold timer (NOT_IMPLEMENTED)",
-        "Renewal notification intent (NOT_IMPLEMENTED)"
-      ]
+      "notImpl": 0,
+      "gaps": []
     },
     {
       "code": "WF23",

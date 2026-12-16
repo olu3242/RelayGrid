@@ -218,6 +218,8 @@ export async function tick(workerId: string, opts: { evaluate?: boolean } = {}) 
   const erasure = await processErasureTasks((fn) => withService(null, fn), storeFromEnv(), identityAdminFromEnv()).catch((e: unknown) => {
     log.error("erasure processing failed", { worker: workerId, error: (e as Error).message }); return null; });
   if (erasure && erasure.claimed) log.info("erasure tasks", { worker: workerId, ...erasure });
+  // B82 timer (WF22): document-expiry reminders (captured, never sent), eligibility review, restriction once expired
+  await withService(null, (q) => q("select public.document_expiry_sweep()")).catch((e: unknown) => log.error("document expiry sweep failed", { worker: workerId, error: (e as Error).message }));
   // B67 timer: lifecycle stages that depend on time or on facts outside the prospect row (AT_RISK, INACTIVE, activation)
   await withService(null, (q) => q("select public.pipeline_sweep()")).catch((e: unknown) => log.error("pipeline sweep failed", { worker: workerId, error: (e as Error).message }));
   await withService(null, (q) => deliverPending(q)).catch((e: unknown) => log.error("notification delivery failed", { worker: workerId, error: (e as Error).message }));

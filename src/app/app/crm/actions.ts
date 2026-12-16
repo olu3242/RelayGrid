@@ -38,3 +38,15 @@ export async function closeTask(f: FormData) {
     return "Task closed.";
   });
 }
+
+// B82 (L27): evidence for merchants converted before the evidence gates, entered by owner/admin with its date and source
+export async function recordLegacyEvidence(f: FormData) {
+  return act(P, async () => {
+    const stage = str(f, "stage");
+    const ev: Record<string, unknown> = { occurred_on: str(f, "occurred_on"), source_document: str(f, "source_document") };
+    for (const k of ["notes", "stated_need", "accepted_by", "signed_ref", "committed_by"]) if (str(f, k)) ev[k] = str(f, k);
+    const price = num(f, "price_cents"); if (price !== null) ev.price_cents = price;
+    await asUser((q) => q("select public.record_legacy_merchant_evidence($1, $2, $3)", [str(f, "id"), stage, JSON.stringify(ev)]));
+    return `${stage.replaceAll("_", " ").toLowerCase()} evidence recorded (legacy, audited).`;
+  });
+}

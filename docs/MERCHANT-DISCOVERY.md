@@ -103,6 +103,64 @@ Matches the activation gates; the work queue shows which are missing.
 - [ ] First order submitted and delivered (moves the pipeline to ACTIVE)
 - [ ] Recurring schedule if volume is regular (see `docs/RECURRING-ORDERS.md`)
 
+## B82 discovery program (10 · 3 · 3)
+
+The founder runs every step personally. The system stores what happened; it does not contact anyone, schedule anything or draft outreach on its own. Targets are not results: the tables below start empty and stay empty until a real conversation happens.
+
+**Sequence.**
+1. **Weeks 1–2: interviews.** Ten interviews with no price shown, using the interview guide and workbook above. Qualify each prospect with the checklist.
+2. **Week 3: pricing conversations.** Hold three, only with qualified prospects who described a weekly or more frequent need in their own words.
+3. **Weeks 3–4: written commitments.** Seek three, only from prospects who accepted a price in writing. Use the pilot commitment template.
+4. **Stop rule.** If fewer than 2 of the first 5 interviews describe a weekly recurring need, pause and review the segment before booking more interviews (D-030). Do not lower the price to rescue the count.
+
+**Where each answer goes.** These are the fields `record_validation_step` requires on `/app/crm`. A stage that lacks its evidence is refused.
+
+| Stage | Required evidence fields | Source to keep |
+|---|---|---|
+| INTERVIEWED | `interviewed_on`, `notes` (≥ 20 characters, their words) | interview notes (dated) |
+| INTERESTED | `stated_need` (≥ 10 characters) | the same notes, quoted |
+| PRICE_ACCEPTED | `price_cents`, `accepted_by`, `evidence_ref` | their email or signed note naming the price |
+| PILOT_COMMITTED | `signed_ref`, `committed_by` | the signed commitment (template above) |
+
+A merchant converted before these gates existed (pre-B67) gets the same evidence through *Record evidence for a legacy merchant*. The entry is dated, names where the original is kept, and is marked legacy and audited. If no original exists, leave the stage missing.
+
+### Pricing conversation tracker (target 3)
+
+| # | Prospect | Qualified on | Volume stated (per week) | Band shown (standalone / 3-batch) | What they pay today (stated) | Answer, in their words | Accepted price (¢) | Evidence ref | Recorded in CRM |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | | | | | | | | | |
+| 2 | | | | | | | | | |
+| 3 | | | | | | | | | |
+
+**Script, 20 minutes.**
+1. **Their numbers.** Read back their stated volume, windows and cost today, then ask them to correct anything wrong.
+2. **The price.** Show the active-policy price for one real route of theirs, and explain that it is a planning band.
+3. **The question.** Ask the single question: *"At this price, would you book these deliveries next week?"* Write down the answer word for word.
+4. **If no.** Ask at what price they would book, and what would have to be true. Record that answer. Never counter-offer below policy.
+5. **If yes.** Ask them to confirm by email with the price. That email is the `evidence_ref`. Without it, record no acceptance.
+
+### Written commitment tracker (target 3)
+
+| # | Prospect | Accepted price ref | Deliveries / week | Windows | Start – end | Signed by (name, role) | Signed on | `signed_ref` | Recorded in CRM |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | | | | | | | | | |
+| 2 | | | | | | | | | |
+| 3 | | | | | | | | | |
+
+**Rules.**
+- **What counts.** A commitment counts only when it is signed or confirmed in writing by someone who can commit the business.
+- **Verbal intent.** A verbal "we'll do it" stays INTERESTED.
+- **Anchor volume.** Three commitments at 3–5 deliveries a day each give the 9–15 anchor deliveries a day in the validation targets. Record what was signed, not that target.
+
+**After the commitment.**
+- Use the onboarding checklist above.
+- The CRM *Merchant lifecycle* card then follows the merchant through onboarding, first delivery, recurring fulfillment, statement and retention from recorded facts.
+
+### What the system will not do
+- Send, schedule or queue messages to prospects. Notifications to merchants are captured in-app only, and email and SMS are not connected.
+- Infer interest, price acceptance or a commitment from activity, page views or orders.
+- Raise a readiness gate (R36, R37) from CRM data. The founder records those with production evidence.
+
 ## Objections register
 
 | Objection | What to learn | Honest response |

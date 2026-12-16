@@ -132,3 +132,15 @@ export async function memberControl(f: FormData) {
     return `Role changed to ${role}.`;
   });
 }
+
+// B82: pausing the merchant contract skips recurring generation for the dates (recorded per date)
+export async function contractPause(f: FormData) {
+  return act(P, async () => {
+    if (str(f, "op") === "end") {
+      await asUser((q) => q("select public.end_merchant_contract_pause($1)", [str(f, "id")]));
+      return "Contract pause ended; recurring deliveries resume from the next generated date.";
+    }
+    await asUser((q) => q("select public.pause_merchant_contract($1, $2, $3, $4)", [str(f, "org"), str(f, "from"), str(f, "until") || null, str(f, "reason")]));
+    return "Contract paused: recurring deliveries for those dates will be skipped and recorded.";
+  });
+}

@@ -282,3 +282,53 @@ test("B80: finance issues a merchant invoice, opens its document, the merchant s
   await signIn(page, "owner@pearl-bakery.test");
   expect((await page.request.get(href!)).status()).toBe(404);                                   // another merchant: not found
 });
+
+test("B82: customer asks support; operations replies; the customer reads the reply and closes; merchant pauses and resumes the contract; CRM shows the lifecycle", async ({ page }) => {
+  await signIn(page, "customer@example.test");
+  await page.goto("/app/customer");
+  const help = page.locator("section", { has: page.getByRole("heading", { name: "Help with a delivery" }) });
+  await help.getByLabel("Topic").selectOption("change_request");
+  await help.getByLabel("Message").fill("E2E-SUPPORT please leave it with the front desk");
+  await help.getByRole("button", { name: "Ask support" }).click();
+  await expect(flash(page)).toContainText("Request sent");
+  const mine = page.getByRole("region", { name: "Table: My support requests" });
+  await expect(mine.getByRole("row").filter({ hasText: "change request" }).first()).toContainText("open");
+
+  await signIn(page, "ops@relaygrid.test");
+  await page.goto("/app/ops");
+  const queue = page.getByRole("region", { name: "Table: Support requests" });
+  const ask = queue.getByRole("row").filter({ hasText: "E2E-SUPPORT" });
+  await ask.getByLabel("Reply").fill("Noted: the courier will leave it at the front desk.");
+  await ask.getByRole("button", { name: "Send reply" }).click();
+  await expect(flash(page)).toContainText("Reply recorded");
+
+  await signIn(page, "customer@example.test");
+  await page.goto("/app/customer");
+  const answered = page.getByRole("region", { name: "Table: My support requests" }).getByRole("row").filter({ hasText: "front desk" });
+  await expect(answered).toContainText("answered");
+  await answered.getByRole("button", { name: "Close" }).click();
+  await expect(flash(page)).toContainText("Request closed");
+  await expect(page.getByRole("region", { name: "Table: My support requests" }).getByRole("row").filter({ hasText: "front desk" })).toContainText("closed");
+
+  await signIn(page, "owner@alamo-florist.test");
+  await page.goto(`/app/merchant?org=${ALAMO}`);
+  const pause = page.locator("section", { has: page.getByRole("heading", { name: "Contract pause" }) });
+  const day = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
+  await pause.getByLabel("Pause from").fill(day);
+  await pause.getByLabel("Reason").fill("E2E contract renegotiation");
+  await pause.getByRole("button", { name: "Pause contract" }).click();
+  await expect(flash(page)).toContainText("Contract paused");
+  const row = page.getByRole("region", { name: "Table: Contract pauses" }).getByRole("row").filter({ hasText: "E2E contract renegotiation" });
+  await expect(row).toContainText("paused");
+  await row.getByRole("button", { name: "End pause" }).click();
+  await expect(flash(page)).toContainText("Contract pause ended");
+  await expect(page.getByRole("region", { name: "Table: Contract pauses" }).getByRole("row").filter({ hasText: "E2E contract renegotiation" })).toContainText("ended");
+
+  await signIn(page, "hq@relaygrid.test");
+  await page.goto("/app/crm");
+  await expect(page.getByRole("heading", { name: "Merchant lifecycle" })).toBeVisible();
+  // the E2E seed holds no converted merchant: the card shows its empty state (never invented rows); with one, its row
+  const card = page.locator("section", { has: page.getByRole("heading", { name: "Merchant lifecycle" }) });
+  await expect(card.getByRole("region", { name: /Table: Merchant lifecycle/ }).or(card.getByText("No converted merchants yet."))).toBeVisible();
+  await expect(card.getByText("Record evidence for a legacy merchant")).toBeVisible();
+});

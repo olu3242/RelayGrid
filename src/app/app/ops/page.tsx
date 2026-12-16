@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { asUser } from "@/server/auth";
 import type { RoutingConfidence } from "@/server/services/operations";
 import { Button, Card, Flash, PageHeader, StatusBadge, Table, usd, short, when, Stat } from "../../_ui/ui";
-import { assessReturn, closeDay, dispatch, exceptionAction, housekeeping, planRoutes, recoverFailed, routeControl, planCapacity } from "./actions";
+import { assessReturn, closeDay, dispatch, exceptionAction, housekeeping, planRoutes, recoverFailed, respondSupport, routeControl, planCapacity } from "./actions";
 
 type Rec = { action: string; requiresHuman: boolean };
 
@@ -34,6 +34,8 @@ export default async function Ops({ searchParams }: { searchParams: Promise<Reco
       "select run_key, status, attempts, last_error from public.scheduled_job_runs where job = 'wf20_day_close' and status <> 'succeeded' order by run_key desc limit 5"),
     replan: await q<{ territory_id: string; reasons: string[]; status: string; last_reason_at: Date; result: { created?: number; offered?: number } | null }>(
       "select territory_id::text, reasons, status, last_reason_at, result from public.replan_requests order by last_reason_at desc limit 5"),
+    support: await q<{ id: string; category: string; priority: string; status: string; message: string; order_id: string | null; due_at: Date; created_at: Date }>(
+      "select id::text, category, priority, status, message, order_id::text, due_at, created_at from public.support_requests where status = 'open' order by due_at limit 30"),
     holds: (await q<{ n: number }>("select count(*)::int n from public.dispatch_holds where status = 'active' and expires_at > now()"))[0]!.n,
     today: (await q<{ d: string }>("select (now() at time zone 'America/Chicago')::date::text d"))[0]!.d,
   }));
@@ -116,6 +118,16 @@ export default async function Ops({ searchParams }: { searchParams: Promise<Reco
             <StatusBadge key="r" s={c.reconciled ? "reconciled" : "unreconciled"} />, String(c.metrics.delivered ?? "—"), String(c.metrics.returns_closed ?? "—"), String(c.metrics.settled_without_revenue ?? "—")])} />
           {d.closeJobs.length > 0 && <Table label="Scheduled close attempts" head={["Day", "Status", "Attempts", "Last error"]} empty="" rows={d.closeJobs.map((j) => [j.run_key, <StatusBadge key="s" s={j.status} />, String(j.attempts), j.last_error ?? "—"])} />}
           <p className="mt-2 text-xs text-cloud/45">A close runs once per day and records reconciliation. When the schedule is enabled the worker closes each local day at its configured time (WF20 v2, B77); failed attempts retry with backoff and then open a scheduler intervention. Operators can still close a day manually.</p>
+        </Card>
+        <Card title="Support requests" className="xl:col-span-3" label="recorded">
+          <Table label="Support requests" head={["Asked", "Topic", "Priority", "Order", "Due", "Message", "Reply"]} empty="No open support requests." rows={d.support.map((r) => [when(r.created_at), r.category.replaceAll("_", " "),
+            <StatusBadge key="p" s={r.priority === "urgent" ? "urgent" : "normal"} />, short(r.order_id), <span key="d" className={r.due_at < new Date() ? "text-red-300" : ""}>{when(r.due_at)}</span>,
+            <span key="m" className="text-cloud/70">{r.message}</span>,
+            <form key="r" action={respondSupport} className="flex min-w-72 flex-wrap items-end gap-1">{hidden("id", r.id)}
+              <label className="flex-1">Reply<input name="response" required minLength={5} maxLength={2000} /></label>
+              <label className="flex-row! items-center gap-1 text-xs"><input type="checkbox" name="close" className="w-auto!" /> close</label>
+              <Button variant="ghost">Send reply</Button></form>])} />
+          <p className="mt-2 text-xs text-cloud/45">Replies are delivered in the requester&apos;s app only. A request past its deadline (24 h, or 2 h for damaged or missing items) opens a support intervention.</p>
         </Card>
         <Card title="Exceptions" className="xl:col-span-3" label="recorded">
           <Table head={["Kind", "Sev", "Status", "Order", "Due", "Description", "Recommended (human approves)", "Actions"]} empty="No open exceptions." rows={d.exceptions.map((x) => [

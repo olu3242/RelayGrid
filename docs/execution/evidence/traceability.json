@@ -1,6 +1,6 @@
 {
   "generated_by": "scripts/inventory/traceability.ts",
-  "commands": 197,
+  "commands": 205,
   "rows": [
     {
       "command": "accept_invitation",
@@ -14,7 +14,8 @@
       "tests": [
         "SQL 30_b04_identity.sql",
         "SQL 99_b71_command_coverage.sql",
-        "INT wave-f-workflows.test.ts"
+        "INT wave-f-workflows.test.ts",
+        "INT wave-h-growth.test.ts"
       ],
       "test_kinds": [
         "INT",
@@ -224,8 +225,10 @@
         "SQL 60_b13_b20_platform.sql",
         "SQL 99_b65_workflow_os.sql",
         "SQL 99_b67_pipeline.sql",
+        "SQL 99_b82_growth.sql",
         "INT wave-f-workflows.test.ts",
-        "INT wave-g-merchant-pipeline.test.ts"
+        "INT wave-g-merchant-pipeline.test.ts",
+        "INT wave-h-growth.test.ts"
       ],
       "test_kinds": [
         "INT",
@@ -634,6 +637,27 @@
       "ui_gap": false
     },
     {
+      "command": "close_support_request",
+      "grant": "authenticated, service_role",
+      "surface": "customer",
+      "entry": [
+        "/app/customer/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b82_growth.sql",
+        "INT wave-h-growth.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
       "command": "command_center",
       "grant": "authenticated, service_role",
       "surface": "HQ/ops, HQ",
@@ -834,8 +858,10 @@
         "SQL 40_b05_b06_orders_pricing.sql",
         "SQL 99_b43_privacy.sql",
         "SQL 99_b81_erasure.sql",
+        "SQL 99_b82_growth.sql",
         "INT golden.test.ts",
-        "INT wave-h-erasure.test.ts"
+        "INT wave-h-erasure.test.ts",
+        "INT wave-h-growth.test.ts"
       ],
       "test_kinds": [
         "INT",
@@ -859,7 +885,8 @@
       "tests": [
         "SQL 30_b04_identity.sql",
         "SQL 99_b71_command_coverage.sql",
-        "INT wave-f-workflows.test.ts"
+        "INT wave-f-workflows.test.ts",
+        "INT wave-h-growth.test.ts"
       ],
       "test_kinds": [
         "INT",
@@ -1178,6 +1205,46 @@
       "ui_gap": true
     },
     {
+      "command": "document_expiry_sweep",
+      "grant": "service_role",
+      "surface": "server only (worker)",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b82_growth.sql",
+        "INT wave-h-growth.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "end_merchant_contract_pause",
+      "grant": "authenticated, service_role",
+      "surface": "merchant",
+      "entry": [
+        "/app/merchant/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b82_growth.sql",
+        "INT wave-h-growth.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
       "command": "erase_evidence_object",
       "grant": "service_role",
       "surface": "server only (service)",
@@ -1469,6 +1536,7 @@
       "tests": [
         "SQL 40_b05_b06_orders_pricing.sql",
         "SQL 99_b67_recurring.sql",
+        "SQL 99_b82_growth.sql",
         "INT scenarios.test.ts",
         "INT wave-f-workflows.test.ts"
       ],
@@ -1658,7 +1726,9 @@
       "subscribers": [],
       "tests": [
         "SQL 99_b67_pipeline.sql",
-        "INT wave-g-merchant-pipeline.test.ts"
+        "SQL 99_b82_growth.sql",
+        "INT wave-g-merchant-pipeline.test.ts",
+        "INT wave-h-growth.test.ts"
       ],
       "test_kinds": [
         "INT",
@@ -1680,6 +1750,27 @@
       "tests": [
         "SQL 99_b80_finance.sql",
         "INT wave-h-finance.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "merchant_lifecycle_board",
+      "grant": "authenticated, service_role",
+      "surface": "HQ/ops",
+      "entry": [
+        "/app/crm/page.tsx"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b82_growth.sql",
+        "INT wave-h-growth.test.ts"
       ],
       "test_kinds": [
         "INT",
@@ -1829,6 +1920,29 @@
       "ui_gap": true
     },
     {
+      "command": "open_support_request",
+      "grant": "authenticated, service_role",
+      "surface": "customer",
+      "entry": [
+        "/app/customer/actions.ts"
+      ],
+      "emits": [
+        "support.request_opened"
+      ],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b82_growth.sql",
+        "INT wave-h-growth.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
       "command": "ops_health",
       "grant": "authenticated, service_role",
       "surface": "HQ/ops",
@@ -1867,6 +1981,27 @@
       ],
       "classification": "VERIFIED_LOCAL",
       "dependency": "BLK-001 hosted identity",
+      "ui_gap": false
+    },
+    {
+      "command": "pause_merchant_contract",
+      "grant": "authenticated, service_role",
+      "surface": "merchant",
+      "entry": [
+        "/app/merchant/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b82_growth.sql",
+        "INT wave-h-growth.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
       "ui_gap": false
     },
     {
@@ -2335,7 +2470,8 @@
       "tests": [
         "SQL 96_b22_identity.sql",
         "INT wave-d-identity.test.ts",
-        "INT wave-f-workflows.test.ts"
+        "INT wave-f-workflows.test.ts",
+        "INT wave-h-growth.test.ts"
       ],
       "test_kinds": [
         "INT",
@@ -2343,6 +2479,27 @@
       ],
       "classification": "VERIFIED_LOCAL",
       "dependency": "BLK-001 hosted identity",
+      "ui_gap": false
+    },
+    {
+      "command": "record_legacy_merchant_evidence",
+      "grant": "authenticated, service_role",
+      "surface": "HQ/ops",
+      "entry": [
+        "/app/crm/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b82_growth.sql",
+        "INT wave-h-growth.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "BLK-001 hosted storage",
       "ui_gap": false
     },
     {
@@ -2483,7 +2640,8 @@
         "SQL 90_wave_c_adapters.sql",
         "INT wave-c.test.ts",
         "INT wave-f-workflows.test.ts",
-        "INT wave-g-provider-callbacks.test.ts"
+        "INT wave-g-provider-callbacks.test.ts",
+        "INT wave-h-growth.test.ts"
       ],
       "test_kinds": [
         "INT",
@@ -2574,6 +2732,7 @@
         "SQL 99_b68_interventions.sql",
         "SQL 99_b80_finance.sql",
         "SQL 99_b81_erasure.sql",
+        "SQL 99_b82_growth.sql",
         "INT wave-g-reliability.test.ts",
         "INT wave-h-erasure.test.ts",
         "INT wave-h-finance.test.ts",
@@ -2799,7 +2958,8 @@
         "SQL 99_b71_command_coverage.sql",
         "INT wave-c.test.ts",
         "INT wave-f-workflows.test.ts",
-        "INT wave-g-provider-callbacks.test.ts"
+        "INT wave-g-provider-callbacks.test.ts",
+        "INT wave-h-growth.test.ts"
       ],
       "test_kinds": [
         "INT",
@@ -2939,6 +3099,27 @@
       "tests": [
         "SQL 99_b80_finance.sql",
         "INT wave-h-finance.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "respond_support_request",
+      "grant": "authenticated, service_role",
+      "surface": "operations",
+      "entry": [
+        "/app/ops/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b82_growth.sql",
+        "INT wave-h-growth.test.ts"
       ],
       "test_kinds": [
         "INT",
@@ -3350,7 +3531,9 @@
         "SQL 99_b73_capacity_dispatch.sql",
         "SQL 99_b74_courier_true_economics.sql",
         "SQL 99_b75_routing_confidence.sql",
-        "INT wave-f-workflows.test.ts"
+        "SQL 99_b82_growth.sql",
+        "INT wave-f-workflows.test.ts",
+        "INT wave-h-growth.test.ts"
       ],
       "test_kinds": [
         "INT",
@@ -3380,7 +3563,9 @@
         "SQL 99_b73_capacity_dispatch.sql",
         "SQL 99_b74_courier_true_economics.sql",
         "SQL 99_b75_routing_confidence.sql",
-        "INT wave-f-workflows.test.ts"
+        "SQL 99_b82_growth.sql",
+        "INT wave-f-workflows.test.ts",
+        "INT wave-h-growth.test.ts"
       ],
       "test_kinds": [
         "INT",
@@ -3817,10 +4002,12 @@
         "SQL 99_b43_privacy.sql",
         "SQL 99_b65_workflow_os.sql",
         "SQL 99_b67_pipeline.sql",
+        "SQL 99_b82_growth.sql",
         "INT golden.test.ts",
         "INT wave-f-agent-subscriptions.test.ts",
         "INT wave-f-workflows.test.ts",
-        "INT wave-g-merchant-pipeline.test.ts"
+        "INT wave-g-merchant-pipeline.test.ts",
+        "INT wave-h-growth.test.ts"
       ],
       "test_kinds": [
         "INT",
@@ -3987,7 +4174,9 @@
         "SQL 99_b74_courier_true_economics.sql",
         "SQL 99_b75_routing_confidence.sql",
         "SQL 99_b80_finance.sql",
-        "INT wave-f-workflows.test.ts"
+        "SQL 99_b82_growth.sql",
+        "INT wave-f-workflows.test.ts",
+        "INT wave-h-growth.test.ts"
       ],
       "test_kinds": [
         "INT",
@@ -4010,8 +4199,10 @@
         "SQL 40_b05_b06_orders_pricing.sql",
         "SQL 99_b67_recurring.sql",
         "SQL 99_b71_command_coverage.sql",
+        "SQL 99_b82_growth.sql",
         "INT scenarios.test.ts",
-        "INT wave-f-workflows.test.ts"
+        "INT wave-f-workflows.test.ts",
+        "INT wave-h-growth.test.ts"
       ],
       "test_kinds": [
         "INT",

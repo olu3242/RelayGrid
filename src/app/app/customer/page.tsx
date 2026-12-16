@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { asUser } from "@/server/auth";
 import { Button, Card, Flash, PageHeader, StatusBadge, Table, usd, short, when } from "../../_ui/ui";
-import { createCustomerOrder, customerTransition, deleteAddress, saveAddress, savePreferences } from "./actions";
+import { closeSupport, createCustomerOrder, customerTransition, deleteAddress, openSupport, saveAddress, savePreferences } from "./actions";
 
 export default async function Customer({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
@@ -14,6 +14,8 @@ export default async function Customer({ searchParams }: { searchParams: Promise
               lateral (select coalesce((select granted from public.notification_consents c where c.user_id = p.id and c.channel = 'email' order by recorded_at desc, id desc limit 1), coalesce((p.notification_prefs->>'email')::boolean, true)) email,
                               coalesce((select granted from public.notification_consents c where c.user_id = p.id and c.channel = 'sms' order by recorded_at desc, id desc limit 1), false) sms) c0
         where p.id = $1`, [s.sub]))[0],
+    support: await q<{ id: string; category: string; status: string; message: string; response: string | null; created_at: Date }>(
+      "select id::text, category, status, message, response, created_at from public.support_requests where requester_user_id = $1 order by created_at desc limit 10", [s.sub]),
     notes: await q<{ subject: string | null; body: string; created_at: Date }>("select subject, body, created_at from public.notifications order by created_at desc limit 8"),
   }));
   return (
@@ -55,6 +57,17 @@ export default async function Customer({ searchParams }: { searchParams: Promise
             <Button>Save preferences</Button>
           </form>
           <p className="mt-2 text-xs text-cloud/45">In-app updates always show here. External email and SMS are not connected in the pilot (no provider), so nothing is sent outside the app yet.</p>
+        </Card>
+        <Card title="Help with a delivery" className="xl:col-span-2" label="recorded">
+          <form action={openSupport} className="grid gap-2 md:grid-cols-4">
+            <label>Order<select name="order"><option value="">(no specific order)</option>{d.orders.map((o) => <option key={o.id} value={o.id}>{short(o.id)} · {o.status}</option>)}</select></label>
+            <label>Topic<select name="category"><option value="delivery_status">Where is my delivery?</option><option value="change_request">Change instructions</option><option value="damage_or_loss">Damaged or missing</option><option value="billing">Billing</option><option value="other">Something else</option></select></label>
+            <label className="md:col-span-2">Message<input name="message" required minLength={10} maxLength={2000} /></label>
+            <div className="md:col-span-4"><Button>Ask support</Button></div>
+          </form>
+          <Table label="My support requests" head={["Asked", "Topic", "Status", "Reply", ""]} empty="No support requests." rows={d.support.map((r) => [when(r.created_at), r.category.replaceAll("_", " "), <StatusBadge key="s" s={r.status} />,
+            r.response ?? "—", r.status === "closed" ? "—" : <form key="c" action={closeSupport}><input type="hidden" name="id" value={r.id} /><Button variant="ghost">Close</Button></form>])} />
+          <p className="mt-2 text-xs text-cloud/45">A person answers within a day (damaged or missing items within 2 hours). Replies appear here and in Updates; nothing is sent by email or text in the pilot.</p>
         </Card>
         <Card title="Saved addresses">
           <Table head={["Label", "Address", ""]} empty="No saved addresses." rows={d.addresses.map((a) => [a.label, `${a.address} ${a.postal_code}`, <form key="d" action={deleteAddress}><input type="hidden" name="id" value={a.id} /><Button variant="ghost">Remove</Button></form>])} />

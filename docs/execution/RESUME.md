@@ -98,7 +98,14 @@
   - Worker: `src/server/services/erasure.ts` and `adapters/identity-admin.ts` (local scrub / provider soft delete).
   - UI: *Erasure tasks* on `/app/privacy`.
   - Readiness: `scripts/hosted/provider-readiness.ts` covers 11 adapters, never reporting a hosted pass.
-- Next: B82 merchant lifecycle (L27), WF22 document-expiry reminders, customer communications, discovery materials.
+- B82 (done locally): merchant growth and customer automation (`20261231010000_b82_merchant_growth_customer.sql`).
+  - L27: `record_legacy_merchant_evidence` (owner/admin, aal2, in order, sourced, audited) and `merchant_lifecycle_board()` (Interest → Retention, 9 steps); CRM *Merchant lifecycle* card.
+  - Recurring: `merchant_contract_pauses`, `pause_merchant_contract` / `end_merchant_contract_pause`, `skipped_contract_paused`; DST spring-forward gap tested.
+  - WF22 v2: `document_expiry_sweep` on the worker tick (30/14/7/1-day captured reminders, review at ≤ 7 days, automatic restriction at expiry), `document_renewed` trigger, `courier_documents` intervention.
+  - Support: `support_requests`, `open_support_request` / `respond_support_request` / `close_support_request`, SLA setting, `support` intervention; customer *Help with a delivery*, ops *Support requests*.
+  - Discovery kit: `docs/MERCHANT-DISCOVERY.md` (10 interviews, 3 pricing conversations, 3 written commitments; trackers; no outreach).
+  - Evidence: `tests/db/99_b82_growth.sql`, `tests/integration/wave-h-growth.test.ts` → `docs/execution/evidence/merchant-growth.json`, E2E B82 in `workspace-controls.spec.ts`.
+- Next: B83 continuity (WF24 handover package without claiming a staffed backup; pin CI actions; CI apt hardening), B84 rehearsal re-run, B85 closure.
 
 **B56–B70 checkpoint (2026-12-16, closed):** every batch has local/CI evidence; B59 hosted half BLOCKED (BLK-001).
 - Local counts: DB 865 assertions (0 failing files), unit 172 (+6 skipped, OSRM live), integration 140, E2E 36 Chromium.

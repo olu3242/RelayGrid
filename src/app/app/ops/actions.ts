@@ -143,3 +143,11 @@ export async function closeDay(f: FormData) {
     return r.reconciled ? `Day ${day} closed and reconciled.` : `Day ${day} closed but NOT reconciled — see the close metrics and work the open items.`;
   });
 }
+
+// B82: answer a support request (reply captured in-app for the requester; audited)
+export async function respondSupport(f: FormData) {
+  return act("/app/ops", async () => {
+    await asUser((q) => q("select public.respond_support_request($1, $2, $3)", [str(f, "id"), str(f, "response"), f.get("close") === "on"]));
+    return "Reply recorded; the requester sees it in the app.";
+  });
+}
