@@ -1,6 +1,6 @@
 {
   "generated_by": "scripts/inventory/traceability.ts",
-  "commands": 205,
+  "commands": 214,
   "rows": [
     {
       "command": "accept_invitation",
@@ -99,6 +99,27 @@
       ],
       "test_kinds": [
         "INT"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "acknowledge_handover",
+      "grant": "authenticated, service_role",
+      "surface": "operations",
+      "entry": [
+        "/app/ops/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b83_continuity.sql",
+        "INT wave-h-continuity.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
       ],
       "classification": "VERIFIED_LOCAL",
       "dependency": "—",
@@ -733,6 +754,27 @@
       "ui_gap": false
     },
     {
+      "command": "complete_handover_item",
+      "grant": "authenticated, service_role",
+      "surface": "operations",
+      "entry": [
+        "/app/ops/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b83_continuity.sql",
+        "INT wave-h-continuity.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
       "command": "complete_onboarding",
       "grant": "authenticated, service_role",
       "surface": "none",
@@ -764,6 +806,45 @@
       ],
       "classification": "VERIFIED_LOCAL",
       "dependency": "L28 road network",
+      "ui_gap": true
+    },
+    {
+      "command": "continuity_status",
+      "grant": "authenticated, service_role",
+      "surface": "HQ, operations",
+      "entry": [
+        "/app/hq/page.tsx",
+        "/app/ops/page.tsx"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b83_continuity.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "continuity_sweep",
+      "grant": "authenticated, service_role",
+      "surface": "server only (worker)",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b83_continuity.sql",
+        "INT wave-h-continuity.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
       "ui_gap": true
     },
     {
@@ -859,6 +940,7 @@
         "SQL 99_b43_privacy.sql",
         "SQL 99_b81_erasure.sql",
         "SQL 99_b82_growth.sql",
+        "SQL 99_b83_continuity.sql",
         "INT golden.test.ts",
         "INT wave-h-erasure.test.ts",
         "INT wave-h-growth.test.ts"
@@ -921,6 +1003,7 @@
         "SQL 99_b73_capacity_dispatch.sql",
         "SQL 99_b74_courier_true_economics.sql",
         "SQL 99_b75_routing_confidence.sql",
+        "SQL 99_b83_continuity.sql",
         "E2E wave-d-offline.spec.ts",
         "INT _flows.ts",
         "INT golden.test.ts",
@@ -931,6 +1014,7 @@
         "INT wave-e-correlation.test.ts",
         "INT wave-e-retention.test.ts",
         "INT wave-f-workflows.test.ts",
+        "INT wave-h-continuity.test.ts",
         "INT z-operating-day.test.ts",
         "INT zz-multi-wave.test.ts"
       ],
@@ -1150,6 +1234,27 @@
       "ui_gap": false
     },
     {
+      "command": "declare_founder_unavailable",
+      "grant": "authenticated, service_role",
+      "surface": "HQ",
+      "entry": [
+        "/app/hq/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b83_continuity.sql",
+        "INT wave-h-continuity.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
       "command": "delete_customer_address",
       "grant": "authenticated, service_role",
       "surface": "customer",
@@ -1162,6 +1267,28 @@
         "SQL 99_b71_command_coverage.sql"
       ],
       "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "designate_backup_operator",
+      "grant": "authenticated, service_role",
+      "surface": "HQ",
+      "entry": [
+        "/app/hq/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b68_interventions.sql",
+        "SQL 99_b83_continuity.sql",
+        "INT wave-h-continuity.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
         "SQL"
       ],
       "classification": "VERIFIED_LOCAL",
@@ -1537,6 +1664,7 @@
         "SQL 40_b05_b06_orders_pricing.sql",
         "SQL 99_b67_recurring.sql",
         "SQL 99_b82_growth.sql",
+        "SQL 99_b83_continuity.sql",
         "INT scenarios.test.ts",
         "INT wave-f-workflows.test.ts"
       ],
@@ -1932,6 +2060,8 @@
       "subscribers": [],
       "tests": [
         "SQL 99_b82_growth.sql",
+        "SQL 99_b83_continuity.sql",
+        "INT wave-h-continuity.test.ts",
         "INT wave-h-growth.test.ts"
       ],
       "test_kinds": [
@@ -2469,8 +2599,11 @@
       "subscribers": [],
       "tests": [
         "SQL 96_b22_identity.sql",
+        "SQL 99_b68_interventions.sql",
+        "SQL 99_b83_continuity.sql",
         "INT wave-d-identity.test.ts",
         "INT wave-f-workflows.test.ts",
+        "INT wave-h-continuity.test.ts",
         "INT wave-h-growth.test.ts"
       ],
       "test_kinds": [
@@ -2733,6 +2866,7 @@
         "SQL 99_b80_finance.sql",
         "SQL 99_b81_erasure.sql",
         "SQL 99_b82_growth.sql",
+        "SQL 99_b83_continuity.sql",
         "INT wave-g-reliability.test.ts",
         "INT wave-h-erasure.test.ts",
         "INT wave-h-finance.test.ts",
@@ -3119,7 +3253,30 @@
       "subscribers": [],
       "tests": [
         "SQL 99_b82_growth.sql",
+        "SQL 99_b83_continuity.sql",
+        "INT wave-h-continuity.test.ts",
         "INT wave-h-growth.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "restore_founder_operations",
+      "grant": "authenticated, service_role",
+      "surface": "HQ",
+      "entry": [
+        "/app/hq/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b83_continuity.sql",
+        "INT wave-h-continuity.test.ts"
       ],
       "test_kinds": [
         "INT",
@@ -3258,6 +3415,25 @@
       "classification": "VERIFIED_LOCAL",
       "dependency": "—",
       "ui_gap": true
+    },
+    {
+      "command": "revoke_backup_operator",
+      "grant": "authenticated, service_role",
+      "surface": "HQ",
+      "entry": [
+        "/app/hq/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b83_continuity.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
     },
     {
       "command": "revoke_hq_access",
@@ -3688,6 +3864,28 @@
       "classification": "VERIFIED_LOCAL",
       "dependency": "—",
       "ui_gap": true
+    },
+    {
+      "command": "set_intake_paused",
+      "grant": "authenticated, service_role",
+      "surface": "HQ, operations",
+      "entry": [
+        "/app/hq/actions.ts",
+        "/app/ops/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b83_continuity.sql",
+        "INT wave-h-continuity.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
     },
     {
       "command": "set_member_role",
@@ -4200,6 +4398,7 @@
         "SQL 99_b67_recurring.sql",
         "SQL 99_b71_command_coverage.sql",
         "SQL 99_b82_growth.sql",
+        "SQL 99_b83_continuity.sql",
         "INT scenarios.test.ts",
         "INT wave-f-workflows.test.ts",
         "INT wave-h-growth.test.ts"

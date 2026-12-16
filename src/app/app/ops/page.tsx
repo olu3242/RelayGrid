@@ -2,13 +2,17 @@ import { randomUUID } from "node:crypto";
 import { asUser } from "@/server/auth";
 import type { RoutingConfidence } from "@/server/services/operations";
 import { Button, Card, Flash, PageHeader, StatusBadge, Table, usd, short, when, Stat } from "../../_ui/ui";
-import { assessReturn, closeDay, dispatch, exceptionAction, housekeeping, planRoutes, recoverFailed, respondSupport, routeControl, planCapacity } from "./actions";
+import { assessReturn, handoverControl, closeDay, dispatch, exceptionAction, housekeeping, planRoutes, recoverFailed, respondSupport, routeControl, planCapacity } from "./actions";
 
 type Rec = { action: string; requiresHuman: boolean };
 
 export default async function Ops({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
   const d = await asUser(async (q) => ({
+    handover: (await q<{ id: string; status: string; unavailable_until: Date; ack_due_at: Date | null; checklist: Record<string, { label: string; done: boolean }>; pending_snapshot: Record<string, number | string> }>(
+      "select id::text, status, unavailable_until, ack_due_at, checklist, pending_snapshot from public.continuity_handovers where backup_user_id = (select auth.uid()) and status in ('awaiting_acknowledgement','active') order by created_at desc limit 1"))[0] ?? null,
+    delegations: (await q<{ r: string }>("select responsibility r from public.continuity_delegations where user_id = (select auth.uid()) and ended_at is null and expires_at > now()")).map((x) => x.r),
+    intakePaused: (await q<{ p: boolean }>("select coalesce((public.continuity_status() -> 'intake' ->> 'active')::boolean, false) p").catch(() => [{ p: false }]))[0]?.p ?? false,
     territories: await q<{ id: string; name: string; ready: number }>(
       "select t.id::text, t.name, (select count(*)::int from public.delivery_orders o where o.territory_id = t.id and o.status = 'ready_for_pickup' and o.route_id is null) ready from public.territories t where t.status in ('pilot','active') order by name"),
     routes: await q<{ id: string; status: string; planned_start: Date; total_miles: string; revenue_cents: number; target_courier_pay_cents: number; courier_pay_cents: number | null; orders: number; open_offers: number; economic_status: string; economic_reasons: string[] | null; rc: RoutingConfidence }>(
@@ -119,6 +123,19 @@ export default async function Ops({ searchParams }: { searchParams: Promise<Reco
           {d.closeJobs.length > 0 && <Table label="Scheduled close attempts" head={["Day", "Status", "Attempts", "Last error"]} empty="" rows={d.closeJobs.map((j) => [j.run_key, <StatusBadge key="s" s={j.status} />, String(j.attempts), j.last_error ?? "—"])} />}
           <p className="mt-2 text-xs text-cloud/45">A close runs once per day and records reconciliation. When the schedule is enabled the worker closes each local day at its configured time (WF20 v2, B77); failed attempts retry with backoff and then open a scheduler intervention. Operators can still close a day manually.</p>
         </Card>
+        {d.handover && (
+          <Card title="Founder handover" className="xl:col-span-3" label="recorded">
+            <p className="text-sm text-cloud/70">The founder is unavailable until {when(d.handover.unavailable_until)}. {d.handover.status === "awaiting_acknowledgement" && d.handover.ack_due_at ? `Acknowledge by ${when(d.handover.ack_due_at)}, or new intake is paused automatically.` : "You hold the delegated responsibilities below until then."}</p>
+            <ul className="mt-2 space-y-1">{Object.entries(d.handover.checklist).map(([k, v]) => (
+              <li key={k} className="flex flex-wrap items-center gap-2 text-sm"><StatusBadge s={v.done ? "done" : "pending"} /> {v.label}
+                {!v.done && d.handover!.status === "awaiting_acknowledgement" && <form action={handoverControl}><input type="hidden" name="op" value="item" /><input type="hidden" name="id" value={d.handover!.id} /><input type="hidden" name="item" value={k} /><Button variant="ghost">Mark done</Button></form>}</li>))}</ul>
+            {d.handover.status === "awaiting_acknowledgement" && <form action={handoverControl} className="mt-2"><input type="hidden" name="op" value="ack" /><input type="hidden" name="id" value={d.handover.id} /><Button>Acknowledge handover</Button></form>}
+            {d.delegations.length > 0 && <p className="mt-2 text-xs text-cloud/60">Delegated: {d.delegations.join(", ").replaceAll("_", " ")}. Hard stops: no money movement, pricing, payouts, permissions, outreach or hosted changes; call the founder.</p>}
+            {d.delegations.includes("intake_control") && (
+              <form action={handoverControl} className="mt-2 flex flex-wrap items-end gap-2"><input type="hidden" name="op" value="intake" /><input type="hidden" name="pause" value={d.intakePaused ? "0" : "1"} />
+                <label className="min-w-60 flex-1">Intake reason<input name="reason" required minLength={5} /></label><Button variant="ghost">{d.intakePaused ? "Reopen intake" : "Pause new intake"}</Button></form>)}
+          </Card>
+        )}
         <Card title="Support requests" className="xl:col-span-3" label="recorded">
           <Table label="Support requests" head={["Asked", "Topic", "Priority", "Order", "Due", "Message", "Reply"]} empty="No open support requests." rows={d.support.map((r) => [when(r.created_at), r.category.replaceAll("_", " "),
             <StatusBadge key="p" s={r.priority === "urgent" ? "urgent" : "normal"} />, short(r.order_id), <span key="d" className={r.due_at < new Date() ? "text-red-300" : ""}>{when(r.due_at)}</span>,

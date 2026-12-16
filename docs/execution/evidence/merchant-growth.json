@@ -4,7 +4,7 @@
   "note": "driven through RPCs and the worker tick; notifications captured only (no external delivery); legacy evidence is synthetic",
   "results": {
     "L27": {
-      "prospect": "b7260fea-c575-44fc-bcb7-96eefcb8da4a",
+      "prospect": "61ede190-5bb7-4a34-b70a-853903f8b82c",
       "missing_before": [
         "agreement_active",
         "pilot_committed",
@@ -29,7 +29,7 @@
       "entry": "submit_merchant_interest → advance_prospect(won) → record_legacy_merchant_evidence ×4 → merchant_lifecycle_board"
     },
     "contract_pause": {
-      "schedule": "18514908-a737-4619-b996-c8ac52acbe22",
+      "schedule": "14a06c05-acd3-44f7-9a2e-a2eb72fa2ed6",
       "log": [
         {
           "on_date": "2026-12-17",
@@ -45,7 +45,7 @@
       "entry": "pause_merchant_contract → worker tick (generate_due_recurring_orders) ×2 → end_merchant_contract_pause"
     },
     "WF22": {
-      "courier": "a74a9c1f-ef04-45b2-b45d-f01ad077880d",
+      "courier": "969ea67c-c0b3-40fe-853b-29c5679bb76f",
       "expiry_events": [
         "reminder_14",
         "reminder_7",
@@ -80,7 +80,7 @@
       "entry": "set_courier_verification(+10d) → worker tick ×2 → document_expiry_sweep(+5d, +11d, +12d) → set_courier_verification (human renewal)"
     },
     "support": {
-      "request": "b4cffb67-cb7d-4bfe-aec9-dbba3a444a03",
+      "request": "4ddaf982-75c5-42c3-aaff-5bb4019e7586",
       "priority": "urgent",
       "intervention_after_reply": "resolved",
       "reply_notification": {

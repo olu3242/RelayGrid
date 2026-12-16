@@ -9,8 +9,13 @@ select t.ok((select array_agg(distinct code order by code) from public.workflow_
 select t.ok(not exists (select 1 from public.workflow_definitions d where d.aggregate_kind <> 'none'
                           and not exists (select 1 from public.workflow_steps s where s.definition_code = d.code and s.starts)),
   'B65: every observable workflow has a starting step');
-select t.ok(not exists (select 1 from public.workflow_steps where definition_code = 'WF24' and source is not null),
-  'B65: business continuity has no observable step (no backup operator is staffed)');
+-- B83 changed this requirement: WF24 v1 (definition only) had no observable step; the active version is observed through the
+-- continuity commands. Staffing is still not assumed (99_b83_continuity).
+select t.ok(not exists (select 1 from public.workflow_steps st join public.workflow_definitions d on d.code = st.definition_code and d.version = st.definition_version
+                         where d.code = 'WF24' and d.version = 1 and st.source is not null)
+  and exists (select 1 from public.workflow_steps st join public.workflow_definitions d on d.code = st.definition_code and d.version = st.definition_version
+               where d.code = 'WF24' and d.status = 'active' and st.source = 'continuity' and st.starts),
+  'B65/B83: WF24 v1 had no observable step; the active WF24 starts from a recorded continuity signal');
 select t.ok((select count(*) from public.workflow_steps) >= 150, 'B65: the step catalog is populated');
 
 -- fixtures created a fleet organization and its owner: WF05 started from those rows

@@ -151,3 +151,21 @@ export async function respondSupport(f: FormData) {
     return "Reply recorded; the requester sees it in the app.";
   });
 }
+
+/** B83 (WF24): the designated backup works the handover checklist, acknowledges, and (with intake_control) pauses intake. */
+export async function handoverControl(f: FormData) {
+  return act("/app/ops", async () => {
+    const op = str(f, "op");
+    if (op === "item") { await asUser((q) => q("select public.complete_handover_item($1, $2, $3)", [str(f, "id"), str(f, "item"), str(f, "note") || null])); return "Checklist item done."; }
+    if (op === "ack") {
+      const r = (await asUser((q) => q<{ r: { interventions_assigned: number } }>("select public.acknowledge_handover($1) r", [str(f, "id")])))[0]!.r;
+      return `Handover acknowledged; ${r.interventions_assigned} open item(s) assigned to you until the founder returns.`;
+    }
+    if (op === "intake") {
+      const pause = str(f, "pause") === "1";
+      await asUser((q) => q("select public.set_intake_paused($1, $2)", [pause, str(f, "reason")]));
+      return pause ? "New on-demand intake paused." : "Intake reopened.";
+    }
+    throw new Error("Unknown handover action.");
+  });
+}

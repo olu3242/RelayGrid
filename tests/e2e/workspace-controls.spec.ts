@@ -332,3 +332,38 @@ test("B82: customer asks support; operations replies; the customer reads the rep
   await expect(card.getByRole("region", { name: /Table: Merchant lifecycle/ }).or(card.getByText("No converted merchants yet."))).toBeVisible();
   await expect(card.getByText("Record evidence for a legacy merchant")).toBeVisible();
 });
+
+test("B83: the founder declares an absence with no backup staffed; new intake pauses for the merchant; the founder restores", async ({ page }) => {
+  await signIn(page, "hq@relaygrid.test");
+  await page.goto("/app/hq");
+  const card = page.locator("section", { has: page.getByRole("heading", { name: "Business continuity" }) });
+  await expect(card).toContainText("not staffed");
+  await card.getByLabel("Absent for (hours)").fill("4");
+  await card.getByLabel("Absence reason").fill("E2E unplanned absence");
+  await card.getByRole("button", { name: "Declare unavailable" }).click();
+  await expect(flash(page)).toContainText("No backup operator is staffed");
+  await expect(card).toContainText("paused");
+
+  await signIn(page, "dispatch@alamo-florist.test");
+  await page.goto(`/app/merchant?org=${ALAMO}`);
+  const f = page.locator("form", { has: page.getByRole("button", { name: "Create & quote" }) });
+  await f.getByLabel("Reference").fill("E2E-INTAKE-PAUSED");
+  await f.getByLabel("Pickup address").fill("1100 S Alamo St, San Antonio, TX");
+  await f.getByLabel("Pickup ZIP").fill("78210");
+  await f.getByLabel("Lat").nth(0).fill("29.4106"); await f.getByLabel("Lng").nth(0).fill("-98.4936");
+  await f.getByLabel("Drop-off address").fill("6000 Broadway, San Antonio, TX");
+  await f.getByLabel("Drop-off ZIP").fill("78209");
+  await f.getByLabel("Lat").nth(1).fill("29.476"); await f.getByLabel("Lng").nth(1).fill("-98.4651");
+  await f.getByLabel("Recipient", { exact: true }).fill("Lee");
+  await f.getByLabel("Recipient phone").fill("+1 210 555 0177");
+  await f.getByRole("button", { name: "Create & quote" }).click();
+  await expect(alert(page)).toContainText("paused");
+
+  await signIn(page, "hq@relaygrid.test");
+  await page.goto("/app/hq");
+  await card.getByLabel("Restoration note").fill("E2E founder back");
+  await card.getByRole("button", { name: "Restore operations" }).click();
+  await expect(flash(page)).toContainText("Operations restored");
+  await expect(card).toContainText("open");
+  await expect(card.getByRole("button", { name: "Declare unavailable" })).toBeVisible();
+});

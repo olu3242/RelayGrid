@@ -44,4 +44,14 @@ if (bad.length) { console.log("lockfile: packages outside the public registry or
 console.log(`lockfile: ${Object.keys(lock.packages).length - 1} packages, all from registry.npmjs.org with integrity hashes`);
 ' || fail=1
 
+
+# 4. B83 (L22): GitHub Actions references. Each `uses:` is pinned to a full commit SHA or explicitly listed (with a reason)
+# in .github/action-pins.txt. A new, unlisted action on a mutable tag fails the check.
+while IFS= read -r ref; do
+  [[ "$ref" =~ @[0-9a-f]{40}$ ]] && continue
+  if ! grep -qE "^${ref//./\\.}[[:space:]]+[^[:space:]]" .github/action-pins.txt 2>/dev/null; then
+    echo "actions: $ref is neither SHA-pinned nor listed in .github/action-pins.txt"; fail=1
+  fi
+done < <(grep -hoE 'uses:[[:space:]]*[^[:space:]#]+' .github/workflows/*.yml | sed -E 's/uses:[[:space:]]*//' | sort -u)
+
 [ "$fail" = 0 ] && echo "supply-chain: ok" || { echo "supply-chain: FAILED"; exit 1; }

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { asUser } from "@/server/auth";
 import { Badge, Button, Card, Flash, PageHeader, Stat, Table, StatusBadge, usd, short, when, DataLabel } from "../../_ui/ui";
 import { dailyBriefing, weeklyReview, type CommandCenterExtended } from "@/domains/economics/briefing";
-import { acknowledgeIntervention, assignIntervention, courierStatus, createPartner, resolveIntervention, verifyCourier, verifyOrganization } from "./actions";
+import { acknowledgeIntervention, assignIntervention, continuityControl, courierStatus, createPartner, resolveIntervention, verifyCourier, verifyOrganization } from "./actions";
 
 type Iv = { id: string; source: string; severity: string; summary: string; business_impact: string; entity_kind: string; entity_id: string;
   owner_role: string; recommended_response: string; recovery_action: string; due_at: Date; overdue: boolean; status: string; escalation: string | null };
@@ -23,7 +23,11 @@ export default async function HQ({ searchParams }: { searchParams: Promise<Recor
   // B68: opening the page refreshes the queue (idempotent), so a stopped worker is noticed even with no worker running. Its own
   // transaction: the page body also renders (and is discarded) for users the workspace guard denies, who may not refresh.
   await asUser((q) => q("select public.refresh_interventions()")).catch((e: { code?: string }) => { if (e.code !== "42501") throw e; });
-  const { cc, ext, escalations, breaching, interventions, orgQueue, courierQueue, staff } = await asUser(async (q) => ({
+  type Cont = { staffed: boolean; designation: { id: string; user_id: string; name: string | null; responsibilities: string[]; valid_until: string; last_drill_at: string | null } | null;
+    handover: { id: string; status: string; unavailable_until: string; ack_due_at: string | null; drill: boolean; intake_restricted: boolean; pending_snapshot: Record<string, number> } | null;
+    last_restored: { id: string; restored_at: string; drill: boolean; summary: { final_status: string; backup_actions: number } } | null; intake: { active: boolean; reason?: string } };
+  const { cc, ext, escalations, breaching, interventions, orgQueue, courierQueue, staff, cont } = await asUser(async (q) => ({
+    cont: (await q<{ c: Cont | null }>("select public.continuity_status() c").catch(() => [{ c: null }]))[0]?.c ?? null,
     orgQueue: await q<{ id: string; name: string; kind: string; verification_status: string; created_at: Date }>(
       "select id::text, name, kind, verification_status, created_at from public.organizations where kind in ('merchant','fleet','enterprise') and verification_status <> 'verified' order by created_at limit 20"),
     courierQueue: await q<{ user_id: string; display_name: string; organization_name: string; status: string; document_status: string; insurance_status: string; eligibility_expires_on: string | null; screening_status: string | null }>(
@@ -112,6 +116,59 @@ export default async function HQ({ searchParams }: { searchParams: Promise<Recor
             </ul>
           )}
         </Card>
+        {cont && (
+          <Card title="Business continuity" className="lg:col-span-3" label="recorded">
+            <div className="grid gap-3 md:grid-cols-4">
+              <Stat label="Backup operator" value={cont.designation ? (cont.designation.name ?? short(cont.designation.user_id)) : "not staffed"} tone={cont.designation ? (cont.designation.last_drill_at ? "good" : "warn") : "bad"} />
+              <Stat label="Drilled" value={cont.designation?.last_drill_at ? when(new Date(cont.designation.last_drill_at)) : "never"} />
+              <Stat label="Handover" value={cont.handover ? cont.handover.status.replaceAll("_", " ") : "none open"} tone={cont.handover ? (cont.handover.status === "active" ? "good" : "bad") : undefined} />
+              <Stat label="New intake" value={cont.intake.active ? "paused" : "open"} tone={cont.intake.active ? "bad" : "good"} />
+            </div>
+            {cont.intake.active && cont.intake.reason && <p className="mt-2 text-sm text-red-300">Intake paused: {cont.intake.reason}</p>}
+            {cont.handover ? (
+              <form action={continuityControl} className="mt-3 flex flex-wrap items-end gap-2">
+                <input type="hidden" name="op" value="restore" /><input type="hidden" name="id" value={cont.handover.id} />
+                <p className="w-full text-xs text-cloud/60">Absent until {when(new Date(cont.handover.unavailable_until))}{cont.handover.drill ? " (drill)" : ""}. Pending at start: {Object.entries(cont.handover.pending_snapshot).filter(([k]) => k !== "taken_at").map(([k, v]) => `${k.replaceAll("_", " ")} ${v}`).join(" · ")}</p>
+                <label className="min-w-60 flex-1">Restoration note<input name="note" required minLength={5} /></label>
+                <Button>Restore operations</Button>
+              </form>
+            ) : (
+              <form action={continuityControl} className="mt-3 flex flex-wrap items-end gap-2">
+                <input type="hidden" name="op" value="declare" />
+                <label>Absent for (hours)<input name="hours" type="number" min={1} max={336} defaultValue={24} /></label>
+                <label className="min-w-60 flex-1">Absence reason<input name="reason" required minLength={5} /></label>
+                <label className="flex-row! items-center gap-1 text-xs"><input type="checkbox" name="drill" className="w-auto!" /> drill</label>
+                <Button variant="ghost">Declare unavailable</Button>
+              </form>
+            )}
+            <form action={continuityControl} className="mt-2 flex flex-wrap items-end gap-2">
+              <input type="hidden" name="op" value="intake" /><input type="hidden" name="pause" value={cont.intake.active ? "0" : "1"} />
+              <label className="min-w-60 flex-1">Intake reason<input name="reason" required minLength={5} /></label>
+              <Button variant="ghost">{cont.intake.active ? "Reopen intake" : "Pause new intake"}</Button>
+            </form>
+            <details className="mt-3"><summary className="cursor-pointer text-sm font-semibold text-signal">{cont.designation ? "Change or revoke the backup operator" : "Designate a backup operator"}</summary>
+              {cont.designation && (
+                <form action={continuityControl} className="mt-2 flex flex-wrap items-end gap-2">
+                  <input type="hidden" name="op" value="revoke" /><input type="hidden" name="id" value={cont.designation.id} />
+                  <p className="w-full text-xs text-cloud/60">Responsibilities: {cont.designation.responsibilities.join(", ").replaceAll("_", " ")} · until {when(new Date(cont.designation.valid_until))}</p>
+                  <label className="min-w-60 flex-1">Revocation reason<input name="reason" required minLength={5} /></label>
+                  <Button variant="ghost">Revoke</Button>
+                </form>
+              )}
+              <form action={continuityControl} className="mt-2 grid gap-2 md:grid-cols-4">
+                <input type="hidden" name="op" value="designate" />
+                <label className="md:col-span-2">Person (platform dispatcher or admin with MFA)<select name="user" required>{staff.filter((m) => m.role === "dispatcher" || m.role === "admin").map((m) => <option key={m.user_id} value={m.user_id}>{m.display_name} ({m.role})</option>)}</select></label>
+                <label>Valid for (days)<input name="days" type="number" min={1} max={180} defaultValue={30} /></label>
+                <label>Designation reason<input name="reason" required minLength={5} /></label>
+                <fieldset className="md:col-span-4 flex flex-wrap gap-3 text-xs"><legend className="text-xs text-cloud/60">Delegated responsibilities (never finance, pricing, payouts or permissions)</legend>
+                  {["intervention_queue", "support_replies", "dispatch_planning", "exception_handling", "intake_control"].map((r) => <label key={r} className="flex-row! items-center gap-1"><input type="checkbox" name="responsibility" value={r} defaultChecked={r !== "intake_control"} className="w-auto!" /> {r.replaceAll("_", " ")}</label>)}
+                </fieldset>
+                <div><Button variant="ghost">Designate</Button></div>
+              </form>
+            </details>
+            <p className="mt-2 text-xs text-cloud/45">No backup operator is staffed unless one is designated here, and a designation is only proven by a drill with that real person (R10). Declaring an absence without one pauses new on-demand intake; recurring commitments, returns and operations-entered orders continue. Delegations end with the absence window.</p>
+          </Card>
+        )}
         <Card title="Verification queue" className="lg:col-span-3" label="recorded">
           <Table head={["Organization", "Kind", "Status", "Since", "Decision"]} empty="No organizations awaiting verification." rows={orgQueue.map((o) => [o.name, o.kind, <StatusBadge key="s" s={o.verification_status} />, when(o.created_at),
             <form key="f" action={verifyOrganization} className="flex flex-wrap items-center gap-1"><input type="hidden" name="org" value={o.id} />

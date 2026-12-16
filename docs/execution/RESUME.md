@@ -105,7 +105,14 @@
   - Support: `support_requests`, `open_support_request` / `respond_support_request` / `close_support_request`, SLA setting, `support` intervention; customer *Help with a delivery*, ops *Support requests*.
   - Discovery kit: `docs/MERCHANT-DISCOVERY.md` (10 interviews, 3 pricing conversations, 3 written commitments; trackers; no outreach).
   - Evidence: `tests/db/99_b82_growth.sql`, `tests/integration/wave-h-growth.test.ts` → `docs/execution/evidence/merchant-growth.json`, E2E B82 in `workspace-controls.spec.ts`.
-- Next: B83 continuity (WF24 handover package without claiming a staffed backup; pin CI actions; CI apt hardening), B84 rehearsal re-run, B85 closure.
+- B83 (done locally): continuity (`20261231020000_b83_continuity.sql`, BUSINESS-CONTINUITY §3/§8).
+  - WF24 v2: designation (owner, MFA, ≤ 180 days), founder absence (≤ 14 days) with pending-work snapshot, captured backup notification, 4-item checklist, acknowledgement (60 min) granting time-limited delegations, automatic intake restriction when unstaffed, `continuity_sweep` timer (ack timeout, expiry), founder restoration with summary; drill stamp.
+  - Delegations route ownership and never widen permissions; `intake_control` is the only delegable founder control.
+  - UI: HQ *Business continuity*; ops *Founder handover*.
+  - CI: `scripts/ci/install-browsers.sh` (bounded retries for the Playwright apt step), apt retries for PostgreSQL, action-pin check (`.github/action-pins.txt`).
+  - Resilience matrix and a fresh local load/soak run and backup drill (§8).
+  - **No backup operator is staffed** (L16/L25); R10 still needs a drill with a real person.
+- Next: B84 seven-day re-run (A/B/C × 3, identical seeds) and the 30-day controlled-clock rehearsal; then B85 closure.
 
 **B56–B70 checkpoint (2026-12-16, closed):** every batch has local/CI evidence; B59 hosted half BLOCKED (BLK-001).
 - Local counts: DB 865 assertions (0 failing files), unit 172 (+6 skipped, OSRM live), integration 140, E2E 36 Chromium.

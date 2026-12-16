@@ -1,0 +1,70 @@
+{
+  "generated_by": "tests/integration/wave-h-continuity.test.ts",
+  "environment": "local disposable database (VERIFIED_LOCAL at most)",
+  "staffing": "NOT STAFFED: the backup in this simulation is a seeded synthetic identity; R10 needs a drill with a real person",
+  "results": {
+    "unstaffed": {
+      "handover": "1d78b4e7-eb39-4cae-9c8a-9150be03adbb",
+      "refused_intake": true,
+      "intervention": "critical, auto-resolved after restore",
+      "workflow": {
+        "status": "completed",
+        "outcome": "restored",
+        "steps": [
+          "founder_unavailable",
+          "unstaffed_controls",
+          "restored"
+        ]
+      },
+      "summary_status": "unstaffed"
+    },
+    "drill": {
+      "designation": "16f1d2a0-5343-4cbf-91ce-45da62947d1e",
+      "handover": "e486ef29-a146-4ff7-be9a-d063aa0d4a14",
+      "interventions_assigned": 1,
+      "responsibilities": [
+        "intake_control",
+        "intervention_queue",
+        "support_replies"
+      ],
+      "refused": [
+        "designate_backup_operator",
+        "restore_founder_operations",
+        "set_intake_paused after restore"
+      ],
+      "backup_actions": 4,
+      "workflow": {
+        "status": "completed",
+        "outcome": "restored",
+        "steps": [
+          "founder_unavailable",
+          "backup_notification",
+          "pending_review",
+          "handover",
+          "restored"
+        ]
+      },
+      "last_drill_at": "2026-12-16T15:05:37.555Z"
+    },
+    "timeout": {
+      "handover": "285c76fb-28db-450b-9e3a-6c6686b68384",
+      "sequence": [
+        "awaiting_acknowledgement",
+        "unstaffed (ack timeout)",
+        "expired",
+        "restored"
+      ],
+      "workflow": {
+        "status": "completed",
+        "outcome": "restored",
+        "steps": [
+          "founder_unavailable",
+          "backup_notification",
+          "unstaffed_controls",
+          "expired",
+          "restored"
+        ]
+      }
+    }
+  }
+}

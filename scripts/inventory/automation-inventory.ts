@@ -46,6 +46,8 @@ const TIMER_PURPOSE: Record<string, string> = {
   expire_offers: "Expire route offers past their deadline (emits offer.expired → RELAY)",
   generate_due_recurring_orders: "Generate the next local day's recurring orders as drafts (idempotent per schedule and date)",
   pipeline_sweep: "Advance time-based merchant pipeline stages (AT_RISK, INACTIVE, activation)",
+  document_expiry_sweep: "WF22: captured 30/14/7/1-day document-expiry reminders, eligibility review at 7 days, automatic restriction at expiry",
+  continuity_sweep: "WF24: unacknowledged handovers become unstaffed (intake restricted), absence windows and designations expire",
   deliverPending: "Deliver captured notifications through the configured channel (capture-only unless live mode is configured)",
   worker_heartbeat: "Record liveness and throughput for the intervention queue and /api/ready",
   evaluate_alerts: "Raise and clear operational alerts against thresholds",

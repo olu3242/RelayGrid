@@ -5,15 +5,15 @@
     "docs/execution/evidence/seven-day-{A,B,C}.json"
   ],
   "totals": {
-    "steps": 207,
-    "implemented": 205,
-    "eligible": 94,
-    "automated": 89,
+    "steps": 209,
+    "implemented": 209,
+    "eligible": 93,
+    "automated": 92,
     "staging": 0,
-    "human": 113,
+    "human": 116,
     "simulated": 10,
-    "implementation_coverage": "99.0%",
-    "verified_automation_coverage": "94.7%",
+    "implementation_coverage": "100.0%",
+    "verified_automation_coverage": "98.9%",
     "staging_verified": "0.0%"
   },
   "workflows": [
@@ -390,23 +390,18 @@
     {
       "code": "WF24",
       "name": "Business continuity",
-      "steps": 5,
-      "implemented": 3,
-      "eligible": 4,
-      "automated": 0,
-      "local": 0,
+      "steps": 7,
+      "implemented": 7,
+      "eligible": 3,
+      "automated": 3,
+      "local": 3,
       "simulated": 0,
       "staging": 0,
-      "human": 1,
-      "partial": 1,
-      "blocked": 1,
-      "notImpl": 2,
-      "gaps": [
-        "Founder unavailable (NOT_IMPLEMENTED)",
-        "Backup operator notification intent (NOT_IMPLEMENTED)",
-        "Authorized handover (BLOCKED_EXTERNAL)",
-        "Unstaffed-operation controls (PARTIALLY_AUTOMATED)"
-      ]
+      "human": 4,
+      "partial": 0,
+      "blocked": 0,
+      "notImpl": 0,
+      "gaps": []
     },
     {
       "code": "WF25",
