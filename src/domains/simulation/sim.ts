@@ -12,7 +12,9 @@ export interface ScenarioConfig {
   operatingDaysPerMonth: number;
   merchants: number;
   dailyDeliveries: number;
-  mode: "founder_only" | "mixed";
+  /** founder_only: founder drives every route; mixed: founder fills courier declines; founder_first (B76): founder takes routes
+   *  while their weekly driving hours last, couriers cover the rest. */
+  mode: "founder_only" | "mixed" | "founder_first";
   founderHoursPerDay: number;
   scheduledShare: number; // 0..1, rest on-demand
   scheduledRouteDensity: number; // orders per scheduled route
@@ -203,8 +205,8 @@ export function simulate(cfg: ScenarioConfig): SimulationResult {
         decision, founder: false, unfulfilled: false, ...extra }); };
       if (decision === "deferred") { for (let i = 0; i < k - g.carried; i++) carry.push(g.zone ?? 0); day.deferredOrders += k - g.carried; day.rejectedOrders += g.carried; log({}); continue; }
       if (decision === "rejected") { day.rejectedOrders += k; log({}); continue; }
-      const founderTakes = founderMinutesLeft >= minutes && (cfg.mode === "founder_only" || rand() >= cfg.courierAcceptanceRate);
-      const accepted = founderTakes || (cfg.mode === "mixed" && (rand() < cfg.courierAcceptanceRate || rand() < cfg.courierAcceptanceRate));
+      const founderTakes = founderMinutesLeft >= minutes && (cfg.mode === "founder_only" || cfg.mode === "founder_first" || rand() >= cfg.courierAcceptanceRate);
+      const accepted = founderTakes || (cfg.mode !== "founder_only" && (rand() < cfg.courierAcceptanceRate || rand() < cfg.courierAcceptanceRate));
       if (!accepted) { day.unfulfilled += k; log({ unfulfilled: true }); continue; }
       if (founderTakes) { founderMinutesLeft -= minutes; day.founderRoutes++; day.founderDrivingCents += pay; day.founderMiles += total; day.founderMinutes += minutes; }
       if (decision === "approved") day.approvedRoutes++; else day.repricedRoutes++;

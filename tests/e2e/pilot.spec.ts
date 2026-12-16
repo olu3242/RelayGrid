@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { test, expect, type Page } from "@playwright/test";
 
 // End-to-end pilot day through the real UI against a seeded local database (synthetic data only).
@@ -137,4 +138,15 @@ test("governance pages render live records", async ({ page }) => {
   const body = await csv.text();
   expect(body.split("\n")[0]).toContain("SIMULATED");
   expect(body).toContain("founderEconomicIncomeCents");
+
+  // B76: the dashboard shows the same minimum sustainable configuration as the generated report (one engine, one input set)
+  const report = JSON.parse(readFileSync("docs/execution/evidence/founder-sustainability.json", "utf8")) as {
+    sensitivity_matrix: { targetCents: number; drivingBudgetHoursPerWeek: number; reachable: boolean; minimum: { daily: number; merchants: number; operatingDays: number } | null }[] };
+  const cell = report.sensitivity_matrix.find((x) => x.targetCents === 650000 && x.drivingBudgetHoursPerWeek === 20)!;
+  await page.goto("/app/economics");
+  const table = page.getByRole("region", { name: "Table: Minimum sustainable configuration" });
+  const row = table.getByRole("row").filter({ hasText: "$6,500.00/mo" });
+  await expect(row).toContainText(cell.reachable ? `${cell.minimum!.daily}/day · ${cell.minimum!.merchants} merchants · ${cell.minimum!.operatingDays} days` : "not sustainable");
+  await expect(page.getByRole("region", { name: "Table: Founder driving scenarios" }).getByRole("row")).toHaveCount(7);
+  await expect(page.getByRole("region", { name: "Table: What closes the $6,500 gap" })).toContainText("price");
 });

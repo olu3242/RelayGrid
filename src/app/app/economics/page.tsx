@@ -7,6 +7,7 @@ import {
   fixedOverheadCents, type FounderMetrics,
 } from "@/domains/economics/founder";
 import { DENSITY_POLICY_V1, simulate } from "@/domains/simulation/sim";
+import { drivingScenarios, evidenceOf, expensesByEvidence, leversFor, sensitivityMatrix, DRIVING_HOURS_PER_WEEK, EVIDENCE_CLASSES, SUSTAINABILITY_LIMITS } from "@/domains/economics/sustainability";
 import { Badge, Button, Card, DataLabel, PageHeader, Stat, Table, usd } from "../../_ui/ui";
 
 type SP = Record<string, string | string[] | undefined>;
@@ -24,6 +25,11 @@ export default async function Economics({ searchParams }: { searchParams: Promis
   const scen = scenarioGrid(base, assumptions);
   const bridge = calculationBridge(base, assumptions, 50);
   const stress = stressTest(base, assumptions, model);
+  // B76 founder sustainability: driving budgets per week, workload model, minimum sustainable configuration per objective
+  const sustain = sensitivityMatrix(assumptions);
+  const driving = drivingScenarios(45, 22, assumptions);
+  const lever = leversFor(650000, SUSTAINABILITY_LIMITS.maxFounderDrivingHoursPerWeek, { dailyDeliveries: 45, merchants: 8, operatingDays: 22 }, assumptions);
+  const byEvidence = expensesByEvidence(assumptions);
   const days = Number(sp.days_axis ?? base.operatingDaysPerMonth), density = Number(sp.density_axis ?? base.scheduledRouteDensity);
   const grid = sensitivity({ ...base, operatingDaysPerMonth: days }, assumptions, model, { merchants: SENSITIVITY_AXES.merchants, density: [density] });
   const bench = [densityBenchmark(base, DENSITY_POLICY_V1), densityBenchmark({ ...base, scheduledShare: 0.3, priceOverrideCents: 1199 }, DENSITY_POLICY_V1)];
@@ -133,9 +139,26 @@ export default async function Economics({ searchParams }: { searchParams: Promis
           <div className="mt-4"><Table label="Bridge from the legacy 50/day estimate" head={["Bridge step (model B, 50/day)", "Amount"]}
             rows={[...bridge.steps.map((b) => [b.step, usd(b.cents)]), [<strong key="t">Founder economic income</strong>, <strong key="v">{usd(bridge.founderEconomicIncomeCents)}</strong>]]} /></div>
         </Card>
+        <Card title="Founder sustainability (B76)" className="xl:col-span-3" label="simulated">
+          <p className="mb-2 text-xs text-cloud/60">Sustainable = founder driving ≤ {SUSTAINABILITY_LIMITS.maxFounderDrivingHoursPerWeek} h/week, total ≤ {SUSTAINABILITY_LIMITS.maxFounderTotalHoursPerWeek} h/week (driving + administration, acquisition, support, reconciliation, intervention), unserved ≤ 2%, courier net ≥ $20/h, ≤ {SUSTAINABILITY_LIMITS.maxDeliveriesPerMerchantDay} deliveries/merchant/day, no operating loss. Founder drives first within the weekly budget.</p>
+          <Table label="Minimum sustainable configuration" head={["Income objective", ...DRIVING_HOURS_PER_WEEK.map((h) => `${h} h/wk driving`)]}
+            rows={[300000, 500000, 650000, 800000, 1000000].map((t) => [`${usd(t)}/mo`, ...DRIVING_HOURS_PER_WEEK.map((h) => {
+              const m = sustain.find((x) => x.targetCents === t && x.drivingHoursPerWeek === h)!;
+              return m.reachable ? <span key={h} className="text-xs">{m.config!.dailyDeliveries}/day · {m.config!.merchants} merchants · {m.config!.operatingDays} days · {m.config!.founderTotalHoursPerWeek} h/wk</span>
+                : <span key={h} className="text-xs" title={m.blockingReasons.join(" | ")}><Badge tone="bad">not sustainable</Badge>{m.ignoringFounderHours ? ` ${m.ignoringFounderHours.dailyDeliveries}/day needs ${m.ignoringFounderHours.founderTotalHoursPerWeek} h/wk` : " not reachable ≤ 100/day"}</span>;
+            })])} />
+          <div className="mt-4"><Table label="Founder driving scenarios" head={["Driving budget", "Driven h/wk", "Other work h/wk", "Total h/wk", "Third-party couriers", "Founder driving pay", "Founder vehicle", "Operating profit", "Distributable", "Founder income", "Effective $/h", ""]}
+            rows={driving.map((x) => [`${x.drivingHoursPerWeek} h/wk`, x.founderDrivingHoursPerWeek, x.founderWorkloadHoursPerWeek, x.founderTotalHoursPerWeek, usd(x.thirdPartyCourierCents),
+              usd(x.founderDrivingCompCents), usd(x.founderVehicleCents), usd(x.operatingProfitCents), usd(x.distributableCents), usd(x.founderEconomicIncomeCents),
+              x.effectiveFounderHourlyCents === null ? "—" : usd(x.effectiveFounderHourlyCents),
+              x.sustainable ? <Badge key="s" tone="good">sustainable</Badge> : <span key="s" title={x.violations.join("; ")}><Badge tone="warn">over limits</Badge></span>])} /></div>
+          <div className="mt-4"><Table label="What closes the $6,500 gap" head={[`Lever (from 45/day · 8 merchants · 22 days · ${SUSTAINABILITY_LIMITS.maxFounderDrivingHoursPerWeek} h/wk driving: ${usd(lever.reference.founderEconomicIncomeCents)}/mo)`, "Required change", "Blocked by"]}
+            rows={lever.levers.map((l) => [l.lever.replace("_", " "), l.required, (l.blockedBy ?? []).join("; ") || "—"])} /></div>
+          <p className="mt-2 text-xs text-cloud/50">Founder driving pay is a business expense inside courier pay and is added back once in founder income; founder vehicle costs are founder-borne. Expense evidence: {EVIDENCE_CLASSES.map((c) => `${c} ${byEvidence[c].lines} line(s), ${usd(byEvidence[c].fixedMonthlyCents)}/mo fixed`).join(" · ")}. Courier pay is never a lever.</p>
+        </Card>
         <Card title="Assumptions registry" className="xl:col-span-3" label="assumption">
           <p className="mb-2 text-xs text-cloud/60">{assumptions.label} · <code>{assumptions.version}</code> · {issues.length === 0 ? <Badge tone="good">no double counting</Badge> : issues.map((i) => <Badge key={i.message} tone={i.severity === "error" ? "bad" : "warn"}>{i.message}</Badge>)}</p>
-          <Table head={["Category", "Scope", "Basis", "Amount", "Note"]} rows={assumptions.lines.map((l) => [l.category.replaceAll("_", " "), l.scope, l.basis.replaceAll("_", " "),
+          <Table head={["Category", "Scope", "Basis", "Evidence", "Amount", "Note"]} rows={assumptions.lines.map((l) => [l.category.replaceAll("_", " "), l.scope, l.basis.replaceAll("_", " "), evidenceOf(l, assumptions),
             l.basis === "founder_per_mile" ? `${l.amountCents}¢/mi` : l.basis === "pricing_policy" ? "per pricing policy" : l.basis === "working_capital_rate" ? `${l.amountCents} bps/yr` : usd(l.amountCents), <span key="n" className="text-cloud/60">{l.note}</span>])} />
           <p className="mt-2 text-xs text-cloud/50">Reserve target {assumptions.reserveMonthsOfFixedOverhead} months of overhead (built over {assumptions.reserveBuildMonths} months) · tax set-aside {assumptions.taxSetAsideBps / 100}% · tips {usd(assumptions.tipCentsPerDelivery)}/delivery (no data).
             Targets ($6,500/mo founder income, ≥$20/h courier net, ≥3 deliveries/h, ≤20% empty miles) are targets, not achievements. <Link className="text-signal" href="/app/hq">Command center →</Link></p>

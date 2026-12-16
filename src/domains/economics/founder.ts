@@ -158,8 +158,9 @@ export const METRIC_LABELS: Record<keyof FounderMetrics, string> = {
 
 export interface FounderEconomics { model: OperatingModelCode; assumptions: string; metrics: FounderMetrics; sim: SimulationResult; issues: AssumptionIssue[] }
 
-export function founderEconomics(base: ScenarioConfig, a: AssumptionSet, model: OperatingModelCode): FounderEconomics {
-  const cfg = { ...OPERATING_MODELS[model].apply(base), fixedOverheadMonthlyCents: fixedOverheadCents(a) };
+export function founderEconomics(base: ScenarioConfig, a: AssumptionSet, model: OperatingModelCode, opts: { keepMode?: boolean } = {}): FounderEconomics {
+  // B76: keepMode runs the caller's configuration as given (e.g. founder_first driving budgets); model still selects admin hours
+  const cfg = { ...(opts.keepMode ? base : OPERATING_MODELS[model].apply(base)), fixedOverheadMonthlyCents: fixedOverheadCents(a) };
   const sim = simulate(cfg);
   const m = sim.monthly, days = Math.max(sim.days.length, 1);
   const delivered = sim.days.reduce((s, d) => s + d.delivered, 0);

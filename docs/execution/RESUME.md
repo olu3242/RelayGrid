@@ -41,7 +41,18 @@
   - `dispatchRoute` and the capacity engine call `ensureRoutingConfidence`, which re-measures a stale estimate once and otherwise holds.
   - The ops table shows quality, ±%, source and time.
   - Harness `scripts/osrm/compare-san-antonio.ts`: BLOCKED (BLK-007: Geofabrik connection reset, no Docker daemon). Against the real OSRM engine on the synthetic graph, all 7 pairs were refused.
-- Next: B76 founder sustainability.
+- B76 (done; D-052 pending): founder sustainability.
+  - `src/domains/economics/sustainability.ts`:
+    - expense evidence classes (all planning lines are estimated; 0 actual or quoted);
+    - workload model `fw-planning-v1`;
+    - `founder_first` sim mode for weekly driving budgets (0/10/20/30/40/46 h);
+    - founder-pay double-count identities;
+    - minimum sustainable configuration per $3k–$10k objective;
+    - levers;
+    - B63 reconciliation with changed inputs.
+  - `/app/economics` shows it; E2E checks the dashboard against `founder-sustainability.json`.
+  - Finding: $6,500 at ≤ 20 h/wk driving needs 60/day, 10 merchants and 26 days (48.6 h/wk total). It is not reachable at 22 days. Price +19% is the only single lever that works from the 45/day reference.
+- Next: B77 Workflow OS (L23 WF20 scheduled close in America/Chicago; L33 WF10 separated from settlement).
 
 **B56–B70 checkpoint (2026-12-16, closed):** every batch has local/CI evidence; B59 hosted half BLOCKED (BLK-001).
 - Local counts: DB 865 assertions (0 failing files), unit 172 (+6 skipped, OSRM live), integration 140, E2E 36 Chromium.
