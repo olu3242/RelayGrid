@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { asUser } from "@/server/auth";
 import { myWorkspaces } from "@/server/workspaces";
 import { Button, Card, Flash, PageHeader, StatusBadge, Table, usd, short, when, Badge } from "../../_ui/ui";
-import { createOrder, importCsv, invite, pauseRecurring, requote, revokeInvite, saveRecurring, trackingLink, transition } from "./actions";
+import { contractPause, createOrder, importCsv, invite, memberControl, pauseRecurring, requote, revokeInvite, saveRecurring, trackingLink, transition } from "./actions";
 
 const NEXT: Record<string, { to: string; label: string }[]> = {
   quoted: [{ to: "confirmed", label: "Confirm" }, { to: "cancelled", label: "Cancel" }],
@@ -22,13 +22,19 @@ export default async function Merchant({ searchParams }: { searchParams: Promise
     const feedback = await q<{ rating: number; comment: string | null; order_id: string }>("select rating, comment, order_id::text from public.delivery_feedback where organization_id = $1 order by created_at desc limit 5", [org.organization_id]);
     const schedules = await q<{ id: string; name: string; days_of_week: number[]; window_start_local: string; window_end_local: string; starts_on: string; ends_on: string | null; active: boolean; paused_from: string | null; paused_until: string | null; version: number }>(
       "select id::text, name, days_of_week, window_start_local::text, window_end_local::text, starts_on::text, ends_on::text, active, paused_from::text, paused_until::text, version from public.recurring_schedules where organization_id = $1 order by created_at", [org.organization_id]);
+    const invoices = ["owner", "admin", "finance"].includes(org.role ?? "") ? await q<{ invoice_id: string; invoice_number: string; total_cents: string; outstanding_cents: string; due_on: string; aging_bucket: string }>(
+      "select invoice_id::text, invoice_number, total_cents::text, outstanding_cents::text, due_on::text, aging_bucket from public.merchant_receivables where organization_id = $1 order by period_end desc limit 12", [org.organization_id]) : [];
     const isAdmin = ["owner", "admin"].includes(org.role ?? "");
+    const pauses = await q<{ id: string; paused_from: string; paused_until: string | null; reason: string; ended_at: Date | null }>(
+      "select id::text, paused_from::text, paused_until::text, reason, ended_at from public.merchant_contract_pauses where organization_id = $1 order by created_at desc limit 10", [org.organization_id]);
     const invitations = isAdmin ? await q<{ id: string; email: string; role: string; expires_at: Date; accepted_at: Date | null; revoked_at: Date | null }>(
       "select id::text, email, role, expires_at, accepted_at, revoked_at from public.invitations where organization_id = $1 order by created_at desc limit 20", [org.organization_id]) : [];
-    return { org, orders, onboarding, feedback, schedules, invitations, isAdmin, canWrite: ["owner", "admin", "dispatcher"].includes(org.role ?? "") };
+    const members = isAdmin ? await q<{ user_id: string; display_name: string; email: string; role: string; status: string }>(
+      "select user_id::text, display_name, email, role, status from public.org_members($1)", [org.organization_id]) : [];
+    return { org, orders, onboarding, feedback, schedules, invitations, members, invoices, isAdmin, pauses, canWrite: ["owner", "admin", "dispatcher"].includes(org.role ?? "") };
   });
   if (!data) return <PageHeader title="Deliveries" subtitle="You are not a member of a merchant organization." />;
-  const { org, orders, onboarding, feedback, schedules, invitations, isAdmin, canWrite } = data;
+  const { org, orders, onboarding, feedback, schedules, invitations, members, invoices, isAdmin, canWrite, pauses } = data;
   const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   return (
     <>
@@ -55,6 +61,8 @@ export default async function Merchant({ searchParams }: { searchParams: Promise
           {["owner", "admin", "finance"].includes(org.role ?? "") && <Card title="Statement" label="recorded">
             <p className="text-sm text-cloud/70">Charges, credits and running balance for this month (CSV). Money is simulated until a processor is certified.</p>
             <a className="mt-2 inline-block text-sm font-semibold text-signal underline-offset-4 hover:underline" href={`/app/merchant/statement?org=${org.organization_id}`}>Download this month&apos;s statement</a>
+            <Table label="Invoices" head={["Invoice", "Total", "Outstanding", "Due", "Status"]} empty="No invoices issued yet." rows={invoices.map((i) => [
+              <a key="n" className="text-signal underline-offset-4 hover:underline" href={`/app/invoices/${i.invoice_id}`}>{i.invoice_number}</a>, usd(i.total_cents), usd(i.outstanding_cents), i.due_on, <StatusBadge key="s" s={i.aging_bucket} />])} />
           </Card>}
           <Card title="Recent feedback" label="recorded">
             <Table head={["Order", "Rating", "Comment"]} empty="No feedback yet." rows={feedback.map((f) => [short(f.order_id), "★".repeat(f.rating), f.comment ?? ""])} />
@@ -130,7 +138,29 @@ export default async function Merchant({ searchParams }: { searchParams: Promise
           </Card>
         )}
         {isAdmin && (
+          <Card title="Contract pause" className="xl:col-span-3" label="recorded">
+            <Table label="Contract pauses" head={["From", "Until", "Reason", "Status", ""]} empty="The contract has never been paused." rows={pauses.map((x) => [x.paused_from, x.paused_until ?? "until ended", x.reason,
+              <StatusBadge key="s" s={x.ended_at ? "ended" : "paused"} />,
+              x.ended_at ? "—" : <form key="e" action={contractPause}><input type="hidden" name="op" value="end" /><input type="hidden" name="id" value={x.id} /><Button variant="ghost">End pause</Button></form>])} />
+            <form action={contractPause} className="mt-3 flex flex-wrap items-end gap-2">
+              <input type="hidden" name="org" value={org.organization_id!} />
+              <label>Pause from<input name="from" type="date" required /></label>
+              <label>Until (optional)<input name="until" type="date" /></label>
+              <label className="min-w-60 flex-1">Reason<input name="reason" required minLength={5} /></label>
+              <Button variant="ghost">Pause contract</Button>
+            </form>
+            <p className="mt-2 text-xs text-cloud/45">While paused, recurring deliveries are skipped and each skipped date is recorded with your reason. One-off deliveries you create yourself are not blocked.</p>
+          </Card>
+        )}
+        {isAdmin && (
           <Card title="Team" className="xl:col-span-3" label="recorded">
+            <Table head={["Member", "Email", "Role", "Status", ""]} empty="No members." rows={members.map((m) => [m.display_name, m.email,
+              <form key="r" action={memberControl} className="flex items-center gap-1"><input type="hidden" name="org" value={org.organization_id!} /><input type="hidden" name="user" value={m.user_id} /><input type="hidden" name="op" value="role" />
+                <select name="role" defaultValue={m.role} aria-label={`Role for ${m.email}`}>{["owner", "admin", "dispatcher", "finance", "viewer"].map((r) => <option key={r} value={r}>{r}</option>)}</select>
+                <Button variant="ghost">Save role</Button></form>,
+              <StatusBadge key="s" s={m.status} />,
+              <form key="x" action={memberControl}><input type="hidden" name="org" value={org.organization_id!} /><input type="hidden" name="user" value={m.user_id} /><input type="hidden" name="op" value="remove" /><Button variant="ghost">Remove</Button></form>])} />
+            <h3 className="mt-4 text-sm font-medium text-cloud/70">Invitations</h3>
             <Table head={["Email", "Role", "Expires", "State", ""]} empty="No invitations yet." rows={invitations.map((i) => [i.email, i.role, when(i.expires_at),
               <StatusBadge key="s" s={i.accepted_at ? "accepted" : i.revoked_at ? "revoked" : new Date(i.expires_at) < new Date() ? "expired" : "pending"} />,
               !i.accepted_at && !i.revoked_at ? <form key="r" action={revokeInvite}><input type="hidden" name="id" value={i.id} /><Button variant="ghost">Revoke</Button></form> : null])} />

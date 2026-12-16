@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { test, expect, type Page } from "@playwright/test";
 
 // End-to-end pilot day through the real UI against a seeded local database (synthetic data only).
@@ -69,6 +70,9 @@ test("G01 through the UI: merchant → ops → courier → finance → HQ → tr
   await page.goto("/app/ops");
   await page.getByRole("button", { name: "Plan routes" }).click();
   await expect(flash(page)).toContainText("Planned 1 route(s) covering 1 order(s)");
+  // B75: the routing basis is disclosed (quality, band, source, time) before an offer is made
+  await expect(page.getByLabel("Routing confidence").first()).toContainText(/APPROXIMATE ±25%/);
+  await expect(page.getByLabel("Routing confidence").first()).toContainText("approx");
   await page.getByRole("button", { name: /^Offer$/ }).first().click();
   await expect(flash(page)).toContainText(/Offered to \d courier\(s\)/);
 
@@ -76,8 +80,15 @@ test("G01 through the UI: merchant → ops → courier → finance → HQ → tr
   await signIn(page, "eve@couriers.test");
   await page.goto("/app/courier");
   await expect(page.getByText("guaranteed + tips")).toBeVisible();
+  // B74: every cost component is disclosed separately before acceptance
+  const breakdown = page.getByLabel("Offer cost breakdown").first();
+  for (const k of ["Loaded", "Empty between stops", "Return (counted)", "Merchant wait", "Service", "Vehicle cost"]) await expect(breakdown.getByText(k, { exact: true })).toBeVisible();
+  await expect(breakdown).toContainText("/working h incl. return");
   await page.getByRole("button", { name: "Accept" }).first().click();
   await expect(flash(page)).toContainText("Route accepted");
+  // B74: true earnings are read back from the database after acceptance (engaged, working, available hours)
+  await expect(page.getByText("Net / working h")).toBeVisible();
+  await expect(page.getByText(/1 route\(s\) · guaranteed \$/)).toBeVisible();
   const step = async (name: string) => { await page.getByRole("button", { name, exact: true }).click(); await expect(flash(page)).toContainText("Marked"); };
   await step("arrived pickup");
   await page.getByPlaceholder("scan / reference").fill("E2E-001");
@@ -127,4 +138,15 @@ test("governance pages render live records", async ({ page }) => {
   const body = await csv.text();
   expect(body.split("\n")[0]).toContain("SIMULATED");
   expect(body).toContain("founderEconomicIncomeCents");
+
+  // B76: the dashboard shows the same minimum sustainable configuration as the generated report (one engine, one input set)
+  const report = JSON.parse(readFileSync("docs/execution/evidence/founder-sustainability.json", "utf8")) as {
+    sensitivity_matrix: { targetCents: number; drivingBudgetHoursPerWeek: number; reachable: boolean; minimum: { daily: number; merchants: number; operatingDays: number } | null }[] };
+  const cell = report.sensitivity_matrix.find((x) => x.targetCents === 650000 && x.drivingBudgetHoursPerWeek === 20)!;
+  await page.goto("/app/economics");
+  const table = page.getByRole("region", { name: "Table: Minimum sustainable configuration" });
+  const row = table.getByRole("row").filter({ hasText: "$6,500.00/mo" });
+  await expect(row).toContainText(cell.reachable ? `${cell.minimum!.daily}/day · ${cell.minimum!.merchants} merchants · ${cell.minimum!.operatingDays} days` : "not sustainable");
+  await expect(page.getByRole("region", { name: "Table: Founder driving scenarios" }).getByRole("row")).toHaveCount(7);
+  await expect(page.getByRole("region", { name: "Table: What closes the $6,500 gap" })).toContainText("price");
 });

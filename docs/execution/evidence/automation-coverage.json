@@ -5,15 +5,15 @@
     "docs/execution/evidence/seven-day-{A,B,C}.json"
   ],
   "totals": {
-    "steps": 204,
-    "implemented": 194,
-    "eligible": 94,
-    "automated": 81,
+    "steps": 209,
+    "implemented": 209,
+    "eligible": 93,
+    "automated": 92,
     "staging": 0,
-    "human": 110,
+    "human": 116,
     "simulated": 10,
-    "implementation_coverage": "95.1%",
-    "verified_automation_coverage": "86.2%",
+    "implementation_coverage": "100.0%",
+    "verified_automation_coverage": "98.9%",
     "staging_verified": "0.0%"
   },
   "workflows": [
@@ -85,20 +85,17 @@
       "code": "WF05",
       "name": "Fleet onboarding",
       "steps": 9,
-      "implemented": 7,
-      "eligible": 3,
-      "automated": 1,
-      "local": 1,
+      "implemented": 9,
+      "eligible": 2,
+      "automated": 2,
+      "local": 2,
       "simulated": 0,
       "staging": 0,
-      "human": 6,
+      "human": 7,
       "partial": 0,
       "blocked": 0,
-      "notImpl": 2,
-      "gaps": [
-        "Vehicles (NOT_IMPLEMENTED)",
-        "Fleet statement (NOT_IMPLEMENTED)"
-      ]
+      "notImpl": 0,
+      "gaps": []
     },
     {
       "code": "WF06",
@@ -169,12 +166,12 @@
       "name": "Delivery completion",
       "steps": 6,
       "implemented": 6,
-      "eligible": 0,
-      "automated": 0,
-      "local": 0,
+      "eligible": 1,
+      "automated": 1,
+      "local": 1,
       "simulated": 0,
       "staging": 0,
-      "human": 6,
+      "human": 5,
       "partial": 0,
       "blocked": 0,
       "notImpl": 0,
@@ -248,37 +245,33 @@
       "code": "WF15",
       "name": "Order cancellation",
       "steps": 4,
-      "implemented": 3,
+      "implemented": 4,
       "eligible": 3,
-      "automated": 2,
-      "local": 1,
+      "automated": 3,
+      "local": 2,
       "simulated": 1,
       "staging": 0,
       "human": 1,
       "partial": 0,
       "blocked": 0,
-      "notImpl": 1,
-      "gaps": [
-        "Courier compensation assessment (NOT_IMPLEMENTED)"
-      ]
+      "notImpl": 0,
+      "gaps": []
     },
     {
       "code": "WF16",
       "name": "Merchant billing",
-      "steps": 5,
-      "implemented": 4,
+      "steps": 6,
+      "implemented": 6,
       "eligible": 3,
-      "automated": 2,
-      "local": 2,
+      "automated": 3,
+      "local": 3,
       "simulated": 0,
       "staging": 0,
-      "human": 2,
+      "human": 3,
       "partial": 0,
       "blocked": 0,
-      "notImpl": 1,
-      "gaps": [
-        "Invoice (NOT_IMPLEMENTED)"
-      ]
+      "notImpl": 0,
+      "gaps": []
     },
     {
       "code": "WF17",
@@ -332,56 +325,49 @@
       "code": "WF20",
       "name": "Founder daily close",
       "steps": 4,
-      "implemented": 3,
-      "eligible": 3,
-      "automated": 2,
-      "local": 2,
+      "implemented": 4,
+      "eligible": 4,
+      "automated": 4,
+      "local": 4,
       "simulated": 0,
       "staging": 0,
-      "human": 1,
+      "human": 0,
       "partial": 0,
       "blocked": 0,
-      "notImpl": 1,
-      "gaps": [
-        "Capacity release (NOT_IMPLEMENTED)"
-      ]
+      "notImpl": 0,
+      "gaps": []
     },
     {
       "code": "WF21",
       "name": "Agent governance",
       "steps": 10,
-      "implemented": 9,
-      "eligible": 7,
+      "implemented": 10,
+      "eligible": 6,
       "automated": 6,
       "local": 6,
-      "simulated": 0,
-      "staging": 0,
-      "human": 3,
-      "partial": 0,
-      "blocked": 0,
-      "notImpl": 1,
-      "gaps": [
-        "Outcome feedback (NOT_IMPLEMENTED)"
-      ]
-    },
-    {
-      "code": "WF22",
-      "name": "Document expiration",
-      "steps": 7,
-      "implemented": 5,
-      "eligible": 3,
-      "automated": 1,
-      "local": 1,
       "simulated": 0,
       "staging": 0,
       "human": 4,
       "partial": 0,
       "blocked": 0,
-      "notImpl": 2,
-      "gaps": [
-        "Expiration threshold timer (NOT_IMPLEMENTED)",
-        "Renewal notification intent (NOT_IMPLEMENTED)"
-      ]
+      "notImpl": 0,
+      "gaps": []
+    },
+    {
+      "code": "WF22",
+      "name": "Document expiration",
+      "steps": 9,
+      "implemented": 9,
+      "eligible": 3,
+      "automated": 3,
+      "local": 3,
+      "simulated": 0,
+      "staging": 0,
+      "human": 6,
+      "partial": 0,
+      "blocked": 0,
+      "notImpl": 0,
+      "gaps": []
     },
     {
       "code": "WF23",
@@ -404,23 +390,18 @@
     {
       "code": "WF24",
       "name": "Business continuity",
-      "steps": 5,
-      "implemented": 3,
-      "eligible": 4,
-      "automated": 0,
-      "local": 0,
+      "steps": 7,
+      "implemented": 7,
+      "eligible": 3,
+      "automated": 3,
+      "local": 3,
       "simulated": 0,
       "staging": 0,
-      "human": 1,
-      "partial": 1,
-      "blocked": 1,
-      "notImpl": 2,
-      "gaps": [
-        "Founder unavailable (NOT_IMPLEMENTED)",
-        "Backup operator notification intent (NOT_IMPLEMENTED)",
-        "Authorized handover (BLOCKED_EXTERNAL)",
-        "Unstaffed-operation controls (PARTIALLY_AUTOMATED)"
-      ]
+      "human": 4,
+      "partial": 0,
+      "blocked": 0,
+      "notImpl": 0,
+      "gaps": []
     },
     {
       "code": "WF25",

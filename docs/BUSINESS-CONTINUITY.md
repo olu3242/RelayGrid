@@ -66,29 +66,41 @@ Everything that needs a person becomes exactly one intervention per (source, ent
 | Offline sync conflict | `wave-g-reliability` | Previously returned to the device only; now recorded once, queued, and reviewed by operations |
 | Provider callbacks (B66) | `wave-g-provider-callbacks` | Duplicate, out-of-order, unknown and contradictory events are recorded and queued, never lost |
 
-## 3. Backup operator coverage (L16 standard operating procedure)
+## 3. Backup operator coverage and founder unavailability (WF24, B83) {#backup-operator}
 
-**Status: NOT STAFFED.** No backup operator exists. Nothing in the system assumes one:
-- the setting `backup_operator_user_id` is `null`;
-- the queue shows a standing continuity item;
-- every overdue escalation states that nobody is staffed.
+**Status: NOT STAFFED.** No backup operator exists. The system now handles the founder's absence either way, and never assumes one:
+- with nobody designated, the standing continuity item says *No backup operator is staffed*;
+- a designated person who has never drilled shows *designated but not drilled*;
+- R10 stays NOT_TESTED until a drill with a **real** person is recorded. The local drill (`wave-h-continuity`) uses the seeded synthetic dispatcher identity and proves the mechanism, not the staffing.
 
-R10 stays NOT_TESTED, and the controlled-pilot gate stays NO-GO on it.
+**Mechanism** (`20261231020000_b83_continuity.sql`):
+
+| Step | Command | Who | Effect |
+|---|---|---|---|
+| Designate | `designate_backup_operator(user, responsibilities, until, reason)` | founder (owner, MFA) | Only an existing platform dispatcher/admin with MFA enrolled; at most 180 days; one active designation; audited. Mirrors `backup_operator_user_id` |
+| Declare absence | `declare_founder_unavailable(until, reason, drill)` | founder | At most 14 days. Snapshots pending work (interventions, waiting workflows, support, exceptions, unrouted orders, open offers, payouts awaiting approval) |
+| Notify | (automatic) | system | In-app notification intent to the backup (captured; nothing external) |
+| Checklist | `complete_handover_item` × 4 | backup | Read briefing · review pending work · confirm hard stops · confirm founder escalation path |
+| Acknowledge | `acknowledge_handover` | backup (MFA) | Within `continuity_ack_minutes` (60). Grants time-limited delegations ending with the absence. Open, non-finance items the backup's role can act on are assigned to them |
+| Unstaffed | (automatic) | system | No designation, an acknowledgement deadline missed, or the designation revoked: **new on-demand intake is paused** (recurring commitments, returns and operations-entered orders continue). A critical continuity intervention opens |
+| Expiry | `continuity_sweep` (worker tick) | system | At the window's end delegations expire and assignments return to the founder. Expiry never reopens intake by itself |
+| Restore | `restore_founder_operations(id, note)` | founder | Ends delegations, reopens intake, and records a summary (backup's audited actions, items opened/resolved, pending work before and after). A completed drill is stamped on the designation |
+
+**Delegations never widen permissions.** A delegation routes ownership; the backup can only do what their own platform role already allows. The single founder control a delegated backup may use is `intake_control` (pause or reopen new intake). The database enforces these hard stops:
+- money movement, payouts and refunds beyond authorized recovery actions;
+- pricing and courier pay;
+- permissions and designations;
+- readiness decisions;
+- any communication outside the templates, and any hosted-database change.
 
 **Procedure, once a person is recruited:**
-1. **Identity.** HQ invites them as a platform `dispatcher` (or `admin` if dead-letter requeue is needed). They enrol MFA, which aal2 privileged actions require.
-2. **Record.** Founder settings: set `backup_operator_user_id` to their user id. The continuity item clears automatically.
-3. **Scope.** Overdue items are handed to them and they may act on those items. They cannot change pricing, payouts, courier compensation or readiness decisions; the database enforces these limits.
-4. **Training.** Shadow two operating days, using RUNBOOKS §4 (dispatcher daily) and §6.
-5. **Drill (quarterly and before the pilot).** The founder is "unavailable" for one synthetic operating day:
-   - the backup works the queue;
-   - success means every critical item is acknowledged within 15 minutes and none goes unhandled past its deadline;
-   - record the drill as readiness evidence for R10. Only a drill with a real person counts.
-6. **Handover.** Daily, the backup reads the founder briefing and the open queue. Every action they take is in the intervention history and the audit log.
-7. **Hard stops** (call the founder or wait):
-   - money movement beyond the authorized recovery actions;
-   - any merchant or courier communication outside the templates;
-   - any hosted-database change.
+1. **Identity.** HQ invites them as a platform `dispatcher` (or `admin` if dead-letter requeue is needed). They enrol MFA.
+2. **Designate.** On `/app/hq`, *Business continuity*: designate them, choose their responsibilities and set the validity.
+3. **Training.** Shadow two operating days, using RUNBOOKS §4 (dispatcher daily) and §6.
+4. **Drill (quarterly and before the pilot).** Declare a short *drill* absence. The backup completes the checklist on `/app/ops` and acknowledges, then works the queue. Restore with a note.
+   - Success: acknowledgement within the window, and every critical item acknowledged within 15 minutes, with none unhandled past its deadline.
+   - Record it as R10 evidence. Only a drill with a real person counts.
+5. **Real absence.** The same steps. If the backup does not acknowledge in time, intake pauses automatically and the queue says so.
 
 ## 4. Recovery actions marked `manual:`
 
@@ -172,3 +184,38 @@ The B36 sweep remains as it was (`99_b36_retention`, `99_b46_retention_status`, 
 - every purge is logged, and purged evidence is never served.
 
 The R24 publication gate is unchanged. Deletion was never activated against hosted or real customer records.
+
+## 8. B83 resilience verification (local; 2026-12-16)
+
+Each row names the test that exercises the failure and its latest result. All runs are local, on disposable synthetic data; none is hosted evidence.
+
+| Concern | Evidence | Latest result |
+|---|---|---|
+| Worker restart | `wave-e-worker-shutdown`, `wave-g-reliability` | pass (integration 169/169 at e305178; B83 run below) |
+| Service (database) interruption | `wave-g-reliability` (pooled connections killed mid-run) | pass: next tick recovers, the event completes |
+| Provider outage | `wave-c` routing fallback, `wave-g-provider-callbacks`, WF23 hold/fallback, B80 reconciliation dead-letter | pass: approximate fallback with reason; callbacks queued, never lost |
+| Lost connectivity | `wave-d-offline.spec` (E2E), offline sync conflict in `wave-g-reliability` | pass: queued offline, replayed once, conflicts reviewed |
+| Queue recovery | lease expiry and duplicate-worker tests, dead-letter requeue with reason | pass: 0 events processed other than exactly once |
+| Storage reconciliation | missing-object intervention (`wave-e-retention`), drill `evidence_references`, B81 erasure | pass: every reference verified against its SHA-256 |
+| Backup restoration | `scripts/backup-drill.sh` (G48) | pass: 106 tables, 769 rows identical; recovery 2.8 s (backup 0.17 s, restore 1.3 s, validate 1.3 s), dump 1.3 MB |
+| Audit continuity | drill `audit_continuity` | pass: same counts, same last event, append-only guards intact |
+| Ledger integrity | drill `ledger_balance`, trial balance on the restored copy | pass: 3 entries, 0 unbalanced, identical totals |
+| Retention sweep (disposable data) | `99_b36_retention`, `99_b46_retention_status`, `wave-e-retention` | pass: off by default; holds respected |
+| Founder unavailability | `99_b83_continuity` (63 assertions), `wave-h-continuity` | pass: drill with a **synthetic** identity; no one staffed |
+
+**Load and soak (`load-local.json`, LOCAL MEASUREMENT — not hosted capacity).** 4 vCPU Xeon at 2.3 GHz, 15.7 GB RAM; app and PostgreSQL on one host. p95 is shown only for n ≥ 20 and p99 only for n ≥ 100.
+
+| Measure | n | p50 | p95 | p99 | Throughput |
+|---|---|---|---|---|---|
+| Concurrent bookings (20 in flight) | 200 | 21 ms | 72 ms | 82 ms | ≈ 735 bookings/s |
+| Order transition (triggers included) | 120 | 2.6 ms | 5.6 ms | 6.5 ms | |
+| Settlement | 24 | 3.4 ms | 8.3 ms | n < 100 | |
+| Queue: 2,000 events, 2 workers, batch 50 | 40 | 30 ms | 42 ms | n < 100 | ≈ 2,970 events/s, 0 not exactly once |
+| Offer acceptance under contention | 8 routes | 6.8 ms | n < 20 | n < 20 | 8 of 8 with exactly one winner |
+| Dashboards (ops health, queue, refresh, trial balance, statement, export) | 100 each | 0.8–5.2 ms | 1.0–5.6 ms | 1.4–10.2 ms | |
+| Soak 60 s (100 events/s plus 1 booking/s), event end to end | 1,000 per 10 s window | 71–93 ms | 135–160 ms | 153–202 ms | backlog ≤ 1 per window, 0 errors, drained 1.0 s after stop |
+
+**Classified separately (not claimed):**
+- **Manual accessibility review:** NOT_TESTED. Automated axe checks run for every persona at every viewport, but a human screen-reader pass has not been done.
+- **Hosted load and soak:** BLOCKED (BLK-001, R11). No hosted environment exists.
+- **Real backup operator drill:** NOT_TESTED (R10).

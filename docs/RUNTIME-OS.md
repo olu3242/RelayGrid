@@ -13,10 +13,10 @@ The runtime is the existing transactional outbox plus the worker. B65 added no q
 | Shutdown | SIGTERM finishes the event in hand and releases the rest with the attempt refunded (`outbox_release`) |
 | Correlation | The handler runs under the event's correlation id. Downstream agent runs and notifications inherit it (B39) |
 | Timers | Each worker `tick`: `processBatch` → `expire_offers()` (B64) → `deliverPending` → heartbeat → alert evaluation |
-| Idempotency | Delivery is at-least-once (L21). Handlers dedupe by business key, workflow step runs by causation id, and payout instructions by idempotency key |
+| Idempotency | B78: delivery stays at-least-once, but each claim carries a lease epoch and the handler commits with a fenced completion in one transaction (L21 resolved locally). Agent runs dedupe on the source event; handlers also dedupe by business key, step runs by causation id and payout instructions by idempotency key. Details: RUNTIME-RELIABILITY.md |
 
 ## Timers that do not exist yet (documented gaps)
-- Recurring order generation (WF03) and operating-day close (WF20) are operations actions. There is no cron.
+- ~~Recurring order generation (WF03) and operating-day close (WF20) are operations actions.~~ WF03 runs on the tick since B67, and WF20 since B77 (`run_scheduled_day_close`, 21:00 America/Chicago).
 - Courier document-expiry reminders (WF22) are not implemented. Dispatch already excludes couriers with expired documents.
 
 **Environment.** Everything above is exercised against a local disposable Postgres in CI. No hosted worker is deployed (hosted deployment is deferred; BLK-001).

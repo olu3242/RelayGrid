@@ -1,0 +1,158 @@
+{
+  "generated_by": "scripts/osrm/compare-san-antonio.ts",
+  "status": "BLOCKED",
+  "status_rule": "MEASURED_LOCAL only when every pair is answered by an OSRM engine on a real extract (ROAD_NETWORK_LOCAL); otherwise BLOCKED",
+  "osrm_url_configured": true,
+  "blockers": [
+    {
+      "id": "BLK-ROAD-4",
+      "what": "OSRM graph coverage",
+      "detail": "OSRM_URL answered but not every San Antonio pair snapped to its graph (see rows)"
+    }
+  ],
+  "approximate_band_pct": 25,
+  "computed_for": "2027-01-05T17:00:00.000Z",
+  "rows": [
+    {
+      "pair": "downtown -> medical_center",
+      "approximate": {
+        "miles": 10.15,
+        "minutes": 26,
+        "quality": "APPROXIMATE",
+        "uncertainty_pct": 25,
+        "label": "haversine x 1.30 detour — NOT a road measurement"
+      },
+      "road": {
+        "miles": null,
+        "minutes": null,
+        "quality": "UNAVAILABLE",
+        "status": "error",
+        "max_snap_m": 11102206,
+        "reason": "a point is 11102206 m from the road network (limit 250 m)"
+      },
+      "approx_minus_road_pct": null,
+      "within_disclosed_band": null
+    },
+    {
+      "pair": "downtown -> airport",
+      "approximate": {
+        "miles": 9.76,
+        "minutes": 25,
+        "quality": "APPROXIMATE",
+        "uncertainty_pct": 25,
+        "label": "haversine x 1.30 detour — NOT a road measurement"
+      },
+      "road": {
+        "miles": null,
+        "minutes": null,
+        "quality": "UNAVAILABLE",
+        "status": "error",
+        "max_snap_m": 11092618,
+        "reason": "a point is 11092618 m from the road network (limit 250 m)"
+      },
+      "approx_minus_road_pct": null,
+      "within_disclosed_band": null
+    },
+    {
+      "pair": "airport -> stone_oak",
+      "approximate": {
+        "miles": 9.68,
+        "minutes": 25,
+        "quality": "APPROXIMATE",
+        "uncertainty_pct": 25,
+        "label": "haversine x 1.30 detour — NOT a road measurement"
+      },
+      "road": {
+        "miles": null,
+        "minutes": null,
+        "quality": "UNAVAILABLE",
+        "status": "error",
+        "max_snap_m": 11095354,
+        "reason": "a point is 11095354 m from the road network (limit 250 m)"
+      },
+      "approx_minus_road_pct": null,
+      "within_disclosed_band": null
+    },
+    {
+      "pair": "medical_center -> northwest",
+      "approximate": {
+        "miles": 7.57,
+        "minutes": 19,
+        "quality": "APPROXIMATE",
+        "uncertainty_pct": 25,
+        "label": "haversine x 1.30 detour — NOT a road measurement"
+      },
+      "road": {
+        "miles": null,
+        "minutes": null,
+        "quality": "UNAVAILABLE",
+        "status": "error",
+        "max_snap_m": 11106765,
+        "reason": "a point is 11106765 m from the road network (limit 250 m)"
+      },
+      "approx_minus_road_pct": null,
+      "within_disclosed_band": null
+    },
+    {
+      "pair": "downtown -> south",
+      "approximate": {
+        "miles": 5.77,
+        "minutes": 15,
+        "quality": "APPROXIMATE",
+        "uncertainty_pct": 25,
+        "label": "haversine x 1.30 detour — NOT a road measurement"
+      },
+      "road": {
+        "miles": null,
+        "minutes": null,
+        "quality": "UNAVAILABLE",
+        "status": "error",
+        "max_snap_m": 11092618,
+        "reason": "a point is 11092618 m from the road network (limit 250 m)"
+      },
+      "approx_minus_road_pct": null,
+      "within_disclosed_band": null
+    },
+    {
+      "pair": "south -> stone_oak",
+      "approximate": {
+        "miles": 24.98,
+        "minutes": 63,
+        "quality": "APPROXIMATE",
+        "uncertainty_pct": 25,
+        "label": "haversine x 1.30 detour — NOT a road measurement"
+      },
+      "road": {
+        "miles": null,
+        "minutes": null,
+        "quality": "UNAVAILABLE",
+        "status": "error",
+        "max_snap_m": 11095354,
+        "reason": "a point is 11095354 m from the road network (limit 250 m)"
+      },
+      "approx_minus_road_pct": null,
+      "within_disclosed_band": null
+    },
+    {
+      "pair": "northwest -> south",
+      "approximate": {
+        "miles": 22.63,
+        "minutes": 57,
+        "quality": "APPROXIMATE",
+        "uncertainty_pct": 25,
+        "label": "haversine x 1.30 detour — NOT a road measurement"
+      },
+      "road": {
+        "miles": null,
+        "minutes": null,
+        "quality": "UNAVAILABLE",
+        "status": "error",
+        "max_snap_m": 11106765,
+        "reason": "a point is 11106765 m from the road network (limit 250 m)"
+      },
+      "approx_minus_road_pct": null,
+      "within_disclosed_band": null
+    }
+  ],
+  "consequence": "Every San Antonio distance stays APPROXIMATE (±25%). Offers on routes above routing_confidence.max_uncertainty_pct, stale or UNAVAILABLE are held (B75)"
+}

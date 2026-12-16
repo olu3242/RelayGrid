@@ -9,6 +9,7 @@ Migration `20261223040000_b67_recurring_automation.sql`; tests `tests/db/99_b67_
 | Duplicate prevention | `recurring_generation_log` PK (schedule_id, on_date). Re-running a date or the tick creates nothing; `generate_recurring_orders` counts only created orders. |
 | Effective / end dates | `starts_on` / `ends_on` respected; non-scheduled weekdays skipped. |
 | Pause | `pause_recurring_schedule(id, from, until, reason)`; dates in the window log `skipped_paused`; audited `recurring.paused` / `recurring.resumed`. |
+| Contract pause (B82) | `pause_merchant_contract(org, from, until?, reason)` pauses every schedule of the merchant; dates log `skipped_contract_paused` with the reason. `end_merchant_contract_pause(id)`. Merchant owner/admin or platform owner/admin; audited `merchant_contract.paused` / `merchant_contract.resumed`. Checked after the schedule pause, before overrides. |
 | Holidays | `set_recurring_override(org, schedule?, date, reason)` — schedule null = whole organization; logs `skipped_override`. `clear_recurring_override(id)`. |
 | Contract versioning | `version` bumps when template, days, window, tz, starts_on or ends_on change; each generated date records the version used, so later dates use the new template and earlier ones keep theirs. |
 | Cancellation | Generated orders cancel like any order; the log keeps `created` so the date is not regenerated. |

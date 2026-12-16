@@ -17,7 +17,7 @@ const SELF_TEST = process.argv.includes("--self-test");
 // a self-test against a local database proves the verifier's mechanics only; it never writes hosted evidence
 const OUT = SELF_TEST ? (process.env.SELF_TEST_OUT ?? "/dev/stdout") : "docs/execution/evidence/hosted-drift.json";
 // configuration the hosted deployment needs (names only); see src/server/env.ts and the adapters
-const REQUIRED_ENV = ["APP_ENV", "AUTH_MODE", "AUTH_SITE_URL", "DATABASE_URL", "SESSION_SECRET", "SUPABASE_URL", "SUPABASE_ANON_KEY",
+const REQUIRED_ENV = ["APP_ENV", "AUTH_MODE", "AUTH_SITE_URL", "DATABASE_URL", "SESSION_SECRET", "TRUSTED_PROXY", "RATE_LIMIT_SALT", "SUPABASE_URL", "SUPABASE_ANON_KEY",
   "SUPABASE_EXPECTED_REF", "SUPABASE_JWKS", "SUPABASE_SERVICE_ROLE_KEY", "EVIDENCE_BACKEND", "EVIDENCE_BUCKET"];
 const OPTIONAL_ENV = ["SUPABASE_JWT_SECRET", "OSRM_URL", "OSRM_TIMEOUT_MS", "OSRM_MAX_SNAP_METERS", "INFERENCE_PROVIDER", "INFERENCE_MODEL", "PAYMENTS_WEBHOOK_SECRET"];
 

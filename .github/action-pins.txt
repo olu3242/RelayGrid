@@ -1,0 +1,7 @@
+# B83 (L22): every `uses:` in .github/workflows must be pinned to a 40-character commit SHA, or be listed here.
+# A listed action runs on a mutable major tag until a maintainer verifies the commit for that tag from the action's own
+# repository and replaces the tag with the SHA (and a `# vN` comment). This session could not read third-party action
+# repositories, so no SHA was invented. Format: <owner>/<repo>@<ref>  <reason>
+actions/checkout@v4          pending SHA verification (GitHub-owned)
+actions/setup-node@v4        pending SHA verification (GitHub-owned)
+actions/upload-artifact@v4   pending SHA verification (GitHub-owned)

@@ -1,6 +1,6 @@
 import { asUser } from "@/server/auth";
 import { Button, Card, Flash, PageHeader, StatusBadge, Table, when } from "../../_ui/ui";
-import { addProspect, advance, closeTask, qualify } from "./actions";
+import { addProspect, advance, closeTask, qualify, recordLegacyEvidence } from "./actions";
 import { PIPELINE_STAGES } from "@/domains/commercial/pipeline";
 
 const STAGES = ["lead", "contacted", "qualified", "pilot_offered", "onboarding", "won", "lost"];
@@ -14,6 +14,8 @@ export default async function CRM({ searchParams }: { searchParams: Promise<Reco
     tasks: await q<{ id: string; kind: string; title: string; owner_role: string; due_at: Date | null; detail: Record<string, unknown> }>(
       "select id::text, kind, title, owner_role, due_at, detail from public.prospect_tasks where status = 'open' order by due_at nulls last limit 50"),
     merchants: await q<{ id: string; name: string }>("select id::text, name from public.organizations where kind = 'merchant' order by name"),
+    lifecycle: await q<{ prospect_id: string; business_name: string; pipeline_stage: string; organization_id: string | null; steps: { step: string; status: string; legacy?: boolean }[]; next_step: string | null; legacy_evidence: boolean }>(
+      "select prospect_id::text, business_name, pipeline_stage, organization_id::text, steps, next_step, legacy_evidence from public.merchant_lifecycle_board() where organization_id is not null limit 50"),
     drafts: await q<{ subject: string | null; body: string; created_at: Date }>("select subject, body, created_at from public.notifications where category = 'marketing_draft' order by created_at desc limit 5"),
   }));
   const pipeline = STAGES.map((s) => ({ s, n: d.prospects.filter((p) => p.stage === s).length, daily: d.prospects.filter((p) => p.stage === s).reduce((a, p) => a + (p.est_daily_orders ?? 0), 0) }));
@@ -33,6 +35,28 @@ export default async function CRM({ searchParams }: { searchParams: Promise<Reco
             <div key={s} className="rounded-xl border border-cloud/10 p-2"><div className="text-[10px] uppercase text-cloud/50">{s.replaceAll("_", " ")}</div><div className="font-display text-xl">{d.stageCounts.find((c) => c.s === s)?.n ?? 0}</div></div>
           ))}</div>
           <p className="mt-2 text-[11px] text-cloud/45">Stages move only when evidence is recorded (qualification answers, interview notes, accepted price, signed commitment, activation gates, deliveries). Nothing here contacts a merchant.</p>
+        </Card>
+        <Card title="Merchant lifecycle" className="xl:col-span-3" label="recorded">
+          <Table label="Merchant lifecycle" head={["Merchant", "Stage", "Interest → Retention", "Next step", "Legacy evidence"]} empty="No converted merchants yet."
+            rows={d.lifecycle.map((m) => [m.business_name, m.pipeline_stage.replaceAll("_", " "),
+              <span key="s" className="flex flex-wrap gap-1 text-[10px]">{m.steps.map((x) => <span key={x.step} title={x.status} className={`rounded px-1.5 py-0.5 ${x.status === "done" ? "bg-signal/20 text-signal" : x.status === "at_risk" || x.status === "lost" ? "bg-red-500/20 text-red-300" : "bg-cloud/10 text-cloud/60"}`}>{x.step.replace("_", " ")}{x.legacy ? "*" : ""}</span>)}</span>,
+              m.next_step?.replace("_", " ") ?? "complete", m.legacy_evidence ? "yes" : "no"])} />
+          <details className="mt-3"><summary className="cursor-pointer text-sm font-semibold text-signal">Record evidence for a legacy merchant</summary>
+            <form action={recordLegacyEvidence} className="mt-3 grid gap-3 md:grid-cols-4">
+              <label className="md:col-span-2">Merchant<select name="id" required>{d.lifecycle.map((m) => <option key={m.prospect_id} value={m.prospect_id}>{m.business_name}</option>)}</select></label>
+              <label>Evidence<select name="stage"><option value="INTERVIEWED">Interviewed</option><option value="INTERESTED">Interested</option><option value="PRICE_ACCEPTED">Price accepted</option><option value="PILOT_COMMITTED">Pilot committed</option></select></label>
+              <label>When it happened<input name="occurred_on" type="date" required /></label>
+              <label className="md:col-span-2">Where the original is kept<input name="source_document" required minLength={3} placeholder="e.g. signed letter PL-0007, email of 10 Jun" /></label>
+              <label className="md:col-span-2">Interview notes<input name="notes" /></label>
+              <label className="md:col-span-2">Stated need<input name="stated_need" /></label>
+              <label>Accepted price (¢)<input name="price_cents" type="number" min={1} /></label>
+              <label>Accepted by<input name="accepted_by" /></label>
+              <label>Signed reference<input name="signed_ref" /></label>
+              <label>Committed by<input name="committed_by" /></label>
+              <div className="flex items-end"><Button>Record evidence</Button></div>
+            </form>
+            <p className="mt-2 text-xs text-cloud/45">Only for merchants converted before evidence was required. Enter what actually happened, in order, with where the original is kept. Steps marked * were entered this way. Owner/admin with MFA; audited.</p>
+          </details>
         </Card>
         <Card title="Pipeline work queue" className="xl:col-span-3" label="recorded">
           <Table head={["Task", "Owner", "Due", "Detail", "Close"]} empty="No open pipeline work." rows={d.tasks.map((t) => [

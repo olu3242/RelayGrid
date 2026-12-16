@@ -117,3 +117,30 @@ export async function invite(f: FormData) {
 export async function revokeInvite(f: FormData) {
   return act(P, async () => { await asUser((q) => q("select public.revoke_invitation($1)", [str(f, "id")])); return "Invitation revoked."; });
 }
+
+/** B72: role changes and removal. The database refuses removing or demoting the last owner and owner grants by non-owners. */
+export async function memberControl(f: FormData) {
+  return act(P, async () => {
+    const org = str(f, "org"), user = str(f, "user");
+    if (str(f, "op") === "remove") {
+      await asUser((q) => q("select public.remove_member($1, $2)", [org, user]));
+      return "Member removed.";
+    }
+    const role = str(f, "role");
+    if (!["owner", "admin", "dispatcher", "finance", "viewer"].includes(role)) throw new Error("Choose a role.");
+    await asUser((q) => q("select public.set_member_role($1, $2, $3)", [org, user, role]));
+    return `Role changed to ${role}.`;
+  });
+}
+
+// B82: pausing the merchant contract skips recurring generation for the dates (recorded per date)
+export async function contractPause(f: FormData) {
+  return act(P, async () => {
+    if (str(f, "op") === "end") {
+      await asUser((q) => q("select public.end_merchant_contract_pause($1)", [str(f, "id")]));
+      return "Contract pause ended; recurring deliveries resume from the next generated date.";
+    }
+    await asUser((q) => q("select public.pause_merchant_contract($1, $2, $3, $4)", [str(f, "org"), str(f, "from"), str(f, "until") || null, str(f, "reason")]));
+    return "Contract paused: recurring deliveries for those dates will be skipped and recorded.";
+  });
+}

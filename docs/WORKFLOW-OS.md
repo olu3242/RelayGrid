@@ -78,26 +78,26 @@ signals, dead letter → failed → requeue → consumed, stuck detection, RLS, 
 | WF02 | Customer delivery | completed | delivered_and_settled | 13 | create_order → quote → transition_order → planTerritory → accept_offer → custody → settle_order → run_settlement_batch → feedback |
 | WF03 | Recurring merchant delivery | running | — | 2 | upsert_recurring_schedule → worker tick `generate_due_recurring_orders` (B67 timer; pause, holiday override, version and per-date log; failures emit `recurring.generation_failed`) — long-running: stays open while the schedule is active; generated orders run WF02 |
 | WF04 | Courier onboarding | completed | offered | 10 | create_invitation → accept_invitation → upsert_my_courier_profile → set_courier_verification → request_screening/record_screening_result (simulated) → set_courier_status → set_my_availability → dispatchRoute |
-| WF05 | Fleet onboarding | completed | assigned | 5 | seeded fleet org + owner + driver → route assigned to the fleet driver |
+| WF05 | Fleet onboarding | completed | assigned | 6 | seeded fleet org + owner + driver → route assigned to the fleet driver → (v2, B80) settlement batch instructs the fleet payout (`statement` step) |
 | WF06 | Route creation | completed | approved | 2 | planTerritory → revalidate_route_economics |
 | WF07 | Dispatch | completed | assigned | 4 | dispatchRoute → accept_offer |
 | WF08 | Offer rejection | completed | reassigned | 3 | reject_offer → worker RELAY → accept_offer |
 | WF09 | Pickup and custody | completed | in_transit | 4 | transition_order + record_custody_event (courier) |
-| WF10 | Delivery completion | completed | eligible | 4 | transition_order + delivery photo + settle_order |
+| WF10 | Delivery completion | completed | eligible | 4 | transition_order + delivery photo → `delivery.settlement_eligible` consumed (v2, B77: settlement is WF16, not a WF10 step) |
 | WF11 | Offline delivery | completed | synchronized | 1 | POST /api/courier/sync → applyCourierEvent → apply_offline_transition — first result applied |
 | WF12 | Failed delivery | completed | returning | 4 | report_delivery_failure → recover_failed_order(return) |
 | WF13 | Return to merchant | completed | billed | 5 | return_required → custody return_handoff → returned → assess_return → bill_return_assessment |
 | WF14 | Courier interruption | completed | recovered | 4 | courier_release_route → dispatchRoute → accept_offer — courier-to-courier custody hand-off is MANUAL (not modelled) |
 | WF15 | Order cancellation | completed | cancelled | 1 | transition_order(cancelled) — courier compensation on cancellation NOT_IMPLEMENTED |
-| WF16 | Merchant billing | completed | charged | 2 | delivery → settle_order (revenue + receivable) — no invoice document: statement only (NOT_IMPLEMENTED step) |
+| WF16 | Merchant billing | completed | charged | 3 | delivery → `eligible` (passive event) → settle_order (revenue + receivable) → (v3, B80) issue_merchant_invoice records `invoice` on each invoiced order |
 | WF17 | Courier settlement | completed | reconciled | 8 | run_settlement_batch → (screening) → release_payout_hold → approve_payout → payments webhook (simulated) → reconcile_settlement_batch |
 | WF18 | Refund and dispute | completed | adjudicated | 3 | payments webhook (simulated dispute) → open dispute case → resolve_dispute |
 | WF19 | Exception escalation | completed | resolved | 5 | open_exception → worker CLARA → acknowledge_exception → resolve_exception |
-| WF20 | Founder daily close | completed | briefed | 2 | close_operating_day → worker SAGE |
-| WF21 | Agent governance | completed | approved | 3 | business event → worker agent run (escalated) → review_agent_run — an approved recommendation is executed by a person (MANUAL); outcome feedback NOT_IMPLEMENTED |
-| WF22 | Document expiration | completed | reinstated | 2 | set_courier_verification(expired) → set_courier_verification(verified) — no expiry reminder timer (NOT_IMPLEMENTED); dispatch-time restriction is automatic |
+| WF20 | Founder daily close | completed | briefed | 3 | close_operating_day (scheduled by the worker tick, or manual) → `capacity.released` consumed → worker SAGE |
+| WF21 | Agent governance | completed | approved | 4 | business event → worker agent run → review_agent_run → (a person runs the governed command) → record_agent_outcome (B79 `outcome_feedback`, ASSISTED). Executing an approved recommendation stays MANUAL |
+| WF22 | Document expiration | completed | reinstated | 2 | v2 (B82): worker `document_expiry_sweep` → 30/14/7/1-day reminders captured in-app + email intent (never sent) → eligibility review at ≤ 7 days (ASSISTED, `courier_documents` intervention) → automatic restriction at expiry → verified renewal (human) closes as `renewed` or `reinstated`. Evidence: `merchant-growth.json` |
 | WF23 | Provider failure | completed | held_unsafe | 1 | captureFromTemplate(sms) → worker deliverPending — no provider account: reconciliation BLOCKED_EXTERNAL |
-| WF24 | Business continuity | not_observable | — | 0 | none — no backup operator is staffed; definition only (NOT_IMPLEMENTED / BLOCKED_EXTERNAL) |
+| WF24 | Business continuity | completed | restored | 2 | v2 (B83): declare_founder_unavailable → captured backup notification → checklist (pending review) → acknowledge_handover (delegations) or unstaffed intake restriction → continuity_sweep expiry → restore_founder_operations. Drilled locally with a synthetic identity; **no backup operator is staffed** (L16/L25). Evidence: `continuity-handover.json` |
 | WF25 | Commercial readiness | completed | pass | 3 | record_readiness_evidence (HQ) — release assessment and independent approval are human steps |
 
 **Environment: local disposable database (VERIFIED_LOCAL).** Payments and screening are simulated providers; nothing here is
@@ -123,19 +123,42 @@ hosted or staging verification.
 | 14 | Deterministic recovery | `workflow_requeue` → retrying → consumed → running |
 | 15 | Record evidence | `workflow-verification.json` |
 
+## B77 capability matrix (Workflow OS hardening)
+
+This extends the B65 engine; it is not a second runtime. All evidence is from local disposable databases (VERIFIED_LOCAL).
+
+| Capability | State | How it works | Evidence |
+|---|---|---|---|
+| Versioning | IMPLEMENTED | `app_private.wf_redefine(code, …, reason)` publishes version N+1 and retires N. Open instances whose current step still exists move to the new version; others finish on their own steps. Audited as `workflow.redefined` | `99_b77_workflow_os.sql` (WF10, WF16, WF20 at v2; one active version per code) |
+| Instances and history | IMPLEMENTED (B65) | `workflow_instances` and `workflow_step_runs`, one run per causation | `99_b65_workflow_os.sql` |
+| Events and timers | IMPLEMENTED | Outbox-backed event steps. Timers on the worker tick: WF03 recurring generation (B67), WF20 scheduled close (B77) | `wave-h-workflow-os.test.ts` |
+| Conditional and parallel steps | PARTIAL | Passive steps record parallel branches without moving the cursor (WF16 `eligible`). No general branching DSL: conditions live in the RPCs that emit signals | WF16 evidence |
+| Approvals | IMPLEMENTED | `human` steps with `waits_for`. Financial approval (approve_payout, settle_order) is unchanged and never automatic | WF17, WF16 |
+| Durable waits | IMPLEMENTED | `waiting_for` survives restarts; the scheduler keeps per-day attempts in `scheduled_job_runs` | Scheduler retry tests |
+| Compensation and recovery | IMPLEMENTED | Compensation steps (WF15, WF12). Dead letter → failed → `workflow_requeue`. A failed scheduled close retries with backoff `2^n` minutes (≤ 60), then goes **dead** and opens a scheduler intervention; a manual close clears it | `99_b77_workflow_os.sql` |
+| Correlation and causation | IMPLEMENTED (B65) | Instance correlation id; step causation `order_events:<id>` / `outbox:<id>` | `wave-e-correlation.test.ts` |
+| Monitoring | IMPLEMENTED | `workflow_monitor` and `/app/workflows`. The ops close card shows each close's source (manual / scheduled) and failed scheduled attempts | E2E pilot |
+| Escalation ownership | IMPLEMENTED | `intervention_candidates()` adds **settlement** (finance-owned: a delivered order past its settlement pass plus grace) and **scheduler** (admin-owned, dispatchers can act: a dead scheduled close) to the B68 sources | `wave-h-workflow-os.test.ts` |
+| Replay | IMPLEMENTED | Duplicate signals are no-ops; a concurrent or repeated scheduler tick closes each day once (advisory lock + the close's own idempotency) | Concurrent-tick integration test |
+
+### L23: scheduled operating-day close (WF20 v2)
+- Setting `day_close_schedule` = `{enabled, timezone: America/Chicago, local_time: 21:00, catch_up_days: 7, max_attempts: 5}`. It is enabled by default; the local demo seed disables it so E2E exercises the operator path.
+- The worker tick calls `public.run_scheduled_day_close()` (service role only). It closes every unclosed local day from the last close + 1 (at most 7 days back) up to today once 21:00 local has passed, otherwise up to yesterday. DST days (23 h and 25 h) are handled by local dates.
+- Each close is labelled `source = 'scheduled'`. `operating_day_closes` stays append-only.
+- `release_day_capacity(day)` runs after the close (trigger `operating_day_closes_zz_release`). It truncates or deletes reservations of completed and cancelled routes, expires dispatch holds, counts lapsed availability windows and emits `capacity.released`, which is WF20's `capacity_release` step.
+
+### L33: WF10 separated from settlement
+- WF10 v2 ends when the `delivery.settlement_eligible` event (emitted on delivery, with proof kinds and the settlement due time) is consumed. Its 3-hour SLA now measures delivery only.
+- Settlement cadence `finance_settlement_cadence` = passes at 12:00 and 18:00 America/Chicago, 120 minutes of grace. `settlement_due_at(ts)` is the first pass at or after eligibility, plus grace.
+- Settlement stays a finance action (WF16 `charges` via `settle_order`); nothing settles automatically. An order still unsettled after its due time opens a finance-owned **settlement** intervention instead of a WF10 "stuck" item.
+
 ## Automation boundaries that are not automated (honest gaps)
 
 | Class | Gap |
 |---|---|
-| NOT_IMPLEMENTED | WF05 vehicle registry and fleet statement |
 | NOT_IMPLEMENTED | WF15 courier compensation on cancellation |
-| NOT_IMPLEMENTED | WF16 invoice document (statement only) |
-| NOT_IMPLEMENTED | WF20 capacity release on close |
-| NOT_IMPLEMENTED | WF21 outcome feedback to agents |
-| NOT_IMPLEMENTED | WF22 document-expiry reminder timer |
-| NOT_IMPLEMENTED / BLOCKED_EXTERNAL | WF24 backup operator (none is staffed) |
-| PARTIALLY_AUTOMATED | WF20 operating-day close is an ops action with no scheduler (WF03 is timer-driven since B67) |
-| PARTIALLY_AUTOMATED | WF20 day close is an ops action with no scheduled close |
+| HUMAN STAFFING (not engineering) | WF24 needs a recruited, trained backup operator; the mechanism is AUTOMATED_LOCAL / ASSISTED (B83) |
+| AUTOMATED_LOCAL (not staging) | WF20 scheduled close and capacity release run on the worker tick (B77). Hosted scheduling is unverified until a hosted worker exists (BLK-001) |
 | BLOCKED_EXTERNAL | WF23 provider delivery reconciliation (no SMS/email provider account) |
 | MANUAL | WF14 courier-to-courier custody hand-off |
 | MANUAL | WF21 execution of an approved recommendation |

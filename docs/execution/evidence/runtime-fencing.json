@@ -1,0 +1,83 @@
+{
+  "generated_by": "tests/integration/wave-h-runtime.test.ts",
+  "environment": "local disposable database (VERIFIED_LOCAL)",
+  "cases": {
+    "long_running_handler": {
+      "lease_age_at_reclaim_s": 600,
+      "reclaimed": false,
+      "worker_b_done": 0,
+      "effects": 1,
+      "final": {
+        "id": "20",
+        "status": "done",
+        "attempts": 1,
+        "lease_epoch": "1",
+        "claimed_by": null
+      }
+    },
+    "stale_worker": {
+      "worker_a": {
+        "done": 0,
+        "failed": 0,
+        "skipped": 0,
+        "released": 0,
+        "fenced": 1
+      },
+      "worker_b": {
+        "done": 1,
+        "failed": 0,
+        "skipped": 0,
+        "released": 0,
+        "fenced": 0
+      },
+      "effects": 1,
+      "recovery": [
+        {
+          "kind": "lease_expired",
+          "worker": null,
+          "lease_epoch": "1"
+        },
+        {
+          "kind": "fenced",
+          "worker": "worker.A",
+          "lease_epoch": "1"
+        }
+      ]
+    },
+    "killed_mid_handler": {
+      "first_attempt": "terminated, rolled back",
+      "retry": "completed",
+      "effects": 1
+    },
+    "duplicate_delivery": {
+      "order_events_redelivered": 14,
+      "before": {
+        "notifications": 4,
+        "exceptions": 1,
+        "agent_runs": 1,
+        "step_runs": 25,
+        "events": 14
+      },
+      "after": {
+        "notifications": 4,
+        "exceptions": 1,
+        "agent_runs": 1,
+        "step_runs": 25,
+        "events": 14
+      }
+    },
+    "observability": {
+      "keys": [
+        "dead",
+        "depth",
+        "in_flight",
+        "lease_seconds",
+        "oldest_pending_seconds",
+        "recovery",
+        "retrying",
+        "scheduled",
+        "topics"
+      ]
+    }
+  }
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PILOT_COMPENSATION, PILOT_PRICING, ALLOCATION_HYPOTHESIS_70_18_12, MerchantPricingParams, CourierCompensationParams } from "@/domains/pricing/policy";
+import { PILOT_COMPENSATION, PILOT_COMPENSATION_V2, PILOT_COMPENSATION_V3, PILOT_PRICING, ALLOCATION_HYPOTHESIS_70_18_12, MerchantPricingParams, CourierCompensationParams } from "@/domains/pricing/policy";
 import { courierFloorPay, evaluateOffer, minimumViableOfferPay, quoteOrder, remediationLadder, type QuoteInput } from "@/domains/pricing/engine";
 
 const c = PILOT_COMPENSATION.params;
@@ -26,8 +26,20 @@ describe("quoteOrder", () => {
     expect(q.pricing_version).toBe("pilot-pricing-v2");
   });
   it("standard 5 mi (v2): 999 + 875 = 1874, viable", () => { expect(q.price_cents).toBe(1874); expect(q.economically_viable).toBe(true); });
-  it("every standalone standard order from 1 to 12 mi is viable under v2", () => {
-    for (const mi of [1, 2, 3, 5, 8, 12]) expect(quoteOrder({ ...std, loadedMiles: mi }, PILOT_PRICING, PILOT_COMPENSATION).economically_viable).toBe(true);
+  it("standard 5 mi is not viable standalone under the v3 draft", () => {
+    expect(quoteOrder(std, PILOT_PRICING, PILOT_COMPENSATION_V3).economically_viable).toBe(false);
+  });
+  it("every standalone standard order from 1 to 12 mi is viable under v2 (engaged-hour floor only)", () => {
+    for (const mi of [1, 2, 3, 5, 8, 12]) expect(quoteOrder({ ...std, loadedMiles: mi }, PILOT_PRICING, PILOT_COMPENSATION_V2).economically_viable).toBe(true);
+  });
+  it("B74 v3 draft: paying $20/working hour incl. return makes every standalone order non-viable at list price; batches of 3+ are viable", () => {
+    for (const mi of [1, 2, 3, 5, 8, 12]) {
+      const solo = quoteOrder({ ...std, loadedMiles: mi }, PILOT_PRICING, PILOT_COMPENSATION_V3);
+      expect(solo.economically_viable).toBe(false);
+      expect(solo.courier_pay_cents).toBeGreaterThan(quoteOrder({ ...std, loadedMiles: mi }, PILOT_PRICING, PILOT_COMPENSATION_V2).courier_pay_cents);
+      expect(solo.breakdown.metrics.est_net_working_hourly_cents as number).toBeGreaterThanOrEqual(2000);
+      expect(quoteOrder({ ...std, loadedMiles: mi, batchSize: 3 }, PILOT_PRICING, PILOT_COMPENSATION_V3).economically_viable).toBe(true);
+    }
   });
   it("courier pay meets every floor (tips excluded by construction)", () => {
     const m = q.breakdown.metrics;
@@ -91,6 +103,11 @@ describe("evaluateOffer (mirrors app_private.offer_economics)", () => {
 
 describe("remediation ladder (B06)", () => {
   it("returns nothing when viable", () => expect(remediationLadder(std, PILOT_PRICING, PILOT_COMPENSATION)).toEqual([]));
+  it("B74 v3: a standalone order's first feasible remedy is batching, not a lower courier floor", () => {
+    const ladder = remediationLadder(std, PILOT_PRICING, PILOT_COMPENSATION_V3, { batchCandidates: 3 });
+    expect(ladder[0]).toMatchObject({ action: "batch", feasible: true });
+    expect(ladder[0]!.quote!.courier_pay_cents).toBeGreaterThanOrEqual(c.min_guaranteed_cents);
+  });
   it("orders steps and never lowers courier floors", () => {
     const bad: QuoteInput = { ...std, loadedMiles: 1, expectedRepositioningMiles: 4, expectedWaitMinutes: 12 };
     const base = quoteOrder(bad, PILOT_PRICING, PILOT_COMPENSATION);

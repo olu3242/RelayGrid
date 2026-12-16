@@ -45,6 +45,9 @@ test("B45: customer exports own data and requests erasure; HQ reviews it with li
   await row.getByLabel("Decision note").fill("e2e: refused, the requester withdrew by phone");
   await row.getByRole("button", { name: "Refuse" }).click();
   await expect(page.locator("[data-flash=ok]")).toContainText("Request refused");
+  // B81: only an approval plans erasure tasks (identity provider, evidence files); a refusal plans none
+  await expect(page.getByRole("heading", { name: "Erasure tasks (owner/admin)" })).toBeVisible();
+  await expect(page.getByText("No erasure tasks.")).toBeVisible();
 
   // B47: the refusal is in the audit trail with the request's correlation id, and that id finds it again
   await page.getByRole("link", { name: "Audit trail" }).click();
@@ -70,4 +73,5 @@ test("B45: customer exports own data and requests erasure; HQ reviews it with li
   await signIn(page, "dispatch@alamo-florist.test");
   await page.goto("/app/privacy");
   await expect(page.getByText("Privacy request queue")).toHaveCount(0);           // merchants never see others' requests
+  await expect(page.getByText("Erasure tasks")).toHaveCount(0);
 });

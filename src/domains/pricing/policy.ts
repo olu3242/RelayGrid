@@ -37,6 +37,19 @@ export const CourierCompensationParams = z.object({
   max_expected_wait_minutes: int.nonnegative(),
   min_platform_contribution_cents: int.nonnegative(),
   min_platform_contribution_bps: int.min(0).max(10000),
+  // B74 (pilot-courier-comp-v3): binding net per working hour incl. attributable return + expected merchant waiting.
+  // Optional so historical versions (v1, v2) still parse; absent = the floor does not apply.
+  min_est_net_working_hourly_cents: int.nonnegative().optional(),
+  attributable_return_bps: int.min(0).max(10000).optional(),
+  max_attributable_return_miles: z.number().nonnegative().optional(),
+  expected_wait_minutes_per_pickup: int.nonnegative().optional(),
+  cancellation: z.object({
+    free_cancel_minutes_after_accept: int.nonnegative(),
+    before_pickup_min_cents: int.nonnegative(),
+    after_arrival_fee_cents: int.nonnegative(),
+    included_wait_minutes: int.nonnegative(),
+    wait_cents_per_minute: int.nonnegative(),
+  }).optional(),
 });
 export type CourierCompensationParams = z.infer<typeof CourierCompensationParams>;
 
@@ -88,15 +101,27 @@ export const PILOT_COMPENSATION_V1: Policy<CourierCompensationParams> = {
   },
 };
 
-/** Mirrors the ACTIVE seeded policies in 20261216060000_pricing_policy_v2.sql (asserted equal in integration tests). */
+/** Mirrors the ACTIVE seeded pricing policy in 20261216060000_pricing_policy_v2.sql (asserted equal in integration tests). */
 export const PILOT_PRICING: Policy<MerchantPricingParams> = {
   version: "pilot-pricing-v2",
   params: { ...PILOT_PRICING_V1.params, base_cents: 999, per_loaded_mile_cents: 175, minimum_price_cents: 1199 },
 };
-export const PILOT_COMPENSATION: Policy<CourierCompensationParams> = {
+/** Active compensation policy (D-016); floors identical to v1. */
+export const PILOT_COMPENSATION_V2: Policy<CourierCompensationParams> = {
   version: "pilot-courier-comp-v2",
   params: { ...PILOT_COMPENSATION_V1.params, base_cents: 300, per_total_mile_cents: 70, per_minute_cents: 20, per_extra_stop_cents: 100 },
 };
+/** Mirrors the DRAFT policy in 20261226000000_b74_courier_true_economics.sql: v2 + the working-hour floor incl. return. */
+export const PILOT_COMPENSATION_V3: Policy<CourierCompensationParams> = {
+  version: "pilot-courier-comp-v3",
+  params: {
+    ...PILOT_COMPENSATION_V2.params,
+    min_est_net_working_hourly_cents: 2000, attributable_return_bps: 10000, max_attributable_return_miles: 10, expected_wait_minutes_per_pickup: 3,
+    cancellation: { free_cancel_minutes_after_accept: 2, before_pickup_min_cents: 300, after_arrival_fee_cents: 500, included_wait_minutes: 5, wait_cents_per_minute: 34 },
+  },
+};
+/** Mirrors the ACTIVE compensation policy (asserted equal in integration tests). v3 activation awaits D-047. */
+export const PILOT_COMPENSATION: Policy<CourierCompensationParams> = PILOT_COMPENSATION_V2;
 
 /** D-002: simulation-only allocation hypothesis. Never used for binding pricing. */
 export const ALLOCATION_HYPOTHESIS_70_18_12 = {

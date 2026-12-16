@@ -66,3 +66,59 @@ B53 reported "$23.02–$23.54 per route-hour". That figure is **gross guaranteed
 | An ops reassignment of an assigned, not-started route cancels the first courier's guarantee | There is no compensation for travel already begun (L26) |
 | Parking and tolls are honoured only when the planner supplies them | The planner has no toll/parking data source (NOT_IMPLEMENTED) |
 | Return travel is unpaid and only measured | KPI only |
+
+## B74 — true economics and pay protection (L26)
+
+**Components, each shown separately** (offer card, `courier_true_earnings`, `app_private.offer_economics` breakdown):
+- guaranteed gross;
+- loaded miles (parcel aboard);
+- pickup repositioning miles;
+- empty miles between stops;
+- attributable return miles;
+- expected merchant waiting;
+- delivery service time;
+- vehicle cost, including the return;
+- net per engaged hour, net per working hour (including the return), and earnings per available hour.
+
+Tips are excluded from every measure.
+
+**Policy `pilot-courier-comp-v3` (DRAFT, D-047).** v3 is v2 unchanged plus:
+- `min_est_net_working_hourly_cents` = 2000. Binding: net after vehicle cost per working hour, where working = engaged + attributable return.
+- `attributable_return_bps` = 10000.
+- `max_attributable_return_miles` = 10. An unknown position is charged at this cap.
+- `expected_wait_minutes_per_pickup` = 3. It counts as engaged time.
+- `cancellation`: a free window of 2 minutes after acceptance, a $3.00 minimum before pickup, a $5.00 arrival fee, 5 minutes of included waiting, then 34¢ per minute.
+
+**Why v3 is not active.** A founder pricing decision is needed first. Under v3:
+- Every standalone order from 1 to 12 miles is non-viable at `pilot-pricing-v2` list price.
+- Batches of 3 or more are viable at every distance; batches of 2 are viable up to 3 miles.
+- Modelled capacity dispatch then meets ≥ $20/engaged hour including the return ($21.64–23.03).
+- The costs are fewer on-time deliveries and 24–29% less contribution.
+
+Activation goes through `activate_pricing_policy`, which is platform staff only and audited to the person. The remedies are consolidation and repricing (a merchant price change); courier pay is never lowered. The order of remedies is `offerRemediation`: consolidate → reschedule → reprice (human approval) → hold/decline.
+
+**Where it is enforced once active**
+
+| Point | Mechanism |
+|---|---|
+| Quote | `quote_courier_floor_reasons` applies the working floor with a conservative return bound (loaded + repositioning, shared across the batch) |
+| Planning | Route target pay includes waiting and the bounded return |
+| Offer and acceptance | `offer_economics`; `min_floor_pay_cents` is the exact closed-form minimum, and dispatch never offers below it |
+| Reassignment | A re-offer passes through offer economics. The first courier is compensated by WF15 |
+| Return | Attempt and return pay are posted once (G35). The assessment records `after_pickup` as covered |
+
+**WF15 courier compensation** is automated under both v2 and v3, using v3 parameters when active.
+- `courier_cancellation_compensation` is append-only and holds one row per assessment key. The journal key is `wf15:<key>`.
+- It is subscribed to the order's own events.
+
+| Phase | Compensation |
+|---|---|
+| Cancelled before pickup, inside the free window | $0 |
+| Cancelled before pickup, after the window | max($3, pickup travel at the per-mile floor plus vehicle cost), capped at the guarantee |
+| After arrival | $5 + pickup travel + waiting beyond 5 minutes |
+| Other orders keep the route | The guarantee is retained, plus only the excess waiting |
+| Operations reassignment | Compensated |
+| Courier release | Neither penalized nor compensated |
+| After pickup, or during return | Cannot be cancelled (custody); covered by attempt + return pay |
+
+Every case uses no v2 parameter that changed: the cancellation parameters come from the active policy when it defines them, else $0.

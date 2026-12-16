@@ -80,7 +80,8 @@ describe("B38 route-guard coverage", () => {
     expect(appHandlers.length).toBeGreaterThanOrEqual(3);
     // platform exports name the roles; the merchant statement is refused in SQL unless the caller is org owner/admin/finance
     // the privacy export returns only the caller's own data (my_data_export reads auth.uid())
-    for (const h of appHandlers) expect(/requirePlatformRole\(|merchant_statement\(|my_data_export\(/.test(h.src), h.route).toBe(true);
+    // B80: the invoice document is refused in SQL unless the caller is the merchant's owner/admin/finance or platform finance
+    for (const h of appHandlers) expect(/requirePlatformRole\(|merchant_statement\(|my_data_export\(|merchant_invoice_document\(/.test(h.src), h.route).toBe(true);
   });
 
   it("routeAllowed: personas reach only their own workspaces (including nested paths)", () => {

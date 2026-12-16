@@ -1,7 +1,10 @@
 import { closePool, withService, type Q } from "./db";
 import { withCorrelation } from "./context";
 import { runGovernedAgent } from "./services/agents";
+import { evaluateAndPropose } from "./services/agent-improvement";
+import { runScheduledProviderReconciliation } from "./services/provider-reconciliation";
 import { loadPolicies, rankRoute } from "./services/operations";
+import { planCapacityAwareTerritory } from "./services/capacity-dispatch";
 import { assessProspectPricing, followupDraft } from "@/domains/commercial/pipeline";
 import { deliverPending } from "./services/notifications";
 import { hostname } from "node:os";
@@ -9,13 +12,15 @@ import { log } from "./log";
 import { appVersion } from "./services/health";
 import { runRetention } from "./services/evidence";
 import { storeFromEnv } from "./adapters/storage";
+import { identityAdminFromEnv } from "./adapters/identity-admin";
+import { processErasureTasks } from "./services/erasure";
 
 /**
  * Transactional-outbox worker. Each event is claimed (SKIP LOCKED), handled in its own transaction and completed,
  * or failed with exponential backoff → dead-letter after max attempts (handled in SQL). Handlers are idempotent:
  * notifications use dedupe keys; agent runs are append-only records of proposals (never executions).
  */
-export interface OutboxEvent { id: number; topic: string; organization_id: string | null; aggregate_id: string | null; payload: Record<string, unknown>; attempts: number; correlation_id?: string | null }
+export interface OutboxEvent { id: number; topic: string; organization_id: string | null; aggregate_id: string | null; payload: Record<string, unknown>; attempts: number; correlation_id?: string | null ; lease_epoch?: number | string }
 
 const STATUS_COPY: Record<string, string> = {
   confirmed: "Your delivery is confirmed.", assigned: "A courier has been assigned.", picked_up: "Your package has been picked up.",
@@ -97,7 +102,9 @@ export const handlers: Record<string, (q: Q, e: OutboxEvent) => Promise<string>>
   // B64 SAGE (DAILY_OPERATIONS_CLOSED): the founder briefing is built from the recorded close metrics only
   async "operations.day_closed"(q, e) {
     const run = await runGovernedAgent(q, "SAGE", { organizationId: e.organization_id, trigger: e.topic, input: e.payload }, { eventType: "DAILY_OPERATIONS_CLOSED" });
-    return `SAGE ${run.status}`;
+    // B79: daily Observe -> Evaluate -> Recommend. Proposals wait for human review and activation.
+    const imp = await evaluateAndPropose(q);
+    return `SAGE ${run.status} · evaluator: ${imp.proposed.length} proposal(s)`;
   },
   async "feedback.negative"(q, e) {
     if (!e.aggregate_id) return "no order";
@@ -142,13 +149,23 @@ export const claimEvents = (limit = 20, workerId: string | null = null) =>
 /** B49: set by SIGTERM/SIGINT. The event in hand finishes; claimed events not yet started are released, not abandoned. */
 export const shutdown = { requested: false };
 
-export async function processBatch(limit = 20, workerId: string | null = null): Promise<{ done: number; failed: number; skipped: number; released: number }> {
+export interface BatchResult { done: number; failed: number; skipped: number; released: number; fenced: number }
+
+export async function processBatch(limit = 20, workerId: string | null = null): Promise<BatchResult> {
   return handleClaimed(await claimEvents(limit, workerId), workerId);
 }
 
-/** Run each claimed event's handler in its own transaction, then complete it (or fail it with backoff). */
-export async function handleClaimed(events: OutboxEvent[], workerId: string | null = null): Promise<{ done: number; failed: number; skipped: number; released: number }> {
-  let done = 0, failed = 0, skipped = 0, released = 0;
+const FENCED = Symbol("fenced");
+
+/**
+ * B78 (L21): each claimed event runs fence -> handler -> fenced completion in ONE transaction. outbox_fence locks the row and
+ * checks the claim's lease epoch and owner, so the handler's effects and the completion commit together or not at all. A
+ * worker whose lease was taken over before it started is fenced (no effect, logged); while a handler runs, its row lock keeps
+ * the lease from being reclaimed, so a handler that outlives outbox_lease_seconds is not run twice. Failures are recorded by
+ * a fenced outbox_fail in a separate transaction (a stale failure is ignored and logged).
+ */
+export async function handleClaimed(events: OutboxEvent[], workerId: string | null = null): Promise<BatchResult> {
+  let done = 0, failed = 0, skipped = 0, released = 0, fenced = 0;
   for (const [i, e] of events.entries()) {
     if (shutdown.requested) {
       const rest = events.slice(i).map((x) => x.id);
@@ -156,28 +173,55 @@ export async function handleClaimed(events: OutboxEvent[], workerId: string | nu
       break;
     }
     const h = handlerFor(e.topic);
+    const epoch = e.lease_epoch ?? 0;
     try {
       // B39: downstream work (agent runs, notifications) carries the originating request's correlation id
-      const note = h ? await withCorrelation(e.correlation_id, () => withService(null, (q) => h(q, e))) : "no handler";
+      const note = await withCorrelation(e.correlation_id, () => withService(null, async (q) => {
+        const [f] = await q<{ ok: boolean }>("select app_private.outbox_fence($1, $2, $3) ok", [e.id, epoch, workerId]);
+        if (!f!.ok) return FENCED;
+        const r = h ? await h(q, e) : "no handler";
+        await q("select app_private.outbox_complete($1, $2, $3)", [e.id, epoch, workerId]);
+        return r;
+      }));
+      if (note === FENCED) { fenced++; log.warn("outbox event fenced: lease lost before start", { worker: workerId, id: e.id, topic: e.topic, epoch }); continue; }
       if (!h) skipped++;
-      await withService(null, (q) => q("select app_private.outbox_complete($1)", [e.id]));
       done++;
-      void note;
     } catch (err) {
       failed++;
-      await withService(null, (q) => q("select app_private.outbox_fail($1, $2)", [e.id, String((err as Error).message).slice(0, 500)]));
+      await withService(null, (q) => q("select app_private.outbox_fail($1, $2, $3, $4)", [e.id, epoch, workerId, String((err as Error).message).slice(0, 500)]));
     }
   }
-  return { done, failed, skipped, released };
+  return { done, failed, skipped, released, fenced };
 }
 
 /** One worker tick: process the outbox, deliver captured notifications, report a heartbeat, evaluate alerts. */
 export async function tick(workerId: string, opts: { evaluate?: boolean } = {}) {
-  const r = await processBatch(20, workerId).catch((e: unknown) => { log.error("outbox batch failed", { worker: workerId, error: (e as Error).message }); return { done: 0, failed: 0, skipped: 0, released: 0 }; });
+  const r = await processBatch(20, workerId).catch((e: unknown) => { log.error("outbox batch failed", { worker: workerId, error: (e as Error).message }); return { done: 0, failed: 0, skipped: 0, released: 0, fenced: 0 }; });
   // B64/B65 timer: offers past their expiry are expired every tick (was only an ops button), emitting offer.expired -> RELAY
   await withService(null, (q) => q("select public.expire_offers()")).catch((e: unknown) => log.error("offer expiry failed", { worker: workerId, error: (e as Error).message }));
+  // B73: expired dispatch holds free their couriers; with capacity_dispatch_mode = 'auto' one replan request is drained per tick
+  await withService(null, (q) => q("select public.expire_dispatch_holds()")).catch((e: unknown) => log.error("hold expiry failed", { worker: workerId, error: (e as Error).message }));
+  const replan = await drainReplan(workerId).catch((e: unknown) => { log.error("capacity replan failed", { worker: workerId, error: (e as Error).message }); return null; });
+  if (replan) log.info("capacity replan", { worker: workerId, ...replan });
   // B67 timer: recurring schedules generate the next local day(s); idempotent per schedule and date, so every tick is safe
   await withService(null, (q) => q("select public.generate_due_recurring_orders()")).catch((e: unknown) => log.error("recurring generation failed", { worker: workerId, error: (e as Error).message }));
+  // B77/L23 timer: WF20 operating-day close on the America/Chicago business-day schedule. Idempotent per day, catches up
+  // missed days, serialized across workers by an advisory lock; a failing day retries with backoff, then dead-letters.
+  type Close = { enabled: boolean; closed?: string[]; failed?: { day: string; error: string }[]; skipped?: string | string[] };
+  const dayClose = await withService(null, (q) => q<{ r: Close }>("select public.run_scheduled_day_close() r")).then((x) => x[0]!.r)
+    .catch((e: unknown) => { log.error("scheduled day close failed", { worker: workerId, error: (e as Error).message }); return null; });
+  if (dayClose?.closed?.length || dayClose?.failed?.length) log.info("scheduled day close", { worker: workerId, closed: dayClose.closed, failed: dayClose.failed });
+  // B80 timer: daily provider pull reconciliation (missing, duplicate, delayed, mismatched provider transactions)
+  const providerRecon = await runScheduledProviderReconciliation(workerId).catch((e: unknown) => { log.error("provider reconciliation failed", { worker: workerId, error: (e as Error).message }); return null; });
+  if (providerRecon && "run" in providerRecon) log.info("provider reconciliation", { worker: workerId, ...providerRecon });
+  // B81 (L20): approved erasures finish in the identity provider and evidence store; holds are re-checked every run
+  const erasure = await processErasureTasks((fn) => withService(null, fn), storeFromEnv(), identityAdminFromEnv()).catch((e: unknown) => {
+    log.error("erasure processing failed", { worker: workerId, error: (e as Error).message }); return null; });
+  if (erasure && erasure.claimed) log.info("erasure tasks", { worker: workerId, ...erasure });
+  // B82 timer (WF22): document-expiry reminders (captured, never sent), eligibility review, restriction once expired
+  await withService(null, (q) => q("select public.document_expiry_sweep()")).catch((e: unknown) => log.error("document expiry sweep failed", { worker: workerId, error: (e as Error).message }));
+  // B83 timer (WF24): handover acknowledgement deadlines, absence expiry and designation expiry
+  await withService(null, (q) => q("select public.continuity_sweep()")).catch((e: unknown) => log.error("continuity sweep failed", { worker: workerId, error: (e as Error).message }));
   // B67 timer: lifecycle stages that depend on time or on facts outside the prospect row (AT_RISK, INACTIVE, activation)
   await withService(null, (q) => q("select public.pipeline_sweep()")).catch((e: unknown) => log.error("pipeline sweep failed", { worker: workerId, error: (e as Error).message }));
   await withService(null, (q) => deliverPending(q)).catch((e: unknown) => log.error("notification delivery failed", { worker: workerId, error: (e as Error).message }));
@@ -206,7 +250,23 @@ export async function tick(workerId: string, opts: { evaluate?: boolean } = {}) 
   if (pruned && pruned.outbox_done + pruned.rate_limit_buckets + pruned.worker_heartbeats > 0) log.info("operational pruning", { worker: workerId, ...pruned });
   if (retention?.runId) log.info("retention sweep", { worker: workerId, candidates: retention.candidates, purged: retention.purged.length, failed: retention.failures.length });
   if (r.done + r.failed > 0 || (alerts && alerts.raised + alerts.resolved > 0)) log.info("worker tick", { worker: workerId, ...r, alerts });
-  return { ...r, alerts, retention, pruned, interventions };
+  return { ...r, alerts, retention, pruned, interventions, dayClose, providerRecon, erasure };
+}
+
+/** B73: claim, plan and complete in separate transactions, so a failed plan rolls back fully and the request is retried visibly. */
+export async function drainReplan(workerId: string) {
+  const [{ m } = { m: null }] = await withService(null, (q) => q<{ m: string | null }>("select app_private.setting('capacity_dispatch_mode') #>> '{}' m"));
+  if (m !== "auto") return null;
+  const [{ r } = { r: null }] = await withService(null, (q) => q<{ r: { id: string; territory_id: string; reasons: string[] } | null }>("select public.claim_replan_request($1) r", [workerId]));
+  if (!r) return null;
+  try {
+    const res = await withService(null, (q) => planCapacityAwareTerritory(q, r.territory_id));
+    await withService(null, (q) => q("select public.complete_replan_request($1, true, $2)", [r.id, JSON.stringify({ reasons: r.reasons, ...res })]));
+    return { request: r.id, reasons: r.reasons, created: res.created, offered: res.offered, refused: res.refused.length };
+  } catch (e) {
+    await withService(null, (q) => q("select public.complete_replan_request($1, false, $2)", [r.id, JSON.stringify({ reasons: r.reasons, error: (e as Error).message })]));
+    throw e;
+  }
 }
 
 /**

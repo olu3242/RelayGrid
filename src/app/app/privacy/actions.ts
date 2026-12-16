@@ -14,6 +14,13 @@ export async function decideErasure(f: FormData) {
   return act("/app/privacy", async () => {
     const approve = str(f, "decision") === "approve";
     await asUser((q) => q("select public.decide_erasure($1, $2, $3)", [str(f, "id"), approve, str(f, "note")]));
-    return approve ? "Erasure completed (audited). Delete the account in the authentication provider to finish." : "Request refused with your note (audited).";
+    return approve ? "Erasure approved (audited). Records are pseudonymized; the identity-provider account and evidence files are queued as erasure tasks (held items wait for their hold to end)." : "Request refused with your note (audited).";
+  });
+}
+
+export async function retryErasureTask(f: FormData) {
+  return act("/app/privacy", async () => {
+    await asUser((q) => q("select public.retry_erasure_task($1, $2)", [str(f, "id"), str(f, "note")]));
+    return "Erasure task queued again (audited).";
   });
 }

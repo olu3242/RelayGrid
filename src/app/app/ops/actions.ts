@@ -5,6 +5,7 @@ import { withService } from "@/server/db";
 import { requirePlatformRole } from "@/server/guards";
 import { dispatchRoute, planTerritory } from "@/server/services/operations";
 import { processBatch } from "@/server/worker";
+import { planCapacityAwareTerritory } from "@/server/services/capacity-dispatch";
 import { recommendRecovery, type ExceptionKind } from "@/domains/recovery/recommend";
 
 const P = "/app/ops";
@@ -19,10 +20,22 @@ export async function planRoutes(f: FormData) {
   });
 }
 
+/** B73: capacity-aware planning; routes only for couriers free within the hour, each held for and offered to its courier. */
+export async function planCapacity(f: FormData) {
+  return act(P, async () => {
+    const actor = await requirePlatformRole(OPS);
+    const r = await withService(actor, (q) => planCapacityAwareTerritory(q, str(f, "territory")));
+    const carried = Object.entries(r.carried).map(([k, n]) => `${n} ${k.replaceAll("_", " ")}`).join(", ");
+    return `Capacity plan: ${r.created} route(s) for ${r.freeCouriers} free courier(s), ${r.offered} offered and held.${r.refused.length ? ` ${r.refused.length} refused (${r.refused.map((x) => x.reason).join("; ")}).` : ""}${carried ? ` Carried: ${carried}.` : ""}${r.escalations.length ? ` ${r.escalations.length} order(s) escalated.` : ""}`;
+  });
+}
+
 export async function dispatch(f: FormData) {
   return act(P, async () => {
     const actor = await requirePlatformRole(OPS);
     const r = await withService(actor, (q) => dispatchRoute(q, str(f, "route"), 2));
+    if (r.routingConfidence.status === "hold")
+      return `Held — routing confidence: ${r.routingConfidence.reasons.join("; ")}${r.routingConfidence.refreshed ? " (re-measured, still held)" : ""}. Pay basis is never lowered; re-measure or replan before offering.`;
     if (r.economics && r.economics.status !== "approved")
       return `Not offered — route economics ${r.economics.status}: ${r.economics.reasons.join("; ")}. ${r.economics.status === "deferred" ? "Consolidate more orders or re-plan before the start." : "Re-plan or cancel the route."}`;
     if (!r.offers.length) return `No eligible courier: ${r.ranked.map((c) => `${c.userId.slice(0, 8)} — ${c.exclusions.join(", ")}`).join(" | ") || "no couriers"}`;
@@ -128,5 +141,31 @@ export async function closeDay(f: FormData) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) throw new Error("Choose a day.");
     const r = await asUser(async (q) => (await q<{ r: { reconciled?: boolean } }>("select public.close_operating_day($1::date) r", [day]))[0]!.r);
     return r.reconciled ? `Day ${day} closed and reconciled.` : `Day ${day} closed but NOT reconciled — see the close metrics and work the open items.`;
+  });
+}
+
+// B82: answer a support request (reply captured in-app for the requester; audited)
+export async function respondSupport(f: FormData) {
+  return act("/app/ops", async () => {
+    await asUser((q) => q("select public.respond_support_request($1, $2, $3)", [str(f, "id"), str(f, "response"), f.get("close") === "on"]));
+    return "Reply recorded; the requester sees it in the app.";
+  });
+}
+
+/** B83 (WF24): the designated backup works the handover checklist, acknowledges, and (with intake_control) pauses intake. */
+export async function handoverControl(f: FormData) {
+  return act("/app/ops", async () => {
+    const op = str(f, "op");
+    if (op === "item") { await asUser((q) => q("select public.complete_handover_item($1, $2, $3)", [str(f, "id"), str(f, "item"), str(f, "note") || null])); return "Checklist item done."; }
+    if (op === "ack") {
+      const r = (await asUser((q) => q<{ r: { interventions_assigned: number } }>("select public.acknowledge_handover($1) r", [str(f, "id")])))[0]!.r;
+      return `Handover acknowledged; ${r.interventions_assigned} open item(s) assigned to you until the founder returns.`;
+    }
+    if (op === "intake") {
+      const pause = str(f, "pause") === "1";
+      await asUser((q) => q("select public.set_intake_paused($1, $2)", [pause, str(f, "reason")]));
+      return pause ? "New on-demand intake paused." : "Intake reopened.";
+    }
+    throw new Error("Unknown handover action.");
   });
 }

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { supabaseAuthConfig } from "./adapters/supabase-auth";
+import { proxyTrust } from "./client-address";
 
 const Env = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
@@ -22,6 +23,11 @@ export function env(): Env {
   if (e.APP_ENV === "production") throw new Error("Production deployment is not authorized (NO-GO)");
   // Hosted identity fails closed at startup: never a silent fallback to synthetic local identities.
   if (e.AUTH_MODE === "supabase") supabaseAuthConfig(process.env);
+  // B81 (L19): hosted environments must say which proxy header is trustworthy and use a real rate-limit salt.
+  proxyTrust(process.env);
+  if (e.APP_ENV !== "local" && e.APP_ENV !== "ci" && (process.env.RATE_LIMIT_SALT ?? "").length < 32) {
+    throw new Error("RATE_LIMIT_SALT (>= 32 chars) is required outside local/CI");
+  }
   cached = e;
   return e;
 }

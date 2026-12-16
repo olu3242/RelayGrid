@@ -15,7 +15,7 @@ begin
   perform t.as_service('00000000-0000-0000-0000-0000000000f2');
   perform public.record_quote(v, (select version from public.delivery_orders where id = v), jsonb_build_object(
     'pricing_version',(public.active_policy('merchant_pricing')).version,'compensation_version',(public.active_policy('courier_compensation')).version,'inputs','{}'::jsonb,'breakdown',jsonb_build_object('metrics',t.quote_metrics(v)),
-    'price_cents',1899,'courier_pay_cents',t.floor_pay(v,1300),'variable_costs_cents',0,'contribution_cents',599,'distance_source','approximate','economically_viable',true));
+    'price_cents',2899,'courier_pay_cents',t.floor_pay(v,1300),'variable_costs_cents',0,'contribution_cents',599,'distance_source','approximate','economically_viable',true));
   perform t.as_user('00000000-0000-0000-0000-0000000000a2');
   perform public.transition_order(v, 'confirmed'); perform public.transition_order(v, 'ready_for_pickup');
   perform t.as_service('00000000-0000-0000-0000-0000000000f2');
@@ -41,7 +41,7 @@ select t.as_service('00000000-0000-0000-0000-0000000000f2');
 insert into ids values ('o1', t.ready_order('WD-1'));
 insert into ids values ('r1', t.plan1(t.id('o1')));
 select public.revalidate_route_economics(t.id('r1'), 1400);
-insert into ids values ('off1', public.create_route_offer(t.id('r1'), '00000000-0000-0000-0000-0000000000e1', 1400));
+insert into ids values ('off1', public.create_route_offer(t.id('r1'), '00000000-0000-0000-0000-0000000000e1', t.offer_pay(t.id('r1'), '00000000-0000-0000-0000-0000000000e1')));
 select t.as_user('00000000-0000-0000-0000-0000000000e1');
 select public.accept_offer(t.id('off1'));
 
@@ -98,7 +98,7 @@ select t.as_service('00000000-0000-0000-0000-0000000000f2');
 insert into ids values ('o2', t.ready_order('WD-2'));
 insert into ids values ('r2', t.plan1(t.id('o2')));
 select public.revalidate_route_economics(t.id('r2'), 1400);
-insert into ids values ('off2', public.create_route_offer(t.id('r2'), '00000000-0000-0000-0000-0000000000e2', 1400));
+insert into ids values ('off2', public.create_route_offer(t.id('r2'), '00000000-0000-0000-0000-0000000000e2', t.offer_pay(t.id('r2'), '00000000-0000-0000-0000-0000000000e2')));
 select t.as_user('00000000-0000-0000-0000-0000000000e2');
 select public.accept_offer(t.id('off2'));
 select t.as_user('00000000-0000-0000-0000-0000000000f2');

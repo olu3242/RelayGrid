@@ -52,3 +52,17 @@ export async function savePreferences(f: FormData) {
 export async function deleteAddress(f: FormData) {
   return act(P, async () => { await asUser((q) => q("select public.delete_customer_address($1)", [str(f, "id")])); return "Address removed."; });
 }
+
+// B82: support requests; replies arrive in-app (external channels are capture-only)
+export async function openSupport(f: FormData) {
+  return act(P, async () => {
+    await asUser((q) => q("select public.open_support_request($1, $2, $3)", [str(f, "order") || null, str(f, "category"), str(f, "message")]));
+    return "Request sent. Support replies here in the app.";
+  });
+}
+export async function closeSupport(f: FormData) {
+  return act(P, async () => {
+    await asUser((q) => q("select public.close_support_request($1)", [str(f, "id")]));
+    return "Request closed.";
+  });
+}

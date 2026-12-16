@@ -65,3 +65,51 @@ Once BLK-001 clears, the founder:
 3. reviews the drift report.
 
 After that, any hosted apply follows RUNBOOKS §1 with explicit approval. Then rows 1–14 are repeated with a disposable hosted test identity, created by the founder, and the evidence is recorded in this file.
+
+## 4. B81 hosted readiness (2026-12-16)
+
+**Hosted status: still BLOCKED (BLK-001).** Two read-only Supabase MCP calls were retried for project `npyzastyanbwxptoutek`, `get_project` and `list_migrations`. Both returned "You do not have permission to perform this action". Nothing hosted was read or changed.
+
+### 4.1 Adapter readiness
+
+These are tracked independently. `scripts/hosted/provider-readiness.ts` builds the report from configuration names only (never values) and writes `docs/execution/evidence/provider-readiness.json`.
+
+| Adapter | Local status (this environment) | Hosted mode when configured | Blocker |
+|---|---|---|---|
+| Supabase Auth | LOCAL_ONLY (synthetic sign-in, refused outside local/CI) | CONFIGURED_UNVERIFIED or MISSING_CONFIG | BLK-001 |
+| Evidence storage | LOCAL_ONLY (filesystem) | CONFIGURED_UNVERIFIED (private bucket) | BLK-001 |
+| Routing | LOCAL_ONLY (APPROXIMATE) | CONFIGURED_UNVERIFIED (OSRM) | BLK-007 |
+| Payments | SIMULATED | (no real adapter) | BLK-003 |
+| Payouts | SIMULATED | (no real adapter) | BLK-003 |
+| Screening | SIMULATED | (no real adapter) | BLK-004 |
+| Email | CAPTURE_ONLY | NO-GO | external communications |
+| SMS | CAPTURE_ONLY | NO-GO | external communications, 10DLC |
+| AI | DISABLED (deterministic) | CONFIGURED_UNVERIFIED (needs DB switch + budget) | approved spend |
+| Accounting | NOT_INTEGRATED (journal export only) | NOT_INTEGRATED | founder choice |
+| Request attribution (L19) | LOCAL_ONLY (`first`) | CONFIGURED_UNVERIFIED (`vercel` / `hops:N` / `none`) | none |
+
+No row can report a hosted pass. "Configured" means the adapter would start. It does not mean it works against the provider (`hosted-readiness-b81.test.ts` asserts this).
+
+### 4.2 Consolidated configuration
+
+- `.env.example` lists every variable by name.
+- `src/server/env.ts` refuses to start in these cases:
+  - local sign-in outside local/CI;
+  - production;
+  - incomplete hosted identity configuration;
+  - since B81: a missing or spoofable `TRUSTED_PROXY`, or a missing `RATE_LIMIT_SALT`, outside local/CI.
+- `verify-readonly.ts` now also requires `TRUSTED_PROXY` and `RATE_LIMIT_SALT`.
+
+### 4.3 Migration drift
+
+`scripts/hosted/verify-readonly.ts` was re-run. It wrote `BLOCKED` to `hosted-drift.json` and exited with code 3, because there is no read-only connection. Locally, `scripts/check-migrations.sh` and `scripts/upgrade-test.sh` pass with the B81 migration.
+
+### 4.4 Erasure (L20)
+
+These are local results, from `99_b81_erasure.sql` and `wave-h-erasure.test.ts`, with evidence in `erasure-lifecycle.json`:
+- the planning and hold matrix;
+- local identity scrub;
+- byte deletion with rollback on a failed delete;
+- dead letter, then intervention, then audited retry.
+
+The hosted parts are covered only by a recorded-contract unit test, which checks the soft-delete call and that no error body is echoed: provider soft delete (`DELETE /auth/v1/admin/users/{id}` with `should_soft_delete`) and private-bucket deletion. Status: NOT_TESTED hosted.
