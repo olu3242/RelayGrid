@@ -1,6 +1,6 @@
 {
   "generated_by": "scripts/inventory/traceability.ts",
-  "commands": 174,
+  "commands": 175,
   "rows": [
     {
       "command": "accept_invitation",
@@ -1028,7 +1028,8 @@
         "SQL 60_b13_b20_platform.sql",
         "INT golden.test.ts",
         "INT wave-f-event-consumption.test.ts",
-        "INT wave-f-workflows.test.ts"
+        "INT wave-f-workflows.test.ts",
+        "INT wave-h-runtime.test.ts"
       ],
       "test_kinds": [
         "INT",
@@ -1929,7 +1930,8 @@
       "subscribers": [],
       "tests": [
         "SQL 60_b13_b20_platform.sql",
-        "SQL 90_wave_c_adapters.sql"
+        "SQL 90_wave_c_adapters.sql",
+        "SQL 99_b78_runtime_fencing.sql"
       ],
       "test_kinds": [
         "SQL"
@@ -2800,6 +2802,29 @@
       "ui_gap": false
     },
     {
+      "command": "runtime_status",
+      "grant": "authenticated, service_role",
+      "surface": "HQ/ops",
+      "entry": [
+        "/app/health/page.tsx"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b78_runtime_fencing.sql",
+        "E2E wave-e-reliability.spec.ts",
+        "INT wave-h-runtime.test.ts"
+      ],
+      "test_kinds": [
+        "E2E",
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
       "command": "save_customer_address",
       "grant": "authenticated, service_role",
       "surface": "customer",
@@ -3335,7 +3360,8 @@
       "tests": [
         "SQL 60_b13_b20_platform.sql",
         "INT wave-f-event-consumption.test.ts",
-        "INT wave-f-workflows.test.ts"
+        "INT wave-f-workflows.test.ts",
+        "INT wave-h-runtime.test.ts"
       ],
       "test_kinds": [
         "INT",

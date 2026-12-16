@@ -8,6 +8,12 @@ type H = { outbox: Record<string, number>; workers: { worker_id: string; age_sec
   orders: Record<string, number>; routes: Record<string, number>; exceptions: Record<string, number>; payments: Record<string, number>; payouts: Record<string, number>;
   notifications: Record<string, number>; evidence: Record<string, number>; inference: { budget_cents: number; spent_cents: number; pct: number } };
 
+type Runtime = { lease_seconds: number; depth: Record<string, number>; oldest_pending_seconds: number | null;
+  topics: { topic: string; pending: number; processing: number; retrying: number; dead: number; oldest_seconds: number | null }[];
+  in_flight: { id: number; topic: string; owner: string | null; epoch: number; attempts: number; lease_age_seconds: number; expired: boolean }[];
+  retrying: { id: number; topic: string; attempts: number; max_attempts: number; next_attempt_at: string; last_error: string | null; next_action: string }[];
+  recovery: { at: string; kind: string; outbox_id: number; topic: string | null; worker: string | null; epoch: number; detail: string | null }[] };
+
 type Retention = { enabled: boolean; policy_recorded: boolean; candidates: number; legal_holds: number; as_of: string };
 
 export default async function Health({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -21,6 +27,7 @@ export default async function Health({ searchParams }: { searchParams: Promise<R
     runs: await q<{ id: string; as_of: string; dry_run: boolean; worker_id: string; started_at: string; finished_at: string | null; candidates: number | null; purged: number | null; failed: number | null }>(
       "select id::text, as_of::text, dry_run, worker_id, started_at, finished_at, candidates, purged, failed from public.evidence_retention_runs order by started_at desc limit 8"),
     dead: await q<{ id: string; topic: string; attempts: number; last_error: string | null }>("select id::text, topic, attempts, last_error from public.list_dead_letters(20)"),
+    rt: (await q<{ r: Runtime }>("select public.runtime_status() r"))[0]!.r,
   }));
   const { h } = d, tone = (n: number) => (n > 0 ? "warn" : "good") as "warn" | "good";
   return (
@@ -50,6 +57,18 @@ export default async function Health({ searchParams }: { searchParams: Promise<R
             <Badge key="s" tone={a.severity === "critical" ? "bad" : a.severity === "warning" ? "warn" : "info"}>{a.severity}</Badge>, a.status,
             <span key="m" className="text-xs">{a.summary}{a.ack_note && <em className="block not-italic text-cloud/50">ack: {a.ack_note}</em>}</span>,
             a.status === "open" ? <form key="f" action={acknowledge} className="flex gap-1"><input type="hidden" name="id" value={a.id} /><input name="note" aria-label={`Acknowledgement note for ${a.rule}`} placeholder="note" required className="w-24" /><Button variant="ghost" type="submit">Ack</Button></form> : null])} />
+        </Card>
+        <Card title="Runtime (B78)" label="recorded" className="xl:col-span-2">
+          <div className="mb-3 flex flex-wrap gap-4 text-sm">
+            <span>Pending <strong>{d.rt.depth.pending ?? 0}</strong></span><span>In flight <strong>{d.rt.depth.processing ?? 0}</strong></span>
+            <span>Retrying <strong>{d.rt.retrying.length}</strong></span><span>Dead <strong>{d.rt.depth.dead ?? 0}</strong></span>
+            <span>Oldest pending <strong>{d.rt.oldest_pending_seconds == null ? "—" : `${d.rt.oldest_pending_seconds}s`}</strong></span><span>Lease <strong>{d.rt.lease_seconds}s</strong></span>
+          </div>
+          <Table label="Queue by topic" head={["Topic", "Pending", "In flight", "Retrying", "Dead", "Oldest"]} empty="Queue is empty." rows={d.rt.topics.map((t) => [t.topic, t.pending, t.processing, t.retrying, t.dead, t.oldest_seconds == null ? "—" : `${t.oldest_seconds}s`])} />
+          {d.rt.in_flight.length > 0 && <Table label="In-flight leases" head={["Event", "Topic", "Owner", "Epoch", "Lease age", ""]} empty="" rows={d.rt.in_flight.map((f) => [f.id, f.topic, f.owner ?? "—", f.epoch, `${f.lease_age_seconds}s`, f.expired ? <Badge key="x" tone="warn">expired (held by a live transaction until reclaimed)</Badge> : null])} />}
+          {d.rt.retrying.length > 0 && <Table label="Retrying events" head={["Event", "Topic", "Attempts", "Next attempt", "Last error", "Next action"]} empty="" rows={d.rt.retrying.map((r) => [r.id, r.topic, `${r.attempts}/${r.max_attempts}`, when(r.next_attempt_at), <span key="e" className="text-xs">{r.last_error}</span>, <span key="n" className="text-xs">{r.next_action}</span>])} />}
+          <Table label="Recovery history" head={["When", "Kind", "Event", "Topic", "Worker", "Epoch", "Detail"]} empty="No recoveries recorded." rows={d.rt.recovery.map((r) => [when(r.at), <Badge key="k" tone={r.kind === "dead_lettered" ? "bad" : r.kind === "fenced" || r.kind === "lease_expired" ? "warn" : "info"}>{r.kind}</Badge>, r.outbox_id, r.topic ?? "—", r.worker ?? "—", r.epoch, <span key="d" className="text-xs">{r.detail}</span>])} />
+          <p className="mt-2 text-xs text-cloud/45">Each claim carries a lease epoch. A handler and its completion commit in one transaction; a worker that lost its lease is fenced and commits nothing (L21).</p>
         </Card>
         <Card title="Dead-lettered events" label="recorded" className="xl:col-span-2">
           <Table head={["Event", "Topic", "Attempts", "Last error", ""]} empty="No dead letters." rows={d.dead.map((e) => [e.id, e.topic, e.attempts, <span key="e" className="text-xs text-rose-200">{e.last_error}</span>,

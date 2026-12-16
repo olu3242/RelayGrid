@@ -24,6 +24,7 @@
       "agent": "CLARA",
       "tests": [
         "db/60_b13_b20_platform.sql",
+        "db/99_b78_runtime_fencing.sql",
         "integration/wave-f-agent-subscriptions.test.ts",
         "unit/inference-adapter.test.ts",
         "unit/sim-agents-network.test.ts"
@@ -39,7 +40,8 @@
       "agent": null,
       "tests": [
         "db/60_b13_b20_platform.sql",
-        "integration/wave-f-event-consumption.test.ts"
+        "integration/wave-f-event-consumption.test.ts",
+        "integration/wave-h-runtime.test.ts"
       ]
     },
     {
@@ -357,6 +359,7 @@
         "integration/wave-f-workflows.test.ts",
         "integration/wave-g-merchant-pipeline.test.ts",
         "integration/wave-g-reliability.test.ts",
+        "integration/wave-h-runtime.test.ts",
         "integration/wave-h-workflow-os.test.ts",
         "integration/z-operating-day.test.ts",
         "integration/zz-multi-wave.test.ts"
@@ -499,6 +502,7 @@
         "db/99_b74_courier_true_economics.sql",
         "db/99_b75_routing_confidence.sql",
         "db/99_b77_workflow_os.sql",
+        "db/99_b78_runtime_fencing.sql",
         "integration/wave-d-identity.test.ts",
         "integration/wave-e-correlation.test.ts",
         "integration/wave-g-reliability.test.ts",

@@ -16,7 +16,7 @@ import { storeFromEnv } from "./adapters/storage";
  * or failed with exponential backoff → dead-letter after max attempts (handled in SQL). Handlers are idempotent:
  * notifications use dedupe keys; agent runs are append-only records of proposals (never executions).
  */
-export interface OutboxEvent { id: number; topic: string; organization_id: string | null; aggregate_id: string | null; payload: Record<string, unknown>; attempts: number; correlation_id?: string | null }
+export interface OutboxEvent { id: number; topic: string; organization_id: string | null; aggregate_id: string | null; payload: Record<string, unknown>; attempts: number; correlation_id?: string | null ; lease_epoch?: number | string }
 
 const STATUS_COPY: Record<string, string> = {
   confirmed: "Your delivery is confirmed.", assigned: "A courier has been assigned.", picked_up: "Your package has been picked up.",
@@ -143,13 +143,23 @@ export const claimEvents = (limit = 20, workerId: string | null = null) =>
 /** B49: set by SIGTERM/SIGINT. The event in hand finishes; claimed events not yet started are released, not abandoned. */
 export const shutdown = { requested: false };
 
-export async function processBatch(limit = 20, workerId: string | null = null): Promise<{ done: number; failed: number; skipped: number; released: number }> {
+export interface BatchResult { done: number; failed: number; skipped: number; released: number; fenced: number }
+
+export async function processBatch(limit = 20, workerId: string | null = null): Promise<BatchResult> {
   return handleClaimed(await claimEvents(limit, workerId), workerId);
 }
 
-/** Run each claimed event's handler in its own transaction, then complete it (or fail it with backoff). */
-export async function handleClaimed(events: OutboxEvent[], workerId: string | null = null): Promise<{ done: number; failed: number; skipped: number; released: number }> {
-  let done = 0, failed = 0, skipped = 0, released = 0;
+const FENCED = Symbol("fenced");
+
+/**
+ * B78 (L21): each claimed event runs fence -> handler -> fenced completion in ONE transaction. outbox_fence locks the row and
+ * checks the claim's lease epoch and owner, so the handler's effects and the completion commit together or not at all. A
+ * worker whose lease was taken over before it started is fenced (no effect, logged); while a handler runs, its row lock keeps
+ * the lease from being reclaimed, so a handler that outlives outbox_lease_seconds is not run twice. Failures are recorded by
+ * a fenced outbox_fail in a separate transaction (a stale failure is ignored and logged).
+ */
+export async function handleClaimed(events: OutboxEvent[], workerId: string | null = null): Promise<BatchResult> {
+  let done = 0, failed = 0, skipped = 0, released = 0, fenced = 0;
   for (const [i, e] of events.entries()) {
     if (shutdown.requested) {
       const rest = events.slice(i).map((x) => x.id);
@@ -157,24 +167,30 @@ export async function handleClaimed(events: OutboxEvent[], workerId: string | nu
       break;
     }
     const h = handlerFor(e.topic);
+    const epoch = e.lease_epoch ?? 0;
     try {
       // B39: downstream work (agent runs, notifications) carries the originating request's correlation id
-      const note = h ? await withCorrelation(e.correlation_id, () => withService(null, (q) => h(q, e))) : "no handler";
+      const note = await withCorrelation(e.correlation_id, () => withService(null, async (q) => {
+        const [f] = await q<{ ok: boolean }>("select app_private.outbox_fence($1, $2, $3) ok", [e.id, epoch, workerId]);
+        if (!f!.ok) return FENCED;
+        const r = h ? await h(q, e) : "no handler";
+        await q("select app_private.outbox_complete($1, $2, $3)", [e.id, epoch, workerId]);
+        return r;
+      }));
+      if (note === FENCED) { fenced++; log.warn("outbox event fenced: lease lost before start", { worker: workerId, id: e.id, topic: e.topic, epoch }); continue; }
       if (!h) skipped++;
-      await withService(null, (q) => q("select app_private.outbox_complete($1)", [e.id]));
       done++;
-      void note;
     } catch (err) {
       failed++;
-      await withService(null, (q) => q("select app_private.outbox_fail($1, $2)", [e.id, String((err as Error).message).slice(0, 500)]));
+      await withService(null, (q) => q("select app_private.outbox_fail($1, $2, $3, $4)", [e.id, epoch, workerId, String((err as Error).message).slice(0, 500)]));
     }
   }
-  return { done, failed, skipped, released };
+  return { done, failed, skipped, released, fenced };
 }
 
 /** One worker tick: process the outbox, deliver captured notifications, report a heartbeat, evaluate alerts. */
 export async function tick(workerId: string, opts: { evaluate?: boolean } = {}) {
-  const r = await processBatch(20, workerId).catch((e: unknown) => { log.error("outbox batch failed", { worker: workerId, error: (e as Error).message }); return { done: 0, failed: 0, skipped: 0, released: 0 }; });
+  const r = await processBatch(20, workerId).catch((e: unknown) => { log.error("outbox batch failed", { worker: workerId, error: (e as Error).message }); return { done: 0, failed: 0, skipped: 0, released: 0, fenced: 0 }; });
   // B64/B65 timer: offers past their expiry are expired every tick (was only an ops button), emitting offer.expired -> RELAY
   await withService(null, (q) => q("select public.expire_offers()")).catch((e: unknown) => log.error("offer expiry failed", { worker: workerId, error: (e as Error).message }));
   // B73: expired dispatch holds free their couriers; with capacity_dispatch_mode = 'auto' one replan request is drained per tick

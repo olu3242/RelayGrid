@@ -61,7 +61,15 @@
     - `operating_day_closes.source` (manual | scheduled);
     - settlement and scheduler intervention sources.
   - Local demo seed disables the schedule (operator path stays under E2E). Capability matrix: WORKFLOW-OS.md; runbook §6.14.
-- Next: B78 Runtime (L21 lease fencing).
+- B78 (done; L21 resolved locally): runtime fencing.
+  - `20261228000000_b78_runtime_fencing.sql`:
+    - `lease_epoch`, `outbox_fence`, fenced `outbox_complete` / `outbox_fail`;
+    - reclaim skips locked (live) rows;
+    - `runtime_recovery_log`;
+    - agent-run `source_event` dedupe;
+    - `runtime_status()`.
+  - The worker commits handler + completion in one transaction. `/app/health` has a Runtime card. Doc: RUNTIME-RELIABILITY.md.
+- Next: B79 AI workforce (WF21 outcome feedback).
 
 **B56–B70 checkpoint (2026-12-16, closed):** every batch has local/CI evidence; B59 hosted half BLOCKED (BLK-001).
 - Local counts: DB 865 assertions (0 failing files), unit 172 (+6 skipped, OSRM live), integration 140, E2E 36 Chromium.
