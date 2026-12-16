@@ -151,3 +151,52 @@ Merchant billing for returns is an open founder decision (D-020).
 | G48 | Database restoration and evidence verification | ops | seeded DB plus synthetic day | Dump → restore into a fresh cluster → validate | 68 tables / 1,017 rows match; ledger 17 entries balanced; schema fingerprint equal; evidence refs checked (1 verified, 10 not in source storage) | passed (2,338 ms total) | `scripts/backup-drill.sh`; `docs/execution/evidence/backup-drill-latest.json`; CI step | disposable clusters | Hosted PITR (R07) | PASSED (local/CI); hosted BLOCKED |
 | G49 | Full synthetic San Antonio operating day | merchant ×2, ops, couriers, finance | seeded DB; 10 synthetic orders | Book (idempotent) → quote → plan → revalidate/offer/accept → run routes → one failed attempt → return → settle → drain worker → alerts | All orders routed; distance quality APPROXIMATE disclosed; single assignment; custody 2 per order + 1 return; courier pay once per route; revenue = quotes; trial balance 0; no open orders; no dead letters | passed | `tests/integration/z-operating-day.test.ts` (6 tests) | local synthetic | Staging rehearsal (R49) | PASSED (local) |
 | G50 | Pilot launch remains blocked without mandatory evidence | HQ | empty register | Read gates → attempt GO → record provenance-less PASS → record NO-GO | Every gate NO-GO/ineligible; GO refused naming missing items; PASS without provenance refused; NO-GO snapshot lists missing items; append-only; audited | passed | SQL 98 (G50 rows); `tests/e2e/wave-e-readiness.spec.ts` | local | Human verifiers | PASSED |
+
+## G51–G80 (B56–B70)
+
+Scope for every row: local or CI. Preconditions, steps and assertions live in the cited test, which is the executable form of the scenario.
+
+Evidence abbreviations:
+- `SQL nn` is `tests/db/nn_*.sql`.
+- `INT x` is `tests/integration/x.test.ts`.
+- `E2E x` is `tests/e2e/x.spec.ts`.
+
+Result values:
+- **PASSED:** the cited test asserts the expected outcome and is green on this branch.
+- **PARTIAL:** part of the scenario is asserted.
+- **NOT_TESTED:** no executable evidence exists.
+
+| ID | Scenario | Persona | Trigger (entry point) | Evidence | Scope | Result | Remaining dependency |
+|---|---|---|---|---|---|---|---|
+| G51 | Merchant interest creates qualification workflow | prospect, then HQ | landing form `submit_merchant_interest` | INT wave-f-workflows "WF01: interest → qualification → … first order"; SQL 99_b67_pipeline | local | PASSED | real merchants (R69) |
+| G52 | Merchant onboarding activates authorized workspace | HQ, merchant | verification, agreement, won | INT wave-f-workflows WF01; INT wave-g-merchant-pipeline; E2E workspace-controls (invite → accept → workspace) | local | PASSED | hosted identity (R55) |
+| G53 | Recurring schedule creates exactly one order | worker timer | `generate_due_recurring_orders` on tick | SQL 99_b67_recurring (one log row per schedule and date); INT wave-f-workflows WF03 | local | PASSED | hosted scheduler (BLK-001) |
+| G54 | Paused recurrence prevents new orders | merchant | `pause_recurring_schedule` | SQL 99_b67_recurring; INT WF03; E2E workspace-controls (pause needs a start date, resume) | local | PASSED | — |
+| G55 | Daylight-saving schedule transition | worker | windows either side of the 2027-03-14 and 2027-11-07 transitions | SQL 99_b67_recurring (09:00 wall clock survives both transitions) | local | PASSED | — |
+| G56 | B2C customer booking through delivery settlement | customer, ops, courier, finance | `create_customer_order` | INT golden (customer order); E2E workspace-controls (quote, cancel) | local | PARTIAL: booking, quote and cancel through the UI; the full customer delivery-to-settlement path is not one test | online payment (BLK-003) |
+| G57 | Fleet-managed courier assignment | fleet courier | dispatch to a fleet driver | INT wave-f-workflows "WF02/…/WF05: … dispatch (fleet driver) … settle" | local | PASSED | fleet registry and statements (L24) |
+| G58 | Courier eligibility expires before assignment | worker, dispatch | dispatch-time eligibility | UNIT routing-dispatch (expired insurance not eligible); INT WF22 "expiry → reinstatement" | local | PASSED | expiry reminders (WF22 NOT_IMPL) |
+| G59 | Concurrent acceptance produces one assignment | two couriers | simultaneous `accept_offer` | INT wave-e-concurrency "exactly one is assigned, one capacity reservation" | local | PASSED | — |
+| G60 | Route compensation floor blocks inadequate offer | dispatch | offer below floor | SQL 99_b61_courier_economics; SQL 50 ($2 / 5 mi rejection) | local | PASSED | real routes (R38) |
+| G61 | Negative contribution prevents automatic dispatch | dispatch | `revalidate_route_economics` | SQL 70_b27_b29_b24; SQL 99_b61 | local | PASSED | real routes (R39) |
+| G62 | Additional stop preserves existing courier guarantee | ops | material change on an accepted route | SQL 99_b61 (material change re-checks the floor; the guarantee never falls) | local | PASSED | — |
+| G63 | Route quality fallback triggers economic revalidation | routing | OSRM outage → approximate | UNIT routing-adapters (outage falls back with reason; road estimate can only raise the pay basis); INT z-operating-day (quality disclosed) | local | PASSED | real road network (L28) |
+| G64 | Offline evidence synchronizes after device restart | courier | reload with a queued item | E2E wave-d-offline (IndexedDB queue survives reload, replays once) | local (Chromium) | PASSED | real devices (UAT) |
+| G65 | Revoked offline assignment enters conflict review | courier, ops | replay after reassignment | SQL 95_wave_d_offline (`conflict:reassigned`); INT wave-d-offline | local | PASSED | — |
+| G66 | Merchant return liability follows policy snapshot | finance | return assessment | SQL 70_b27_b29_b24 (D-020/D-023 snapshot) | local | PASSED | counsel review (BLK-005 terms) |
+| G67 | Courier return compensation posts once | finance | settle return twice | SQL 70_b27_b29_b24; INT wave-e-concurrency | local | PASSED | — |
+| G68 | Duplicate payment callbacks reconcile correctly | provider | the same webhook twice | INT wave-g-provider-callbacks (duplicate, parked, replay); E2E workspace-controls (unmatched event → review) | local, simulated provider | PASSED (simulated) | vendor sandbox (R64, BLK-003) |
+| G69 | Worker interruption resumes without duplicate effects | worker | kill mid-event; two workers | INT wave-g-reliability (lease expiry completes; two workers exactly once; DB connections killed) | local | PASSED | L21: a handler running past the lease (B78) |
+| G70 | Failed workflow enters intervention queue | worker | failing handler | INT wave-g-reliability (dead letter → intervention → requeue); SQL 99_b68 | local | PASSED | — |
+| G71 | Retry exhaustion creates a visible dead-letter case | worker | repeated failure | SQL 97_b33_reliability; SQL 99_b49_outbox_lease; INT wave-g-reliability | local | PASSED | external pager (L30) |
+| G72 | Human approval resumes the correct workflow version | HQ | approval of an escalated agent run | INT wave-f-workflows "WF19 + WF21: … escalated agent run → human approval" | local | PARTIAL: approval resumes the instance; a version change mid-flight is not exercised | — |
+| G73 | Agent receives an actual business event | worker | each of the 13 subscribed topics | INT wave-f-agent-subscriptions (11 tests, incl. GUARDIAN on `route.economics_deferred`); AUTOMATION-INVENTORY (0 unverified subscriptions) | local | PASSED | live inference (not authorized) |
+| G74 | Disabled agent cannot execute queued work | worker | event for a disabled agent | INT wave-f-agent-subscriptions "a disabled agent is reached by its event but does nothing" | local | PASSED | — |
+| G75 | AI provider outage invokes deterministic fallback | agent | inference disabled or unavailable | UNIT inference-adapter "falls back deterministically when inference is disabled"; INT wave-c | local | PASSED | provider-backed evaluation (B79) |
+| G76 | Unauthorized automation proposal remains denied | agent | forbidden action proposal | INT wave-c "a proposal for a forbidden action is recorded as denied and changes nothing" | local | PASSED | — |
+| G77 | Founder daily close reconciles ledger and outbox | ops, then SAGE | `close_operating_day` | INT wave-f-workflows WF20; SQL 99_b69 (returns excluded); E2E workspace-controls (UI close) | local | PASSED | scheduled close (L23 → B77) |
+| G78 | Backup restoration preserves workflow continuity | ops | dump → restore → validate | `scripts/backup-drill.sh` (G48 evidence) | local | PARTIAL: tables, rows, ledger and schema are verified; resuming in-flight workflow instances after restore is not asserted | hosted backups (BLK-001) |
+| G79 | Seven-day synthetic weekly close reconciles | founder | `scripts/rehearsal/run.sh` (A/B/C × 3) | `docs/SEVEN-DAY-REHEARSAL.md`, `evidence/seven-day-summary.json` (69/69 checks per run) | local, controlled clock | PASSED (simulation) | real operations (R68 needs CI record) |
+| G80 | Mandatory release gates prevent unauthorized launch | HQ | gate read and GO attempt | SQL 98_b35_readiness; SQL 99_b70_readiness (R51–R70 extend gates; nothing eligible) | local | PASSED | named approver (R70) |
+
+Totals G51–G80: 27 PASSED, 3 PARTIAL (G56, G72, G78), 0 NOT_TESTED.

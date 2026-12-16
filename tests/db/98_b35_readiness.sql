@@ -3,9 +3,9 @@
 \ir _fixtures.sql
 update app_private.settings set value = 'false' where key = 'enforce_mfa_for_privileged';
 
-select t.ok((select count(*) = 50 from public.readiness_items), 'B35: register holds R01–R50');
+select t.ok((select count(*) = 50 from public.readiness_items where code <= 'R50'), 'B35: register holds R01–R50');
 select t.ok((select count(*) = 0 from public.readiness_items where status = 'PASS'), 'B35: nothing is pre-marked PASS');
-select t.ok((select count(*) = 50 from public.readiness_items where required_environment is not null), 'B35: every item names the environment its evidence must come from');
+select t.ok((select count(*) = 0 from public.readiness_items where required_environment is null), 'B35: every item names the environment its evidence must come from');
 select t.ok((select required_environment = 'production' from public.readiness_items where code = 'R37'), 'B35: merchant commitments need real-world evidence');
 select t.ok((select count(*) = 10 from public.readiness_gates), 'B35: ten GO/NO-GO gates');
 
@@ -25,7 +25,7 @@ select t.throws($$select public.record_readiness_evidence('R02', 'FAIL', 'MFA no
 
 -- record CI evidence for the local_development items
 select public.record_readiness_evidence(c, 'PASS', 'CI database job green: RLS, grant hygiene and isolation suites', 'ci run', 'ci', 'ABCDEF1234', 'CI clean database', null, null)
-  from unnest(array['R01','R04','R05','R08']) c;
+  from unnest(array['R01','R04','R05','R08','R51','R52']) c;  -- B70: the local gate also requires R51 and R52
 select t.ok((select bool_and(verified_by = '00000000-0000-0000-0000-0000000000f1' and commit_sha = 'abcdef1234' and expires_at > now() + interval '89 days')
   from public.readiness_items where code in ('R01','R04','R05','R08')), 'B35: PASS records verifier, commit (normalized) and default 90-day expiry');
 select t.ok((select (e->>'eligible')::boolean and e->>'decision' = 'NO_GO' from jsonb_array_elements(public.readiness_gate_status()) e where e->>'code' = 'local_development'),

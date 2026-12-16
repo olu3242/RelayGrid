@@ -4,6 +4,17 @@
 - B02: `claude/compassionate-planck-v9ou2b`, PR olu3242/RelayGrid#1 (draft).
 - B04–B20: `claude/relaygrid-b04-b20`, PR olu3242/RelayGrid#2 (draft), based on the PR #1 branch.
 - B21–B35: `claude/relaygrid-b21-b35`, PR olu3242/RelayGrid#3 (draft), stacked on PR #2.
+- B56–B70: `claude/relaygrid-b56-b70`, PR olu3242/RelayGrid#4 (draft), stacked on PR #3.
+- B71–B85: `claude/relaygrid-b71-b85`, stacked on PR #4 (created after B70 closure).
+
+**B56–B70 checkpoint (2026-12-16, closed):** every batch has local/CI evidence; B59 hosted half BLOCKED (BLK-001).
+- Local counts: DB 865 assertions (0 failing files), unit 172 (+6 skipped, OSRM live), integration 140, E2E 36 Chromium.
+- Report: `docs/execution/FINAL-REPORT-B56-B70.md`. Coverage: `docs/AUTOMATION-COVERAGE.md` (81/94 eligible steps automated locally, 0 on staging).
+- Regenerate evidence: `scripts/with-db.sh npx tsx scripts/inventory/automation-inventory.ts`, then `npx tsx scripts/inventory/automation-coverage.ts`.
+- Commands: `scripts/db-test.sh`; `npx vitest run tests/unit`; `scripts/with-db.sh npx vitest run --config vitest.integration.config.ts`;
+  `npm run build && npm run test:e2e -- --reporter=line`; `scripts/check-migrations.sh`; `scripts/upgrade-test.sh`; `scripts/rehearsal/run.sh`.
+- Restrictions unchanged: no hosted mutations, merges, production, real money/dispatch/screening, outreach or paid commitments.
+- Next executable task: B71–B85 Wave 1 (B71 canonical traceability, B72 persona PARTIAL items), then B73 capacity-aware dispatch.
 
 **B21–B35 checkpoint (2026-12-15, final for this program):**
 

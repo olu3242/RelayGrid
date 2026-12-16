@@ -207,3 +207,16 @@ Three synthetic waves of 6 orders each:
 - empty-mile share: NOT_MEASURED.
 
 These figures use estimated minutes and approximate distances. Evidence: `docs/execution/evidence/rehearsal-multi-wave.json`.
+
+## B56–B70 (branch `claude/relaygrid-b56-b70`, 2026-12-16)
+
+| Suite | Command | Result |
+|---|---|---|
+| SQL | `scripts/db-test.sh` | 865 assertions, 0 failing files |
+| Unit | `npx vitest run tests/unit` | 172 passed, 6 skipped (OSRM live: needs `OSRM_URL`) |
+| Integration | `scripts/with-db.sh npx vitest run --config vitest.integration.config.ts` | 140 passed, 19 files, one database per file |
+| E2E (Chromium) | `npm run build && npm run test:e2e` | 36 passed, including `workspace-controls` (7 journeys) |
+| Migrations / upgrade | `scripts/check-migrations.sh`, `scripts/upgrade-test.sh` | 46 files ok; 16 baseline + 30 new |
+| Seven-day rehearsal | `scripts/rehearsal/run.sh` | 9 runs, 69/69 checks each, 0 errors |
+
+Scope: local. CI runs the same suites, plus Firefox and WebKit for the persona spec. No hosted evidence exists.
