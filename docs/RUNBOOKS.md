@@ -202,3 +202,9 @@ The founder works `/app/hq` → Interventions, ordered by severity, then deadlin
 - **Dead-lettered run** (`scheduler` intervention, finance): read `last_error` in `scheduled_job_runs`, fix the cause, then press *Reconcile with provider* on `/app/finance`. A later run clears the intervention.
 - **Invoices**: issue per merchant and period from *Merchant invoices*. Issuing the same period again returns the same invoice. A wrong invoice is voided with a reason; the correction goes through the ledger and appears on the next invoice. Nothing is sent to the merchant automatically: they download it from their Statement card.
 - **Fleet payouts**: a fleet payout is held while the fleet organization is not verified. Verify it from HQ, then *Release hold* and *Approve* on the payout row. Fleet drivers' route pay goes to the fleet; tips go to the driver.
+
+### 6.16 Erasure lifecycle (B81) {#erasure}
+- **Normal**: approving an erasure on `/app/privacy` pseudonymizes the records at once. It also queues one task for the identity-provider account and one per evidence file (*Erasure tasks*). The worker runs them every tick.
+- **Held**: evidence stays while it is under legal hold, on an unfinished order or open case, or inside its retention window. The reason shows on the row, and the task resumes on its own when the hold ends. Do not remove a legal hold to speed up an erasure.
+- **Dead** (`privacy` intervention, owner/admin): read *Last error*. Typical causes are provider credentials or an outage, or the evidence being on a different storage backend from the worker's. Fix the cause, then press *Retry* with a note (privileged session, audited).
+- **Request attribution (L19)**: set `TRUSTED_PROXY` for the host before staging. Use `vercel` on Vercel, `hops:N` for N trusted reverse proxies, or `none` if there is no trusted proxy. A wrong value either collapses every client into one rate-limit bucket or trusts a spoofable header.

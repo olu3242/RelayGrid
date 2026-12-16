@@ -23,7 +23,7 @@
       "proposed_by": "evaluator:agent-eval-v1",
       "governance_finding": "CLARA confidence does not separate accepted (0.85) from rejected (0.85) recommendations. The confidence threshold is a governance setting: review it with the policy owner.",
       "next_run": {
-        "id": "a0315199-ffd7-47be-836f-52d59204ad9c",
+        "id": "b8149823-129f-4689-abbd-4141863d33dd",
         "status": "proposed",
         "mode": "deterministic_fallback",
         "action": "message.draft",

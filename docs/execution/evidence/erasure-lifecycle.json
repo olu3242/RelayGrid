@@ -1,0 +1,17 @@
+{
+  "generated_by": "tests/integration/wave-h-erasure.test.ts",
+  "scope": "LOCAL (disposable database, synthetic people, temporary local evidence store)",
+  "hosted": "NOT_TESTED (BLK-001): provider soft delete is covered only by a recorded-contract unit test",
+  "verified": [
+    "approval plans identity + per-evidence tasks",
+    "retention-window and legal holds keep bytes",
+    "hold released -> purge resumes",
+    "failed byte delete rolls back the purge decision",
+    "backoff, dead letter, privacy intervention, audited human retry",
+    "local identity scrubbed"
+  ],
+  "evidence_access_log": [
+    "upload",
+    "purge"
+  ]
+}

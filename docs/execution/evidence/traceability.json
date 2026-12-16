@@ -1,6 +1,6 @@
 {
   "generated_by": "scripts/inventory/traceability.ts",
-  "commands": 191,
+  "commands": 197,
   "rows": [
     {
       "command": "accept_invitation",
@@ -495,6 +495,23 @@
       "ui_gap": false
     },
     {
+      "command": "claim_erasure_tasks",
+      "grant": "service_role",
+      "surface": "server only (service)",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b81_erasure.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
       "command": "claim_evidence_retention_run",
       "grant": "service_role",
       "surface": "server only (service)",
@@ -675,6 +692,23 @@
       "ui_gap": true
     },
     {
+      "command": "complete_erasure_task",
+      "grant": "service_role",
+      "surface": "server only (service)",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b81_erasure.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
       "command": "complete_onboarding",
       "grant": "authenticated, service_role",
       "surface": "none",
@@ -799,7 +833,9 @@
       "tests": [
         "SQL 40_b05_b06_orders_pricing.sql",
         "SQL 99_b43_privacy.sql",
-        "INT golden.test.ts"
+        "SQL 99_b81_erasure.sql",
+        "INT golden.test.ts",
+        "INT wave-h-erasure.test.ts"
       ],
       "test_kinds": [
         "INT",
@@ -1074,9 +1110,12 @@
       "emits": [],
       "subscribers": [],
       "tests": [
-        "SQL 99_b43_privacy.sql"
+        "SQL 99_b43_privacy.sql",
+        "SQL 99_b81_erasure.sql",
+        "INT wave-h-erasure.test.ts"
       ],
       "test_kinds": [
+        "INT",
         "SQL"
       ],
       "classification": "VERIFIED_LOCAL",
@@ -1137,6 +1176,57 @@
       "classification": "VERIFIED_LOCAL",
       "dependency": "L28 road network",
       "ui_gap": true
+    },
+    {
+      "command": "erase_evidence_object",
+      "grant": "service_role",
+      "surface": "server only (service)",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b81_erasure.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "BLK-001 hosted storage",
+      "ui_gap": false
+    },
+    {
+      "command": "erase_local_identity",
+      "grant": "service_role",
+      "surface": "server only (service)",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b81_erasure.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "BLK-001 hosted identity",
+      "ui_gap": false
+    },
+    {
+      "command": "erasure_task_failed",
+      "grant": "service_role",
+      "surface": "server only (service)",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b81_erasure.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
     },
     {
       "command": "evaluate_alerts",
@@ -2483,7 +2573,9 @@
       "tests": [
         "SQL 99_b68_interventions.sql",
         "SQL 99_b80_finance.sql",
+        "SQL 99_b81_erasure.sql",
         "INT wave-g-reliability.test.ts",
+        "INT wave-h-erasure.test.ts",
         "INT wave-h-finance.test.ts",
         "INT wave-h-workflow-os.test.ts"
       ],
@@ -2503,7 +2595,8 @@
       "emits": [],
       "subscribers": [],
       "tests": [
-        "SQL 90_wave_c_adapters.sql"
+        "SQL 90_wave_c_adapters.sql",
+        "SQL 99_b81_erasure.sql"
       ],
       "test_kinds": [
         "SQL"
@@ -2661,9 +2754,12 @@
       ],
       "subscribers": [],
       "tests": [
-        "SQL 99_b43_privacy.sql"
+        "SQL 99_b43_privacy.sql",
+        "SQL 99_b81_erasure.sql",
+        "INT wave-h-erasure.test.ts"
       ],
       "test_kinds": [
+        "INT",
         "SQL"
       ],
       "classification": "VERIFIED_LOCAL",
@@ -2843,6 +2939,27 @@
       "tests": [
         "SQL 99_b80_finance.sql",
         "INT wave-h-finance.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "retry_erasure_task",
+      "grant": "authenticated, service_role",
+      "surface": "any signed-in",
+      "entry": [
+        "/app/privacy/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b81_erasure.sql",
+        "INT wave-h-erasure.test.ts"
       ],
       "test_kinds": [
         "INT",
@@ -3282,7 +3399,9 @@
       "subscribers": [],
       "tests": [
         "SQL 90_wave_c_adapters.sql",
-        "INT wave-e-retention.test.ts"
+        "SQL 99_b81_erasure.sql",
+        "INT wave-e-retention.test.ts",
+        "INT wave-h-erasure.test.ts"
       ],
       "test_kinds": [
         "INT",
@@ -3736,6 +3855,7 @@
         "SQL 99_b73_capacity_dispatch.sql",
         "SQL 99_b74_courier_true_economics.sql",
         "SQL 99_b75_routing_confidence.sql",
+        "SQL 99_b81_erasure.sql",
         "E2E wave-d-offline.spec.ts",
         "INT _flows.ts",
         "INT golden.test.ts",
@@ -3747,6 +3867,7 @@
         "INT wave-e-retention.test.ts",
         "INT wave-f-agent-subscriptions.test.ts",
         "INT wave-f-workflows.test.ts",
+        "INT wave-h-erasure.test.ts",
         "INT z-operating-day.test.ts",
         "INT zz-multi-wave.test.ts"
       ],

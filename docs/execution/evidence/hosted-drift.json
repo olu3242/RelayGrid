@@ -1,14 +1,16 @@
 {
   "generated_by": "scripts/hosted/verify-readonly.ts",
-  "generated_at": "2026-12-15T22:43:24.651Z",
+  "generated_at": "2026-12-16T10:36:51.909Z",
   "read_only": true,
-  "canonical_migrations": 44,
+  "canonical_migrations": 55,
   "required_env_missing": [
     "APP_ENV",
     "AUTH_MODE",
     "AUTH_SITE_URL",
     "DATABASE_URL",
     "SESSION_SECRET",
+    "TRUSTED_PROXY",
+    "RATE_LIMIT_SALT",
     "SUPABASE_URL",
     "SUPABASE_ANON_KEY",
     "SUPABASE_EXPECTED_REF",

@@ -1,0 +1,117 @@
+{
+  "generated_by": "scripts/hosted/provider-readiness.ts",
+  "generated_at": "2026-12-16T10:36:51.380Z",
+  "app_env": "local",
+  "hosted_verified": 0,
+  "note": "configuration readiness only; no provider was contacted",
+  "rows": [
+    {
+      "adapter": "supabase_auth",
+      "mode": "local",
+      "status": "LOCAL_ONLY",
+      "detail": "synthetic local sign-in (refused outside local/CI)",
+      "missing": [],
+      "blocker": "BLK-001",
+      "local_evidence": "wave-d-identity, supabase-auth.test.ts"
+    },
+    {
+      "adapter": "storage",
+      "mode": "local",
+      "status": "LOCAL_ONLY",
+      "detail": "local filesystem evidence store",
+      "missing": [],
+      "blocker": "BLK-001",
+      "local_evidence": "wave-c evidence, evidence retention tests"
+    },
+    {
+      "adapter": "routing",
+      "mode": "approximate",
+      "status": "LOCAL_ONLY",
+      "detail": "haversine x detour factor, labelled APPROXIMATE (never verified road distance)",
+      "missing": [
+        "OSRM_URL"
+      ],
+      "blocker": "BLK-007",
+      "local_evidence": "routing.test.ts"
+    },
+    {
+      "adapter": "payments",
+      "mode": "simulated",
+      "status": "SIMULATED",
+      "detail": "simulated provider only; webhook endpoint refuses events without a secret",
+      "missing": [
+        "PAYMENTS_WEBHOOK_SECRET"
+      ],
+      "blocker": "BLK-003",
+      "local_evidence": "wave-g callbacks, wave-h-finance"
+    },
+    {
+      "adapter": "payouts",
+      "mode": "simulated",
+      "status": "SIMULATED",
+      "detail": "courier and fleet payout lifecycle on the simulated provider; no funds move",
+      "missing": [
+        "PAYMENTS_WEBHOOK_SECRET"
+      ],
+      "blocker": "BLK-003",
+      "local_evidence": "wave-f WF17, 99_b80_finance.sql"
+    },
+    {
+      "adapter": "screening",
+      "mode": "simulated",
+      "status": "SIMULATED",
+      "detail": "simulated screening; never shown as a completed check",
+      "missing": [],
+      "blocker": "BLK-004",
+      "local_evidence": "courier eligibility tests"
+    },
+    {
+      "adapter": "email",
+      "mode": "capture",
+      "status": "CAPTURE_ONLY",
+      "detail": "notifications captured from templates; no provider, nothing is sent",
+      "missing": [],
+      "blocker": "external communications NO-GO",
+      "local_evidence": "notification capture tests"
+    },
+    {
+      "adapter": "sms",
+      "mode": "capture",
+      "status": "CAPTURE_ONLY",
+      "detail": "recorded as blocked_external_disabled (D-017/D-018)",
+      "missing": [],
+      "blocker": "external communications NO-GO; 10DLC",
+      "local_evidence": "notification capture tests"
+    },
+    {
+      "adapter": "ai",
+      "mode": "deterministic",
+      "status": "DISABLED",
+      "detail": "deterministic agents only (inference provider not configured (disabled by default))",
+      "missing": [],
+      "blocker": null,
+      "local_evidence": "inference.test.ts"
+    },
+    {
+      "adapter": "accounting",
+      "mode": "export",
+      "status": "NOT_INTEGRATED",
+      "detail": "ledger journal export only (rows marked simulated); no accounting system mapping",
+      "missing": [],
+      "blocker": "accounting system choice (founder)",
+      "local_evidence": "ledger export tests"
+    },
+    {
+      "adapter": "request_attribution",
+      "mode": "first",
+      "status": "LOCAL_ONLY",
+      "detail": "client address from leftmost x-forwarded-for (local/CI only)",
+      "missing": [
+        "TRUSTED_PROXY",
+        "RATE_LIMIT_SALT"
+      ],
+      "blocker": null,
+      "local_evidence": "client-address.test.ts"
+    }
+  ]
+}

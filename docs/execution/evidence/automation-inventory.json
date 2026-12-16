@@ -285,6 +285,13 @@
       "tests": 1
     },
     {
+      "topic": "privacy.erasure_planned",
+      "emitted_by": [
+        "app_private.plan_erasure_tasks"
+      ],
+      "tests": 1
+    },
+    {
       "topic": "privacy.erasure_requested",
       "emitted_by": [
         "public.request_erasure"
@@ -422,6 +429,24 @@
     },
     {
       "id": "AUT-T06",
+      "step": "runScheduledProviderReconciliation",
+      "purpose": "Daily provider pull reconciliation after 06:00 Chicago (missing, duplicate, delayed, mismatched), retry then dead letter",
+      "evaluating_only": false,
+      "tests": [
+        "integration/wave-h-finance.test.ts"
+      ]
+    },
+    {
+      "id": "AUT-T07",
+      "step": "processErasureTasks",
+      "purpose": "Finish approved erasures: identity-provider account and evidence bytes, re-checking holds; backoff, dead letter to a privacy intervention",
+      "evaluating_only": false,
+      "tests": [
+        "integration/wave-h-erasure.test.ts"
+      ]
+    },
+    {
+      "id": "AUT-T08",
       "step": "pipeline_sweep",
       "purpose": "Advance time-based merchant pipeline stages (AT_RISK, INACTIVE, activation)",
       "evaluating_only": false,
@@ -430,7 +455,7 @@
       ]
     },
     {
-      "id": "AUT-T07",
+      "id": "AUT-T09",
       "step": "deliverPending",
       "purpose": "Deliver captured notifications through the configured channel (capture-only unless live mode is configured)",
       "evaluating_only": false,
@@ -440,7 +465,7 @@
       ]
     },
     {
-      "id": "AUT-T08",
+      "id": "AUT-T10",
       "step": "worker_heartbeat",
       "purpose": "Record liveness and throughput for the intervention queue and /api/ready",
       "evaluating_only": true,
@@ -454,7 +479,7 @@
       ]
     },
     {
-      "id": "AUT-T09",
+      "id": "AUT-T11",
       "step": "evaluate_alerts",
       "purpose": "Raise and clear operational alerts against thresholds",
       "evaluating_only": true,
@@ -463,7 +488,7 @@
       ]
     },
     {
-      "id": "AUT-T10",
+      "id": "AUT-T12",
       "step": "runRetention",
       "purpose": "Evidence retention sweep (at most one per day; off by default)",
       "evaluating_only": true,
@@ -472,7 +497,7 @@
       ]
     },
     {
-      "id": "AUT-T11",
+      "id": "AUT-T13",
       "step": "prune_operational",
       "purpose": "Bounded growth: prune finished outbox rows, closed rate windows, silent workers",
       "evaluating_only": true,
@@ -481,20 +506,22 @@
       ]
     },
     {
-      "id": "AUT-T12",
+      "id": "AUT-T14",
       "step": "refresh_interventions",
       "purpose": "Recompute the founder intervention queue; escalate overdue items once",
       "evaluating_only": true,
       "tests": [
         "db/99_b68_interventions.sql",
         "db/99_b80_finance.sql",
+        "db/99_b81_erasure.sql",
         "integration/wave-g-reliability.test.ts",
+        "integration/wave-h-erasure.test.ts",
         "integration/wave-h-finance.test.ts",
         "integration/wave-h-workflow-os.test.ts"
       ]
     },
     {
-      "id": "AUT-T13",
+      "id": "AUT-T15",
       "step": "setting",
       "purpose": "(purpose not recorded)",
       "evaluating_only": false,
@@ -524,17 +551,19 @@
         "db/99_b75_routing_confidence.sql",
         "db/99_b77_workflow_os.sql",
         "db/99_b78_runtime_fencing.sql",
+        "db/99_b81_erasure.sql",
         "integration/wave-d-identity.test.ts",
         "integration/wave-e-correlation.test.ts",
         "integration/wave-g-reliability.test.ts",
         "integration/wave-h-agent-improvement.test.ts",
         "integration/wave-h-capacity-dispatch.test.ts",
+        "integration/wave-h-erasure.test.ts",
         "integration/wave-h-workflow-os.test.ts",
         "unit/founder-b76.test.ts"
       ]
     },
     {
-      "id": "AUT-T14",
+      "id": "AUT-T16",
       "step": "claim_replan_request",
       "purpose": "(purpose not recorded)",
       "evaluating_only": false,
@@ -543,7 +572,7 @@
       ]
     },
     {
-      "id": "AUT-T15",
+      "id": "AUT-T17",
       "step": "complete_replan_request",
       "purpose": "(purpose not recorded)",
       "evaluating_only": false,
@@ -1311,6 +1340,15 @@
     },
     {
       "id": "AUT-D085",
+      "tg": "privacy_requests_plan_erasure",
+      "tbl": "privacy_requests",
+      "fn": "app_private.plan_erasure_tasks",
+      "timing": "before",
+      "kind": "automation",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D086",
       "tg": "profiles_erased_guard",
       "tbl": "profiles",
       "fn": "app_private.erased_profile_guard",
@@ -1319,7 +1357,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D086",
+      "id": "AUT-D087",
       "tg": "profiles_touch",
       "tbl": "profiles",
       "fn": "app_private.touch_updated_at",
@@ -1328,7 +1366,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D087",
+      "id": "AUT-D088",
       "tg": "prospect_activities_immutable",
       "tbl": "prospect_activities",
       "fn": "app_private.append_only",
@@ -1337,7 +1375,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D088",
+      "id": "AUT-D089",
       "tg": "readiness_gate_decisions_append_only",
       "tbl": "readiness_gate_decisions",
       "fn": "app_private.append_only",
@@ -1346,7 +1384,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D089",
+      "id": "AUT-D090",
       "tg": "readiness_items_workflow",
       "tbl": "readiness_items",
       "fn": "app_private.wf_finance_platform",
@@ -1355,7 +1393,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D090",
+      "id": "AUT-D091",
       "tg": "recurring_schedules_version",
       "tbl": "recurring_schedules",
       "fn": "app_private.recurring_schedule_version",
@@ -1364,7 +1402,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D091",
+      "id": "AUT-D092",
       "tg": "recurring_schedules_workflow",
       "tbl": "recurring_schedules",
       "fn": "app_private.wf_merchant",
@@ -1373,7 +1411,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D092",
+      "id": "AUT-D093",
       "tg": "return_assessments_guard",
       "tbl": "return_assessments",
       "fn": "app_private.return_assessment_guard",
@@ -1382,7 +1420,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D093",
+      "id": "AUT-D094",
       "tg": "return_assessments_workflow",
       "tbl": "return_assessments",
       "fn": "app_private.wf_order_child",
@@ -1391,7 +1429,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D094",
+      "id": "AUT-D095",
       "tg": "route_offers_close_dispatch_holds",
       "tbl": "route_offers",
       "fn": "app_private.close_dispatch_holds",
@@ -1400,7 +1438,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D095",
+      "id": "AUT-D096",
       "tg": "route_offers_dispatch_hold",
       "tbl": "route_offers",
       "fn": "app_private.enforce_dispatch_hold",
@@ -1409,7 +1447,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D096",
+      "id": "AUT-D097",
       "tg": "route_offers_economic_gate",
       "tbl": "route_offers",
       "fn": "app_private.route_offer_economic_gate",
@@ -1418,7 +1456,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D097",
+      "id": "AUT-D098",
       "tg": "route_offers_replan",
       "tbl": "route_offers",
       "fn": "app_private.replan_on_event",
@@ -1427,7 +1465,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D098",
+      "id": "AUT-D099",
       "tg": "route_offers_routing_gate",
       "tbl": "route_offers",
       "fn": "app_private.route_offers_routing_gate",
@@ -1436,7 +1474,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D099",
+      "id": "AUT-D100",
       "tg": "route_offers_workflow",
       "tbl": "route_offers",
       "fn": "app_private.wf_route_child",
@@ -1445,7 +1483,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D100",
+      "id": "AUT-D101",
       "tg": "routes_close_dispatch_holds",
       "tbl": "routes",
       "fn": "app_private.close_dispatch_holds",
@@ -1454,7 +1492,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D101",
+      "id": "AUT-D102",
       "tg": "routes_replan",
       "tbl": "routes",
       "fn": "app_private.replan_on_event",
@@ -1463,7 +1501,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D102",
+      "id": "AUT-D103",
       "tg": "routes_touch",
       "tbl": "routes",
       "fn": "app_private.touch_updated_at",
@@ -1472,7 +1510,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D103",
+      "id": "AUT-D104",
       "tg": "routes_workflow",
       "tbl": "routes",
       "fn": "app_private.wf_route",
@@ -1481,7 +1519,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D104",
+      "id": "AUT-D105",
       "tg": "screening_checks_workflow",
       "tbl": "screening_checks",
       "fn": "app_private.wf_courier",
@@ -1490,7 +1528,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D105",
+      "id": "AUT-D106",
       "tg": "settlement_batches_workflow",
       "tbl": "settlement_batches",
       "fn": "app_private.wf_finance_platform",
@@ -1499,7 +1537,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D106",
+      "id": "AUT-D107",
       "tg": "simulation_runs_immutable",
       "tbl": "simulation_runs",
       "fn": "app_private.append_only",

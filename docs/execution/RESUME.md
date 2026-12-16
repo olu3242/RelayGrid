@@ -87,7 +87,18 @@
   - Fixed: the `interventions.source` check lacked `scheduler`, so B77's dead-lettered day close could not open its intervention.
   - Fixed: invoicing needed merchant names, and finance cannot read `organizations`; added `finance_merchant_directory()`.
   - UI: finance invoices, aging and provider reconciliation; merchant invoices; fleet statement; courier statement. Document route `/app/invoices/<id>`.
-- Next: B81 hosted identity/storage (BLK-001 bound), with L19/L20 erasure on synthetic records.
+- B81 (done locally; hosted BLOCKED, BLK-001 re-checked with `get_project` and `list_migrations`): hosted readiness (`docs/HOSTED-VERIFICATION.md` §4).
+  - L19: `src/server/client-address.ts` gives deployment-aware attribution (`TRUSTED_PROXY`), IPv6 /64 buckets, and requires the salt and proxy mode outside local/CI.
+  - L20: `20261231000000_b81_erasure_lifecycle.sql`:
+    - `erasure_tasks` is planned on approval;
+    - holds are re-checked on each claim;
+    - `erase_evidence_object` runs in the same transaction as the byte delete;
+    - `erase_local_identity`;
+    - backoff, dead letter, `privacy` intervention and `retry_erasure_task`.
+  - Worker: `src/server/services/erasure.ts` and `adapters/identity-admin.ts` (local scrub / provider soft delete).
+  - UI: *Erasure tasks* on `/app/privacy`.
+  - Readiness: `scripts/hosted/provider-readiness.ts` covers 11 adapters, never reporting a hosted pass.
+- Next: B82 merchant lifecycle (L27), WF22 document-expiry reminders, customer communications, discovery materials.
 
 **B56–B70 checkpoint (2026-12-16, closed):** every batch has local/CI evidence; B59 hosted half BLOCKED (BLK-001).
 - Local counts: DB 865 assertions (0 failing files), unit 172 (+6 skipped, OSRM live), integration 140, E2E 36 Chromium.
