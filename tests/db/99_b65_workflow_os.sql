@@ -4,7 +4,7 @@
 
 -- registry
 select t.ok((select count(*) from public.workflow_definitions where status = 'active') = 25, 'B65: 25 active workflow definitions');
-select t.ok((select array_agg(code order by code) from public.workflow_definitions) = (select array_agg('WF' || lpad(n::text, 2, '0') order by n) from generate_series(1, 25) n),
+select t.ok((select array_agg(distinct code order by code) from public.workflow_definitions) = (select array_agg('WF' || lpad(n::text, 2, '0') order by n) from generate_series(1, 25) n),   -- B77: codes (versions add rows)
   'B65: the registry holds exactly WF01..WF25');
 select t.ok(not exists (select 1 from public.workflow_definitions d where d.aggregate_kind <> 'none'
                           and not exists (select 1 from public.workflow_steps s where s.definition_code = d.code and s.starts)),

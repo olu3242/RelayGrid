@@ -52,7 +52,16 @@
     - B63 reconciliation with changed inputs.
   - `/app/economics` shows it; E2E checks the dashboard against `founder-sustainability.json`.
   - Finding: $6,500 at ≤ 20 h/wk driving needs 60/day, 10 merchants and 26 days (48.6 h/wk total). It is not reachable at 22 days. Price +19% is the only single lever that works from the 45/day reference.
-- Next: B77 Workflow OS (L23 WF20 scheduled close in America/Chicago; L33 WF10 separated from settlement).
+- B77 (done; L23 and L33 resolved locally): Workflow OS hardening.
+  - `20261227000000_b77_workflow_os.sql`:
+    - `wf_redefine` versioning (WF10, WF16, WF20 at v2);
+    - settlement cadence + `delivery.settlement_eligible`;
+    - `release_day_capacity` on close (`capacity.released`);
+    - `scheduled_job_runs` + `run_scheduled_day_close` (worker tick, 21:00 America/Chicago, catch-up 7 days, retry/backoff → dead → scheduler intervention);
+    - `operating_day_closes.source` (manual | scheduled);
+    - settlement and scheduler intervention sources.
+  - Local demo seed disables the schedule (operator path stays under E2E). Capability matrix: WORKFLOW-OS.md; runbook §6.14.
+- Next: B78 Runtime (L21 lease fencing).
 
 **B56–B70 checkpoint (2026-12-16, closed):** every batch has local/CI evidence; B59 hosted half BLOCKED (BLK-001).
 - Local counts: DB 865 assertions (0 failing files), unit 172 (+6 skipped, OSRM live), integration 140, E2E 36 Chromium.

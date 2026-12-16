@@ -11,8 +11,8 @@ No command is VERIFIED_SANDBOX or VERIFIED_HOSTED (BLK-001, BLK-003, BLK-004).
 
 | Measure | Count |
 |---|---|
-| Public commands | 173 |
-| VERIFIED_LOCAL | 159 |
+| Public commands | 174 |
+| VERIFIED_LOCAL | 160 |
 | SIMULATED_PROVIDER | 14 |
 | IMPLEMENTED (untested) | 0 |
 | Granted to signed-in users but with no UI entry point | 45 |
@@ -101,7 +101,7 @@ None.
 | `claim_replan_request` | service_role | server only (worker) | — | — | — | SQL (1) | VERIFIED_LOCAL | L28 road network |
 | `clear_my_availability` | authenticated, service_role | courier | /app/courier/actions.ts | — | — | SQL (1) | VERIFIED_LOCAL | — |
 | `clear_recurring_override` | authenticated, service_role | none | — | — | — | SQL (1) | VERIFIED_LOCAL | — |
-| `close_operating_day` | authenticated, service_role | operations | /app/ops/actions.ts | operations.day_closed, finance.reconciliation_difference | operations.day_closed, finance.reconciliation_difference | INT/SQL (4) | VERIFIED_LOCAL | — |
+| `close_operating_day` | authenticated, service_role | operations | /app/ops/actions.ts | operations.day_closed, finance.reconciliation_difference | operations.day_closed, finance.reconciliation_difference | INT/SQL (5) | VERIFIED_LOCAL | — |
 | `close_prospect_task` | authenticated, service_role | HQ/ops | /app/crm/actions.ts | — | — | INT/SQL (2) | VERIFIED_LOCAL | BLK-006 real merchants |
 | `command_center` | authenticated, service_role | HQ/ops, HQ | /app/agents/actions.ts<br>/app/hq/page.tsx | — | — | INT/SQL (2) | VERIFIED_LOCAL | — |
 | `command_center_extended` | authenticated, service_role | HQ | /app/hq/page.tsx | — | — | SQL (1) | VERIFIED_LOCAL | — |
@@ -184,7 +184,7 @@ None.
 | `record_tip` | authenticated, service_role | finance | /app/finance/actions.ts | — | — | SQL (1) | VERIFIED_LOCAL | — |
 | `record_validation_step` | authenticated, service_role | none | — | — | — | INT/SQL (3) | VERIFIED_LOCAL | BLK-006 real merchants |
 | `recover_failed_order` | authenticated, service_role | operations | /app/ops/actions.ts | order.recovery | order.status_changed (fallback) | INT/SQL (3) | VERIFIED_LOCAL | — |
-| `refresh_interventions` | authenticated, service_role | HQ | /app/hq/page.tsx | intervention.opened, intervention.escalated | — | INT/SQL (2) | VERIFIED_LOCAL | — |
+| `refresh_interventions` | authenticated, service_role | HQ | /app/hq/page.tsx | intervention.opened, intervention.escalated | — | INT/SQL (3) | VERIFIED_LOCAL | — |
 | `register_evidence_object` | authenticated, service_role | server only (service) | — | — | — | SQL (1) | VERIFIED_LOCAL | BLK-001 hosted storage |
 | `reject_offer` | authenticated, service_role | courier | /app/courier/actions.ts | offer.rejected | offer.rejected | INT/SQL (7) | VERIFIED_LOCAL | L28 road network |
 | `release_payout_hold` | authenticated, service_role | finance | /app/finance/actions.ts | — | — | INT/SQL (5) | SIMULATED_PROVIDER | BLK-003 provider sandbox |
@@ -209,6 +209,7 @@ None.
 | `revoke_invitation` | authenticated, service_role | merchant | /app/merchant/actions.ts | — | — | SQL (1) | VERIFIED_LOCAL | BLK-001 hosted identity |
 | `revoke_tracking_links` | authenticated, service_role | none | — | — | — | SQL (1) | VERIFIED_LOCAL | — |
 | `routing_confidence` | authenticated, service_role | operations | /app/ops/page.tsx | — | — | INT/SQL (2) | VERIFIED_LOCAL | — |
+| `run_scheduled_day_close` | service_role | server only (worker) | — | — | — | SQL (1) | VERIFIED_LOCAL | — |
 | `run_settlement_batch` | authenticated, service_role | finance | /app/finance/actions.ts | — | — | INT/SQL (3) | VERIFIED_LOCAL | — |
 | `save_customer_address` | authenticated, service_role | customer | /app/customer/actions.ts | — | — | SQL (2) | VERIFIED_LOCAL | — |
 | `save_financial_assumptions` | authenticated, service_role | none | — | — | — | SQL (1) | VERIFIED_LOCAL | — |
@@ -233,7 +234,7 @@ None.
 | `set_rate_limit` | authenticated, service_role | none | — | — | — | SQL (1) | VERIFIED_LOCAL | — |
 | `set_readiness_status` | authenticated, service_role | none | — | — | — | SQL (2) | VERIFIED_LOCAL | — |
 | `set_recurring_override` | authenticated, service_role | none | — | — | — | SQL (2) | VERIFIED_LOCAL | — |
-| `settle_order` | authenticated, service_role | finance | /app/finance/actions.ts | — | — | INT/SQL (11) | VERIFIED_LOCAL | — |
+| `settle_order` | authenticated, service_role | finance | /app/finance/actions.ts | — | — | INT/SQL (12) | VERIFIED_LOCAL | — |
 | `settle_returned_order` | authenticated, service_role | finance | /app/finance/actions.ts | — | — | INT (2) | VERIFIED_LOCAL | — |
 | `submit_delivery_feedback` | anon, authenticated, service_role | recipient (anonymous link) | /track/[token]/actions.ts | feedback.negative | feedback.negative | INT/SQL (3) | VERIFIED_LOCAL | — |
 | `submit_merchant_interest` | anon, authenticated, service_role | public / any signed-in | /actions.ts | prospect.created | prospect.created | INT/SQL (8) | VERIFIED_LOCAL | — |

@@ -28,8 +28,10 @@ export default async function Ops({ searchParams }: { searchParams: Promise<Reco
         order by o.updated_at limit 30`),
     exceptions: await q<{ id: string; kind: string; severity: string; status: string; order_id: string | null; due_at: Date; description: string; recommended_actions: Rec[] | null }>(
       "select id::text, kind, severity, status, order_id::text, due_at, description, recommended_actions from public.exceptions where status in ('open','acknowledged') order by due_at limit 30"),
-    closes: await q<{ day: string; closed_at: Date; reconciled: boolean; metrics: Record<string, unknown> }>(
-      "select day::text, closed_at, reconciled, metrics from public.operating_day_closes order by day desc limit 7"),
+    closes: await q<{ day: string; closed_at: Date; reconciled: boolean; source: string; metrics: Record<string, unknown> }>(
+      "select day::text, closed_at, reconciled, source, metrics from public.operating_day_closes order by day desc limit 7"),
+    closeJobs: await q<{ run_key: string; status: string; attempts: number; last_error: string | null }>(
+      "select run_key, status, attempts, last_error from public.scheduled_job_runs where job = 'wf20_day_close' and status <> 'succeeded' order by run_key desc limit 5"),
     replan: await q<{ territory_id: string; reasons: string[]; status: string; last_reason_at: Date; result: { created?: number; offered?: number } | null }>(
       "select territory_id::text, reasons, status, last_reason_at, result from public.replan_requests order by last_reason_at desc limit 5"),
     holds: (await q<{ n: number }>("select count(*)::int n from public.dispatch_holds where status = 'active' and expires_at > now()"))[0]!.n,
@@ -110,9 +112,10 @@ export default async function Ops({ searchParams }: { searchParams: Promise<Reco
             <label>Day<input name="day" type="date" defaultValue={d.today} required /></label>
             <Button disabled={d.closes.some((c) => c.day === d.today)}>Close day</Button>
           </form>
-          <Table head={["Day", "Closed", "Reconciled", "Delivered", "Returns closed", "Unreconciled orders"]} empty="No day has been closed yet." rows={d.closes.map((c) => [c.day, when(c.closed_at),
+          <Table head={["Day", "Closed", "Source", "Reconciled", "Delivered", "Returns closed", "Unreconciled orders"]} empty="No day has been closed yet." rows={d.closes.map((c) => [c.day, when(c.closed_at), c.source,
             <StatusBadge key="r" s={c.reconciled ? "reconciled" : "unreconciled"} />, String(c.metrics.delivered ?? "—"), String(c.metrics.returns_closed ?? "—"), String(c.metrics.settled_without_revenue ?? "—")])} />
-          <p className="mt-2 text-xs text-cloud/45">A close runs once per day and records reconciliation; it is an operator action (no scheduler runs it, L23).</p>
+          {d.closeJobs.length > 0 && <Table label="Scheduled close attempts" head={["Day", "Status", "Attempts", "Last error"]} empty="" rows={d.closeJobs.map((j) => [j.run_key, <StatusBadge key="s" s={j.status} />, String(j.attempts), j.last_error ?? "—"])} />}
+          <p className="mt-2 text-xs text-cloud/45">A close runs once per day and records reconciliation. When the schedule is enabled the worker closes each local day at its configured time (WF20 v2, B77); failed attempts retry with backoff and then open a scheduler intervention. Operators can still close a day manually.</p>
         </Card>
         <Card title="Exceptions" className="xl:col-span-3" label="recorded">
           <Table head={["Kind", "Sev", "Status", "Order", "Due", "Description", "Recommended (human approves)", "Actions"]} empty="No open exceptions." rows={d.exceptions.map((x) => [

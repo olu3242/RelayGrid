@@ -183,6 +183,12 @@ export async function tick(workerId: string, opts: { evaluate?: boolean } = {}) 
   if (replan) log.info("capacity replan", { worker: workerId, ...replan });
   // B67 timer: recurring schedules generate the next local day(s); idempotent per schedule and date, so every tick is safe
   await withService(null, (q) => q("select public.generate_due_recurring_orders()")).catch((e: unknown) => log.error("recurring generation failed", { worker: workerId, error: (e as Error).message }));
+  // B77/L23 timer: WF20 operating-day close on the America/Chicago business-day schedule. Idempotent per day, catches up
+  // missed days, serialized across workers by an advisory lock; a failing day retries with backoff, then dead-letters.
+  type Close = { enabled: boolean; closed?: string[]; failed?: { day: string; error: string }[]; skipped?: string | string[] };
+  const dayClose = await withService(null, (q) => q<{ r: Close }>("select public.run_scheduled_day_close() r")).then((x) => x[0]!.r)
+    .catch((e: unknown) => { log.error("scheduled day close failed", { worker: workerId, error: (e as Error).message }); return null; });
+  if (dayClose?.closed?.length || dayClose?.failed?.length) log.info("scheduled day close", { worker: workerId, closed: dayClose.closed, failed: dayClose.failed });
   // B67 timer: lifecycle stages that depend on time or on facts outside the prospect row (AT_RISK, INACTIVE, activation)
   await withService(null, (q) => q("select public.pipeline_sweep()")).catch((e: unknown) => log.error("pipeline sweep failed", { worker: workerId, error: (e as Error).message }));
   await withService(null, (q) => deliverPending(q)).catch((e: unknown) => log.error("notification delivery failed", { worker: workerId, error: (e as Error).message }));
@@ -211,7 +217,7 @@ export async function tick(workerId: string, opts: { evaluate?: boolean } = {}) 
   if (pruned && pruned.outbox_done + pruned.rate_limit_buckets + pruned.worker_heartbeats > 0) log.info("operational pruning", { worker: workerId, ...pruned });
   if (retention?.runId) log.info("retention sweep", { worker: workerId, candidates: retention.candidates, purged: retention.purged.length, failed: retention.failures.length });
   if (r.done + r.failed > 0 || (alerts && alerts.raised + alerts.resolved > 0)) log.info("worker tick", { worker: workerId, ...r, alerts });
-  return { ...r, alerts, retention, pruned, interventions };
+  return { ...r, alerts, retention, pruned, interventions, dayClose };
 }
 
 /** B73: claim, plan and complete in separate transactions, so a failed plan rolls back fully and the request is retried visibly. */

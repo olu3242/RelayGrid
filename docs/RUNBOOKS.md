@@ -189,3 +189,9 @@ The founder works `/app/hq` → Interventions, ordered by severity, then deadlin
 
 ### 6.13 Seven-day rehearsal (B69)
 `scripts/rehearsal/run.sh` runs models A, B and C three times each on disposable databases under a controlled clock (needs `faketime`). `RUNS=1 scripts/rehearsal/run.sh B` runs one model once. Evidence goes to `docs/execution/evidence/seven-day-*.json`, with ranges in `seven-day-summary.json`. Results and findings: SEVEN-DAY-REHEARSAL.md. `route.overran` (D-051) means a courier finished a route after its window while already committed to the next one: check the next route's pickup ETA and tell the merchant if it will be late.
+
+### 6.14 Day close (B77) {#day-close}
+- **Normal**: the worker closes each local day at 21:00 America/Chicago (setting `day_close_schedule`). The ops close card shows `source = scheduled`; WF20 then records `capacity_release` and the SAGE briefing.
+- **Scheduler intervention** ("scheduled day close failed"): read `last_error` in the ops card's *Scheduled close attempts* table. Fix the cause (usually an unreconciled order or a database fault), then close the day manually from `/app/ops`. The manual close clears the intervention. The scheduler does not retry a dead day by itself.
+- **Pause the scheduler**: set `day_close_schedule.enabled` to `false` (service role). The tick then reports `{enabled: false}` and closes nothing. Missed days are caught up for up to 7 days once it is re-enabled.
+- **Settlement intervention** (finance): an order delivered before the last settlement pass plus 120 minutes of grace is still unsettled. Settle it (`settle_order`) or record why it is held. Nothing is settled automatically.
