@@ -2,6 +2,7 @@ import { closePool, withService, type Q } from "./db";
 import { withCorrelation } from "./context";
 import { runGovernedAgent } from "./services/agents";
 import { evaluateAndPropose } from "./services/agent-improvement";
+import { runScheduledProviderReconciliation } from "./services/provider-reconciliation";
 import { loadPolicies, rankRoute } from "./services/operations";
 import { planCapacityAwareTerritory } from "./services/capacity-dispatch";
 import { assessProspectPricing, followupDraft } from "@/domains/commercial/pipeline";
@@ -208,6 +209,9 @@ export async function tick(workerId: string, opts: { evaluate?: boolean } = {}) 
   const dayClose = await withService(null, (q) => q<{ r: Close }>("select public.run_scheduled_day_close() r")).then((x) => x[0]!.r)
     .catch((e: unknown) => { log.error("scheduled day close failed", { worker: workerId, error: (e as Error).message }); return null; });
   if (dayClose?.closed?.length || dayClose?.failed?.length) log.info("scheduled day close", { worker: workerId, closed: dayClose.closed, failed: dayClose.failed });
+  // B80 timer: daily provider pull reconciliation (missing, duplicate, delayed, mismatched provider transactions)
+  const providerRecon = await runScheduledProviderReconciliation(workerId).catch((e: unknown) => { log.error("provider reconciliation failed", { worker: workerId, error: (e as Error).message }); return null; });
+  if (providerRecon && "run" in providerRecon) log.info("provider reconciliation", { worker: workerId, ...providerRecon });
   // B67 timer: lifecycle stages that depend on time or on facts outside the prospect row (AT_RISK, INACTIVE, activation)
   await withService(null, (q) => q("select public.pipeline_sweep()")).catch((e: unknown) => log.error("pipeline sweep failed", { worker: workerId, error: (e as Error).message }));
   await withService(null, (q) => deliverPending(q)).catch((e: unknown) => log.error("notification delivery failed", { worker: workerId, error: (e as Error).message }));
@@ -236,7 +240,7 @@ export async function tick(workerId: string, opts: { evaluate?: boolean } = {}) 
   if (pruned && pruned.outbox_done + pruned.rate_limit_buckets + pruned.worker_heartbeats > 0) log.info("operational pruning", { worker: workerId, ...pruned });
   if (retention?.runId) log.info("retention sweep", { worker: workerId, candidates: retention.candidates, purged: retention.purged.length, failed: retention.failures.length });
   if (r.done + r.failed > 0 || (alerts && alerts.raised + alerts.resolved > 0)) log.info("worker tick", { worker: workerId, ...r, alerts });
-  return { ...r, alerts, retention, pruned, interventions, dayClose };
+  return { ...r, alerts, retention, pruned, interventions, dayClose, providerRecon };
 }
 
 /** B73: claim, plan and complete in separate transactions, so a failed plan rolls back fully and the request is retried visibly. */

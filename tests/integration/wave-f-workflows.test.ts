@@ -58,6 +58,8 @@ afterAll(async () => {
   await admin.end(); await closePool();
 });
 
+const FLEET = "10000000-0000-0000-0000-00000000000f";   // Mission Fleet (seed)
+
 describe("B65 workflows from real entry points", () => {
   it("WF02/WF06/WF07/WF09/WF10/WF16/WF05: book -> plan -> dispatch (fleet driver) -> deliver -> settle -> feedback", async () => {
     const { id, route } = await planned(ORG.alamo, U.alamo, uniq("WF02"));
@@ -67,6 +69,8 @@ describe("B65 workflows from real entry points", () => {
     await accept(U.ezra, ezra.offerId);
     await runRoute(U.ezra, [id], () => ORG.alamo);
     await as(U.fin)((q) => q("select public.settle_order($1)", [id]));
+    // prerequisite for WF17: Mission Fleet's verification is under review when the batch runs (B80: fleet payouts are held until verified)
+    await as(U.hq)((q) => q("select public.set_organization_verification($1, 'pending', 'annual partner re-verification')", [FLEET]));
     ctx.batch = (await as(U.fin)((q) => q<{ id: string }>("select public.run_settlement_batch((now() - interval '1 day')::date, (now() + interval '1 day')::date)::text id")))[0]!.id;
     const token = (await as(U.alamo)((q) => q<{ t: string }>("select public.create_tracking_link($1) t", [id])))[0]!.t;
     await withAnon((q) => q("select public.submit_delivery_feedback($1, 5, 'on time')", [token]));
@@ -201,26 +205,33 @@ describe("B65 workflows from real entry points", () => {
       "no expiry reminder timer (NOT_IMPLEMENTED); dispatch-time restriction is automatic")).toMatchObject({ status: "completed", outcome: "reinstated" });
   });
 
-  it("WF17: the settlement batch's payout instruction -> screening hold -> release -> approval -> simulated submit/paid -> batch reconciliation", async () => {
+  it("WF17: the settlement batch's fleet payout instruction -> fleet verification hold -> release -> approval -> simulated submit/paid -> batch reconciliation", async () => {
     process.env.PAYMENTS_WEBHOOK_SECRET = secret;
     try {
-      const [po] = await svc<{ id: string; status: string; courier_user_id: string }>(
-        "select id::text, status, courier_user_id::text from public.payout_instructions where settlement_batch_id = $1 and payable_account = '2000'", [ctx.batch]);
-      expect(po).toMatchObject({ courier_user_id: U.ezra });                              // created by the batch, not by this test
-      expect(po!.status).toBe("HELD");                                                    // no screening on file yet
+      // B80: the fleet driver's route pay is reclassified to Mission Fleet's payable (2100) and paid to the fleet, not the driver
+      expect((await svc<{ n: number }>("select count(*)::int n from public.payout_instructions where settlement_batch_id = $1 and courier_user_id = $2 and payable_account = '2000'",
+        [ctx.batch, U.ezra]))[0]!.n).toBe(0);
+      const [po] = await svc<{ id: string; status: string; hold_reason: string | null; amount_cents: number }>(
+        "select id::text, status, hold_reason, amount_cents from public.payout_instructions where settlement_batch_id = $1 and payee_organization_id = $2", [ctx.batch, FLEET]);
+      expect(po).toMatchObject({ status: "HELD", hold_reason: "fleet organization not verified" });   // created by the batch, not by this test
+      expect((await svc<{ e: number }>("select count(*)::int e from public.journal_entries where settlement_batch_id = $1 and kind = 'fleet_reclass'", [ctx.batch]))[0]!.e).toBeGreaterThanOrEqual(1);
       await expect(as(U.fin)((q) => q("select public.approve_payout($1)", [po!.id]))).rejects.toThrow(/illegal payout transition/);
-      const check = (await as(U.ezra)((q) => q<{ id: string }>("select public.request_screening(true, 'consent-v1')::text id")))[0]!.id;
-      const r = new SimulatedScreeningProvider().result(check);
-      await withService(null, (q) => q("select public.record_screening_result($1, $2, $3, $4)", [r.checkId, r.result, r.expiresOn, r.note]));
+      await expect(as(U.fin)((q) => q("select public.release_payout_hold($1)", [po!.id]))).rejects.toThrow(/fleet organization is not verified/);
+      await as(U.hq)((q) => q("select public.set_organization_verification($1, 'verified', 're-verification complete')", [FLEET]));
       await as(U.fin)(async (q) => { await q("select public.release_payout_hold($1)", [po!.id]); await q("select public.approve_payout($1)", [po!.id]); });
       const sim = new SimulatedPaymentProvider();
       for (const e of [sim.submitPayout(po!.id), sim.settlePayout(po!.id), sim.settlePayout(po!.id)])
         expect((await webhook({ id: e.id, type: e.type, payout_id: e.payoutId, to: e.to, provider_ref: e.providerRef })).status).toBe(200);
-      const rec = (await as(U.fin)((q) => q<{ r: { status: string; payouts_reconciled: number } }>("select public.reconcile_settlement_batch($1) r", [ctx.batch])))[0]!.r;
-      expect(rec).toMatchObject({ status: "reconciled", payouts_reconciled: 1 });
-      expect(await record("WF17", po!.id, "run_settlement_batch → (screening) → release_payout_hold → approve_payout → payments webhook (simulated) → reconcile_settlement_batch"))
+      const paid = await svc<{ amount_cents: number; organization_id: string }>(
+        "select l.amount_cents::int, l.organization_id::text from public.journal_lines l join public.journal_entries e on e.id = l.entry_id where e.idempotency_key = $1 and l.account_code = '2100'", [`payout_instruction:${po!.id}`]);
+      expect(paid).toEqual([{ amount_cents: po!.amount_cents, organization_id: FLEET }]);                 // debits the fleet's payable, once
+      const rec = (await as(U.fin)((q) => q<{ r: { status: string; payouts_reconciled: number; fleet_partners_overpaid: number } }>("select public.reconcile_settlement_batch($1) r", [ctx.batch])))[0]!.r;
+      expect(rec).toMatchObject({ status: "reconciled", fleet_partners_overpaid: 0 });
+      expect(rec.payouts_reconciled).toBeGreaterThanOrEqual(1);
+      expect(await record("WF17", po!.id, "run_settlement_batch (fleet reclass) → set_organization_verification → release_payout_hold → approve_payout → payments webhook (simulated) → reconcile_settlement_batch"))
         .toMatchObject({ status: "completed", outcome: "reconciled" });
       expect(await keys("WF17", po!.id)).toEqual(expect.arrayContaining(["eligible", "hold", "eligible_checked", "approval", "submitted", "paid", "reconciled"]));
+      expect(await keys("WF05", FLEET)).toEqual(expect.arrayContaining(["assignment", "statement"]));   // B80: the fleet payout is on the fleet's workflow
     } finally { delete process.env.PAYMENTS_WEBHOOK_SECRET; }
   });
 

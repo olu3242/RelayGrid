@@ -6,14 +6,14 @@
   ],
   "totals": {
     "steps": 205,
-    "implemented": 199,
-    "eligible": 95,
-    "automated": 86,
+    "implemented": 201,
+    "eligible": 94,
+    "automated": 87,
     "staging": 0,
-    "human": 110,
+    "human": 111,
     "simulated": 10,
-    "implementation_coverage": "97.1%",
-    "verified_automation_coverage": "90.5%",
+    "implementation_coverage": "98.0%",
+    "verified_automation_coverage": "92.6%",
     "staging_verified": "0.0%"
   },
   "workflows": [
@@ -85,19 +85,17 @@
       "code": "WF05",
       "name": "Fleet onboarding",
       "steps": 9,
-      "implemented": 8,
+      "implemented": 9,
       "eligible": 2,
-      "automated": 1,
-      "local": 1,
+      "automated": 2,
+      "local": 2,
       "simulated": 0,
       "staging": 0,
       "human": 7,
       "partial": 0,
       "blocked": 0,
-      "notImpl": 1,
-      "gaps": [
-        "Fleet statement (NOT_IMPLEMENTED)"
-      ]
+      "notImpl": 0,
+      "gaps": []
     },
     {
       "code": "WF06",
@@ -263,19 +261,17 @@
       "code": "WF16",
       "name": "Merchant billing",
       "steps": 6,
-      "implemented": 5,
-      "eligible": 4,
+      "implemented": 6,
+      "eligible": 3,
       "automated": 3,
       "local": 3,
       "simulated": 0,
       "staging": 0,
-      "human": 2,
+      "human": 3,
       "partial": 0,
       "blocked": 0,
-      "notImpl": 1,
-      "gaps": [
-        "Invoice (NOT_IMPLEMENTED)"
-      ]
+      "notImpl": 0,
+      "gaps": []
     },
     {
       "code": "WF17",

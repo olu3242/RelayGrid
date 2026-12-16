@@ -1,6 +1,6 @@
 {
   "generated_by": "scripts/inventory/traceability.ts",
-  "commands": 179,
+  "commands": 191,
   "rows": [
     {
       "command": "accept_invitation",
@@ -297,7 +297,8 @@
       "subscribers": [],
       "tests": [
         "SQL 50_b07_b12_operations.sql",
-        "SQL 90_wave_c_adapters.sql"
+        "SQL 90_wave_c_adapters.sql",
+        "SQL 99_b80_finance.sql"
       ],
       "test_kinds": [
         "SQL"
@@ -318,6 +319,7 @@
       "tests": [
         "SQL 50_b07_b12_operations.sql",
         "SQL 90_wave_c_adapters.sql",
+        "SQL 99_b80_finance.sql",
         "INT wave-c.test.ts",
         "INT wave-f-workflows.test.ts",
         "INT wave-g-provider-callbacks.test.ts"
@@ -930,7 +932,8 @@
         "INT wave-c.test.ts",
         "INT wave-e-concurrency.test.ts",
         "INT wave-f-workflows.test.ts",
-        "INT wave-g-provider-callbacks.test.ts"
+        "INT wave-g-provider-callbacks.test.ts",
+        "INT wave-h-finance.test.ts"
       ],
       "test_kinds": [
         "INT",
@@ -1252,6 +1255,25 @@
       "ui_gap": false
     },
     {
+      "command": "finance_merchant_directory",
+      "grant": "authenticated, service_role",
+      "surface": "finance",
+      "entry": [
+        "/app/finance/page.tsx"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b80_finance.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
       "command": "finance_payout_queue",
       "grant": "authenticated, service_role",
       "surface": "finance",
@@ -1261,7 +1283,8 @@
       "emits": [],
       "subscribers": [],
       "tests": [
-        "SQL 99_b70_payout_queue.sql"
+        "SQL 99_b70_payout_queue.sql",
+        "SQL 99_b80_finance.sql"
       ],
       "test_kinds": [
         "SQL"
@@ -1300,6 +1323,25 @@
       "subscribers": [],
       "tests": [
         "SQL 99_b72_fleet_registry.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "fleet_statement",
+      "grant": "authenticated, service_role",
+      "surface": "fleet",
+      "entry": [
+        "/app/fleet/page.tsx"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b80_finance.sql"
       ],
       "test_kinds": [
         "SQL"
@@ -1421,6 +1463,29 @@
       "ui_gap": true
     },
     {
+      "command": "issue_merchant_invoice",
+      "grant": "authenticated, service_role",
+      "surface": "finance",
+      "entry": [
+        "/app/finance/actions.ts"
+      ],
+      "emits": [
+        "invoice.issued"
+      ],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b80_finance.sql",
+        "INT wave-h-finance.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
       "command": "list_dead_letters",
       "grant": "authenticated, service_role",
       "surface": "HQ/ops",
@@ -1514,6 +1579,27 @@
       "ui_gap": true
     },
     {
+      "command": "merchant_invoice_document",
+      "grant": "authenticated, service_role",
+      "surface": "invoices",
+      "entry": [
+        "/app/invoices/[id]/route.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b80_finance.sql",
+        "INT wave-h-finance.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
       "command": "merchant_onboarding_status",
       "grant": "authenticated, service_role",
       "surface": "merchant",
@@ -1564,6 +1650,25 @@
       "subscribers": [],
       "tests": [
         "SQL 50_b07_b12_operations.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "my_courier_statement",
+      "grant": "authenticated, service_role",
+      "surface": "courier",
+      "entry": [
+        "/app/courier/page.tsx"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b80_finance.sql"
       ],
       "test_kinds": [
         "SQL"
@@ -1786,6 +1891,40 @@
       "ui_gap": true
     },
     {
+      "command": "provider_recon_due",
+      "grant": "service_role",
+      "surface": "server only (service)",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b80_finance.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "provider_recon_failed",
+      "grant": "service_role",
+      "surface": "server only (service)",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b80_finance.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
       "command": "publish_agent_instructions",
       "grant": "authenticated, service_role",
       "surface": "none",
@@ -1908,7 +2047,8 @@
       ],
       "subscribers": [],
       "tests": [
-        "SQL 99_b71_command_coverage.sql"
+        "SQL 99_b71_command_coverage.sql",
+        "SQL 99_b80_finance.sql"
       ],
       "test_kinds": [
         "SQL"
@@ -1937,6 +2077,27 @@
       "ui_gap": true
     },
     {
+      "command": "reconcile_provider_transactions",
+      "grant": "authenticated, service_role",
+      "surface": "server only (service)",
+      "entry": [],
+      "emits": [
+        "finance.provider_recon_findings"
+      ],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b80_finance.sql",
+        "INT wave-h-finance.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": true
+    },
+    {
       "command": "reconcile_settlement_batch",
       "grant": "authenticated, service_role",
       "surface": "finance",
@@ -1951,6 +2112,7 @@
       ],
       "tests": [
         "SQL 50_b07_b12_operations.sql",
+        "SQL 99_b80_finance.sql",
         "INT wave-f-workflows.test.ts"
       ],
       "test_kinds": [
@@ -2320,7 +2482,9 @@
       "subscribers": [],
       "tests": [
         "SQL 99_b68_interventions.sql",
+        "SQL 99_b80_finance.sql",
         "INT wave-g-reliability.test.ts",
+        "INT wave-h-finance.test.ts",
         "INT wave-h-workflow-os.test.ts"
       ],
       "test_kinds": [
@@ -2390,6 +2554,7 @@
       "tests": [
         "SQL 50_b07_b12_operations.sql",
         "SQL 90_wave_c_adapters.sql",
+        "SQL 99_b80_finance.sql",
         "INT wave-c.test.ts",
         "INT wave-f-workflows.test.ts",
         "INT wave-g-provider-callbacks.test.ts"
@@ -2667,6 +2832,27 @@
       "ui_gap": false
     },
     {
+      "command": "resolve_provider_finding",
+      "grant": "authenticated, service_role",
+      "surface": "finance",
+      "entry": [
+        "/app/finance/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b80_finance.sql",
+        "INT wave-h-finance.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
       "command": "revalidate_route_economics",
       "grant": "authenticated, service_role",
       "surface": "server only (service)",
@@ -2877,6 +3063,7 @@
       "subscribers": [],
       "tests": [
         "SQL 50_b07_b12_operations.sql",
+        "SQL 99_b80_finance.sql",
         "INT wave-f-workflows.test.ts",
         "INT wave-g-provider-callbacks.test.ts"
       ],
@@ -3399,6 +3586,7 @@
         "INT wave-f-workflows.test.ts",
         "INT wave-g-provider-callbacks.test.ts",
         "INT wave-g-reliability.test.ts",
+        "INT wave-h-finance.test.ts",
         "INT wave-h-workflow-os.test.ts",
         "INT z-operating-day.test.ts",
         "INT zz-multi-wave.test.ts"
@@ -3426,6 +3614,40 @@
       ],
       "test_kinds": [
         "INT"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "sim_provider_record",
+      "grant": "service_role",
+      "surface": "server only (service)",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b80_finance.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "sim_provider_transactions",
+      "grant": "service_role",
+      "surface": "server only (service)",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b80_finance.sql"
+      ],
+      "test_kinds": [
+        "SQL"
       ],
       "classification": "VERIFIED_LOCAL",
       "dependency": "—",
@@ -3643,6 +3865,7 @@
         "SQL 99_b73_capacity_dispatch.sql",
         "SQL 99_b74_courier_true_economics.sql",
         "SQL 99_b75_routing_confidence.sql",
+        "SQL 99_b80_finance.sql",
         "INT wave-f-workflows.test.ts"
       ],
       "test_kinds": [
@@ -3688,6 +3911,25 @@
       "subscribers": [],
       "tests": [
         "SQL 50_b07_b12_operations.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "void_merchant_invoice",
+      "grant": "authenticated, service_role",
+      "surface": "finance",
+      "entry": [
+        "/app/finance/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b80_finance.sql"
       ],
       "test_kinds": [
         "SQL"

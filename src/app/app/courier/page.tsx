@@ -33,6 +33,8 @@ export default async function Courier({ searchParams }: { searchParams: Promise<
     compensation: await q<{ id: string; cause: string; phase: string; amount_cents: number; covered_by: string; created_at: Date }>(
       "select id::text, cause, phase, amount_cents, covered_by, created_at from public.courier_cancellation_compensation where courier_user_id = $1 order by created_at desc limit 5", [s.sub]),
     earnings: await q<{ account_code: string; total: string }>("select account_code, -sum(amount_cents)::bigint total from public.journal_lines where courier_user_id = $1 and account_code in ('2000','2300') group by 1", [s.sub]),
+    statement: (await q<{ s: { route_pay_cents: number; tips_cents: number; paid_cents: number; owed_to_fleet_cents: number; balance_owed_cents: number; note: string | null } }>(
+      "select public.my_courier_statement((now() at time zone 'America/Chicago')::date - 30, (now() at time zone 'America/Chicago')::date) s"))[0]!.s,
   }));
   const p = d.profile;
   const earned = (code: string) => Number(d.earnings.find((e) => e.account_code === code)?.total ?? 0);
@@ -65,6 +67,9 @@ export default async function Courier({ searchParams }: { searchParams: Promise<
         <Card title="Payouts" label="simulated">
           <Table head={["Amount", "Status", "Created"]} empty="No payouts yet. Settlement creates them; finance approves each one." rows={d.payouts.map((x) => [usd(x.amount_cents),
             <span key="s"><StatusBadge s={x.status.toLowerCase()} />{x.hold_reason && <div className="text-[11px] text-amber-200/70">{x.hold_reason}</div>}</span>, when(x.created_at)])} />
+          <p className="mt-3 text-sm text-cloud/70" aria-label="Payable statement">Last 30 days: route pay {usd(d.statement.route_pay_cents)} · tips {usd(d.statement.tips_cents)} · paid {usd(d.statement.paid_cents)}
+            {d.statement.owed_to_fleet_cents > 0 && <> · paid to your fleet {usd(d.statement.owed_to_fleet_cents)}</>} · owed to you {usd(d.statement.balance_owed_cents)}</p>
+          {d.statement.note && <p className="text-xs text-cloud/50">{d.statement.note}</p>}
           <p className="mt-2 text-xs text-cloud/45">A held payout is never cancelled: pay you earned stays owed. Payouts are simulated in the pilot (no money moves).</p>
         </Card>
         <Card title="Screening" label="simulated">

@@ -1,6 +1,7 @@
 "use server";
 import { act, str, num } from "@/server/action";
 import { asUser } from "@/server/auth";
+import { reconcileProvider } from "@/server/services/provider-reconciliation";
 
 const P = "/app/finance";
 
@@ -99,4 +100,33 @@ export async function reverseEntry(f: FormData) {
     await asUser((q) => q("select public.reverse_entry($1, $2)", [str(f, "id"), str(f, "reason")]));
     return "Entry reversed.";
   });
+}
+
+/** B80: merchant invoice for a period (idempotent per merchant and period; issued invoices are immutable). */
+export async function issueInvoice(f: FormData) {
+  return act(P, async () => {
+    const r = await asUser(async (q) => {
+      const id = (await q<{ id: string }>("select public.issue_merchant_invoice($1, $2::date, $3::date, $4)::text id", [str(f, "org"), str(f, "from"), str(f, "to"), num(f, "terms") ?? 15]))[0]!.id;
+      return (await q<{ n: string; t: string }>("select invoice_number n, total_cents::text t from public.merchant_invoices where id = $1", [id]))[0]!;
+    });
+    return "Invoice " + r.n + " issued for $" + (Number(r.t) / 100).toFixed(2) + " (simulated payments; nothing is charged).";
+  });
+}
+
+export async function voidInvoice(f: FormData) {
+  return act(P, async () => { await asUser((q) => q("select public.void_merchant_invoice($1, $2)", [str(f, "id"), str(f, "reason")])); return "Invoice voided. Correct the ledger with an adjustment; it appears on the next invoice."; });
+}
+
+/** B80: pull the provider's transaction list for the last N hours and compare it with what we received. */
+export async function reconcileProviderNow(f: FormData) {
+  return act(P, async () => {
+    const hours = Math.min(168, Math.max(1, num(f, "hours") ?? 48));
+    const to = new Date(), from = new Date(to.getTime() - hours * 3_600_000);
+    const r = await asUser((q) => reconcileProvider(q, "simulated", from, to, "manual"));
+    return "Provider reconciliation: " + r.pulled + " pulled, " + r.matched + " matched, " + r.in_flight + " in flight, " + r.findings + " finding(s).";
+  });
+}
+
+export async function resolveProviderFinding(f: FormData) {
+  return act(P, async () => { await asUser((q) => q("select public.resolve_provider_finding($1, $2)", [str(f, "id"), str(f, "note")])); return "Finding resolved with your note."; });
 }

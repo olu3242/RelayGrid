@@ -78,7 +78,16 @@
   - The evaluator `src/domains/agents/improvement.ts` (agent-eval-v1) runs on `operations.day_closed` and via "Evaluate now".
   - `/app/agents`: outcome form, performance by version and mode, proposals queue.
   - Fixed: the SAGE "Run" button failed ("platform staff only"); `command_center()` is now read as the signed-in user.
-- Next: B80 finance (invoices, fleet statements/payouts, provider pull reconciliation).
+- B80 (done): finance operations (`docs/FINANCE-OPERATIONS.md`).
+  - `20261230000000_b80_finance_operations.sql`:
+    - `merchant_invoices`, with append-only lines, numbering, void-only change, `merchant_receivables` aging and `merchant_invoice_document`;
+    - fleet reclass 2000 → 2100 at each settlement batch, fleet payout instructions (held until the fleet is verified), `fleet_statement`, `my_courier_statement`;
+    - simulated provider ledger plus `reconcile_provider_transactions` (missing / duplicate / delayed / mismatched), with a daily schedule, retry and dead-letter;
+    - finance interventions; WF16 v3 `invoice` and WF05 v2 `statement`.
+  - Fixed: the `interventions.source` check lacked `scheduler`, so B77's dead-lettered day close could not open its intervention.
+  - Fixed: invoicing needed merchant names, and finance cannot read `organizations`; added `finance_merchant_directory()`.
+  - UI: finance invoices, aging and provider reconciliation; merchant invoices; fleet statement; courier statement. Document route `/app/invoices/<id>`.
+- Next: B81 hosted identity/storage (BLK-001 bound), with L19/L20 erasure on synthetic records.
 
 **B56–B70 checkpoint (2026-12-16, closed):** every batch has local/CI evidence; B59 hosted half BLOCKED (BLK-001).
 - Local counts: DB 865 assertions (0 failing files), unit 172 (+6 skipped, OSRM live), integration 140, E2E 36 Chromium.

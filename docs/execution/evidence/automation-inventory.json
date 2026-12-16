@@ -221,6 +221,13 @@
       "tests": 0
     },
     {
+      "topic": "finance.provider_recon_findings",
+      "emitted_by": [
+        "public.reconcile_provider_transactions"
+      ],
+      "tests": 1
+    },
+    {
       "topic": "intervention.escalated",
       "emitted_by": [
         "public.refresh_interventions"
@@ -241,6 +248,13 @@
         "public.create_partner_organization"
       ],
       "tests": 1
+    },
+    {
+      "topic": "invoice.issued",
+      "emitted_by": [
+        "public.issue_merchant_invoice"
+      ],
+      "tests": 0
     },
     {
       "topic": "offer.created",
@@ -363,6 +377,7 @@
         "integration/wave-g-merchant-pipeline.test.ts",
         "integration/wave-g-reliability.test.ts",
         "integration/wave-h-agent-improvement.test.ts",
+        "integration/wave-h-finance.test.ts",
         "integration/wave-h-runtime.test.ts",
         "integration/wave-h-workflow-os.test.ts",
         "integration/z-operating-day.test.ts",
@@ -472,7 +487,9 @@
       "evaluating_only": true,
       "tests": [
         "db/99_b68_interventions.sql",
+        "db/99_b80_finance.sql",
         "integration/wave-g-reliability.test.ts",
+        "integration/wave-h-finance.test.ts",
         "integration/wave-h-workflow-os.test.ts"
       ]
     },
@@ -943,6 +960,33 @@
     },
     {
       "id": "AUT-D046",
+      "tg": "merchant_invoice_lines_immutable",
+      "tbl": "merchant_invoice_lines",
+      "fn": "app_private.append_only",
+      "timing": "before",
+      "kind": "control",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D047",
+      "tg": "merchant_invoice_lines_workflow",
+      "tbl": "merchant_invoice_lines",
+      "fn": "app_private.wf_invoice_line",
+      "timing": "after",
+      "kind": "workflow",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D048",
+      "tg": "merchant_invoice_guard",
+      "tbl": "merchant_invoices",
+      "fn": "app_private.merchant_invoice_guard",
+      "timing": "before",
+      "kind": "control",
+      "tests": 1
+    },
+    {
+      "id": "AUT-D049",
       "tg": "merchant_prospects_pipeline_derive",
       "tbl": "merchant_prospects",
       "fn": "app_private.prospect_pipeline_derive",
@@ -951,7 +995,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D047",
+      "id": "AUT-D050",
       "tg": "merchant_prospects_workflow",
       "tbl": "merchant_prospects",
       "fn": "app_private.wf_merchant",
@@ -960,7 +1004,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D048",
+      "id": "AUT-D051",
       "tg": "merchant_prospects_workflow_pipeline_ins",
       "tbl": "merchant_prospects",
       "fn": "app_private.prospect_pipeline_enter",
@@ -969,7 +1013,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D049",
+      "id": "AUT-D052",
       "tg": "merchant_prospects_workflow_pipeline_upd",
       "tbl": "merchant_prospects",
       "fn": "app_private.prospect_pipeline_enter",
@@ -978,7 +1022,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D050",
+      "id": "AUT-D053",
       "tg": "notification_consents_immutable",
       "tbl": "notification_consents",
       "fn": "app_private.append_only",
@@ -987,7 +1031,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D051",
+      "id": "AUT-D054",
       "tg": "notification_deliveries_immutable",
       "tbl": "notification_deliveries",
       "fn": "app_private.append_only",
@@ -996,7 +1040,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D052",
+      "id": "AUT-D055",
       "tg": "notification_deliveries_workflow",
       "tbl": "notification_deliveries",
       "fn": "app_private.wf_finance_platform",
@@ -1005,7 +1049,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D053",
+      "id": "AUT-D056",
       "tg": "notification_templates_immutable",
       "tbl": "notification_templates",
       "fn": "app_private.append_only",
@@ -1014,7 +1058,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D054",
+      "id": "AUT-D057",
       "tg": "notifications_immutable",
       "tbl": "notifications",
       "fn": "app_private.append_only",
@@ -1023,7 +1067,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D055",
+      "id": "AUT-D058",
       "tg": "notifications_workflow",
       "tbl": "notifications",
       "fn": "app_private.wf_order_child",
@@ -1032,7 +1076,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D056",
+      "id": "AUT-D059",
       "tg": "operating_day_closes_append_only",
       "tbl": "operating_day_closes",
       "fn": "app_private.append_only",
@@ -1041,7 +1085,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D057",
+      "id": "AUT-D060",
       "tg": "operating_day_closes_workflow",
       "tbl": "operating_day_closes",
       "fn": "app_private.wf_finance_platform",
@@ -1050,7 +1094,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D058",
+      "id": "AUT-D061",
       "tg": "operating_day_closes_zz_release",
       "tbl": "operating_day_closes",
       "fn": "app_private.on_day_closed_release",
@@ -1059,7 +1103,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D059",
+      "id": "AUT-D062",
       "tg": "order_events_append_only",
       "tbl": "order_events",
       "fn": "app_private.append_only",
@@ -1068,7 +1112,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D060",
+      "id": "AUT-D063",
       "tg": "order_events_correlation",
       "tbl": "order_events",
       "fn": "app_private.stamp_correlation_uuid",
@@ -1077,7 +1121,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D061",
+      "id": "AUT-D064",
       "tg": "order_events_open_exceptions",
       "tbl": "order_events",
       "fn": "app_private.exceptions_from_order_events",
@@ -1086,7 +1130,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D062",
+      "id": "AUT-D065",
       "tg": "order_events_workflow",
       "tbl": "order_events",
       "fn": "app_private.wf_order_event",
@@ -1095,7 +1139,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D063",
+      "id": "AUT-D066",
       "tg": "order_events_zz_courier_compensation",
       "tbl": "order_events",
       "fn": "app_private.on_order_event_compensation",
@@ -1104,7 +1148,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D064",
+      "id": "AUT-D067",
       "tg": "order_events_zz_settlement_eligible",
       "tbl": "order_events",
       "fn": "app_private.on_delivered_settlement_eligible",
@@ -1113,7 +1157,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D065",
+      "id": "AUT-D068",
       "tg": "order_quotes_append_only",
       "tbl": "order_quotes",
       "fn": "app_private.append_only",
@@ -1122,7 +1166,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D066",
+      "id": "AUT-D069",
       "tg": "order_recoveries_append_only",
       "tbl": "order_recoveries",
       "fn": "app_private.append_only",
@@ -1131,7 +1175,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D067",
+      "id": "AUT-D070",
       "tg": "order_recoveries_workflow",
       "tbl": "order_recoveries",
       "fn": "app_private.wf_order_child",
@@ -1140,7 +1184,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D068",
+      "id": "AUT-D071",
       "tg": "organization_memberships_audit",
       "tbl": "organization_memberships",
       "fn": "app_private.audit_membership_change",
@@ -1149,7 +1193,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D069",
+      "id": "AUT-D072",
       "tg": "organization_memberships_keys_immutable",
       "tbl": "organization_memberships",
       "fn": "app_private.membership_keys_immutable",
@@ -1158,7 +1202,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D070",
+      "id": "AUT-D073",
       "tg": "organization_memberships_owner_present",
       "tbl": "organization_memberships",
       "fn": "app_private.enforce_owner_present",
@@ -1167,7 +1211,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D071",
+      "id": "AUT-D074",
       "tg": "organization_memberships_touch",
       "tbl": "organization_memberships",
       "fn": "app_private.touch_updated_at",
@@ -1176,7 +1220,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D072",
+      "id": "AUT-D075",
       "tg": "organization_memberships_workflow",
       "tbl": "organization_memberships",
       "fn": "app_private.wf_merchant",
@@ -1185,7 +1229,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D073",
+      "id": "AUT-D076",
       "tg": "organizations_workflow",
       "tbl": "organizations",
       "fn": "app_private.wf_merchant",
@@ -1194,7 +1238,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D074",
+      "id": "AUT-D077",
       "tg": "payment_state_events_immutable",
       "tbl": "payment_state_events",
       "fn": "app_private.append_only",
@@ -1203,7 +1247,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D075",
+      "id": "AUT-D078",
       "tg": "payment_state_events_workflow",
       "tbl": "payment_state_events",
       "fn": "app_private.wf_order_child",
@@ -1212,7 +1256,16 @@
       "tests": 0
     },
     {
-      "id": "AUT-D076",
+      "id": "AUT-D079",
+      "tg": "payout_instructions_fleet_workflow",
+      "tbl": "payout_instructions",
+      "fn": "app_private.wf_fleet_payout",
+      "timing": "after",
+      "kind": "workflow",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D080",
       "tg": "payout_instructions_workflow",
       "tbl": "payout_instructions",
       "fn": "app_private.wf_finance_platform",
@@ -1221,7 +1274,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D077",
+      "id": "AUT-D081",
       "tg": "payout_state_events_immutable",
       "tbl": "payout_state_events",
       "fn": "app_private.append_only",
@@ -1230,7 +1283,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D078",
+      "id": "AUT-D082",
       "tg": "payout_state_events_workflow",
       "tbl": "payout_state_events",
       "fn": "app_private.wf_finance_platform",
@@ -1239,7 +1292,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D079",
+      "id": "AUT-D083",
       "tg": "pricing_policies_params_immutable",
       "tbl": "pricing_policies",
       "fn": "app_private.append_only",
@@ -1248,7 +1301,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D080",
+      "id": "AUT-D084",
       "tg": "privacy_requests_guard",
       "tbl": "privacy_requests",
       "fn": "app_private.privacy_request_guard",
@@ -1257,7 +1310,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D081",
+      "id": "AUT-D085",
       "tg": "profiles_erased_guard",
       "tbl": "profiles",
       "fn": "app_private.erased_profile_guard",
@@ -1266,7 +1319,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D082",
+      "id": "AUT-D086",
       "tg": "profiles_touch",
       "tbl": "profiles",
       "fn": "app_private.touch_updated_at",
@@ -1275,7 +1328,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D083",
+      "id": "AUT-D087",
       "tg": "prospect_activities_immutable",
       "tbl": "prospect_activities",
       "fn": "app_private.append_only",
@@ -1284,7 +1337,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D084",
+      "id": "AUT-D088",
       "tg": "readiness_gate_decisions_append_only",
       "tbl": "readiness_gate_decisions",
       "fn": "app_private.append_only",
@@ -1293,7 +1346,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D085",
+      "id": "AUT-D089",
       "tg": "readiness_items_workflow",
       "tbl": "readiness_items",
       "fn": "app_private.wf_finance_platform",
@@ -1302,7 +1355,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D086",
+      "id": "AUT-D090",
       "tg": "recurring_schedules_version",
       "tbl": "recurring_schedules",
       "fn": "app_private.recurring_schedule_version",
@@ -1311,7 +1364,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D087",
+      "id": "AUT-D091",
       "tg": "recurring_schedules_workflow",
       "tbl": "recurring_schedules",
       "fn": "app_private.wf_merchant",
@@ -1320,7 +1373,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D088",
+      "id": "AUT-D092",
       "tg": "return_assessments_guard",
       "tbl": "return_assessments",
       "fn": "app_private.return_assessment_guard",
@@ -1329,7 +1382,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D089",
+      "id": "AUT-D093",
       "tg": "return_assessments_workflow",
       "tbl": "return_assessments",
       "fn": "app_private.wf_order_child",
@@ -1338,7 +1391,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D090",
+      "id": "AUT-D094",
       "tg": "route_offers_close_dispatch_holds",
       "tbl": "route_offers",
       "fn": "app_private.close_dispatch_holds",
@@ -1347,7 +1400,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D091",
+      "id": "AUT-D095",
       "tg": "route_offers_dispatch_hold",
       "tbl": "route_offers",
       "fn": "app_private.enforce_dispatch_hold",
@@ -1356,7 +1409,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D092",
+      "id": "AUT-D096",
       "tg": "route_offers_economic_gate",
       "tbl": "route_offers",
       "fn": "app_private.route_offer_economic_gate",
@@ -1365,7 +1418,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D093",
+      "id": "AUT-D097",
       "tg": "route_offers_replan",
       "tbl": "route_offers",
       "fn": "app_private.replan_on_event",
@@ -1374,7 +1427,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D094",
+      "id": "AUT-D098",
       "tg": "route_offers_routing_gate",
       "tbl": "route_offers",
       "fn": "app_private.route_offers_routing_gate",
@@ -1383,7 +1436,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D095",
+      "id": "AUT-D099",
       "tg": "route_offers_workflow",
       "tbl": "route_offers",
       "fn": "app_private.wf_route_child",
@@ -1392,7 +1445,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D096",
+      "id": "AUT-D100",
       "tg": "routes_close_dispatch_holds",
       "tbl": "routes",
       "fn": "app_private.close_dispatch_holds",
@@ -1401,7 +1454,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D097",
+      "id": "AUT-D101",
       "tg": "routes_replan",
       "tbl": "routes",
       "fn": "app_private.replan_on_event",
@@ -1410,7 +1463,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D098",
+      "id": "AUT-D102",
       "tg": "routes_touch",
       "tbl": "routes",
       "fn": "app_private.touch_updated_at",
@@ -1419,7 +1472,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D099",
+      "id": "AUT-D103",
       "tg": "routes_workflow",
       "tbl": "routes",
       "fn": "app_private.wf_route",
@@ -1428,7 +1481,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D100",
+      "id": "AUT-D104",
       "tg": "screening_checks_workflow",
       "tbl": "screening_checks",
       "fn": "app_private.wf_courier",
@@ -1437,7 +1490,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D101",
+      "id": "AUT-D105",
       "tg": "settlement_batches_workflow",
       "tbl": "settlement_batches",
       "fn": "app_private.wf_finance_platform",
@@ -1446,7 +1499,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D102",
+      "id": "AUT-D106",
       "tg": "simulation_runs_immutable",
       "tbl": "simulation_runs",
       "fn": "app_private.append_only",
@@ -2218,11 +2271,11 @@
         "MANUAL": 0,
         "ASSISTED": 7,
         "PARTIALLY_AUTOMATED": 0,
-        "AUTOMATED_LOCAL": 1,
+        "AUTOMATED_LOCAL": 2,
         "AUTOMATED_SIMULATED_PROVIDER": 0,
         "AUTOMATED_VERIFIED_STAGING": 0,
         "BLOCKED_EXTERNAL": 0,
-        "NOT_IMPLEMENTED": 1
+        "NOT_IMPLEMENTED": 0
       },
       "steps": [
         {
@@ -2301,10 +2354,10 @@
           "code": "WF05",
           "name": "Fleet onboarding",
           "seq": 9,
-          "step": "Fleet statement",
-          "automation": "NOT_IMPLEMENTED",
+          "step": "Fleet payable, payout instruction and statement",
+          "automation": "AUTOMATED_LOCAL",
           "owner_role": "finance",
-          "note": "payouts are per courier; no fleet statement yet"
+          "note": "B80: settlement reclassifies fleet drivers' pay to 2100 and instructs one payout to the fleet (held until verified); fleet_statement"
         }
       ]
     },
@@ -3058,13 +3111,13 @@
       "name": "Merchant billing",
       "counts": {
         "MANUAL": 0,
-        "ASSISTED": 2,
+        "ASSISTED": 3,
         "PARTIALLY_AUTOMATED": 0,
         "AUTOMATED_LOCAL": 3,
         "AUTOMATED_SIMULATED_PROVIDER": 0,
         "AUTOMATED_VERIFIED_STAGING": 0,
         "BLOCKED_EXTERNAL": 0,
-        "NOT_IMPLEMENTED": 1
+        "NOT_IMPLEMENTED": 0
       },
       "steps": [
         {
@@ -3107,10 +3160,10 @@
           "code": "WF16",
           "name": "Merchant billing",
           "seq": 5,
-          "step": "Invoice",
-          "automation": "NOT_IMPLEMENTED",
+          "step": "Invoice issued (numbered, immutable)",
+          "automation": "ASSISTED",
           "owner_role": "finance",
-          "note": "statements are computed on request; no invoice document is issued (B80)"
+          "note": "B80: issue_merchant_invoice per merchant and period; document at /app/invoices/<id>"
         },
         {
           "code": "WF16",
@@ -3119,7 +3172,7 @@
           "step": "Reconciliation",
           "automation": "AUTOMATED_LOCAL",
           "owner_role": "finance",
-          "note": "settlement batch reconciliation (WF17) and daily close (WF20)"
+          "note": "settlement batch reconciliation (WF17), provider pull reconciliation (B80) and daily close (WF20)"
         }
       ]
     },
@@ -3846,12 +3899,12 @@
   ],
   "step_totals": {
     "MANUAL": 5,
-    "ASSISTED": 105,
+    "ASSISTED": 106,
     "PARTIALLY_AUTOMATED": 1,
-    "AUTOMATED_LOCAL": 76,
+    "AUTOMATED_LOCAL": 77,
     "AUTOMATED_SIMULATED_PROVIDER": 10,
     "AUTOMATED_VERIFIED_STAGING": 0,
     "BLOCKED_EXTERNAL": 2,
-    "NOT_IMPLEMENTED": 6
+    "NOT_IMPLEMENTED": 4
   }
 }

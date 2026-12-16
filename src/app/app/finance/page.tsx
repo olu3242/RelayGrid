@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { asUser } from "@/server/auth";
 import { Badge, Button, Card, Flash, PageHeader, StatusBadge, Table, usd, short, when } from "../../_ui/ui";
-import { adjudicateReturn, adjustment, billReturn, payoutControl, reverseEntry, reconcile, recordTip, resolveDispute, resolveProviderEvent, runBatch, saveFixedCost, settle, settleReturn } from "./actions";
+import { adjudicateReturn, adjustment, billReturn, issueInvoice, payoutControl, reconcileProviderNow, resolveProviderFinding, voidInvoice, reverseEntry, reconcile, recordTip, resolveDispute, resolveProviderEvent, runBatch, saveFixedCost, settle, settleReturn } from "./actions";
 
 export default async function Finance({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
@@ -27,9 +27,21 @@ export default async function Finance({ searchParams }: { searchParams: Promise<
       "select id::text, provider, event_type, target_kind, status, reason, received_at from public.provider_event_inbox where status in ('parked','mismatch','rejected') and resolved_at is null order by received_at limit 30"),
     accounts: await q<{ code: string; name: string }>("select code, name from public.ledger_accounts order by code"),
     costs: await q<{ id: string; label: string; category: string; monthly_cents: number; active: boolean }>("select id::text, label, category, monthly_cents, active from public.fixed_costs order by created_at"),
+    merchants: await q<{ id: string; name: string }>("select id::text, name from public.finance_merchant_directory()"),
+    invoices: await q<{ invoice_id: string; invoice_number: string; org: string; period_start: string; period_end: string; total_cents: string; collected_cents: string;
+      outstanding_cents: string; due_on: string; status: string; aging_bucket: string; days_past_due: number; simulated: boolean }>(
+      `select r.invoice_id::text, r.invoice_number, o.name org, r.period_start::text, r.period_end::text, r.total_cents::text, r.collected_cents::text,
+              r.outstanding_cents::text, r.due_on::text, r.status, r.aging_bucket, r.days_past_due, r.simulated
+         from public.merchant_receivables r join public.finance_merchant_directory() o on o.id = r.organization_id order by r.period_end desc, r.invoice_number limit 30`),
+    reconRuns: await q<{ id: string; source: string; window_from: Date; window_to: Date; pulled: number; matched: number; in_flight: number; findings: number; started_at: Date }>(
+      "select id::text, source, window_from, window_to, pulled, matched, in_flight, findings, started_at from public.provider_reconciliation_runs order by started_at desc limit 5"),
+    findings: await q<{ id: string; kind: string; provider_txn_id: string; target_kind: string | null; expected: unknown; actual: unknown; created_at: Date }>(
+      "select id::text, kind, provider_txn_id, target_kind, expected, actual, created_at from public.provider_reconciliation_findings where status = 'open' order by created_at, id limit 30"),
   }));
   const net = d.tb.reduce((s, r) => s + Number(r.balance_cents), 0);
   const today = new Date().toISOString().slice(0, 10);
+  const monthStart = `${today.slice(0, 7)}-01`;
+  const aging = ["current", "1-30", "31-60", "60+"].map((b) => [b, d.invoices.filter((i) => i.aging_bucket === b).reduce((a, i) => a + Number(i.outstanding_cents), 0)] as const);
   const hidden = (n: string, v: string) => <input type="hidden" name={n} value={v} />;
   return (
     <>
@@ -77,14 +89,42 @@ export default async function Finance({ searchParams }: { searchParams: Promise<
             b.status === "posted" ? <form key="r" action={reconcile}>{hidden("batch", b.id)}<Button variant="ghost">Reconcile</Button></form> : null,
           ])} />
         </Card>
-        <Card title="Courier payouts" className="xl:col-span-3" label="simulated">
+        <Card title="Merchant invoices" className="xl:col-span-3" label="simulated">
+          <form action={issueInvoice} className="mb-4 flex flex-wrap items-end gap-2">
+            <label>Merchant<select name="org" required>{d.merchants.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select></label>
+            <label>Period start<input type="date" name="from" defaultValue={monthStart} required /></label>
+            <label>Period end<input type="date" name="to" defaultValue={today} required /></label>
+            <label>Terms (days)<input type="number" name="terms" min="0" max="90" defaultValue="15" className="w-20!" required /></label>
+            <Button>Issue invoice</Button>
+          </form>
+          <div className="mb-3 flex flex-wrap gap-2">{aging.map(([b, v]) => <Badge key={b} tone={b === "current" ? "info" : v > 0 ? "warn" : "muted"}>{b}: {usd(v)}</Badge>)}</div>
+          <Table label="Receivables aging" head={["Invoice", "Merchant", "Period", "Total", "Collected", "Outstanding", "Due", "Aging", ""]} empty="No invoices issued yet." rows={d.invoices.map((i) => [
+            <a key="n" className="font-semibold text-signal underline-offset-4 hover:underline" href={`/app/invoices/${i.invoice_id}`}>{i.invoice_number}</a>, i.org, `${i.period_start} → ${i.period_end}`,
+            usd(i.total_cents), usd(i.collected_cents), usd(i.outstanding_cents), i.due_on, <StatusBadge key="a" s={i.aging_bucket} />,
+            i.status === "issued" ? <form key="v" action={voidInvoice} className="flex gap-1">{hidden("id", i.invoice_id)}<input name="reason" required minLength={5} placeholder="void reason" aria-label={`Void reason for ${i.invoice_number}`} className="w-28" /><Button variant="ghost">Void</Button></form> : null])} />
+          <p className="mt-2 text-xs text-cloud/45">Invoices are built from receivable journal lines (each entry is invoiced once), numbered and immutable. Payments are simulated (BLK-003): nothing is charged.</p>
+        </Card>
+        <Card title="Provider reconciliation" className="xl:col-span-3" label="simulated">
+          <form action={reconcileProviderNow} className="mb-4 flex flex-wrap items-end gap-2">
+            <label>Look back (hours)<input type="number" name="hours" min="1" max="168" defaultValue="48" className="w-24!" required /></label>
+            <Button>Reconcile with provider</Button>
+          </form>
+          <Table label="Provider reconciliation runs" head={["Run", "Source", "Window", "Pulled", "Matched", "In flight", "Findings"]} empty="No reconciliation has run yet. The worker runs one daily at 06:00 America/Chicago." rows={d.reconRuns.map((r) => [
+            short(r.id), r.source, `${when(r.window_from)} → ${when(r.window_to)}`, r.pulled, r.matched, r.in_flight, r.findings > 0 ? <Badge key="f" tone="bad">{r.findings}</Badge> : 0])} />
+          <Table label="Open provider findings" head={["Kind", "Provider transaction", "Target", "Expected", "Actual", ""]} empty="No open findings." rows={d.findings.map((f) => [
+            <StatusBadge key="k" s={f.kind} />, <code key="t" className="text-xs">{f.provider_txn_id}</code>, f.target_kind ?? "—",
+            <code key="e" className="text-xs text-cloud/60">{JSON.stringify(f.expected)}</code>, <code key="a" className="text-xs text-cloud/60">{JSON.stringify(f.actual)}</code>,
+            <form key="r" action={resolveProviderFinding} className="flex gap-1">{hidden("id", f.id)}<input name="note" required minLength={5} placeholder="what was checked" aria-label={`Resolution for ${f.provider_txn_id}`} /><Button variant="ghost">Resolve</Button></form>])} />
+          <p className="mt-2 text-xs text-cloud/45">Compares the provider&apos;s own transaction list with the events we received: missing, duplicate, delayed and mismatched transactions become findings and a finance intervention. Nothing changes payment state automatically.</p>
+        </Card>
+        <Card title="Courier & fleet payouts" className="xl:col-span-3" label="simulated">
           <Table head={["Payout", "Courier", "Amount", "Status", "Hold", "Created", ""]} empty="No payouts awaiting action. Settlement batches create them." rows={d.payouts.map((p) => [
             short(p.id), p.courier, usd(p.amount_cents), <StatusBadge key="s" s={p.status.toLowerCase()} />, <span key="h" className="text-xs text-amber-200/70">{p.hold_reason ?? ""}</span>, when(p.created_at),
             p.status === "ELIGIBLE" ? <form key="a" action={payoutControl}>{hidden("id", p.id)}{hidden("op", "approve")}<Button>Approve</Button></form>
               : p.status === "HELD" ? <form key="a" action={payoutControl}>{hidden("id", p.id)}{hidden("op", "release")}<Button variant="ghost">Release hold</Button></form>
               : <span key="a" className="text-xs text-cloud/50">{p.status === "PENDING" ? "awaiting screening check" : p.status === "FAILED" ? "provider failed — see reconciliation" : "with provider (simulated)"}</span>,
           ])} />
-          <p className="mt-2 text-xs text-cloud/45">A human finance approver signs off each payout; agents cannot. Payouts go to the simulated provider only (BLK-003) — no money moves.</p>
+          <p className="mt-2 text-xs text-cloud/45">Fleet drivers&apos; route pay is owed to their fleet partner and paid to the fleet (held until the fleet is verified). A human finance approver signs off each payout; agents cannot. Payouts go to the simulated provider only (BLK-003) — no money moves.</p>
         </Card>
         {d.disputed.length > 0 && <Card title="Disputes" className="xl:col-span-3" label="recorded">
           <Table head={["Order", "Price", "Since", "Resolution"]} rows={d.disputed.map((o) => [o.ref, usd(o.quoted_price_cents), when(o.updated_at),

@@ -254,3 +254,31 @@ test("B79: HQ reviews an agent recommendation, records its outcome, and runs the
   await page.getByRole("button", { name: "Evaluate now" }).click();
   await expect(flash(page)).toContainText(/Evaluated 8 agents: \d+ new proposal/);
 });
+
+test("B80: finance issues a merchant invoice, opens its document, the merchant sees it, and finance reconciles with the provider", async ({ page }) => {
+  await signIn(page, "finance@relaygrid.test");
+  await page.goto("/app/finance");
+  const card = page.locator("section", { has: page.getByRole("heading", { name: "Merchant invoices" }) });
+  await card.getByLabel("Merchant").selectOption({ label: "Alamo Florist" });
+  await card.getByRole("button", { name: "Issue invoice" }).click();
+  await expect(flash(page)).toContainText(/Invoice INV-\d{6}-[0-9A-F]{6}-\d{4} issued for \$\d+\.\d{2}/);
+  const number = (await flash(page).textContent())!.match(/INV-\d{6}-[0-9A-F]{6}-\d{4}/)![0];
+  const aging = page.getByRole("region", { name: "Table: Receivables aging" });
+  await expect(aging.locator("tr", { hasText: number })).toContainText("current");
+  const href = await aging.getByRole("link", { name: number }).getAttribute("href");
+  const doc = await page.request.get(href!);
+  expect(doc.status()).toBe(200);
+  expect(await doc.text()).toMatch(new RegExp(`Invoice ${number}[\\s\\S]*SIMULATED[\\s\\S]*Alamo Florist`));
+
+  const recon = page.locator("section", { has: page.getByRole("heading", { name: "Provider reconciliation" }) });
+  await recon.getByRole("button", { name: "Reconcile with provider" }).click();
+  await expect(flash(page)).toContainText(/Provider reconciliation: \d+ pulled, \d+ matched, \d+ in flight, \d+ finding\(s\)\./);
+  await expect(page.getByRole("region", { name: "Table: Provider reconciliation runs" }).locator("tr", { hasText: "manual" }).first()).toBeVisible();
+
+  await signIn(page, "owner@alamo-florist.test");
+  await page.goto(`/app/merchant?org=${ALAMO}`);
+  await expect(page.getByRole("region", { name: "Table: Invoices" }).getByRole("link", { name: number })).toBeVisible();
+  expect((await page.request.get(href!)).status()).toBe(200);
+  await signIn(page, "owner@pearl-bakery.test");
+  expect((await page.request.get(href!)).status()).toBe(404);                                   // another merchant: not found
+});

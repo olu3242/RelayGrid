@@ -1,0 +1,29 @@
+{
+  "batch": "B80",
+  "generated_by": "tests/integration/wave-h-finance.test.ts",
+  "environment": "local disposable database (VERIFIED_LOCAL at most); simulated payment provider only (BLK-003), no money moves",
+  "invoice": {
+    "number": "INV-202612-100000-0001",
+    "lines": 2,
+    "total_cents": 2898,
+    "collected_cents": 1449,
+    "wf16_invoice_step": true
+  },
+  "provider_reconciliation": {
+    "result": {
+      "run": "7cd85d4f-8562-4511-8518-7a6737f23d9d",
+      "pulled": 5,
+      "matched": 2,
+      "findings": 4,
+      "in_flight": 0
+    },
+    "findings": {
+      "missing": "sim_d78453b0-9427-4532-b706-fc488978b4d2_refund_1",
+      "duplicate": "sim_d78453b0-9427-4532-b706-fc488978b4d2_capture_retry",
+      "mismatched": "sim_d78453b0-9427-4532-b706-fc488978b4d2_capture",
+      "delayed": "sim_d78453b0-9427-4532-b706-fc488978b4d2_refund_2"
+    },
+    "scheduled_job": "succeeded",
+    "interventions_opened": 4
+  }
+}

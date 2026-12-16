@@ -78,7 +78,7 @@ signals, dead letter → failed → requeue → consumed, stuck detection, RLS, 
 | WF02 | Customer delivery | completed | delivered_and_settled | 13 | create_order → quote → transition_order → planTerritory → accept_offer → custody → settle_order → run_settlement_batch → feedback |
 | WF03 | Recurring merchant delivery | running | — | 2 | upsert_recurring_schedule → worker tick `generate_due_recurring_orders` (B67 timer; pause, holiday override, version and per-date log; failures emit `recurring.generation_failed`) — long-running: stays open while the schedule is active; generated orders run WF02 |
 | WF04 | Courier onboarding | completed | offered | 10 | create_invitation → accept_invitation → upsert_my_courier_profile → set_courier_verification → request_screening/record_screening_result (simulated) → set_courier_status → set_my_availability → dispatchRoute |
-| WF05 | Fleet onboarding | completed | assigned | 5 | seeded fleet org + owner + driver → route assigned to the fleet driver |
+| WF05 | Fleet onboarding | completed | assigned | 6 | seeded fleet org + owner + driver → route assigned to the fleet driver → (v2, B80) settlement batch instructs the fleet payout (`statement` step) |
 | WF06 | Route creation | completed | approved | 2 | planTerritory → revalidate_route_economics |
 | WF07 | Dispatch | completed | assigned | 4 | dispatchRoute → accept_offer |
 | WF08 | Offer rejection | completed | reassigned | 3 | reject_offer → worker RELAY → accept_offer |
@@ -89,7 +89,7 @@ signals, dead letter → failed → requeue → consumed, stuck detection, RLS, 
 | WF13 | Return to merchant | completed | billed | 5 | return_required → custody return_handoff → returned → assess_return → bill_return_assessment |
 | WF14 | Courier interruption | completed | recovered | 4 | courier_release_route → dispatchRoute → accept_offer — courier-to-courier custody hand-off is MANUAL (not modelled) |
 | WF15 | Order cancellation | completed | cancelled | 1 | transition_order(cancelled) — courier compensation on cancellation NOT_IMPLEMENTED |
-| WF16 | Merchant billing | completed | charged | 3 | delivery → `eligible` (passive event, v2) → settle_order (revenue + receivable) — no invoice document: statement only (NOT_IMPLEMENTED step) |
+| WF16 | Merchant billing | completed | charged | 3 | delivery → `eligible` (passive event) → settle_order (revenue + receivable) → (v3, B80) issue_merchant_invoice records `invoice` on each invoiced order |
 | WF17 | Courier settlement | completed | reconciled | 8 | run_settlement_batch → (screening) → release_payout_hold → approve_payout → payments webhook (simulated) → reconcile_settlement_batch |
 | WF18 | Refund and dispute | completed | adjudicated | 3 | payments webhook (simulated dispute) → open dispute case → resolve_dispute |
 | WF19 | Exception escalation | completed | resolved | 5 | open_exception → worker CLARA → acknowledge_exception → resolve_exception |
@@ -156,9 +156,7 @@ This extends the B65 engine; it is not a second runtime. All evidence is from lo
 
 | Class | Gap |
 |---|---|
-| NOT_IMPLEMENTED | WF05 vehicle registry and fleet statement |
 | NOT_IMPLEMENTED | WF15 courier compensation on cancellation |
-| NOT_IMPLEMENTED | WF16 invoice document (statement only) |
 | NOT_IMPLEMENTED | WF22 document-expiry reminder timer |
 | NOT_IMPLEMENTED / BLOCKED_EXTERNAL | WF24 backup operator (none is staffed) |
 | AUTOMATED_LOCAL (not staging) | WF20 scheduled close and capacity release run on the worker tick (B77). Hosted scheduling is unverified until a hosted worker exists (BLK-001) |

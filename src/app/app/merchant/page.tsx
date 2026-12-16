@@ -22,15 +22,17 @@ export default async function Merchant({ searchParams }: { searchParams: Promise
     const feedback = await q<{ rating: number; comment: string | null; order_id: string }>("select rating, comment, order_id::text from public.delivery_feedback where organization_id = $1 order by created_at desc limit 5", [org.organization_id]);
     const schedules = await q<{ id: string; name: string; days_of_week: number[]; window_start_local: string; window_end_local: string; starts_on: string; ends_on: string | null; active: boolean; paused_from: string | null; paused_until: string | null; version: number }>(
       "select id::text, name, days_of_week, window_start_local::text, window_end_local::text, starts_on::text, ends_on::text, active, paused_from::text, paused_until::text, version from public.recurring_schedules where organization_id = $1 order by created_at", [org.organization_id]);
+    const invoices = ["owner", "admin", "finance"].includes(org.role ?? "") ? await q<{ invoice_id: string; invoice_number: string; total_cents: string; outstanding_cents: string; due_on: string; aging_bucket: string }>(
+      "select invoice_id::text, invoice_number, total_cents::text, outstanding_cents::text, due_on::text, aging_bucket from public.merchant_receivables where organization_id = $1 order by period_end desc limit 12", [org.organization_id]) : [];
     const isAdmin = ["owner", "admin"].includes(org.role ?? "");
     const invitations = isAdmin ? await q<{ id: string; email: string; role: string; expires_at: Date; accepted_at: Date | null; revoked_at: Date | null }>(
       "select id::text, email, role, expires_at, accepted_at, revoked_at from public.invitations where organization_id = $1 order by created_at desc limit 20", [org.organization_id]) : [];
     const members = isAdmin ? await q<{ user_id: string; display_name: string; email: string; role: string; status: string }>(
       "select user_id::text, display_name, email, role, status from public.org_members($1)", [org.organization_id]) : [];
-    return { org, orders, onboarding, feedback, schedules, invitations, members, isAdmin, canWrite: ["owner", "admin", "dispatcher"].includes(org.role ?? "") };
+    return { org, orders, onboarding, feedback, schedules, invitations, members, invoices, isAdmin, canWrite: ["owner", "admin", "dispatcher"].includes(org.role ?? "") };
   });
   if (!data) return <PageHeader title="Deliveries" subtitle="You are not a member of a merchant organization." />;
-  const { org, orders, onboarding, feedback, schedules, invitations, members, isAdmin, canWrite } = data;
+  const { org, orders, onboarding, feedback, schedules, invitations, members, invoices, isAdmin, canWrite } = data;
   const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   return (
     <>
@@ -57,6 +59,8 @@ export default async function Merchant({ searchParams }: { searchParams: Promise
           {["owner", "admin", "finance"].includes(org.role ?? "") && <Card title="Statement" label="recorded">
             <p className="text-sm text-cloud/70">Charges, credits and running balance for this month (CSV). Money is simulated until a processor is certified.</p>
             <a className="mt-2 inline-block text-sm font-semibold text-signal underline-offset-4 hover:underline" href={`/app/merchant/statement?org=${org.organization_id}`}>Download this month&apos;s statement</a>
+            <Table label="Invoices" head={["Invoice", "Total", "Outstanding", "Due", "Status"]} empty="No invoices issued yet." rows={invoices.map((i) => [
+              <a key="n" className="text-signal underline-offset-4 hover:underline" href={`/app/invoices/${i.invoice_id}`}>{i.invoice_number}</a>, usd(i.total_cents), usd(i.outstanding_cents), i.due_on, <StatusBadge key="s" s={i.aging_bucket} />])} />
           </Card>}
           <Card title="Recent feedback" label="recorded">
             <Table head={["Order", "Rating", "Comment"]} empty="No feedback yet." rows={feedback.map((f) => [short(f.order_id), "★".repeat(f.rating), f.comment ?? ""])} />
