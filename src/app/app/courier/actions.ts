@@ -5,8 +5,12 @@ import { asUser } from "@/server/auth";
 import { storeFromEnv } from "@/server/adapters/storage";
 import { storeEvidence } from "@/server/services/evidence";
 import { chicagoLocalToIso } from "@/lib/time";
+import { withService } from "@/server/db";
+import { env } from "@/server/env";
+import { SimulatedScreeningProvider } from "@/server/adapters/payments";
 
 const P = "/app/courier";
+const SCREENING_CONSENT_VERSION = "screening-consent-v1";
 
 export async function saveProfile(f: FormData) {
   return act(P, async () => {
@@ -93,4 +97,18 @@ export async function reportFailure(f: FormData) {
 
 export async function releaseRoute(f: FormData) {
   return act(P, async () => { await asUser((q) => q("select public.courier_release_route($1, $2)", [str(f, "route"), str(f, "reason")])); return "Route released back to operations."; });
+}
+
+/** B58: screening consent (simulated provider in the pilot; no real background check is started, BLK-004). */
+export async function screening(f: FormData) {
+  return act(P, async () => {
+    if (str(f, "op") === "withdraw") { await asUser((q) => q("select public.withdraw_screening_consent($1)", [str(f, "id")])); return "Consent withdrawn. You stay unable to receive offers until a new screening is valid."; }
+    if (f.get("consent") !== "on") throw new Error("Screening needs your explicit consent.");
+    const id = await asUser(async (q) => (await q<{ id: string }>("select public.request_screening(true, $1)::text id", [SCREENING_CONSENT_VERSION]))[0]!.id);
+    // Only the simulated provider exists. It answers in local and CI; anywhere else the request waits for a contracted provider (BLK-004).
+    if (!["local", "ci"].includes(env().APP_ENV)) return "Consent recorded. No screening provider is connected yet, so the check stays requested (BLK-004).";
+    const r = new SimulatedScreeningProvider().result(id);
+    await withService(null, (q) => q("select public.record_screening_result($1, $2, $3::date, $4)", [r.checkId, r.result, r.expiresOn, r.note]));
+    return `Consent recorded. Simulated provider result: ${r.result} until ${r.expiresOn} — not a real background check.`;
+  });
 }

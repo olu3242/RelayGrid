@@ -29,6 +29,26 @@ export async function saveAddress(f: FormData) {
   });
 }
 
+/** B58: the customer's own cancellation and dispute, through the same state machine (actor = customer). */
+export async function customerTransition(f: FormData) {
+  return act(P, async () => {
+    const to = str(f, "to"), reason = str(f, "reason");
+    if (!["cancelled", "disputed"].includes(to)) throw new Error("Not a customer action.");
+    if (to === "disputed" && reason.length < 10) throw new Error("Describe the problem (at least 10 characters).");
+    await asUser((q) => q("select public.transition_order($1, $2, $3)", [str(f, "order"), to, reason || "customer cancelled"]));
+    return to === "cancelled" ? "Delivery cancelled." : "Issue reported. Operations and finance review it; any refund is decided by a person.";
+  });
+}
+
+export async function savePreferences(f: FormData) {
+  return act(P, async () => {
+    const consents = { email: f.get("email") === "on", sms: f.get("sms") === "on" };
+    const from = str(f, "quiet_from"), until = str(f, "quiet_until");
+    await asUser((q) => q("select public.set_notification_preferences($1, $2)", [JSON.stringify(consents), from && until ? JSON.stringify({ start: from, end: until }) : null]));
+    return "Notification preferences saved. SMS is sent only with this consent, and only when a provider is connected.";
+  });
+}
+
 export async function deleteAddress(f: FormData) {
   return act(P, async () => { await asUser((q) => q("select public.delete_customer_address($1)", [str(f, "id")])); return "Address removed."; });
 }

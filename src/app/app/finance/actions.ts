@@ -51,3 +51,32 @@ export async function adjudicateReturn(f: FormData) {
     return "Adjudicated: the held assessment was superseded with a new, snapshotted decision.";
   });
 }
+
+/** B58: finance controls that existed in the database (B23/B12/B66) with no surface. Every money state stays simulated. */
+export async function payoutControl(f: FormData) {
+  return act(P, async () => {
+    const op = str(f, "op"), id = str(f, "id");
+    if (op === "approve") { await asUser((q) => q("select public.approve_payout($1)", [id])); return "Payout approved by you. The simulated payout provider takes it from here; no money moves."; }
+    if (op === "release") { await asUser((q) => q("select public.release_payout_hold($1)", [id])); return "Hold released; the payout returns to the approval queue."; }
+    throw new Error("unknown payout action");
+  });
+}
+
+export async function resolveDispute(f: FormData) {
+  return act(P, async () => {
+    const outcome = str(f, "outcome"), note = str(f, "note");
+    if (note.length < 10) throw new Error("Write a rationale (at least 10 characters).");
+    const amount = outcome === "refund" ? Math.round((num(f, "amount") ?? 0) * 100) : 0;
+    await asUser((q) => q("select public.resolve_dispute($1, $2, $3, $4)", [str(f, "order"), outcome, amount, note]));
+    return outcome === "refund" ? `Dispute closed with a $${(amount / 100).toFixed(2)} refund (simulated).` : "Dispute closed; the charge stands.";
+  });
+}
+
+export async function resolveProviderEvent(f: FormData) {
+  return act(P, async () => {
+    const note = str(f, "note");
+    if (note.length < 10) throw new Error("Write what was checked (at least 10 characters).");
+    await asUser((q) => q("select public.resolve_provider_event($1::bigint, $2)", [str(f, "id"), note]));
+    return "Provider event marked resolved with your note.";
+  });
+}

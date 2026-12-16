@@ -78,3 +78,42 @@ export async function importCsv(f: FormData) {
     return `Imported ${ids.length} order(s); ${quoted} quoted.`;
   });
 }
+
+/** B58: recurring deliveries. The worker tick generates each due order once (B67); here the merchant defines and pauses them. */
+export async function saveRecurring(f: FormData) {
+  return act(P, async () => {
+    const days = f.getAll("days").map(Number).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6);
+    if (!days.length) throw new Error("Choose at least one weekday.");
+    const t: Record<string, unknown> = orderPayload(f);
+    delete t.window_start; delete t.window_end;               // windows come from the schedule's local times
+    const id = await asUser(async (q) => (await q<{ id: string }>(
+      "select public.upsert_recurring_schedule(null, $1, $2, $3, $4::int[], $5::time, $6::time, $7::date, $8::date, true)::text id",
+      [str(f, "org"), str(f, "name"), JSON.stringify(t), days, str(f, "start"), str(f, "end"), str(f, "starts_on"), str(f, "ends_on") || null]))[0]!.id);
+    return `Recurring schedule ${id.slice(0, 8)} saved. Orders are created automatically on each scheduled day and quoted like any other order.`;
+  });
+}
+
+export async function pauseRecurring(f: FormData) {
+  return act(P, async () => {
+    const resume = str(f, "op") === "resume";
+    const from = resume ? null : str(f, "from");
+    if (!resume && !/^\d{4}-\d{2}-\d{2}$/.test(from ?? "")) throw new Error("Choose the first paused date.");
+    // the database treats an empty start as "resume", so the two intents are separate commands here
+    await asUser((q) => q("select public.pause_recurring_schedule($1, $2::date, $3::date, $4)", [str(f, "id"), from, resume ? null : str(f, "until") || null, str(f, "reason") || (resume ? "resumed by merchant" : "")]));
+    return resume ? "Schedule resumed; generation continues from the next scheduled day." : `Schedule paused from ${from}${str(f, "until") ? ` until ${str(f, "until")}` : " until resumed"}; no orders are generated while paused.`;
+  });
+}
+
+/** B58: authorized users. The invitation token is shown once; the invitee accepts it while signed in with the invited email. */
+export async function invite(f: FormData) {
+  return act(P, async () => {
+    const role = str(f, "role");
+    if (!["admin", "dispatcher", "finance", "viewer"].includes(role)) throw new Error("Choose a role.");
+    const token = await asUser(async (q) => (await q<{ t: string }>("select public.create_invitation($1, $2, $3, 7) t", [str(f, "org"), str(f, "email"), role]))[0]!.t);
+    return `Invitation created (valid 7 days). Give the invitee this code to enter at /app/disabled ("Accept an invitation") after signing in with that email: ${token}`;
+  });
+}
+
+export async function revokeInvite(f: FormData) {
+  return act(P, async () => { await asUser((q) => q("select public.revoke_invitation($1)", [str(f, "id")])); return "Invitation revoked."; });
+}

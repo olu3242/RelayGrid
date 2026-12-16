@@ -1,7 +1,7 @@
 import { asUser } from "@/server/auth";
 import { Badge, Button, Card, Flash, PageHeader, Stat, StatusBadge, Table, usd, short, when } from "../../_ui/ui";
 import { OfflineSync } from "./offline-sync";
-import { addAvailability, advance, captureEvidence, clearAvailability, releaseRoute, reportFailure, respondOffer, saveProfile, verifyPin } from "./actions";
+import { addAvailability, advance, captureEvidence, clearAvailability, releaseRoute, reportFailure, respondOffer, saveProfile, screening, verifyPin } from "./actions";
 
 const NEXT: Record<string, string> = { assigned: "arrived_pickup", arrived_pickup: "picked_up", picked_up: "in_transit", in_transit: "arrived_dropoff", arrived_dropoff: "delivered" };
 type Disclosure = { guaranteed_pay_cents: number; total_miles: number; pickup_miles: number; stops: number; est_minutes: number; est_gross_hourly_cents: number; pickup_zones: string[]; dropoff_zones: string[] };
@@ -18,6 +18,10 @@ export default async function Courier({ searchParams }: { searchParams: Promise<
       `select s.route_id::text, s.seq, s.kind, s.order_id::text, s.address, s.planned_eta, o.status, o.proof_policy
          from public.route_stops s join public.routes r on r.id = s.route_id join public.delivery_orders o on o.id = s.order_id
         where r.courier_user_id = $1 and r.status in ('assigned','in_progress') order by s.route_id, s.seq`, [s.sub]),
+    payouts: await q<{ id: string; amount_cents: number; status: string; hold_reason: string | null; created_at: Date }>(
+      "select id::text, amount_cents, status, hold_reason, created_at from public.payout_instructions where courier_user_id = $1 order by created_at desc limit 10", [s.sub]),
+    checks: await q<{ id: string; status: string; expires_on: string | null; consented_at: Date }>(
+      "select id::text, status, expires_on::text, consented_at from public.screening_checks where courier_user_id = $1 order by created_at desc limit 3", [s.sub]),
     earnings: await q<{ account_code: string; total: string }>("select account_code, -sum(amount_cents)::bigint total from public.journal_lines where courier_user_id = $1 and account_code in ('2000','2300') group by 1", [s.sub]),
   }));
   const p = d.profile;
@@ -36,6 +40,20 @@ export default async function Courier({ searchParams }: { searchParams: Promise<
             <Stat label="Pay accrued (unpaid)" value={usd(earned("2000"))} hint="balance on courier payable" />
             <Stat label="Tips owed" value={usd(earned("2300"))} hint="separate from pay" />
           </div>
+        </Card>
+        <Card title="Payouts" label="simulated">
+          <Table head={["Amount", "Status", "Created"]} empty="No payouts yet. Settlement creates them; finance approves each one." rows={d.payouts.map((x) => [usd(x.amount_cents),
+            <span key="s"><StatusBadge s={x.status.toLowerCase()} />{x.hold_reason && <div className="text-[11px] text-amber-200/70">{x.hold_reason}</div>}</span>, when(x.created_at)])} />
+          <p className="mt-2 text-xs text-cloud/45">A held payout is never cancelled: pay you earned stays owed. Payouts are simulated in the pilot (no money moves).</p>
+        </Card>
+        <Card title="Screening" label="simulated">
+          <Table head={["Status", "Valid until", "Consented"]} empty="No screening on file." rows={d.checks.map((c) => [<StatusBadge key="s" s={c.status.toLowerCase()} />, c.expires_on ?? "—", when(c.consented_at)])} />
+          {d.checks[0]?.status === "REQUESTED" || d.checks[0]?.status?.startsWith("SIMULATED")
+            ? <form action={screening} className="mt-3">{hidden("op", "withdraw")}{hidden("id", d.checks[0].id)}<Button variant="ghost">Withdraw consent</Button></form>
+            : <form action={screening} className="mt-3 grid gap-2">{hidden("op", "request")}
+                <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="consent" required className="mt-1 w-auto!" /> I consent to a background screening for courier eligibility (consent text v1).</label>
+                <Button>Request screening</Button></form>}
+          <p className="mt-2 text-xs text-cloud/45">No screening provider is contracted (BLK-004). Results in the pilot are simulated and never count on a hosted deployment.</p>
         </Card>
         <Card title="Open offers" className="xl:col-span-2" label="recorded">
           {d.offers.length === 0 && <p className="text-sm text-cloud/50">No open offers. Keep availability current to receive routes.</p>}

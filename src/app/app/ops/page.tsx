@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { asUser } from "@/server/auth";
 import { Button, Card, Flash, PageHeader, StatusBadge, Table, usd, short, when, Stat } from "../../_ui/ui";
-import { assessReturn, dispatch, exceptionAction, housekeeping, planRoutes, recoverFailed } from "./actions";
+import { assessReturn, closeDay, dispatch, exceptionAction, housekeeping, planRoutes, recoverFailed, routeControl } from "./actions";
 
 type Rec = { action: string; requiresHuman: boolean };
 
@@ -27,6 +27,9 @@ export default async function Ops({ searchParams }: { searchParams: Promise<Reco
         order by o.updated_at limit 30`),
     exceptions: await q<{ id: string; kind: string; severity: string; status: string; order_id: string | null; due_at: Date; description: string; recommended_actions: Rec[] | null }>(
       "select id::text, kind, severity, status, order_id::text, due_at, description, recommended_actions from public.exceptions where status in ('open','acknowledged') order by due_at limit 30"),
+    closes: await q<{ day: string; closed_at: Date; reconciled: boolean; metrics: Record<string, unknown> }>(
+      "select day::text, closed_at, reconciled, metrics from public.operating_day_closes order by day desc limit 7"),
+    today: (await q<{ d: string }>("select (now() at time zone 'America/Chicago')::date::text d"))[0]!.d,
   }));
   const hidden = (n: string, v: string) => <input type="hidden" name={n} value={v} />;
   return (
@@ -54,7 +57,11 @@ export default async function Ops({ searchParams }: { searchParams: Promise<Reco
             short(r.id), <StatusBadge key="s" s={r.status} />,
             <span key="e" title={(r.economic_reasons ?? []).join("; ")}><StatusBadge s={r.economic_status} /></span>, when(r.planned_start), r.orders, Number(r.total_miles).toFixed(1), usd(r.revenue_cents),
             r.courier_pay_cents ? usd(r.courier_pay_cents) : <span key="t" className="text-cloud/50">target {usd(r.target_courier_pay_cents)}</span>,
-            ["planned", "offered"].includes(r.status) ? <form key="d" action={dispatch}>{hidden("route", r.id)}<Button variant="ghost">{r.open_offers ? `Re-offer (${r.open_offers} open)` : "Offer"}</Button></form> : null,
+            ["planned", "offered"].includes(r.status) ? <div key="d" className="flex min-w-56 flex-col gap-1">
+              <form action={dispatch}>{hidden("route", r.id)}<Button variant="ghost">{r.open_offers ? `Re-offer (${r.open_offers} open)` : "Offer"}</Button></form>
+              <form action={routeControl} className="flex gap-1">{hidden("route", r.id)}{hidden("op", "cancel")}<input name="reason" placeholder="reason" required minLength={3} aria-label="Cancel reason" /><Button variant="danger">Cancel</Button></form>
+            </div>
+            : r.status === "assigned" ? <form key="d" action={routeControl} className="flex min-w-56 gap-1">{hidden("route", r.id)}{hidden("op", "reassign")}<input name="reason" placeholder="reason" required minLength={3} aria-label="Reassign reason" /><Button variant="ghost">Reassign</Button></form> : null,
           ])} />
         </Card>
         {d.failed.length > 0 && <Card title="Failed deliveries — recovery & return billing" className="xl:col-span-3" label="recorded">
@@ -86,6 +93,15 @@ export default async function Ops({ searchParams }: { searchParams: Promise<Reco
               <input name="note" placeholder="evidence / note" aria-label="Assessment note" /><Button variant="ghost">Assess</Button></form>])} />
           <p className="mt-2 text-xs text-cloud/45">Courier pay for the attempt is never withheld. Merchant charges follow D-020 and are posted by finance; unclear or uncontracted cases are held for adjudication.</p>
         </Card>}
+        <Card title="Operating-day close (WF20)" className="xl:col-span-3" label="recorded">
+          <form action={closeDay} className="mb-3 flex flex-wrap items-end gap-2">
+            <label>Day<input name="day" type="date" defaultValue={d.today} required /></label>
+            <Button disabled={d.closes.some((c) => c.day === d.today)}>Close day</Button>
+          </form>
+          <Table head={["Day", "Closed", "Reconciled", "Delivered", "Returns closed", "Unreconciled orders"]} empty="No day has been closed yet." rows={d.closes.map((c) => [c.day, when(c.closed_at),
+            <StatusBadge key="r" s={c.reconciled ? "reconciled" : "unreconciled"} />, String(c.metrics.delivered ?? "—"), String(c.metrics.returns_closed ?? "—"), String(c.metrics.settled_without_revenue ?? "—")])} />
+          <p className="mt-2 text-xs text-cloud/45">A close runs once per day and records reconciliation; it is an operator action (no scheduler runs it, L23).</p>
+        </Card>
         <Card title="Exceptions" className="xl:col-span-3" label="recorded">
           <Table head={["Kind", "Sev", "Status", "Order", "Due", "Description", "Recommended (human approves)", "Actions"]} empty="No open exceptions." rows={d.exceptions.map((x) => [
             x.kind.replaceAll("_", " "), <StatusBadge key="sv" s={x.severity} />, <StatusBadge key="st" s={x.status} />, short(x.order_id), when(x.due_at),

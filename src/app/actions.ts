@@ -1,9 +1,10 @@
 "use server";
 import { act, str, num } from "@/server/action";
-import { withAnon, withService } from "@/server/db";
+import { dbErrorMessage, withAnon, withService } from "@/server/db";
 import { myWorkspaces, PERSONA_ROUTES } from "@/server/workspaces";
 import { asUser, signInLocal, signOut } from "@/server/auth";
 import { redirect } from "next/navigation";
+import { withFlash } from "@/lib/flash";
 import { clientAddress, enforce, requestHeaders } from "@/server/rate-limit";
 
 export async function checkCoverage(f: FormData) {
@@ -49,4 +50,16 @@ export async function switchOrganization(f: FormData) {
   });
   if (!target) redirect("/app?error=" + encodeURIComponent("You are not a member of that organization."));
   redirect(`${PERSONA_ROUTES[target.persona]?.[0]?.href ?? "/app"}?org=${encodeURIComponent(org)}`);
+}
+
+/** B58: the invitee, signed in with the invited email, redeems the one-time code; the database checks email, expiry and revocation. */
+export async function acceptInvitation(f: FormData) {
+  const code = str(f, "code");
+  try {
+    if (code.length < 16) throw new Error("Enter the full invitation code.");
+    await asUser((q) => q("select public.accept_invitation($1)", [code]));
+  } catch (e) {
+    redirect(withFlash("/app/disabled", "error", dbErrorMessage(e)));
+  }
+  redirect("/app");
 }
