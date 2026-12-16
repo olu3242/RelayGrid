@@ -34,6 +34,8 @@ export async function dispatch(f: FormData) {
   return act(P, async () => {
     const actor = await requirePlatformRole(OPS);
     const r = await withService(actor, (q) => dispatchRoute(q, str(f, "route"), 2));
+    if (r.routingConfidence.status === "hold")
+      return `Held — routing confidence: ${r.routingConfidence.reasons.join("; ")}${r.routingConfidence.refreshed ? " (re-measured, still held)" : ""}. Pay basis is never lowered; re-measure or replan before offering.`;
     if (r.economics && r.economics.status !== "approved")
       return `Not offered — route economics ${r.economics.status}: ${r.economics.reasons.join("; ")}. ${r.economics.status === "deferred" ? "Consolidate more orders or re-plan before the start." : "Re-plan or cancel the route."}`;
     if (!r.offers.length) return `No eligible courier: ${r.ranked.map((c) => `${c.userId.slice(0, 8)} — ${c.exclusions.join(", ")}`).join(" | ") || "no couriers"}`;

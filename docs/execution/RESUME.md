@@ -32,7 +32,16 @@
   - Courier UI: offer breakdown and a true-earnings card (E2E `pilot.spec.ts`).
   - Benchmark: v3 rows added.
   - Counts: DB 977, unit 197 (+6 skipped), integration 144, E2E 41.
-- Next: B75 road network (L28).
+- B75 (done; L28 mitigated, not measured): routing-confidence hold.
+  - `20261226010000_b75_routing_confidence.sql`:
+    - `routing_confidence` setting;
+    - `routing_confidence()` (UNAVAILABLE, uncertainty > 35%, stale > 180 min, SIMULATED in live mode);
+    - BEFORE INSERT gate on `route_offers`;
+    - `report_routing_hold` (audit + `route.routing_hold`, deduplicated hourly).
+  - `dispatchRoute` and the capacity engine call `ensureRoutingConfidence`, which re-measures a stale estimate once and otherwise holds.
+  - The ops table shows quality, ±%, source and time.
+  - Harness `scripts/osrm/compare-san-antonio.ts`: BLOCKED (BLK-007: Geofabrik connection reset, no Docker daemon). Against the real OSRM engine on the synthetic graph, all 7 pairs were refused.
+- Next: B76 founder sustainability.
 
 **B56–B70 checkpoint (2026-12-16, closed):** every batch has local/CI evidence; B59 hosted half BLOCKED (BLK-001).
 - Local counts: DB 865 assertions (0 failing files), unit 172 (+6 skipped, OSRM live), integration 140, E2E 36 Chromium.

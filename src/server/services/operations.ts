@@ -4,7 +4,7 @@ import { ApproximateTravel, approxRoadMiles } from "@/domains/geo";
 import { planRoutes, type RoutableOrder } from "@/domains/routing/optimizer";
 import { rankCouriers, type CourierCandidate } from "@/domains/dispatch/planner";
 import type { Q } from "../db";
-import { routingFromEnv, type RoutingProvider } from "../adapters/routing";
+import { routingFromEnv, type RouteEstimate, type RoutingProvider } from "../adapters/routing";
 
 /** Active policies are always read from the database (versioned, immutable); TS constants are never used as a fallback. */
 export async function loadPolicies(q: Q) {
@@ -82,9 +82,7 @@ export async function planTerritory(q: Q, territoryId: string, start: Date, opts
     // B23: disclose distance quality. The provider (OSRM if OSRM_URL is set, else approximate) never lowers the pay basis.
     const pts = p.stops.map((s) => { const o = orders.find((x) => x.id === s.orderId)!; return s.kind === "pickup" ? o.pickup : o.dropoff; });
     const est = await routing.route(pts, start);
-    await q("select public.record_route_quality($1, $2)", [id, JSON.stringify({ distance_quality: est.distanceQuality, duration_quality: est.durationQuality,
-      distance_miles: est.distanceMiles, duration_minutes: est.durationMinutes, source: est.source, computed_at: est.computedAt, provider_status: est.providerStatus,
-      uncertainty_pct: est.uncertaintyPct, period: est.period, ...(est.fallbackReason ? { fallback_reason: est.fallbackReason } : {}) })]);
+    await recordRouteQuality(q, id, est);
     created.push({ routeId: id, orders: p.orderIds.length, targetPayCents: target, explanation: r.explanation, quality: est.distanceQuality });
   }
   return { created, unroutable };
@@ -134,9 +132,48 @@ export async function rankRoute(q: Q, routeId: string) {
   return ranked;
 }
 
-export async function dispatchRoute(q: Q, routeId: string, topN = 2, expiresMinutes = 10) {
-  const ranked = await rankRoute(q, routeId);
+/** B23 quality record (pay basis only ever grows). Shared by planning, capacity dispatch and the B75 stale refresh. */
+export async function recordRouteQuality(q: Q, routeId: string, est: RouteEstimate) {
+  await q("select public.record_route_quality($1, $2)", [routeId, JSON.stringify({ distance_quality: est.distanceQuality, duration_quality: est.durationQuality,
+    distance_miles: est.distanceMiles, duration_minutes: est.durationMinutes, source: est.source, computed_at: est.computedAt, provider_status: est.providerStatus,
+    uncertainty_pct: est.uncertaintyPct, period: est.period, ...(est.fallbackReason ? { fallback_reason: est.fallbackReason } : {}) })]);
+}
+
+export interface RoutingConfidence {
+  status: "ok" | "hold"; reasons: string[]; stale: boolean; recorded: boolean; quality: string; source: string; computed_at: string | null;
+  age_minutes: number | null; uncertainty_pct: number; max_uncertainty_pct: number; max_age_minutes: number; pay_basis_miles: number;
+  pay_basis_upper_miles: number; basis_rule: string; refreshed?: boolean;
+}
+
+/**
+ * B75 (L2/L28): the routing-confidence gate before any offer. A stale estimate is re-measured once with the configured
+ * adapter (OSRM_URL if set, else approximate; no new provider cost) and re-checked; a remaining hold is reported
+ * (audited, emitted once per hour) and the route stays planned. The DB trigger enforces the same rule on every offer path.
+ */
+export async function ensureRoutingConfidence(q: Q, routeId: string, routing?: RoutingProvider): Promise<RoutingConfidence> {
+  const read = async () => {
+    const [row] = await q<{ c: RoutingConfidence }>("select public.routing_confidence($1) c", [routeId]);
+    if (!row) throw new Error("routing confidence unavailable");
+    return row.c;
+  };
+  let c = await read();
+  if (c.status === "hold" && c.stale) {
+    const stops = await q<{ lat: string; lng: string }>("select lat, lng from public.route_stops where route_id = $1 order by seq", [routeId]);
+    if (stops.length >= 2) {
+      const provider = routing ?? routingFromEnv(process.env, (await loadPolicies(q)).pricing.params.detour_factor_bps);
+      await recordRouteQuality(q, routeId, await provider.route(stops.map((x) => ({ lat: Number(x.lat), lng: Number(x.lng) })), new Date()));
+      c = { ...(await read()), refreshed: true };
+    }
+  }
+  if (c.status === "hold") await q("select public.report_routing_hold($1)", [routeId]);
+  return c;
+}
+
+export async function dispatchRoute(q: Q, routeId: string, topN = 2, expiresMinutes = 10, opts: { routing?: RoutingProvider } = {}) {
   const offers: { courier: string; offerId: string; payCents: number }[] = [];
+  const routingConfidence = await ensureRoutingConfidence(q, routeId, opts.routing);
+  if (routingConfidence.status === "hold") return { ranked: [], offers, economics: null, routingConfidence };
+  const ranked = await rankRoute(q, routeId);
   // B24: revalidate on live revenue at the lowest floor-safe pay before any offer; deferred/rejected routes are not offered.
   const eligible = ranked.filter((x) => x.eligible);
   const bestPay = eligible.length ? Math.min(...eligible.map((x) => x.payCents!)) : null;
@@ -145,10 +182,10 @@ export async function dispatchRoute(q: Q, routeId: string, topN = 2, expiresMinu
     reasons: [...new Set(ranked.flatMap((x) => x.exclusions))].slice(0, 10) })]);
   const [{ economics } = { economics: null }] = await q<{ economics: RouteEconomicDecision }>(
     "select public.revalidate_route_economics($1, $2) economics", [routeId, bestPay]);
-  if (!economics || economics.status !== "approved") return { ranked, offers, economics };
+  if (!economics || economics.status !== "approved") return { ranked, offers, economics, routingConfidence };
   for (const c of eligible.slice(0, topN)) {
     const [{ id } = { id: "" }] = await q<{ id: string }>("select public.create_route_offer($1, $2, $3, $4)::text id", [routeId, c.userId, c.payCents, expiresMinutes]);
     offers.push({ courier: c.userId, offerId: id, payCents: c.payCents! });
   }
-  return { ranked, offers, economics };
+  return { ranked, offers, economics, routingConfidence };
 }

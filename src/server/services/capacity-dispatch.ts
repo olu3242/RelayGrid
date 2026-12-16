@@ -4,7 +4,7 @@ import { CAPACITY_DEFAULT, planCapacityAware, type CourierState, type PendingOrd
 import type { RoutePlan } from "@/domains/routing/optimizer";
 import type { Q } from "../db";
 import { routingFromEnv, type RoutingProvider } from "../adapters/routing";
-import { loadPolicies, rankRoute, type RouteEconomicDecision } from "./operations";
+import { ensureRoutingConfidence, loadPolicies, rankRoute, recordRouteQuality, type RouteEconomicDecision } from "./operations";
 
 /**
  * B73: capacity-aware planning for one territory, run by operations or by the worker on a replan request.
@@ -74,11 +74,11 @@ export async function planCapacityAwareTerritory(q: Q, territoryId: string, now 
       stops: r.plan.stops.map((s) => ({ order_id: s.orderId, kind: s.kind, planned_eta: s.eta.toISOString() })),
     })]);
     result.created++;
-    const est = await routing.route(r.plan.stops.map((s) => s.at), r.start);
-    await q("select public.record_route_quality($1, $2)", [id, JSON.stringify({ distance_quality: est.distanceQuality, duration_quality: est.durationQuality,
-      distance_miles: est.distanceMiles, duration_minutes: est.durationMinutes, source: est.source, computed_at: est.computedAt, provider_status: est.providerStatus,
-      uncertainty_pct: est.uncertaintyPct, period: est.period, ...(est.fallbackReason ? { fallback_reason: est.fallbackReason } : {}) })]);
+    await recordRouteQuality(q, id, await routing.route(r.plan.stops.map((s) => s.at), r.start));
     const refuse = async (reason: string) => { result.refused.push({ route: id, reason, remediation: offerRemediation([reason], { compatibleOrders: plan.carried.length }) }); await q("select public.cancel_route_plan($1, $2)", [id, `capacity dispatch: ${reason}`.slice(0, 200)]); };
+    // B75: hold uncertain routes where the pay basis cannot be protected (the route is cancelled back to planning input)
+    const conf = await ensureRoutingConfidence(q, id, routing);
+    if (conf.status === "hold") { await refuse(`routing confidence hold: ${conf.reasons.join("; ")}`); continue; }
     try {
       await q("select public.hold_courier_for_route($1, $2, null)", [id, r.courierId]);
     } catch (err) { await refuse(`hold refused (${(err as Error).message})`); continue; }

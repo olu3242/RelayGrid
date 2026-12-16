@@ -69,6 +69,9 @@ test("G01 through the UI: merchant → ops → courier → finance → HQ → tr
   await page.goto("/app/ops");
   await page.getByRole("button", { name: "Plan routes" }).click();
   await expect(flash(page)).toContainText("Planned 1 route(s) covering 1 order(s)");
+  // B75: the routing basis is disclosed (quality, band, source, time) before an offer is made
+  await expect(page.getByLabel("Routing confidence").first()).toContainText(/APPROXIMATE ±25%/);
+  await expect(page.getByLabel("Routing confidence").first()).toContainText("approx");
   await page.getByRole("button", { name: /^Offer$/ }).first().click();
   await expect(flash(page)).toContainText(/Offered to \d courier\(s\)/);
 

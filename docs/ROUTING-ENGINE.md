@@ -44,3 +44,31 @@ Evidence: G26.
 | Mileage breakdown (loaded / repositioning / return) | computed by the DB (`app_private.offer_economics`, B61) from APPROXIMATE road miles; return miles are a KPI only | `tests/db/99_b61_courier_economics.sql` |
 
 No San Antonio figure in this repository is a road measurement. To produce one: `OSM=/path/texas-latest.osm.pbf WORK=/tmp/osrm scripts/osrm/verify-local.sh` builds the real extract (≈ 4 GB RAM), then set `OSRM_URL` for the app; the live test file must be extended with San Antonio pairs and tolerances only after those runs exist.
+
+## B75 — routing-confidence hold
+
+An offer is a pay promise made on a distance basis. When that basis cannot be trusted, the route is **held**: it stays `planned` and nothing is offered. A hold never lowers pay; `record_route_quality` only ever grows the basis.
+
+| Condition | Rule (setting `routing_confidence`) | Result |
+|---|---|---|
+| No quality record | DB approximate basis, assumed ±25% (`approximate_default_uncertainty_pct`) | offerable (the pre-B75 basis) |
+| `UNAVAILABLE` | — | held: "distance unavailable: the pay basis cannot be protected" |
+| Uncertainty > `max_uncertainty_pct` (35) | the upper-bound basis `pay_basis_upper_miles` is disclosed | held |
+| `computed_at` older than `max_age_minutes` (180) | `dispatchRoute` re-measures once with the configured adapter (OSRM_URL, else approximate: no new provider cost) | held only if still stale or uncertain after the refresh |
+| `SIMULATED` while `dispatch_mode` = live | `hold_simulated_in_live_dispatch` | held |
+
+- **Enforcement:** the BEFORE INSERT trigger `route_offers_routing_gate` covers every offer path: ops, the capacity engine and RELAY.
+- **Reporting:** `report_routing_hold` audits and emits `route.routing_hold`, at most once per route per hour.
+- **Display:** the ops Routes table shows quality, ±uncertainty, source and timestamp, plus a `held` badge with the reasons.
+- **Capacity engine:** on a hold, the engine cancels its plan and returns the orders to the next replan.
+- **Tests:**
+  - `tests/db/99_b75_routing_confidence.sql` (23 assertions);
+  - `tests/integration/wave-h-routing-confidence.test.ts`, covering the stale refresh → offer, and UNAVAILABLE → hold with a deduplicated report.
+
+### San Antonio comparison harness
+
+`scripts/osrm/compare-san-antonio.ts` compares the seven pairs: downtown→medical center, downtown→airport, airport→Stone Oak, medical center→northwest, downtown→south, south→Stone Oak and northwest→south.
+
+- **Status rule:** `MEASURED_LOCAL` only when every pair is answered `ROAD_NETWORK_LOCAL`; otherwise `BLOCKED`, with reasons.
+- **Without OSRM_URL:** writes `docs/execution/evidence/road-network-san-antonio.json` as BLOCKED (BLK-007).
+- **Against the real osrm-routed v5.26.0 on the synthetic grid:** all seven pairs were refused (max snap 11,102,206 m against a 250 m limit; exit 1). Evidence: `road-network-sa-vs-synthetic-graph.json`. This shows the harness cannot turn a non-covering graph into San Antonio road evidence.

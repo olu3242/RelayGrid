@@ -1,0 +1,119 @@
+{
+  "generated_by": "scripts/osrm/compare-san-antonio.ts",
+  "status": "BLOCKED",
+  "status_rule": "MEASURED_LOCAL only when every pair is answered by an OSRM engine on a real extract (ROAD_NETWORK_LOCAL); otherwise BLOCKED",
+  "osrm_url_configured": false,
+  "blockers": [
+    {
+      "id": "BLK-ROAD-1",
+      "what": "OSM extract download",
+      "detail": "download.geofabrik.de is on the allowlist but the connection is reset/closed mid-exchange through the session proxy (curl: Recv failure: Connection reset by peer; ws_closed_mid_exchange), observed 2026-12-16 for texas-latest.osm.pbf, its .md5 and texas-updates/state.txt"
+    },
+    {
+      "id": "BLK-ROAD-2",
+      "what": "containerised OSRM",
+      "detail": "docker client present, daemon absent (/var/run/docker.sock missing); the prebuilt osrm-backend v5.26.0 binaries from scripts/osrm/verify-local.sh still work, but need an extract"
+    },
+    {
+      "id": "BLK-ROAD-3",
+      "what": "other sources",
+      "detail": "router.project-osrm.org and the Overpass API are not on the allowlist (and the public demo server is not for production use); none were used"
+    }
+  ],
+  "approximate_band_pct": 25,
+  "computed_for": "2027-01-05T17:00:00.000Z",
+  "rows": [
+    {
+      "pair": "downtown -> medical_center",
+      "approximate": {
+        "miles": 10.15,
+        "minutes": 26,
+        "quality": "APPROXIMATE",
+        "uncertainty_pct": 25,
+        "label": "haversine x 1.30 detour — NOT a road measurement"
+      },
+      "road": null,
+      "approx_minus_road_pct": null,
+      "within_disclosed_band": null
+    },
+    {
+      "pair": "downtown -> airport",
+      "approximate": {
+        "miles": 9.76,
+        "minutes": 25,
+        "quality": "APPROXIMATE",
+        "uncertainty_pct": 25,
+        "label": "haversine x 1.30 detour — NOT a road measurement"
+      },
+      "road": null,
+      "approx_minus_road_pct": null,
+      "within_disclosed_band": null
+    },
+    {
+      "pair": "airport -> stone_oak",
+      "approximate": {
+        "miles": 9.68,
+        "minutes": 25,
+        "quality": "APPROXIMATE",
+        "uncertainty_pct": 25,
+        "label": "haversine x 1.30 detour — NOT a road measurement"
+      },
+      "road": null,
+      "approx_minus_road_pct": null,
+      "within_disclosed_band": null
+    },
+    {
+      "pair": "medical_center -> northwest",
+      "approximate": {
+        "miles": 7.57,
+        "minutes": 19,
+        "quality": "APPROXIMATE",
+        "uncertainty_pct": 25,
+        "label": "haversine x 1.30 detour — NOT a road measurement"
+      },
+      "road": null,
+      "approx_minus_road_pct": null,
+      "within_disclosed_band": null
+    },
+    {
+      "pair": "downtown -> south",
+      "approximate": {
+        "miles": 5.77,
+        "minutes": 15,
+        "quality": "APPROXIMATE",
+        "uncertainty_pct": 25,
+        "label": "haversine x 1.30 detour — NOT a road measurement"
+      },
+      "road": null,
+      "approx_minus_road_pct": null,
+      "within_disclosed_band": null
+    },
+    {
+      "pair": "south -> stone_oak",
+      "approximate": {
+        "miles": 24.98,
+        "minutes": 63,
+        "quality": "APPROXIMATE",
+        "uncertainty_pct": 25,
+        "label": "haversine x 1.30 detour — NOT a road measurement"
+      },
+      "road": null,
+      "approx_minus_road_pct": null,
+      "within_disclosed_band": null
+    },
+    {
+      "pair": "northwest -> south",
+      "approximate": {
+        "miles": 22.63,
+        "minutes": 57,
+        "quality": "APPROXIMATE",
+        "uncertainty_pct": 25,
+        "label": "haversine x 1.30 detour — NOT a road measurement"
+      },
+      "road": null,
+      "approx_minus_road_pct": null,
+      "within_disclosed_band": null
+    }
+  ],
+  "consequence": "Every San Antonio distance stays APPROXIMATE (±25%). Offers on routes above routing_confidence.max_uncertainty_pct, stale or UNAVAILABLE are held (B75)"
+}

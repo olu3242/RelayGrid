@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { asUser } from "@/server/auth";
+import type { RoutingConfidence } from "@/server/services/operations";
 import { Button, Card, Flash, PageHeader, StatusBadge, Table, usd, short, when, Stat } from "../../_ui/ui";
 import { assessReturn, closeDay, dispatch, exceptionAction, housekeeping, planRoutes, recoverFailed, routeControl, planCapacity } from "./actions";
 
@@ -10,8 +11,8 @@ export default async function Ops({ searchParams }: { searchParams: Promise<Reco
   const d = await asUser(async (q) => ({
     territories: await q<{ id: string; name: string; ready: number }>(
       "select t.id::text, t.name, (select count(*)::int from public.delivery_orders o where o.territory_id = t.id and o.status = 'ready_for_pickup' and o.route_id is null) ready from public.territories t where t.status in ('pilot','active') order by name"),
-    routes: await q<{ id: string; status: string; planned_start: Date; total_miles: string; revenue_cents: number; target_courier_pay_cents: number; courier_pay_cents: number | null; orders: number; open_offers: number; economic_status: string; economic_reasons: string[] | null }>(
-      `select r.id::text, r.status, r.planned_start, r.total_miles, r.revenue_cents, r.target_courier_pay_cents, r.courier_pay_cents, r.economic_status,
+    routes: await q<{ id: string; status: string; planned_start: Date; total_miles: string; revenue_cents: number; target_courier_pay_cents: number; courier_pay_cents: number | null; orders: number; open_offers: number; economic_status: string; economic_reasons: string[] | null; rc: RoutingConfidence }>(
+      `select r.id::text, public.routing_confidence(r.id) rc, r.status, r.planned_start, r.total_miles, r.revenue_cents, r.target_courier_pay_cents, r.courier_pay_cents, r.economic_status,
               (select array_agg(x) from jsonb_array_elements_text(r.economic_detail->'reasons') x) economic_reasons,
               (select count(distinct order_id)::int from public.route_stops s where s.route_id = r.id) orders,
               (select count(*)::int from public.route_offers o where o.route_id = r.id and o.status = 'open') open_offers
@@ -60,9 +61,13 @@ export default async function Ops({ searchParams }: { searchParams: Promise<Reco
           </div>
         </Card>
         <Card title="Routes" className="xl:col-span-2" label="recorded">
-          <Table head={["Route", "Status", "Economics", "Start", "Orders", "Miles", "Revenue", "Courier pay", ""]} empty="No routes planned." rows={d.routes.map((r) => [
+          <Table head={["Route", "Status", "Economics", "Routing", "Start", "Orders", "Miles", "Revenue", "Courier pay", ""]} empty="No routes planned." rows={d.routes.map((r) => [
             short(r.id), <StatusBadge key="s" s={r.status} />,
-            <span key="e" title={(r.economic_reasons ?? []).join("; ")}><StatusBadge s={r.economic_status} /></span>, when(r.planned_start), r.orders, Number(r.total_miles).toFixed(1), usd(r.revenue_cents),
+            <span key="e" title={(r.economic_reasons ?? []).join("; ")}><StatusBadge s={r.economic_status} /></span>,
+            <span key="q" className="flex flex-col text-xs" aria-label="Routing confidence" title={r.rc.reasons.join("; ") || r.rc.basis_rule}>
+              <span>{r.rc.status === "hold" ? <StatusBadge s="held" /> : null} {r.rc.quality} ±{r.rc.uncertainty_pct}%</span>
+              <span className="text-cloud/50">{r.rc.source}{r.rc.computed_at ? ` · ${when(new Date(r.rc.computed_at))}` : " · unrecorded"}</span>
+            </span>, when(r.planned_start), r.orders, Number(r.total_miles).toFixed(1), usd(r.revenue_cents),
             r.courier_pay_cents ? usd(r.courier_pay_cents) : <span key="t" className="text-cloud/50">target {usd(r.target_courier_pay_cents)}</span>,
             ["planned", "offered"].includes(r.status) ? <div key="d" className="flex min-w-56 flex-col gap-1">
               <form action={dispatch}>{hidden("route", r.id)}<Button variant="ghost">{r.open_offers ? `Re-offer (${r.open_offers} open)` : "Offer"}</Button></form>

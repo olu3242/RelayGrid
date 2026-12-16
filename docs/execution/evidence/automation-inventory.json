@@ -318,6 +318,13 @@
         "public.create_route_plan"
       ],
       "tests": 0
+    },
+    {
+      "topic": "route.routing_hold",
+      "emitted_by": [
+        "public.report_routing_hold"
+      ],
+      "tests": 2
     }
   ],
   "dynamic_emitters": [],
@@ -463,6 +470,7 @@
         "db/99_b72_fleet_registry.sql",
         "db/99_b73_capacity_dispatch.sql",
         "db/99_b74_courier_true_economics.sql",
+        "db/99_b75_routing_confidence.sql",
         "integration/wave-d-identity.test.ts",
         "integration/wave-e-correlation.test.ts",
         "integration/wave-g-reliability.test.ts",
@@ -1283,6 +1291,15 @@
     },
     {
       "id": "AUT-D089",
+      "tg": "route_offers_routing_gate",
+      "tbl": "route_offers",
+      "fn": "app_private.route_offers_routing_gate",
+      "timing": "before",
+      "kind": "automation",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D090",
       "tg": "route_offers_workflow",
       "tbl": "route_offers",
       "fn": "app_private.wf_route_child",
@@ -1291,7 +1308,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D090",
+      "id": "AUT-D091",
       "tg": "routes_close_dispatch_holds",
       "tbl": "routes",
       "fn": "app_private.close_dispatch_holds",
@@ -1300,7 +1317,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D091",
+      "id": "AUT-D092",
       "tg": "routes_replan",
       "tbl": "routes",
       "fn": "app_private.replan_on_event",
@@ -1309,7 +1326,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D092",
+      "id": "AUT-D093",
       "tg": "routes_touch",
       "tbl": "routes",
       "fn": "app_private.touch_updated_at",
@@ -1318,7 +1335,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D093",
+      "id": "AUT-D094",
       "tg": "routes_workflow",
       "tbl": "routes",
       "fn": "app_private.wf_route",
@@ -1327,7 +1344,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D094",
+      "id": "AUT-D095",
       "tg": "screening_checks_workflow",
       "tbl": "screening_checks",
       "fn": "app_private.wf_courier",
@@ -1336,7 +1353,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D095",
+      "id": "AUT-D096",
       "tg": "settlement_batches_workflow",
       "tbl": "settlement_batches",
       "fn": "app_private.wf_finance_platform",
@@ -1345,7 +1362,7 @@
       "tests": 0
     },
     {
-      "id": "AUT-D096",
+      "id": "AUT-D097",
       "tg": "simulation_runs_immutable",
       "tbl": "simulation_runs",
       "fn": "app_private.append_only",
