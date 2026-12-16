@@ -1,6 +1,6 @@
 {
   "generated_by": "scripts/inventory/traceability.ts",
-  "commands": 175,
+  "commands": 179,
   "rows": [
     {
       "command": "accept_invitation",
@@ -116,6 +116,27 @@
         "SQL 99_b68_interventions.sql"
       ],
       "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "activate_agent_improvement",
+      "grant": "authenticated, service_role",
+      "surface": "HQ/ops",
+      "entry": [
+        "/app/agents/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b79_agent_outcomes.sql",
+        "INT wave-h-agent-improvement.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
         "SQL"
       ],
       "classification": "VERIFIED_LOCAL",
@@ -561,7 +582,8 @@
         "SQL 99_b69_reservation_overrun.sql",
         "SQL 99_b77_workflow_os.sql",
         "INT wave-f-agent-subscriptions.test.ts",
-        "INT wave-f-workflows.test.ts"
+        "INT wave-f-workflows.test.ts",
+        "INT wave-h-agent-improvement.test.ts"
       ],
       "test_kinds": [
         "INT",
@@ -1600,7 +1622,8 @@
         "SQL 99_b73_capacity_dispatch.sql",
         "INT golden.test.ts",
         "INT wave-f-agent-subscriptions.test.ts",
-        "INT wave-f-workflows.test.ts"
+        "INT wave-f-workflows.test.ts",
+        "INT wave-h-agent-improvement.test.ts"
       ],
       "test_kinds": [
         "INT",
@@ -1742,6 +1765,25 @@
       "classification": "VERIFIED_LOCAL",
       "dependency": "—",
       "ui_gap": false
+    },
+    {
+      "command": "propose_agent_improvement",
+      "grant": "authenticated, service_role",
+      "surface": "server only (service)",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b79_agent_outcomes.sql",
+        "INT wave-h-agent-improvement.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": true
     },
     {
       "command": "publish_agent_instructions",
@@ -1920,6 +1962,27 @@
       "ui_gap": false
     },
     {
+      "command": "record_agent_outcome",
+      "grant": "authenticated, service_role",
+      "surface": "HQ/ops",
+      "entry": [
+        "/app/agents/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b79_agent_outcomes.sql",
+        "INT wave-h-agent-improvement.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
       "command": "record_agent_run",
       "grant": "service_role",
       "surface": "server only (service)",
@@ -1931,7 +1994,8 @@
       "tests": [
         "SQL 60_b13_b20_platform.sql",
         "SQL 90_wave_c_adapters.sql",
-        "SQL 99_b78_runtime_fencing.sql"
+        "SQL 99_b78_runtime_fencing.sql",
+        "SQL 99_b79_agent_outcomes.sql"
       ],
       "test_kinds": [
         "SQL"
@@ -2650,6 +2714,27 @@
       "ui_gap": false
     },
     {
+      "command": "review_agent_improvement",
+      "grant": "authenticated, service_role",
+      "surface": "HQ/ops",
+      "entry": [
+        "/app/agents/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b79_agent_outcomes.sql",
+        "INT wave-h-agent-improvement.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
       "command": "review_agent_run",
       "grant": "authenticated, service_role",
       "surface": "HQ/ops",
@@ -2660,8 +2745,10 @@
       "subscribers": [],
       "tests": [
         "SQL 60_b13_b20_platform.sql",
+        "SQL 99_b79_agent_outcomes.sql",
         "INT wave-c.test.ts",
-        "INT wave-f-workflows.test.ts"
+        "INT wave-f-workflows.test.ts",
+        "INT wave-h-agent-improvement.test.ts"
       ],
       "test_kinds": [
         "INT",

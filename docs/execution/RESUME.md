@@ -69,7 +69,16 @@
     - agent-run `source_event` dedupe;
     - `runtime_status()`.
   - The worker commits handler + completion in one transaction. `/app/health` has a Runtime card. Doc: RUNTIME-RELIABILITY.md.
-- Next: B79 AI workforce (WF21 outcome feedback).
+- B79 (done): agent outcome feedback and governed improvement.
+  - `20261229000000_b79_agent_outcomes_improvement.sql`:
+    - `agent_run_outcomes` + `record_agent_outcome` (people only);
+    - WF21 v2 `outcome_feedback`;
+    - `agent_performance`;
+    - `agent_improvement_proposals` with propose / review (owner/admin, aal2, not the proposer) / activate (new instruction version).
+  - The evaluator `src/domains/agents/improvement.ts` (agent-eval-v1) runs on `operations.day_closed` and via "Evaluate now".
+  - `/app/agents`: outcome form, performance by version and mode, proposals queue.
+  - Fixed: the SAGE "Run" button failed ("platform staff only"); `command_center()` is now read as the signed-in user.
+- Next: B80 finance (invoices, fleet statements/payouts, provider pull reconciliation).
 
 **B56–B70 checkpoint (2026-12-16, closed):** every batch has local/CI evidence; B59 hosted half BLOCKED (BLK-001).
 - Local counts: DB 865 assertions (0 failing files), unit 172 (+6 skipped, OSRM live), integration 140, E2E 36 Chromium.

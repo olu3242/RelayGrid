@@ -6,14 +6,14 @@
   ],
   "totals": {
     "steps": 205,
-    "implemented": 198,
-    "eligible": 96,
+    "implemented": 199,
+    "eligible": 95,
     "automated": 86,
     "staging": 0,
-    "human": 109,
+    "human": 110,
     "simulated": 10,
-    "implementation_coverage": "96.6%",
-    "verified_automation_coverage": "89.6%",
+    "implementation_coverage": "97.1%",
+    "verified_automation_coverage": "90.5%",
     "staging_verified": "0.0%"
   },
   "workflows": [
@@ -345,19 +345,17 @@
       "code": "WF21",
       "name": "Agent governance",
       "steps": 10,
-      "implemented": 9,
-      "eligible": 7,
+      "implemented": 10,
+      "eligible": 6,
       "automated": 6,
       "local": 6,
       "simulated": 0,
       "staging": 0,
-      "human": 3,
+      "human": 4,
       "partial": 0,
       "blocked": 0,
-      "notImpl": 1,
-      "gaps": [
-        "Outcome feedback (NOT_IMPLEMENTED)"
-      ]
+      "notImpl": 0,
+      "gaps": []
     },
     {
       "code": "WF22",

@@ -11,11 +11,11 @@ No command is VERIFIED_SANDBOX or VERIFIED_HOSTED (BLK-001, BLK-003, BLK-004).
 
 | Measure | Count |
 |---|---|
-| Public commands | 175 |
-| VERIFIED_LOCAL | 161 |
+| Public commands | 179 |
+| VERIFIED_LOCAL | 165 |
 | SIMULATED_PROVIDER | 14 |
 | IMPLEMENTED (untested) | 0 |
-| Granted to signed-in users but with no UI entry point | 45 |
+| Granted to signed-in users but with no UI entry point | 46 |
 
 ## Commands granted to signed-in users without a UI entry point
 
@@ -42,6 +42,7 @@ These are discrepancies to resolve. Each one needs either a persona control or a
 - `merchant_activation_eligibility` (none; tests: INT/SQL)
 - `open_exception` (server only (worker); tests: INT/SQL)
 - `preview_offer_economics` (server only (service); tests: SQL)
+- `propose_agent_improvement` (server only (service); tests: INT/SQL)
 - `publish_agent_instructions` (none; tests: SQL)
 - `rate_limit_policies` (none; tests: SQL)
 - `reconcile_payment_intent` (scripts only; tests: INT)
@@ -80,6 +81,7 @@ None.
 | `acknowledge_alert` | authenticated, service_role | HQ/ops | /app/health/actions.ts | — | — | SQL (1) | VERIFIED_LOCAL | — |
 | `acknowledge_exception` | authenticated, service_role | operations | /app/ops/actions.ts | — | — | INT (1) | VERIFIED_LOCAL | — |
 | `acknowledge_intervention` | authenticated, service_role | HQ | /app/hq/actions.ts | — | — | SQL (1) | VERIFIED_LOCAL | — |
+| `activate_agent_improvement` | authenticated, service_role | HQ/ops | /app/agents/actions.ts | — | — | INT/SQL (2) | VERIFIED_LOCAL | — |
 | `activate_pricing_policy` | authenticated, service_role | none | — | — | — | SQL (2) | VERIFIED_LOCAL | — |
 | `active_policy` | authenticated, service_role | server only (service) | — | — | — | INT/SQL (14) | VERIFIED_LOCAL | — |
 | `adjudicate_return` | authenticated, service_role | finance | /app/finance/actions.ts | — | — | SQL (1) | VERIFIED_LOCAL | — |
@@ -101,7 +103,7 @@ None.
 | `claim_replan_request` | service_role | server only (worker) | — | — | — | SQL (1) | VERIFIED_LOCAL | L28 road network |
 | `clear_my_availability` | authenticated, service_role | courier | /app/courier/actions.ts | — | — | SQL (1) | VERIFIED_LOCAL | — |
 | `clear_recurring_override` | authenticated, service_role | none | — | — | — | SQL (1) | VERIFIED_LOCAL | — |
-| `close_operating_day` | authenticated, service_role | operations | /app/ops/actions.ts | operations.day_closed, finance.reconciliation_difference | operations.day_closed, finance.reconciliation_difference | INT/SQL (5) | VERIFIED_LOCAL | — |
+| `close_operating_day` | authenticated, service_role | operations | /app/ops/actions.ts | operations.day_closed, finance.reconciliation_difference | operations.day_closed, finance.reconciliation_difference | INT/SQL (6) | VERIFIED_LOCAL | — |
 | `close_prospect_task` | authenticated, service_role | HQ/ops | /app/crm/actions.ts | — | — | INT/SQL (2) | VERIFIED_LOCAL | BLK-006 real merchants |
 | `command_center` | authenticated, service_role | HQ/ops, HQ | /app/agents/actions.ts<br>/app/hq/page.tsx | — | — | INT/SQL (2) | VERIFIED_LOCAL | — |
 | `command_center_extended` | authenticated, service_role | HQ | /app/hq/page.tsx | — | — | SQL (1) | VERIFIED_LOCAL | — |
@@ -152,7 +154,7 @@ None.
 | `my_courier_eligibility` | authenticated, service_role | courier | /app/courier/page.tsx | — | — | SQL (1) | VERIFIED_LOCAL | — |
 | `my_data_export` | authenticated, service_role | any signed-in | /app/privacy/export/route.ts | — | — | SQL (1) | VERIFIED_LOCAL | — |
 | `my_workspaces` | authenticated, service_role | server only (service) | — | — | — | SQL (1) | VERIFIED_LOCAL | — |
-| `open_exception` | authenticated, service_role | server only (worker) | — | — | — | INT/SQL (7) | VERIFIED_LOCAL | — |
+| `open_exception` | authenticated, service_role | server only (worker) | — | — | — | INT/SQL (8) | VERIFIED_LOCAL | — |
 | `ops_health` | authenticated, service_role | HQ/ops | /app/health/page.tsx | — | — | INT/SQL (2) | VERIFIED_LOCAL | — |
 | `org_members` | authenticated, service_role | HQ, merchant | /app/hq/page.tsx<br>/app/merchant/page.tsx | — | — | SQL (1) | VERIFIED_LOCAL | BLK-001 hosted identity |
 | `pause_recurring_schedule` | authenticated, service_role | merchant | /app/merchant/actions.ts | — | — | SQL (1) | VERIFIED_LOCAL | — |
@@ -160,6 +162,7 @@ None.
 | `post_adjustment` | authenticated, service_role | finance | /app/finance/actions.ts | — | — | SQL (1) | VERIFIED_LOCAL | — |
 | `preview_offer_economics` | authenticated, service_role | server only (service) | — | — | — | SQL (2) | VERIFIED_LOCAL | L28 road network |
 | `privacy_request_queue` | authenticated, service_role | any signed-in | /app/privacy/page.tsx | — | — | SQL (1) | VERIFIED_LOCAL | — |
+| `propose_agent_improvement` | authenticated, service_role | server only (service) | — | — | — | INT/SQL (2) | VERIFIED_LOCAL | — |
 | `publish_agent_instructions` | authenticated, service_role | none | — | — | — | SQL (1) | VERIFIED_LOCAL | — |
 | `qualify_prospect` | authenticated, service_role | HQ/ops | /app/crm/actions.ts | — | — | INT/SQL (2) | VERIFIED_LOCAL | BLK-006 real merchants |
 | `rate_limit_hit` | service_role | server only (service) | — | — | — | SQL (1) | VERIFIED_LOCAL | — |
@@ -169,7 +172,8 @@ None.
 | `receive_provider_event` | service_role | API | /api/webhooks/payments/route.ts | provider.event_unresolved | — | SQL (1) | SIMULATED_PROVIDER | BLK-003 provider sandbox |
 | `reconcile_payment_intent` | authenticated, service_role | scripts only | — | payment.reconciliation_mismatch | — | INT (1) | SIMULATED_PROVIDER | BLK-003 provider sandbox |
 | `reconcile_settlement_batch` | authenticated, service_role | finance | /app/finance/actions.ts | finance.reconciliation_difference | finance.reconciliation_difference | INT/SQL (2) | VERIFIED_LOCAL | — |
-| `record_agent_run` | service_role | server only (service) | — | agent.escalated | — | SQL (3) | VERIFIED_LOCAL | — |
+| `record_agent_outcome` | authenticated, service_role | HQ/ops | /app/agents/actions.ts | — | — | INT/SQL (2) | VERIFIED_LOCAL | — |
+| `record_agent_run` | service_role | server only (service) | — | agent.escalated | — | SQL (4) | VERIFIED_LOCAL | — |
 | `record_custody_event` | authenticated, service_role | courier | /app/courier/actions.ts | — | — | INT/SQL (12) | VERIFIED_LOCAL | — |
 | `record_followup_draft` | service_role | server only (worker) | — | — | — | SQL (1) | VERIFIED_LOCAL | — |
 | `record_gate_decision` | authenticated, service_role | HQ | /app/readiness/actions.ts | — | — | SQL (1) | VERIFIED_LOCAL | — |
@@ -203,7 +207,8 @@ None.
 | `resolve_provider_event` | authenticated, service_role | finance | /app/finance/actions.ts | — | — | SQL (1) | SIMULATED_PROVIDER | BLK-003 provider sandbox |
 | `revalidate_route_economics` | authenticated, service_role | server only (service) | — | route.economics_ | — | INT/SQL (9) | VERIFIED_LOCAL | L28 road network |
 | `reverse_entry` | authenticated, service_role | finance | /app/finance/actions.ts | — | — | SQL (1) | VERIFIED_LOCAL | — |
-| `review_agent_run` | authenticated, service_role | HQ/ops | /app/agents/actions.ts | — | — | INT/SQL (3) | VERIFIED_LOCAL | — |
+| `review_agent_improvement` | authenticated, service_role | HQ/ops | /app/agents/actions.ts | — | — | INT/SQL (2) | VERIFIED_LOCAL | — |
+| `review_agent_run` | authenticated, service_role | HQ/ops | /app/agents/actions.ts | — | — | INT/SQL (5) | VERIFIED_LOCAL | — |
 | `review_sync_conflicts` | authenticated, service_role | scripts only | — | — | — | INT (1) | VERIFIED_LOCAL | — |
 | `revoke_hq_access` | authenticated, service_role | none | — | — | — | SQL (1) | VERIFIED_LOCAL | BLK-001 hosted identity |
 | `revoke_invitation` | authenticated, service_role | merchant | /app/merchant/actions.ts | — | — | SQL (1) | VERIFIED_LOCAL | BLK-001 hosted identity |

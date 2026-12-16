@@ -8,7 +8,7 @@ select t.ok((select array_agg(code || 'v' || version order by code) = array['WF1
   'B77: WF10, WF16 and WF20 are published as version 2');
 select t.ok((select count(*) = 3 from public.workflow_definitions where status = 'retired' and version = 1 and code in ('WF10','WF16','WF20')), 'B77: version 1 is retired, not deleted');
 select t.ok((select count(*) = 1 from public.workflow_definitions where code = 'WF10' and status = 'active'), 'B77: one active version per workflow');
-select t.ok((select count(*) = 3 from public.audit_events where action = 'workflow.redefined'), 'B77: each redefinition is audited');
+select t.ok((select count(*) = 3 from public.audit_events where action = 'workflow.redefined' and entity_id in ('WF10','WF16','WF20')), 'B77: each redefinition is audited');
 select t.ok((select terminal_status = 'completed' and source = 'event' and match_value = 'delivery.settlement_eligible' and automation = 'AUTOMATED_LOCAL'
               from public.workflow_steps where definition_code = 'WF10' and definition_version = 2 and step_key = 'settlement_eligible'),
   'B77/L33: WF10 ends at the durable settlement-eligible event');

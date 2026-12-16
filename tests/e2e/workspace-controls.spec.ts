@@ -233,3 +233,24 @@ test("operations cancels an unassigned route and closes the operating day", asyn
   await expect(flash(page)).toContainText(/Day \d{4}-\d{2}-\d{2} closed/);
   await expect(page.getByRole("button", { name: "Close day" })).toBeDisabled();
 });
+
+test("B79: HQ reviews an agent recommendation, records its outcome, and runs the evaluator", async ({ page }) => {
+  await signIn(page, "hq@relaygrid.test");
+  await page.goto("/app/agents");
+  await page.locator("tr", { hasText: "Business intelligence" }).getByRole("button", { name: "Run" }).click();
+  await expect(flash(page)).toContainText(/SAGE: (proposed|escalated)/);
+  const history = page.getByRole("region", { name: /Table: When, Agent, Trigger/ });
+  const row = history.getByRole("row").filter({ hasText: "SAGE" }).filter({ has: page.getByRole("button", { name: "Accept" }) }).first();
+  await row.getByRole("button", { name: "Accept" }).click();
+  await expect(flash(page)).toContainText("Review recorded");
+  const reviewed = history.getByRole("row").filter({ hasText: "SAGE" }).filter({ has: page.getByRole("button", { name: "Record outcome" }) }).first();
+  await reviewed.getByLabel("Authorized action").fill("briefing_read");
+  await reviewed.getByLabel("Human feedback").fill("briefing matched the day");
+  await reviewed.getByLabel("Rating").selectOption("1");
+  await reviewed.getByRole("button", { name: "Record outcome" }).click();
+  await expect(flash(page)).toContainText("Outcome recorded");
+  const perf = page.getByRole("region", { name: "Table: Agent performance" });
+  await expect(perf.getByRole("row").filter({ hasText: "SAGE" }).first()).toBeVisible();
+  await page.getByRole("button", { name: "Evaluate now" }).click();
+  await expect(flash(page)).toContainText(/Evaluated 8 agents: \d+ new proposal/);
+});

@@ -1,6 +1,7 @@
 import { closePool, withService, type Q } from "./db";
 import { withCorrelation } from "./context";
 import { runGovernedAgent } from "./services/agents";
+import { evaluateAndPropose } from "./services/agent-improvement";
 import { loadPolicies, rankRoute } from "./services/operations";
 import { planCapacityAwareTerritory } from "./services/capacity-dispatch";
 import { assessProspectPricing, followupDraft } from "@/domains/commercial/pipeline";
@@ -98,7 +99,9 @@ export const handlers: Record<string, (q: Q, e: OutboxEvent) => Promise<string>>
   // B64 SAGE (DAILY_OPERATIONS_CLOSED): the founder briefing is built from the recorded close metrics only
   async "operations.day_closed"(q, e) {
     const run = await runGovernedAgent(q, "SAGE", { organizationId: e.organization_id, trigger: e.topic, input: e.payload }, { eventType: "DAILY_OPERATIONS_CLOSED" });
-    return `SAGE ${run.status}`;
+    // B79: daily Observe -> Evaluate -> Recommend. Proposals wait for human review and activation.
+    const imp = await evaluateAndPropose(q);
+    return `SAGE ${run.status} · evaluator: ${imp.proposed.length} proposal(s)`;
   },
   async "feedback.negative"(q, e) {
     if (!e.aggregate_id) return "no order";
