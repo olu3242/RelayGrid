@@ -4,6 +4,13 @@ import { OfflineSync } from "./offline-sync";
 import { addAvailability, advance, captureEvidence, clearAvailability, releaseRoute, reportFailure, respondOffer, saveProfile, screening, verifyPin } from "./actions";
 
 const NEXT: Record<string, string> = { assigned: "arrived_pickup", arrived_pickup: "picked_up", picked_up: "in_transit", in_transit: "arrived_dropoff", arrived_dropoff: "delivered" };
+type Econ = { measures?: { binding?: string; est_net_per_engaged_hour_cents?: number; est_net_per_working_hour_incl_attributable_return_cents?: number };
+  breakdown?: { loaded_miles?: number; pickup_travel_miles?: number; between_stops_empty_miles?: number; attributable_return_miles?: number;
+    merchant_wait_minutes?: number; delivery_service_minutes?: number; courier_expenses_cents?: number } };
+type TrueEarnings = { routes: number; guaranteed_gross_cents: number; accrued_pay_cents: number; cancellation_compensation_cents: number; tips_cents_excluded: number;
+  vehicle_expenses_cents: number; engaged_minutes: number; working_minutes: number; available_minutes: number; net_per_engaged_hour_cents: number | null;
+  net_per_working_hour_cents: number | null; earnings_per_available_hour_cents: number | null; loaded_miles: number; pickup_miles: number;
+  between_stops_empty_miles: number; attributable_return_miles: number; merchant_wait_minutes: number; delivery_service_minutes: number };
 type Disclosure = { guaranteed_pay_cents: number; total_miles: number; pickup_miles: number; stops: number; est_minutes: number; est_gross_hourly_cents: number; pickup_zones: string[]; dropoff_zones: string[] };
 
 export default async function Courier({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -13,7 +20,7 @@ export default async function Courier({ searchParams }: { searchParams: Promise<
       "select status, vehicle_type, capacity_parcels, max_weight_grams, service_radius_miles, home_lat, home_lng, vehicle_cost_cents_per_mile, document_status, insurance_status, verification_source from public.courier_profiles where user_id = $1", [s.sub]))[0],
     eligibility: (await q<{ e: string[] }>("select public.my_courier_eligibility() e"))[0]?.e ?? [],
     availability: await q<{ id: string; starts: Date; ends: Date }>("select id::text, lower(during) starts, upper(during) ends from public.courier_availability where courier_user_id = $1 and upper(during) > now() order by lower(during)", [s.sub]),
-    offers: await q<{ id: string; route_id: string; disclosure: Disclosure; expires_at: Date }>("select id::text, route_id::text, disclosure, expires_at from public.route_offers where courier_user_id = $1 and status = 'open' and expires_at > now() order by expires_at", [s.sub]),
+    offers: await q<{ id: string; route_id: string; disclosure: Disclosure; economics: Econ; expires_at: Date }>("select id::text, route_id::text, disclosure, economics, expires_at from public.route_offers where courier_user_id = $1 and status = 'open' and expires_at > now() order by expires_at", [s.sub]),
     stops: await q<{ route_id: string; seq: number; kind: string; order_id: string; address: string; planned_eta: Date; status: string; proof_policy: { photo?: boolean; pin?: boolean } }>(
       `select s.route_id::text, s.seq, s.kind, s.order_id::text, s.address, s.planned_eta, o.status, o.proof_policy
          from public.route_stops s join public.routes r on r.id = s.route_id join public.delivery_orders o on o.id = s.order_id
@@ -22,6 +29,9 @@ export default async function Courier({ searchParams }: { searchParams: Promise<
       "select id::text, amount_cents, status, hold_reason, created_at from public.payout_instructions where courier_user_id = $1 order by created_at desc limit 10", [s.sub]),
     checks: await q<{ id: string; status: string; expires_on: string | null; consented_at: Date }>(
       "select id::text, status, expires_on::text, consented_at from public.screening_checks where courier_user_id = $1 order by created_at desc limit 3", [s.sub]),
+    trueEarnings: (await q<{ e: TrueEarnings }>("select public.courier_true_earnings($1, now() - interval '7 days', now()) e", [s.sub]))[0]?.e ?? null,
+    compensation: await q<{ id: string; cause: string; phase: string; amount_cents: number; covered_by: string; created_at: Date }>(
+      "select id::text, cause, phase, amount_cents, covered_by, created_at from public.courier_cancellation_compensation where courier_user_id = $1 order by created_at desc limit 5", [s.sub]),
     earnings: await q<{ account_code: string; total: string }>("select account_code, -sum(amount_cents)::bigint total from public.journal_lines where courier_user_id = $1 and account_code in ('2000','2300') group by 1", [s.sub]),
   }));
   const p = d.profile;
@@ -40,6 +50,17 @@ export default async function Courier({ searchParams }: { searchParams: Promise<
             <Stat label="Pay accrued (unpaid)" value={usd(earned("2000"))} hint="balance on courier payable" />
             <Stat label="Tips owed" value={usd(earned("2300"))} hint="separate from pay" />
           </div>
+        </Card>
+        <Card title="True earnings · last 7 days" label="recorded">
+          {d.trueEarnings && d.trueEarnings.routes > 0 ? (<>
+            <div className="grid grid-cols-3 gap-3">
+              <Stat label="Net / engaged h" value={d.trueEarnings.net_per_engaged_hour_cents === null ? "—" : usd(d.trueEarnings.net_per_engaged_hour_cents)} hint="pickup + route + waiting" />
+              <Stat label="Net / working h" value={d.trueEarnings.net_per_working_hour_cents === null ? "—" : usd(d.trueEarnings.net_per_working_hour_cents)} hint="incl. return travel" />
+              <Stat label="Per available h" value={d.trueEarnings.earnings_per_available_hour_cents === null ? "—" : usd(d.trueEarnings.earnings_per_available_hour_cents)} hint="over your availability" />
+            </div>
+            <p className="mt-3 text-xs text-cloud/50">{d.trueEarnings.routes} route(s) · guaranteed {usd(d.trueEarnings.guaranteed_gross_cents)} · cancellation compensation {usd(d.trueEarnings.cancellation_compensation_cents)} · vehicle {usd(d.trueEarnings.vehicle_expenses_cents)} · loaded {d.trueEarnings.loaded_miles} mi, to pickup {d.trueEarnings.pickup_miles} mi, return {d.trueEarnings.attributable_return_miles} mi · tips ({usd(d.trueEarnings.tips_cents_excluded)}) are yours and never counted.</p>
+          </>) : <p className="text-sm text-cloud/50">No accepted routes in the last 7 days.</p>}
+          {d.compensation.length > 0 && <Table head={["Cancellation", "Phase", "Paid", "Basis"]} rows={d.compensation.map((c) => [c.cause.replaceAll("_", " "), c.phase.replaceAll("_", " "), usd(c.amount_cents), c.covered_by.replaceAll("_", " ")])} />}
         </Card>
         <Card title="Payouts" label="simulated">
           <Table head={["Amount", "Status", "Created"]} empty="No payouts yet. Settlement creates them; finance approves each one." rows={d.payouts.map((x) => [usd(x.amount_cents),
@@ -69,6 +90,16 @@ export default async function Courier({ searchParams }: { searchParams: Promise<
                   <div><dt className="text-cloud/50">Stops</dt><dd>{o.disclosure.stops}</dd></div>
                   <div className="col-span-2"><dt className="text-cloud/50">Zones</dt><dd>{(o.disclosure.pickup_zones ?? []).join(", ")} → {(o.disclosure.dropoff_zones ?? []).join(", ")}</dd></div>
                 </dl>
+                {o.economics?.breakdown && (
+                  <dl className="mt-3 grid grid-cols-3 gap-2 border-t border-cloud/10 pt-3 text-xs" aria-label="Offer cost breakdown">
+                    <div><dt className="text-cloud/50">Loaded</dt><dd>{o.economics.breakdown.loaded_miles ?? "—"} mi</dd></div>
+                    <div><dt className="text-cloud/50">Empty between stops</dt><dd>{o.economics.breakdown.between_stops_empty_miles ?? "—"} mi</dd></div>
+                    <div><dt className="text-cloud/50">Return (counted)</dt><dd>{o.economics.breakdown.attributable_return_miles ?? "—"} mi</dd></div>
+                    <div><dt className="text-cloud/50">Merchant wait</dt><dd>{o.economics.breakdown.merchant_wait_minutes ?? 0} min</dd></div>
+                    <div><dt className="text-cloud/50">Service</dt><dd>{o.economics.breakdown.delivery_service_minutes ?? "—"} min</dd></div>
+                    <div><dt className="text-cloud/50">Vehicle cost</dt><dd>{usd(o.economics.breakdown.courier_expenses_cents ?? 0)}</dd></div>
+                    <div className="col-span-3"><dt className="text-cloud/50">Est. net</dt><dd>{usd(o.economics.measures?.est_net_per_engaged_hour_cents ?? 0)}/engaged h · {usd(o.economics.measures?.est_net_per_working_hour_incl_attributable_return_cents ?? 0)}/working h incl. return</dd></div>
+                  </dl>)}
                 <div className="mt-4 flex gap-2">
                   <form action={respondOffer}>{hidden("offer", o.id)}{hidden("decision", "accept")}<Button>Accept</Button></form>
                   <form action={respondOffer} className="flex gap-1">{hidden("offer", o.id)}{hidden("decision", "reject")}<input name="reason" placeholder="reason (optional)" /><Button variant="ghost">Decline</Button></form>

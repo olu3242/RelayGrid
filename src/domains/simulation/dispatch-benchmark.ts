@@ -1,6 +1,6 @@
 import { ApproximateTravel, type LatLng } from "../geo";
 import { planRoutes, buildRoute, type RoutePlan } from "../routing/optimizer";
-import { courierFloorPay, courierFormulaPay, minContribution, quoteOrder, variableCosts } from "../pricing/engine";
+import { attributableReturnMiles, courierFloorPay, courierFormulaPay, minContribution, quoteOrder, variableCosts } from "../pricing/engine";
 import { PILOT_COMPENSATION, PILOT_PRICING } from "../pricing/policy";
 import { planCapacityAware, CAPACITY_DEFAULT, type CourierState, type PendingOrder } from "../dispatch/capacity-aware";
 import { generateDemand, SA_ZONES, DENSITY_EXPERIMENT_DEFAULT, type DensityExperimentConfig } from "./density-experiment";
@@ -71,9 +71,13 @@ export function runEngine(engine: "wave" | "capacity", cfg: BenchmarkConfig = BE
     if (!b.plan.feasible) rejected.add(o.id);
   }
   let pending = orders.filter((o) => !rejected.has(o.id));
-  const economics = (plan: RoutePlan, dhMiles: number, dhMin: number) => {
-    const engaged = Math.ceil(dhMin + plan.estMinutes), paidMiles = dhMiles + plan.loadedMiles;
-    const floor = courierFloorPay(paidMiles, engaged, vcost, c);
+  // B74: under a policy with the working-hour floor, the route is also charged expected merchant waiting and the attributable
+  // return from its last stop to the courier's base (as app_private.offer_economics); under v2 both are 0.
+  const economics = (plan: RoutePlan, dhMiles: number, dhMin: number, home?: LatLng) => {
+    const wait = plan.stops.filter((s) => s.kind === "pickup").length * (c.expected_wait_minutes_per_pickup ?? 0);
+    const engaged = Math.ceil(dhMin + plan.estMinutes) + wait, paidMiles = dhMiles + plan.loadedMiles;
+    const retMiles = home ? attributableReturnMiles(travel.miles(plan.stops.at(-1)!.at, home), c) : 0;
+    const floor = courierFloorPay(paidMiles, engaged, vcost, c, { miles: retMiles, minutes: Math.ceil((retMiles / p.avg_speed_mph) * 60) });
     const routePay = Math.max(floor, courierFormulaPay(paidMiles, engaged, Math.max(0, plan.stops.length - 2), c));
     const prices = plan.orderIds.map((id) => orders.find((o) => o.id === id)!.priceCents);
     const revenue = prices.reduce((a, b) => a + b, 0), variable = prices.reduce((a, x) => a + variableCosts(x, p).total, 0);
@@ -113,7 +117,7 @@ export function runEngine(engine: "wave" | "capacity", cfg: BenchmarkConfig = BE
             maxStops: 16, maxDetourFactor: 2, serviceMinutes: p.service_minutes_per_stop, maxRouteMinutes: 240 }, travel);
           const plan = re.plan.stops.length ? re.plan : r.plan;
           if (plan.stops.at(-1)!.eta > shiftEnd) { released++; continue; }
-          const e = economics(plan, plan.deadheadMiles, travel.minutes(cand[0].k.at, firstOrder.pickup));
+          const e = economics(plan, plan.deadheadMiles, travel.minutes(cand[0].k.at, firstOrder.pickup), cand[0].k.home);
           if (!e.pass) { econFail++; for (const id of plan.orderIds) lastEconFail.add(id); continue; }
           cand[0].k.used = true; commit(plan, cand[0].k, plan.deadheadMiles, e);
         }
@@ -131,10 +135,10 @@ export function runEngine(engine: "wave" | "capacity", cfg: BenchmarkConfig = BE
         const states: CourierState[] = couriers.map((k) => ({ id: k.id, at: k.at, freeAt: k.freeAt > now ? k.freeAt : now, shiftEnd, capacityParcels: 12, maxWeightGrams: 40000 }));
         const pool = today().map((o) => ({ ...o, createdAt: o.carriedTimes ? at(d, cfg.shiftStartLocal - 120) : o.createdAt }));
         const plan = planCapacityAware(pool, states, [], { ...CAPACITY_DEFAULT, now }, travel,
-          (rp, k) => economics(rp, rp.deadheadMiles, travel.minutes(k.at, rp.stops[0]!.at)).pass);
+          (rp, k) => economics(rp, rp.deadheadMiles, travel.minutes(k.at, rp.stops[0]!.at), couriers.find((x) => x.id === k.id)!.home).pass);
         for (const r of plan.routes) {
           const k = couriers.find((x) => x.id === r.courierId)!;
-          const e = economics(r.plan, r.plan.deadheadMiles, travel.minutes(k.at, r.plan.stops[0]!.at));
+          const e = economics(r.plan, r.plan.deadheadMiles, travel.minutes(k.at, r.plan.stops[0]!.at), k.home);
           if (!e.pass) { econFail++; for (const id of r.orderIds) lastEconFail.add(id); continue; }
           k.used = true; commit(r.plan, k, r.plan.deadheadMiles, e); events.add(k.freeAt.getTime());
         }

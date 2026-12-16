@@ -38,3 +38,23 @@ Courier net is pay minus vehicle cost per mile, tips excluded. *Incl. return* ch
 - seed 11, 6 couriers: capacity-aware delays more orders (81 vs 75)
 - seed 19, 4 couriers: capacity-aware delays more orders (106 vs 57)
 - seed 19, 6 couriers: none
+
+## B74: the same demand under the draft v3 policy (L26)
+
+pilot-courier-comp-v3 adds a binding floor of ≥ $20 net per working hour that includes the attributable return to base and expected merchant waiting.
+Prices are unchanged (pilot-pricing-v2). These rows show what activating v3 would cost the platform and pay couriers; v3 is a draft awaiting D-047.
+
+| Seed | Couriers | Engine | Completed | Delayed | Carried | Rejected | Unserved | Routes | Orders/route | Deliveries/engaged h | Utilization | Empty miles | Courier net/engaged h incl. return | Courier net/available h | Min pay over floor | Contribution |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 7 | 4 | wave | 43 | 59 | 311 | 149 | 4 | 18 | 5.67 | 1.73 | 31.0% | 49.5% | $19.20 | $6.76 | 0¢ | $315.57 |
+| 7 | 4 | capacity | 71 | 158 | 104 | 0 | 26 | 64 | 3.58 | 2.08 | 58.0% | 41.9% | $23.03 | $14.40 | 0¢ | $989.60 |
+| 7 | 6 | wave | 47 | 79 | 294 | 125 | 4 | 23 | 5.48 | 1.75 | 25.2% | 50.9% | $18.78 | $5.51 | 0¢ | $448.12 |
+| 7 | 6 | capacity | 108 | 132 | 60 | 0 | 15 | 73 | 3.29 | 2 | 42.2% | 44.7% | $22.38 | $10.42 | 0¢ | $883.21 |
+| 11 | 4 | wave | 70 | 65 | 312 | 113 | 13 | 25 | 5.4 | 1.77 | 40.2% | 46.5% | $20.13 | $8.94 | 0¢ | $461.60 |
+| 11 | 4 | capacity | 87 | 152 | 87 | 0 | 22 | 66 | 3.62 | 2.04 | 61.8% | 43.6% | $22.92 | $15.37 | 0¢ | $993.07 |
+| 11 | 6 | wave | 46 | 67 | 333 | 139 | 9 | 20 | 5.65 | 1.8 | 22.0% | 50.5% | $19.19 | $4.82 | 0¢ | $346.69 |
+| 11 | 6 | capacity | 107 | 131 | 63 | 0 | 23 | 69 | 3.45 | 2.01 | 41.6% | 46.9% | $21.64 | $10.22 | 0¢ | $970.35 |
+| 19 | 4 | wave | 28 | 56 | 358 | 169 | 7 | 16 | 5.25 | 1.82 | 24.3% | 47.5% | $19.42 | $5.40 | 0¢ | $304.54 |
+| 19 | 4 | capacity | 83 | 144 | 105 | 0 | 33 | 61 | 3.72 | 2.08 | 57.5% | 44.8% | $22.74 | $14.26 | 0¢ | $919.79 |
+| 19 | 6 | wave | 29 | 62 | 347 | 163 | 6 | 17 | 5.35 | 1.8 | 17.7% | 47.6% | $19.65 | $3.92 | 0¢ | $302.59 |
+| 19 | 6 | capacity | 116 | 128 | 58 | 0 | 16 | 70 | 3.49 | 2.04 | 42.0% | 44.6% | $22.07 | $10.20 | 0¢ | $1012.17 |

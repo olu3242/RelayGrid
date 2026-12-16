@@ -49,7 +49,19 @@ create function t.quote_metrics(o uuid) returns jsonb language sql stable as $$
 $$;
 create function t.floor_pay(o uuid, stated int) returns int language sql stable as $$
   select greatest(stated, (c->>'min_guaranteed_cents')::int, ceil((m->>'total_miles')::numeric * (c->>'min_cents_per_total_mile')::int)::int,
-                  ceil((c->>'min_est_net_hourly_cents')::int * (m->>'est_minutes')::int / 60.0 + (m->>'total_miles')::numeric * (m->>'vehicle_cost_cents_per_mile')::int)::int + 1)
-    from (select t.quote_metrics(o) m, (public.active_policy('courier_compensation')).params c) x
+                  ceil((c->>'min_est_net_hourly_cents')::int * (m->>'est_minutes')::int / 60.0 + (m->>'total_miles')::numeric * (m->>'vehicle_cost_cents_per_mile')::int)::int + 1,
+                  -- B74 working-hour floor incl. the conservative attributable return (same bound as quote_courier_floor_reasons)
+                  case when c ? 'min_est_net_working_hourly_cents' then
+                    ceil((c->>'min_est_net_working_hourly_cents')::int * ((m->>'est_minutes')::int + ceil(r / (pr->>'avg_speed_mph')::numeric * 60)) / 60.0
+                         + ((m->>'total_miles')::numeric + r) * (m->>'vehicle_cost_cents_per_mile')::int)::int + 2 else 0 end)
+    from (select t.quote_metrics(o) m, (public.active_policy('courier_compensation')).params c, (public.active_policy('merchant_pricing')).params pr) x,
+         lateral (select round(least((c->>'max_attributable_return_miles')::numeric, (m->>'loaded_miles')::numeric + 2)
+                         * coalesce((c->>'attributable_return_bps')::int, 10000) / 10000.0, 2) r) y
 $$;
 grant execute on function t.quote_metrics(uuid), t.floor_pay(uuid, int) to public;
+-- B74: smallest pay that clears every courier floor for (route, courier) under the ACTIVE policy (closed form from
+-- offer_economics). Positive dispatch fixtures use it instead of a hard-coded amount; negative tests keep their amounts.
+create function t.offer_pay(r uuid, c uuid) returns int language sql stable security definer as $$
+  select (app_private.offer_economics(r, c, 1)->'metrics'->>'min_floor_pay_cents')::int
+$$;
+grant execute on function t.offer_pay(uuid, uuid) to public;

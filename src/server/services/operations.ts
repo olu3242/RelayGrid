@@ -1,5 +1,5 @@
 import { CourierCompensationParams, MerchantPricingParams, type Policy } from "@/domains/pricing/policy";
-import { courierFloorPay, courierFormulaPay, quoteOrder, variableCosts, type Quote } from "@/domains/pricing/engine";
+import { attributableReturnMiles, courierFloorPay, courierFormulaPay, quoteOrder, variableCosts, type Quote } from "@/domains/pricing/engine";
 import { ApproximateTravel, approxRoadMiles } from "@/domains/geo";
 import { planRoutes, type RoutableOrder } from "@/domains/routing/optimizer";
 import { rankCouriers, type CourierCandidate } from "@/domains/dispatch/planner";
@@ -66,8 +66,12 @@ export async function planTerritory(q: Q, territoryId: string, start: Date, opts
     const miles = p.loadedMiles + compensation.params.max_unpaid_repositioning_miles; // conservative: assume max repositioning
     const minutes = p.estMinutes + Math.ceil((compensation.params.max_unpaid_repositioning_miles / pricing.params.avg_speed_mph) * 60);
     const extraStops = Math.max(0, p.stops.length - 2);
+    // B74: attributable return, bounded by loaded + repositioning (triangle inequality), as the quote
+    const retMiles = attributableReturnMiles(p.loadedMiles + compensation.params.max_unpaid_repositioning_miles, compensation.params);
+    const ret = { miles: retMiles, minutes: Math.ceil((retMiles / pricing.params.avg_speed_mph) * 60) };
+    const waitMin = p.stops.filter((s) => s.kind === "pickup").length * (compensation.params.expected_wait_minutes_per_pickup ?? 0);
     const target = Math.max(courierFormulaPay(miles, minutes, extraStops, compensation.params),
-      courierFloorPay(miles, minutes, compensation.params.default_vehicle_cost_cents_per_mile, compensation.params));
+      courierFloorPay(miles, minutes + waitMin, compensation.params.default_vehicle_cost_cents_per_mile, compensation.params, ret));
     const variable = p.orderIds.reduce((s, id) => s + variableCosts(orders.find((o) => o.id === id)!.revenueCents, pricing.params).total, 0);
     const [{ id } = { id: "" }] = await q<{ id: string }>("select public.create_route_plan($1)::text id", [JSON.stringify({
       planned_start: start.toISOString(), est_minutes: p.estMinutes, target_courier_pay_cents: target, distance_source: p.distanceSource,
@@ -95,8 +99,12 @@ export interface RouteEconomicDecision {
 /** Rank couriers for a route with the active policies (the single ranking engine; RELAY re-ranks with it too). */
 export async function rankRoute(q: Q, routeId: string) {
   const { pricing, compensation } = await loadPolicies(q);
-  const [r] = await q<{ total_miles: string; est_minutes: number; revenue_cents: number; variable_costs_cents: number; first_lat: string; first_lng: string; parcels: number; weight: number }>(
+  const [r] = await q<{ total_miles: string; est_minutes: number; revenue_cents: number; variable_costs_cents: number; first_lat: string; first_lng: string; parcels: number; weight: number;
+    last_lat: string; last_lng: string; pickups: number }>(
     `select r.total_miles, r.est_minutes, r.variable_costs_cents,
+            (select s.lat from public.route_stops s where s.route_id = r.id order by seq desc limit 1) last_lat,
+            (select s.lng from public.route_stops s where s.route_id = r.id order by seq desc limit 1) last_lng,
+            (select count(*)::int from public.route_stops s where s.route_id = r.id and s.kind = 'pickup') pickups,
             (select coalesce(sum(d.quoted_price_cents),0)::int from public.delivery_orders d where d.route_id = r.id and d.status <> 'cancelled') revenue_cents,
             (select s.lat from public.route_stops s where s.route_id = r.id order by seq limit 1) first_lat,
             (select s.lng from public.route_stops s where s.route_id = r.id order by seq limit 1) first_lng,
@@ -112,8 +120,17 @@ export async function rankRoute(q: Q, routeId: string) {
     capacityParcels: c.capacity_parcels, maxWeightGrams: c.max_weight_grams, vehicleCostCentsPerMile: c.vehicle_cost_cents_per_mile,
     available: c.available, assignmentsToday: c.assignments_today, isFounder: c.is_founder }));
   const ranked = rankCouriers({ id: routeId, firstStop: { lat: Number(r.first_lat), lng: Number(r.first_lng) }, routeMiles: Number(r.total_miles),
-    routeMinutes: r.est_minutes, revenueCents: r.revenue_cents, variableCostsCents: r.variable_costs_cents, parcels: r.parcels, weightGrams: r.weight },
+    routeMinutes: r.est_minutes, revenueCents: r.revenue_cents, variableCostsCents: r.variable_costs_cents, parcels: r.parcels, weightGrams: r.weight,
+    lastStop: r.last_lat ? { lat: Number(r.last_lat), lng: Number(r.last_lng) } : undefined, pickups: r.pickups },
     couriers, compensation.params, pricing.params.avg_speed_mph, pricing.params.detour_factor_bps);
+  // B74: the database is the single source of the floors (stop-sequence miles, DB drive-time floor); never offer below its
+  // closed-form minimum. Pay can only go up here.
+  for (const x of ranked) {
+    if (!x.eligible || x.payCents === null) continue;
+    const [{ e } = { e: null }] = await q<{ e: { metrics: { min_floor_pay_cents?: number } } }>("select public.preview_offer_economics($1, $2, $3) e", [routeId, x.userId, x.payCents]);
+    const floor = e?.metrics.min_floor_pay_cents;
+    if (floor !== undefined && floor > x.payCents) x.payCents = floor;
+  }
   return ranked;
 }
 

@@ -15,7 +15,7 @@ begin
   perform t.as_service('00000000-0000-0000-0000-0000000000f2');
   perform public.record_quote(v, (select version from public.delivery_orders where id = v), jsonb_build_object(
     'pricing_version',(public.active_policy('merchant_pricing')).version,'compensation_version',(public.active_policy('courier_compensation')).version,'inputs','{}'::jsonb,'breakdown',jsonb_build_object('metrics',t.quote_metrics(v)),
-    'price_cents',1899,'courier_pay_cents',t.floor_pay(v,1300),'variable_costs_cents',0,'contribution_cents',599,'distance_source','approximate','economically_viable',true));
+    'price_cents',2899,'courier_pay_cents',t.floor_pay(v,1300),'variable_costs_cents',0,'contribution_cents',599,'distance_source','approximate','economically_viable',true));
   perform t.as_user('00000000-0000-0000-0000-0000000000a2');
   perform public.transition_order(v, 'confirmed'); perform public.transition_order(v, 'ready_for_pickup');
   perform t.as_service('00000000-0000-0000-0000-0000000000f2');
@@ -59,9 +59,9 @@ select t.throws(format($$select public.hold_courier_for_route(%L, '00000000-0000
 select t.throws(format($$select public.hold_courier_for_route(%L, '00000000-0000-0000-0000-0000000000e2', 10)$$, t.id('r1')), 'already held', 'B73: a route cannot be held for two couriers');
 select t.ok((select held from public.dispatch_courier_states() where user_id = '00000000-0000-0000-0000-0000000000e1'), 'B73: a held courier is reported as held');
 select public.revalidate_route_economics(t.id('r1'), 1700); select public.revalidate_route_economics(t.id('r2'), 1700);
-select t.throws(format($$select public.create_route_offer(%L, '00000000-0000-0000-0000-0000000000e2', 1700)$$, t.id('r1')), 'held for another dispatch', 'B73: the held route is not offered to anyone else');
-select t.throws(format($$select public.create_route_offer(%L, '00000000-0000-0000-0000-0000000000e1', 1700)$$, t.id('r2')), 'held for another dispatch', 'B73: the held courier is not offered another route');
-insert into ids values ('of1', public.create_route_offer(t.id('r1'), '00000000-0000-0000-0000-0000000000e1', 1700));
+select t.throws(format($$select public.create_route_offer(%L, '00000000-0000-0000-0000-0000000000e2', %s)$$, t.id('r1'), t.offer_pay(t.id('r1'), '00000000-0000-0000-0000-0000000000e2')), 'held for another dispatch', 'B73: the held route is not offered to anyone else');
+select t.throws(format($$select public.create_route_offer(%L, '00000000-0000-0000-0000-0000000000e1', %s)$$, t.id('r2'), t.offer_pay(t.id('r2'), '00000000-0000-0000-0000-0000000000e1')), 'held for another dispatch', 'B73: the held courier is not offered another route');
+insert into ids values ('of1', public.create_route_offer(t.id('r1'), '00000000-0000-0000-0000-0000000000e1', t.offer_pay(t.id('r1'), '00000000-0000-0000-0000-0000000000e1')));
 
 -- a decline releases the hold at once (no penalty) and requests a replan
 reset role; update public.replan_requests set status = 'done' where status = 'pending';
@@ -74,7 +74,7 @@ select t.ok((select 'offer_declined' = any(reasons) from public.replan_requests 
 -- acceptance consumes the hold
 select t.as_service('00000000-0000-0000-0000-0000000000f2');
 insert into ids values ('h2', public.hold_courier_for_route(t.id('r2'), '00000000-0000-0000-0000-0000000000e1', 10));
-insert into ids values ('of2', public.create_route_offer(t.id('r2'), '00000000-0000-0000-0000-0000000000e1', 1700));
+insert into ids values ('of2', public.create_route_offer(t.id('r2'), '00000000-0000-0000-0000-0000000000e1', t.offer_pay(t.id('r2'), '00000000-0000-0000-0000-0000000000e1')));
 select t.as_user('00000000-0000-0000-0000-0000000000e1');
 select public.accept_offer(t.id('of2'));
 reset role;

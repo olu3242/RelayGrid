@@ -76,8 +76,15 @@ test("G01 through the UI: merchant → ops → courier → finance → HQ → tr
   await signIn(page, "eve@couriers.test");
   await page.goto("/app/courier");
   await expect(page.getByText("guaranteed + tips")).toBeVisible();
+  // B74: every cost component is disclosed separately before acceptance
+  const breakdown = page.getByLabel("Offer cost breakdown").first();
+  for (const k of ["Loaded", "Empty between stops", "Return (counted)", "Merchant wait", "Service", "Vehicle cost"]) await expect(breakdown.getByText(k, { exact: true })).toBeVisible();
+  await expect(breakdown).toContainText("/working h incl. return");
   await page.getByRole("button", { name: "Accept" }).first().click();
   await expect(flash(page)).toContainText("Route accepted");
+  // B74: true earnings are read back from the database after acceptance (engaged, working, available hours)
+  await expect(page.getByText("Net / working h")).toBeVisible();
+  await expect(page.getByText(/1 route\(s\) · guaranteed \$/)).toBeVisible();
   const step = async (name: string) => { await page.getByRole("button", { name, exact: true }).click(); await expect(flash(page)).toContainText("Marked"); };
   await step("arrived pickup");
   await page.getByPlaceholder("scan / reference").fill("E2E-001");

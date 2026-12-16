@@ -121,6 +121,11 @@ select t.throws($$update public.pricing_policies set status='active' where kind=
 select t.throws($$update public.pricing_policies set params='{}' where version='pilot-pricing-v1'$$, 'append-only', 'policy params immutable once created');
 select t.ok((public.active_policy('merchant_pricing')).version = 'pilot-pricing-v2'
         and (public.active_policy('courier_compensation')).version = 'pilot-courier-comp-v2', 'D-016: v2 policies active, exactly one per kind');
+select t.ok((select status = 'draft' and not binding from public.pricing_policies where version = 'pilot-courier-comp-v3')
+        and (select (p3.params - array['min_est_net_working_hourly_cents','attributable_return_bps','max_attributable_return_miles',
+                                       'expected_wait_minutes_per_pickup','cancellation']) = p2.params
+               from public.pricing_policies p3, public.pricing_policies p2 where p3.version = 'pilot-courier-comp-v3' and p2.version = 'pilot-courier-comp-v2'),
+        'B74: v3 is a reviewable draft (activation awaits D-047) that keeps every v2 parameter unchanged');
 select t.ok((select status from public.pricing_policies where version='pilot-pricing-v1') = 'retired', 'v1 retained as retired (historical quotes keep exact policy)');
 select t.ok(((public.active_policy('courier_compensation')).params->>'min_est_net_hourly_cents')::int = 2000
         and ((public.active_policy('courier_compensation')).params->>'min_guaranteed_cents')::int = 700

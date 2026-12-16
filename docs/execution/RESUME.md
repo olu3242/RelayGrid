@@ -20,7 +20,19 @@
   - The worker drains replans only when `capacity_dispatch_mode` is `"auto"`; the default is `"off"`. Ops has a "Plan for free couriers" button.
   - Integration `wave-h-capacity-dispatch.test.ts` covers event → replan → held offer, decline → re-offer, and racing planners.
   - Counts: DB 945, unit 184 (+6 skipped), integration 144, E2E 41.
-- Next: B74 courier true economics (L26: return travel, WF15 cancellation compensation).
+- B74 (done; activation pending D-047): courier true economics.
+  - `20261226000000_b74_courier_true_economics.sql`:
+    - draft policy `pilot-courier-comp-v3` (working-hour floor incl. attributable return and waiting);
+    - `offer_economics` component breakdown and closed-form `min_floor_pay_cents`;
+    - quote working floor;
+    - WF15 `courier_cancellation_compensation`, with event-subscribed assessment;
+    - ops-reassignment compensation;
+    - `courier_true_earnings`.
+  - Fixed pre-existing defects: route-wide status loops moved cancelled orders, and a last-order cancellation left the route assigned and its capacity reserved.
+  - Courier UI: offer breakdown and a true-earnings card (E2E `pilot.spec.ts`).
+  - Benchmark: v3 rows added.
+  - Counts: DB 977, unit 197 (+6 skipped), integration 144, E2E 41.
+- Next: B75 road network (L28).
 
 **B56–B70 checkpoint (2026-12-16, closed):** every batch has local/CI evidence; B59 hosted half BLOCKED (BLK-001).
 - Local counts: DB 865 assertions (0 failing files), unit 172 (+6 skipped, OSRM live), integration 140, E2E 36 Chromium.

@@ -5,11 +5,18 @@
  */
 import { writeFileSync } from "node:fs";
 import { compareDispatch, BENCHMARK_DEFAULT, type EngineResult } from "../../src/domains/simulation/dispatch-benchmark";
+import { PILOT_COMPENSATION_V3 } from "../../src/domains/pricing/policy";
 
 const runs = [];
 for (const seed of [7, 11, 19]) for (const couriers of [4, 6]) {
   const r = compareDispatch({ ...BENCHMARK_DEFAULT, seed, couriers });
   runs.push({ seed, couriers, wave: r.wave, capacity: r.capacity, tradeoffs: r.tradeoffs });
+}
+// B74: the same demand under the DRAFT v3 policy (working-hour floor incl. attributable return), capacity engine only
+const v3 = [];
+for (const seed of [7, 11, 19]) for (const couriers of [4, 6]) {
+  const r = compareDispatch({ ...BENCHMARK_DEFAULT, seed, couriers, compensation: PILOT_COMPENSATION_V3 });
+  v3.push({ seed, couriers, capacity: r.capacity, wave: r.wave });
 }
 const usd = (c: number) => `$${(c / 100).toFixed(2)}`;
 const row = (seed: number, k: number, e: EngineResult) => `| ${seed} | ${k} | ${e.engine} | ${e.orders.completed} | ${e.orders.delayed} | ${e.orders.carried} | ${e.orders.rejected} | ${e.orders.unserved} | ${e.routes} | ${e.ordersPerRoute} | ${e.deliveriesPerEngagedHour} | ${(e.utilization * 100).toFixed(1)}% | ${(e.emptyMileShare * 100).toFixed(1)}% | ${usd(e.courier.netPerEngagedHourInclReturnCents)} | ${usd(e.courier.netPerAvailableHourCents)} | ${e.courier.minPayOverFloorCents}¢ | ${usd(e.contributionCents)} |`;
@@ -42,8 +49,16 @@ const lines = [
   "## Tradeoffs reported by the comparison",
   ...runs.map((r) => `- seed ${r.seed}, ${r.couriers} couriers: ${r.tradeoffs.length ? r.tradeoffs.join("; ") : "none"}`),
   "",
+  "## B74: the same demand under the draft v3 policy (L26)",
+  "",
+  "pilot-courier-comp-v3 adds a binding floor of ≥ $20 net per working hour that includes the attributable return to base and expected merchant waiting.",
+  "Prices are unchanged (pilot-pricing-v2). These rows show what activating v3 would cost the platform and pay couriers; v3 is a draft awaiting D-047.",
+  "",
+  table[0]!, table[1]!,
+  ...v3.flatMap((r) => [row(r.seed, r.couriers, r.wave), row(r.seed, r.couriers, r.capacity)]),
+  "",
 ];
 writeFileSync("docs/execution/evidence/dispatch-benchmark.json", JSON.stringify({ generated_by: "scripts/inventory/dispatch-benchmark.ts", distance_quality: "APPROXIMATE",
-  acceptance: "assumed for a free eligible courier (both engines)", config: { ...BENCHMARK_DEFAULT, pricing: undefined, compensation: undefined }, runs }, null, 2) + "\n");
+  acceptance: "assumed for a free eligible courier (both engines)", config: { ...BENCHMARK_DEFAULT, pricing: undefined, compensation: undefined }, runs, v3_draft_runs: v3 }, null, 2) + "\n");
 writeFileSync("docs/execution/DISPATCH-BENCHMARK.md", lines.join("\n"));
 console.log([...table, ...runs.map((r) => `${r.seed}/${r.couriers}: ${r.tradeoffs.join("; ")}`)].join("\n"));

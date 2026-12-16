@@ -6,14 +6,14 @@
   ],
   "totals": {
     "steps": 204,
-    "implemented": 194,
-    "eligible": 94,
-    "automated": 81,
+    "implemented": 196,
+    "eligible": 93,
+    "automated": 82,
     "staging": 0,
-    "human": 110,
+    "human": 111,
     "simulated": 10,
-    "implementation_coverage": "95.1%",
-    "verified_automation_coverage": "86.2%",
+    "implementation_coverage": "96.1%",
+    "verified_automation_coverage": "88.2%",
     "staging_verified": "0.0%"
   },
   "workflows": [
@@ -85,18 +85,17 @@
       "code": "WF05",
       "name": "Fleet onboarding",
       "steps": 9,
-      "implemented": 7,
-      "eligible": 3,
+      "implemented": 8,
+      "eligible": 2,
       "automated": 1,
       "local": 1,
       "simulated": 0,
       "staging": 0,
-      "human": 6,
+      "human": 7,
       "partial": 0,
       "blocked": 0,
-      "notImpl": 2,
+      "notImpl": 1,
       "gaps": [
-        "Vehicles (NOT_IMPLEMENTED)",
         "Fleet statement (NOT_IMPLEMENTED)"
       ]
     },
@@ -248,19 +247,17 @@
       "code": "WF15",
       "name": "Order cancellation",
       "steps": 4,
-      "implemented": 3,
+      "implemented": 4,
       "eligible": 3,
-      "automated": 2,
-      "local": 1,
+      "automated": 3,
+      "local": 2,
       "simulated": 1,
       "staging": 0,
       "human": 1,
       "partial": 0,
       "blocked": 0,
-      "notImpl": 1,
-      "gaps": [
-        "Courier compensation assessment (NOT_IMPLEMENTED)"
-      ]
+      "notImpl": 0,
+      "gaps": []
     },
     {
       "code": "WF16",

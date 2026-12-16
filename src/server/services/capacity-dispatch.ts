@@ -1,5 +1,5 @@
 import { ApproximateTravel } from "@/domains/geo";
-import { courierFloorPay, courierFormulaPay, minContribution, variableCosts } from "@/domains/pricing/engine";
+import { attributableReturnMiles, courierFloorPay, courierFormulaPay, minContribution, offerRemediation, variableCosts, type OfferRemediationStep } from "@/domains/pricing/engine";
 import { CAPACITY_DEFAULT, planCapacityAware, type CourierState, type PendingOrder } from "@/domains/dispatch/capacity-aware";
 import type { RoutePlan } from "@/domains/routing/optimizer";
 import type { Q } from "../db";
@@ -15,7 +15,7 @@ import { loadPolicies, rankRoute, type RouteEconomicDecision } from "./operation
  * Existing-route insertion is engine-level only: the database has no command to add stops to a planned route yet (PARTIAL).
  */
 export interface CapacityRunResult {
-  released: number; created: number; offered: number; refused: { route: string; reason: string }[];
+  released: number; created: number; offered: number; refused: { route: string; reason: string; remediation: OfferRemediationStep[] }[];
   carried: Record<string, number>; escalations: { orderId: string; reason: string; ageMinutes: number }[]; freeCouriers: number;
 }
 
@@ -48,7 +48,11 @@ export async function planCapacityAwareTerritory(q: Q, territoryId: string, now 
   const payFor = (plan: RoutePlan, from: CourierState) => {
     const dh = Math.max(plan.deadheadMiles, c.max_unpaid_repositioning_miles);   // conservative, as the wave planner
     const miles = dh + plan.loadedMiles, minutes = plan.estMinutes + Math.ceil(travel.minutes(from.at, plan.stops[0]!.at));
-    return Math.max(courierFormulaPay(miles, minutes, Math.max(0, plan.stops.length - 2), c), courierFloorPay(miles, minutes, c.default_vehicle_cost_cents_per_mile, c));
+    // B74: expected merchant waiting and the attributable return (bounded as the quote: loaded + repositioning)
+    const wait = plan.stops.filter((s) => s.kind === "pickup").length * (c.expected_wait_minutes_per_pickup ?? 0);
+    const retMiles = attributableReturnMiles(plan.loadedMiles + dh, c);
+    const ret = { miles: retMiles, minutes: Math.ceil((retMiles / p.avg_speed_mph) * 60) };
+    return Math.max(courierFormulaPay(miles, minutes, Math.max(0, plan.stops.length - 2), c), courierFloorPay(miles, minutes + wait, c.default_vehicle_cost_cents_per_mile, c, ret));
   };
   const economics = (plan: RoutePlan, k: CourierState) => {
     const prices = plan.orderIds.map((id) => byId.get(id)!.revenueCents), revenue = prices.reduce((a, b) => a + b, 0);
@@ -74,7 +78,7 @@ export async function planCapacityAwareTerritory(q: Q, territoryId: string, now 
     await q("select public.record_route_quality($1, $2)", [id, JSON.stringify({ distance_quality: est.distanceQuality, duration_quality: est.durationQuality,
       distance_miles: est.distanceMiles, duration_minutes: est.durationMinutes, source: est.source, computed_at: est.computedAt, provider_status: est.providerStatus,
       uncertainty_pct: est.uncertaintyPct, period: est.period, ...(est.fallbackReason ? { fallback_reason: est.fallbackReason } : {}) })]);
-    const refuse = async (reason: string) => { result.refused.push({ route: id, reason }); await q("select public.cancel_route_plan($1, $2)", [id, `capacity dispatch: ${reason}`.slice(0, 200)]); };
+    const refuse = async (reason: string) => { result.refused.push({ route: id, reason, remediation: offerRemediation([reason], { compatibleOrders: plan.carried.length }) }); await q("select public.cancel_route_plan($1, $2)", [id, `capacity dispatch: ${reason}`.slice(0, 200)]); };
     try {
       await q("select public.hold_courier_for_route($1, $2, null)", [id, r.courierId]);
     } catch (err) { await refuse(`hold refused (${(err as Error).message})`); continue; }

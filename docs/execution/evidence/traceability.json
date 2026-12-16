@@ -1,6 +1,6 @@
 {
   "generated_by": "scripts/inventory/traceability.ts",
-  "commands": 170,
+  "commands": 171,
   "rows": [
     {
       "command": "accept_invitation",
@@ -44,6 +44,7 @@
         "SQL 99_b61_courier_economics.sql",
         "SQL 99_b69_reservation_overrun.sql",
         "SQL 99_b73_capacity_dispatch.sql",
+        "SQL 99_b74_courier_true_economics.sql",
         "E2E wave-d-offline.spec.ts",
         "INT _flows.ts",
         "INT golden.test.ts",
@@ -129,7 +130,8 @@
       "emits": [],
       "subscribers": [],
       "tests": [
-        "SQL 99_b61_courier_economics.sql"
+        "SQL 99_b61_courier_economics.sql",
+        "SQL 99_b74_courier_true_economics.sql"
       ],
       "test_kinds": [
         "SQL"
@@ -155,6 +157,7 @@
         "SQL 99_b69_reservation_overrun.sql",
         "SQL 99_b71_command_coverage.sql",
         "SQL 99_b73_capacity_dispatch.sql",
+        "SQL 99_b74_courier_true_economics.sql",
         "SQL _fixtures.sql",
         "INT scenarios.test.ts",
         "INT wave-g-merchant-pipeline.test.ts"
@@ -726,6 +729,7 @@
       "subscribers": [],
       "tests": [
         "SQL 50_b07_b12_operations.sql",
+        "SQL 99_b74_courier_true_economics.sql",
         "INT wave-f-workflows.test.ts"
       ],
       "test_kinds": [
@@ -734,6 +738,25 @@
       ],
       "classification": "VERIFIED_LOCAL",
       "dependency": "L28 road network",
+      "ui_gap": false
+    },
+    {
+      "command": "courier_true_earnings",
+      "grant": "authenticated, service_role",
+      "surface": "courier",
+      "entry": [
+        "/app/courier/page.tsx"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b74_courier_true_economics.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
       "ui_gap": false
     },
     {
@@ -805,6 +828,7 @@
         "SQL 99_b69_reservation_overrun.sql",
         "SQL 99_b71_command_coverage.sql",
         "SQL 99_b73_capacity_dispatch.sql",
+        "SQL 99_b74_courier_true_economics.sql",
         "E2E wave-d-offline.spec.ts",
         "INT _flows.ts",
         "INT golden.test.ts",
@@ -946,6 +970,7 @@
         "SQL 99_b61_courier_economics.sql",
         "SQL 99_b69_reservation_overrun.sql",
         "SQL 99_b73_capacity_dispatch.sql",
+        "SQL 99_b74_courier_true_economics.sql",
         "INT golden.test.ts"
       ],
       "test_kinds": [
@@ -973,7 +998,8 @@
         "SQL 99_b61_courier_economics.sql",
         "SQL 99_b69_reservation_overrun.sql",
         "SQL 99_b71_command_coverage.sql",
-        "SQL 99_b73_capacity_dispatch.sql"
+        "SQL 99_b73_capacity_dispatch.sql",
+        "SQL 99_b74_courier_true_economics.sql"
       ],
       "test_kinds": [
         "SQL"
@@ -1675,7 +1701,7 @@
     {
       "command": "preview_offer_economics",
       "grant": "authenticated, service_role",
-      "surface": "none",
+      "surface": "server only (service)",
       "entry": [],
       "emits": [],
       "subscribers": [],
@@ -1810,7 +1836,8 @@
       "emits": [],
       "subscribers": [],
       "tests": [
-        "SQL 95_wave_d_offline.sql"
+        "SQL 95_wave_d_offline.sql",
+        "SQL 99_b74_courier_true_economics.sql"
       ],
       "test_kinds": [
         "SQL"
@@ -1917,6 +1944,7 @@
         "SQL 50_b07_b12_operations.sql",
         "SQL 70_b27_b29_b24.sql",
         "SQL 99_b69_reservation_overrun.sql",
+        "SQL 99_b74_courier_true_economics.sql",
         "INT _flows.ts",
         "INT golden.test.ts",
         "INT scenarios.test.ts",
@@ -2042,7 +2070,8 @@
         "SQL 99_b61_courier_economics.sql",
         "SQL 99_b69_reservation_overrun.sql",
         "SQL 99_b71_command_coverage.sql",
-        "SQL 99_b73_capacity_dispatch.sql"
+        "SQL 99_b73_capacity_dispatch.sql",
+        "SQL 99_b74_courier_true_economics.sql"
       ],
       "test_kinds": [
         "SQL"
@@ -2557,6 +2586,7 @@
         "SQL 99_b61_courier_economics.sql",
         "SQL 99_b69_reservation_overrun.sql",
         "SQL 99_b73_capacity_dispatch.sql",
+        "SQL 99_b74_courier_true_economics.sql",
         "INT wave-f-agent-subscriptions.test.ts"
       ],
       "test_kinds": [
@@ -2833,6 +2863,7 @@
         "SQL 99_b69_reservation_overrun.sql",
         "SQL 99_b72_fleet_registry.sql",
         "SQL 99_b73_capacity_dispatch.sql",
+        "SQL 99_b74_courier_true_economics.sql",
         "INT wave-f-workflows.test.ts"
       ],
       "test_kinds": [
@@ -2861,6 +2892,7 @@
         "SQL 99_b69_reservation_overrun.sql",
         "SQL 99_b72_fleet_registry.sql",
         "SQL 99_b73_capacity_dispatch.sql",
+        "SQL 99_b74_courier_true_economics.sql",
         "INT wave-f-workflows.test.ts"
       ],
       "test_kinds": [
@@ -3058,6 +3090,7 @@
         "SQL 99_b69_reservation_overrun.sql",
         "SQL 99_b71_command_coverage.sql",
         "SQL 99_b73_capacity_dispatch.sql",
+        "SQL 99_b74_courier_true_economics.sql",
         "INT scenarios.test.ts",
         "INT wave-f-workflows.test.ts"
       ],
@@ -3293,6 +3326,7 @@
         "SQL 99_b69_reservation_overrun.sql",
         "SQL 99_b71_command_coverage.sql",
         "SQL 99_b73_capacity_dispatch.sql",
+        "SQL 99_b74_courier_true_economics.sql",
         "E2E wave-d-offline.spec.ts",
         "INT _flows.ts",
         "INT golden.test.ts",
@@ -3420,6 +3454,7 @@
         "SQL 99_b71_command_coverage.sql",
         "SQL 99_b72_fleet_registry.sql",
         "SQL 99_b73_capacity_dispatch.sql",
+        "SQL 99_b74_courier_true_economics.sql",
         "INT wave-f-workflows.test.ts"
       ],
       "test_kinds": [
