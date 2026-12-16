@@ -69,3 +69,15 @@
 | B53 | Multi-wave synthetic rehearsal; G49 vacuous-assertion fix; deterministic suite order | IMPLEMENTED, VERIFIED_CI (SIMULATED) | — | — | — | INT zz-multi-wave (4), z-operating-day (6) | 222b1fc | Staging rehearsal (R12/R49) |
 | B54 | Persona sweep for the new pages | IMPLEMENTED, VERIFIED_CI (Chromium, Firefox, WebKit) | — | — | `/app/health`, `/app/privacy`, `/app/audit` | E2E x-personas (14 Chromium) | 64ecbce | Human UAT |
 | B55 | Records and report for B41–B55 | IMPLEMENTED | — | — | — | — | this commit | — |
+| B56 | Current-state reconciliation; generated automation inventory; missing subscription test | IMPLEMENTED, VERIFIED_LOCAL | — | `scripts/inventory/automation-inventory.ts` | — | INT wave-f-agent-subscriptions (+1) | this branch | — |
+| B57 | Per-file isolated integration databases; silent event loss fixed | IMPLEMENTED, VERIFIED_CI | — | `tests/integration/_isolate.ts` | — | INT wave-f-event-consumption | 04c620e | — |
+| B60 | OSRM adapter verified against the real engine (synthetic graph) | IMPLEMENTED, VERIFIED_CI | — | `adapters/routing.ts` | — | INT G24; contract evidence | 65d7290 | R23 extract |
+| B61 | Courier floors authoritative at quote, offer, acceptance, material change | IMPLEMENTED, VERIFIED_CI | `20261223030000_b61_courier_economics` | operations | `/app/ops` | SQL 99_b61 | 75f2d45 | — |
+| B62 | Density before/after on identical demand | IMPLEMENTED (SIMULATED) | — | planner | — | evidence JSON | 34762f4 | Real demand |
+| B63 | Founder scenario grid and income bridge | IMPLEMENTED (SIMULATED) | — | `domains/economics` | `/app/economics` | UNIT | 3971de4 | Real invoices |
+| B64 | Every agent on a real business event | IMPLEMENTED, VERIFIED_CI | `20261223000000_b64_agent_subscriptions` | worker | — | SQL 99_b64; INT | 3300e3d | Inference approval |
+| B65 | Workflow OS WF01–WF25 | IMPLEMENTED, VERIFIED_CI | `20261223010000_b65_workflow_os` | — | `/app/hq` | SQL 99_b65; INT wave-f-workflows | 5422e81 | Staging |
+| B66 | Payout controls; provider callback certification | IMPLEMENTED, VERIFIED_CI (simulated provider) | `…b66_payout_controls`, `…b66_provider_callbacks` | webhook route | `/api/webhooks/payments` | INT provider-callbacks (11) | 4a4f9df, 4fb25b7 | BLK-003 |
+| B67 | Recurring orders; merchant pipeline | IMPLEMENTED, VERIFIED_CI | `…b67_recurring`, `…b67_merchant_pipeline` | worker timers | `/app/merchant`, `/app/crm` | SQL 99_b67_*; INT | 54d7dfc, 38fac6d | BLK-006 |
+| B68 | Interventions, failure injection, drill, load and soak | IMPLEMENTED, VERIFIED_CI | `20261223070000_b68_interventions` | worker, `db.ts` | `/app/hq` | SQL 99_b68; INT wave-g-reliability | f6c945f | L16, L30 |
+| B69 | Seven-day rehearsal; three defects fixed | IMPLEMENTED, VERIFIED_LOCAL | `…b69_reservation_overrun`, `…b69_return_close_reconciliation`, `…b69_escalate_once` | `scripts/rehearsal/*` | — | SQL 99_b69, 99_b68; 9 rehearsal runs | 205a26b | L31–L33 |

@@ -10,7 +10,17 @@ if [ "$(id -u)" = 0 ]; then id pgtest >/dev/null 2>&1 || useradd -M pgtest; chow
 cleanup() { "${RUN[@]}" "$PGBIN/pg_ctl" -D "$WORK/data" -m immediate stop >/dev/null 2>&1 || true; rm -rf "$WORK"; }
 trap cleanup EXIT
 "${RUN[@]}" "$PGBIN/initdb" -D "$WORK/data" -U postgres -A trust >/dev/null
-"${RUN[@]}" "$PGBIN/pg_ctl" -D "$WORK/data" -o "-p $PORT -k $WORK -c listen_addresses=''" -l "$WORK/pg.log" -w start >/dev/null
+# B69: RG_CLOCK="YYYY-MM-DD HH:MM:SS" (UTC) runs this disposable server under libfaketime with its clock read from
+# $RG_CLOCK_FILE (exported to the command; inside the cluster directory, format "@YYYY-MM-DD HH:MM:SS") on every call, so a
+# rehearsal can move the database clock between simulated days. Off by default; never used for anything but local rehearsals.
+CLOCK=()
+if [ -n "${RG_CLOCK:-}" ]; then
+  FT="$(ls /usr/lib/x86_64-linux-gnu/faketime/libfaketimeMT.so.1 2>/dev/null || true)"
+  [ -n "$FT" ] || { echo "RG_CLOCK needs libfaketime (apt-get install faketime)" >&2; exit 2; }
+  export RG_CLOCK_FILE="$WORK/clock"; echo "@$RG_CLOCK" > "$RG_CLOCK_FILE"; chmod 644 "$RG_CLOCK_FILE"
+  CLOCK=(env LD_PRELOAD="$FT" FAKETIME_TIMESTAMP_FILE="$RG_CLOCK_FILE" FAKETIME_NO_CACHE=1 FAKETIME_DONT_FAKE_MONOTONIC=1 TZ=UTC)
+fi
+"${RUN[@]}" "${CLOCK[@]}" "$PGBIN/pg_ctl" -D "$WORK/data" -o "-p $PORT -k $WORK -c listen_addresses=''" -l "$WORK/pg.log" -w start >/dev/null
 export PGHOST="$WORK" PGPORT="$PORT" PGUSER=postgres
 q() { PGOPTIONS="-c client_min_messages=warning" psql -X -q -t -A -v ON_ERROR_STOP=1 -d "$@" >/dev/null; }
 q postgres -c "create database relaygrid"

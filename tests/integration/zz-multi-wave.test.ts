@@ -88,7 +88,15 @@ async function runWave(wave: (typeof WAVES)[number], i: number) {
   all.kpi.push({ wave, orders: ids.length, routes: routes.length, route_hours: Number(hours.toFixed(2)),
     guaranteed_pay_cents: pay, pay_per_route_hour_cents: hours ? Math.round(pay / hours) : null,
     deliveries_per_route_hour: hours ? Number((ids.length / hours).toFixed(2)) : null,
-    meets_hourly_target: hours ? pay / hours >= 2000 : null, meets_density_target: hours ? ids.length / hours >= 3 : null });
+    meets_hourly_target: hours ? pay / hours >= 2000 : null, meets_density_target: hours ? ids.length / hours >= 3 : null,
+    // B61: the measures are not interchangeable. pay_per_route_hour above is GROSS guaranteed pay per PLANNER route-hour;
+    // the binding policy measure is estimated NET per ENGAGED hour (DB-recomputed at acceptance), tips excluded.
+    measures: await svc<{ route: string; gross_per_engaged_hour_cents: number; est_net_per_engaged_hour_cents: number; est_net_per_working_hour_cents_kpi: number; engaged_minutes: number }>(
+      `select o.route_id::text route, (o.acceptance_economics->'measures'->>'gross_per_engaged_hour_cents')::int gross_per_engaged_hour_cents,
+              (o.acceptance_economics->'measures'->>'est_net_per_engaged_hour_cents')::int est_net_per_engaged_hour_cents,
+              (o.acceptance_economics->'measures'->>'est_net_per_working_hour_cents_kpi')::int est_net_per_working_hour_cents_kpi,
+              (o.acceptance_economics->'breakdown'->>'engaged_minutes')::int engaged_minutes
+         from public.route_offers o where o.route_id = any($1::uuid[]) and o.status = 'accepted'`, [routes.map((r) => r.id)]) });
   return ids;
 }
 

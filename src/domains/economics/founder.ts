@@ -360,3 +360,88 @@ export function toCsv(rows: Record<string, unknown>[]): string {
 }
 
 export { solveDailyVolume };
+
+// ------------------------------------------------------------------------------------------------ B63 scenario grid & bridge
+/** Mandated volumes (deliveries/day) for the founder scenario comparison. */
+export const SCENARIO_VOLUMES = [5, 10, 15, 20, 25, 30, 40, 45, 50, 60, 70, 100] as const;
+
+export interface GridRow {
+  daily: number; model: OperatingModelCode; revenueCents: number; routeContributionCents: number; operatingProfitCents: number;
+  founderEconomicIncomeCents: number; founderWorkingHours: number; effectiveFounderHourlyCents: number | null; workingCapitalCents: number;
+  unfulfilledShare: number; contributionPerDeliveryCents: number; fixedCostPerDeliveryCents: number; breakEvenPriceCents: number | null;
+  avgPriceCents: number; meetsTarget: Record<number, boolean>;
+}
+
+/** Every volume × operating model under one assumption set. Unserved demand is reported, never silently dropped. */
+export function scenarioGrid(base: ScenarioConfig, a: AssumptionSet, volumes: readonly number[] = SCENARIO_VOLUMES): GridRow[] {
+  const rows: GridRow[] = [];
+  for (const daily of volumes) for (const model of Object.keys(OPERATING_MODELS) as OperatingModelCode[]) {
+    const fe = founderEconomics({ ...base, dailyDeliveries: daily }, a, model);
+    const m = fe.metrics, delivered = fe.sim.days.reduce((s, d) => s + d.delivered, 0);
+    const avgPrice = delivered ? Math.round(m.grossDeliveryRevenueCents / delivered) : 0;
+    rows.push({
+      daily, model, revenueCents: m.grossDeliveryRevenueCents, routeContributionCents: m.routeContributionCents, operatingProfitCents: m.operatingProfitCents,
+      founderEconomicIncomeCents: m.founderEconomicIncomeCents, founderWorkingHours: m.founderWorkingHours, effectiveFounderHourlyCents: m.effectiveFounderHourlyCents,
+      workingCapitalCents: m.workingCapitalCents, unfulfilledShare: fe.sim.capacity.unfulfilledShare,
+      contributionPerDeliveryCents: delivered ? Math.round(m.routeContributionCents / delivered) : 0,
+      // contribution each delivery must earn to cover fixed overhead at this volume
+      fixedCostPerDeliveryCents: delivered ? Math.ceil(m.fixedOverheadCents / delivered) : 0,
+      // average price at which operating profit is zero, all else equal (price changes do not move courier pay floors)
+      breakEvenPriceCents: delivered ? Math.max(0, avgPrice - Math.floor(m.operatingProfitCents / delivered)) : null,
+      avgPriceCents: avgPrice,
+      meetsTarget: Object.fromEntries(INCOME_TARGETS_CENTS.map((t) => [t, m.founderEconomicIncomeCents >= t])),
+    });
+  }
+  return rows;
+}
+
+/** Per model and income target: the smallest volume that reaches it, and what that volume requires. */
+export function targetRequirements(base: ScenarioConfig, a: AssumptionSet) {
+  const perMerchant = base.dailyDeliveries / Math.max(base.merchants, 1);
+  return (Object.keys(OPERATING_MODELS) as OperatingModelCode[]).map((model) => ({
+    model,
+    breakEvenDaily: volumeFor(base, a, model, (x) => x.metrics.operatingProfitCents >= 0),
+    targets: INCOME_TARGETS_CENTS.map((t) => {
+      const daily = volumeFor(base, a, model, (x) => x.metrics.founderEconomicIncomeCents >= t);
+      if (daily === null) return { targetCents: t, daily: null, reachable: false as const };
+      const fe = founderEconomics({ ...base, dailyDeliveries: daily }, a, model);
+      const days = Math.max(fe.sim.days.length, 1);
+      return {
+        targetCents: t, daily, reachable: true as const,
+        merchantsNeeded: Math.ceil(daily / perMerchant), ordersPerMerchantPerDayAssumed: Math.round(perMerchant * 10) / 10,
+        monthlyCommittedDeliveries: daily * days,
+        founderHoursPerMonth: fe.metrics.founderWorkingHours,
+        courierHoursPerDay: Math.round((fe.sim.days.reduce((s, d) => s + d.courierMinutes, 0) / 60 / days) * 10) / 10,
+        workingCapitalCents: fe.metrics.workingCapitalCents, operatingProfitCents: fe.metrics.operatingProfitCents,
+        unfulfilledShare: fe.sim.capacity.unfulfilledShare,
+      };
+    }),
+  }));
+}
+
+/**
+ * Bridge from the legacy "founder total income" (driving pay + all operating profit, $1,200 overhead; the basis of the
+ * historical "$6,500 at 50/day" estimate) to B32 founder economic income for model B. Every step is a named quantity;
+ * the residual must be zero (asserted in unit tests).
+ */
+export function calculationBridge(base: ScenarioConfig, a: AssumptionSet, daily: number) {
+  const legacy = simulate({ ...base, dailyDeliveries: daily, fixedOverheadMonthlyCents: 120000 });
+  const fe = founderEconomics({ ...base, dailyDeliveries: daily }, a, "B");
+  const m = fe.metrics, s = fe.sim.monthly, delivered = fe.sim.days.reduce((x, d) => x + d.delivered, 0);
+  const legacyTotal = legacy.monthly.founderDrivingCents + legacy.monthly.operatingProfitCents;
+  const wcCost = m.fixedOverheadCents - fixedOverheadCents(a);
+  const tax = m.operatingProfitCents > 0 ? Math.round((m.operatingProfitCents * a.taxSetAsideBps) / 10000) : 0;
+  const reserveBuild = Math.round(m.requiredReservesCents / Math.max(a.reserveBuildMonths, 1));
+  const steps = [
+    { step: "Legacy founder total income (driving pay + operating profit, $1,200 overhead)", cents: legacyTotal },
+    { step: "Overhead and model configuration difference vs legacy", cents: (s.founderDrivingCents + s.operatingProfitCents) - legacyTotal },
+    { step: "Per-order direct expenses not in the legacy model", cents: -(perOrder(a) * delivered) },
+    { step: "Cost of financing receivables (working capital)", cents: -wcCost },
+    { step: "Founder-borne vehicle expenses (fuel, wear, insurance rider)", cents: -m.founderVehicleExpensesCents },
+    { step: `Tax set-aside (${a.taxSetAsideBps / 100}% of positive operating profit)`, cents: -tax },
+    { step: `Operating reserve build (${a.reserveMonthsOfFixedOverhead} months of overhead + 2% revenue over ${a.reserveBuildMonths} months)`, cents: -reserveBuild },
+    { step: "Distribution cannot be negative (floor at zero)", cents: m.distributableCashCents - Math.max(-Infinity, m.operatingProfitCents - tax - reserveBuild) },
+  ];
+  const total = steps.reduce((x, r) => x + r.cents, 0);
+  return { daily, assumptions: a.version, steps, founderEconomicIncomeCents: m.founderEconomicIncomeCents, residualCents: m.founderEconomicIncomeCents - total };
+}

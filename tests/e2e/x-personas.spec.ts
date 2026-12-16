@@ -20,6 +20,7 @@ const PERSONAS = [
   { persona: "Finance", email: "finance@relaygrid.test", path: "/app/finance", heading: "Finance" },
   { persona: "System health (HQ)", email: "hq@relaygrid.test", path: "/app/health", heading: "System health" },
   { persona: "Privacy review (HQ)", email: "hq@relaygrid.test", path: "/app/privacy", heading: "Privacy & your data" },
+  { persona: "Workflows (ops)", email: "ops@relaygrid.test", path: "/app/workflows", heading: "Workflows" },
   { persona: "Audit trail (HQ)", email: "hq@relaygrid.test", path: "/app/audit", heading: "Audit trail" },
   { persona: "Privacy (customer)", email: "customer@example.test", path: "/app/privacy", heading: "Privacy & your data" },
   { persona: "Disabled territory operator", email: "operator@territory-partner.test", path: "/app", heading: "Workspace not available" },

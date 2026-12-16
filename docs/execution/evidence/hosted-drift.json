@@ -1,0 +1,32 @@
+{
+  "generated_by": "scripts/hosted/verify-readonly.ts",
+  "generated_at": "2026-12-15T22:43:24.651Z",
+  "read_only": true,
+  "canonical_migrations": 44,
+  "required_env_missing": [
+    "APP_ENV",
+    "AUTH_MODE",
+    "AUTH_SITE_URL",
+    "DATABASE_URL",
+    "SESSION_SECRET",
+    "SUPABASE_URL",
+    "SUPABASE_ANON_KEY",
+    "SUPABASE_EXPECTED_REF",
+    "SUPABASE_JWKS",
+    "SUPABASE_SERVICE_ROLE_KEY",
+    "EVIDENCE_BACKEND",
+    "EVIDENCE_BUCKET"
+  ],
+  "optional_env_missing": [
+    "SUPABASE_JWT_SECRET",
+    "OSRM_URL",
+    "OSRM_TIMEOUT_MS",
+    "OSRM_MAX_SNAP_METERS",
+    "INFERENCE_PROVIDER",
+    "INFERENCE_MODEL",
+    "PAYMENTS_WEBHOOK_SECRET"
+  ],
+  "status": "BLOCKED",
+  "blocker": "BLK-001",
+  "reason": "HOSTED_DATABASE_URL not provided; hosted status is not inferred from local tests"
+}

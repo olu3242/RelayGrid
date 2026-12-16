@@ -10,7 +10,8 @@ const Event = z.object({ id: z.string().min(3).max(200), type: z.string().min(3)
 
 /**
  * Provider webhook (simulated provider only). Signature is verified before anything is stored; without
- * PAYMENTS_WEBHOOK_SECRET the endpoint refuses (503) rather than accepting unsigned events. Replays are no-ops in SQL.
+ * PAYMENTS_WEBHOOK_SECRET the endpoint refuses (503) rather than accepting unsigned events. Replays are no-ops in SQL;
+ * out-of-order events are parked and replayed (B66).
  */
 export async function POST(req: NextRequest) {
   const body = await req.text();
@@ -19,14 +20,13 @@ export async function POST(req: NextRequest) {
   const parsed = Event.safeParse(JSON.parse(body));
   if (!parsed.success) return NextResponse.json({ error: "invalid event" }, { status: 400 });
   const e = parsed.data;
+  if (!e.intent_id && !e.payout_id) return NextResponse.json({ error: "event references neither a payment intent nor a payout" }, { status: 422 });
   try {
-    const state = await withService(null, async (q) => {
-      if (e.intent_id) return (await q<{ s: string }>("select public.apply_payment_transition($1, $2, $3, $4, $5) s",
-        [e.intent_id, e.to, e.amount_cents ?? null, e.id, JSON.stringify({ provider_ref: e.provider_ref, type: e.type })]))[0]!.s;
-      if (e.payout_id) return (await q<{ s: string }>("select public.apply_payout_event($1, $2, $3, $4) s", [e.payout_id, e.to, e.id, e.type]))[0]!.s;
-      throw new Error("event references neither a payment intent nor a payout");
-    });
-    return NextResponse.json({ received: true, state });
+    // B66: every verified event is recorded once with its outcome (applied, duplicate, parked, rejected, mismatch)
+    const r = await withService(null, async (q) => (await q<{ r: { status: string; state?: string; reason?: string; original_status?: string } }>(
+      "select public.receive_provider_event($1) r", [JSON.stringify(e)]))[0]!.r);
+    // applied / duplicate: done. parked / rejected / mismatch: recorded and owned by reconciliation, so the provider must not retry.
+    return NextResponse.json({ received: true, ...r }, { status: r.status === "applied" || r.status === "duplicate" ? 200 : 202 });
   } catch (err) {
     return NextResponse.json({ error: err instanceof Error ? err.message : "rejected" }, { status: 422 });
   }

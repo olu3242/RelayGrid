@@ -1,0 +1,32 @@
+{
+  "generated_by": "tests/integration/wave-g-merchant-pipeline.test.ts",
+  "environment": "local disposable database (VERIFIED_LOCAL at most)",
+  "note": "synthetic prospect; no message was sent; stages are derived by the database, drafts and assessments recorded by the worker",
+  "trail": [
+    {
+      "step": "submit_merchant_interest + worker",
+      "stage": "INTEREST_RECEIVED",
+      "observed": "qualify task; follow-up draft recorded as a review item; 0 notifications"
+    },
+    {
+      "step": "qualify_prospect + worker",
+      "stage": "QUALIFIED",
+      "observed": "assessment pilot-pricing-v2, typical 5 mi standalone 1874¢"
+    },
+    {
+      "step": "validation evidence + advance_prospect",
+      "stage": "ONBOARDING",
+      "observed": "activation missing: agreement_active"
+    },
+    {
+      "step": "set_merchant_agreement + delivery + worker tick",
+      "stage": "ACTIVE",
+      "observed": "ACTIVE; activation task closed"
+    },
+    {
+      "step": "15 quiet days + worker tick + subscriber",
+      "stage": "AT_RISK",
+      "observed": "AT_RISK; retention review and at-risk draft (not sent)"
+    }
+  ]
+}

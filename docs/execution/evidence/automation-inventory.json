@@ -1,0 +1,3553 @@
+{
+  "generated_by": "scripts/inventory/automation-inventory.ts",
+  "subscriptions": [
+    {
+      "id": "AUT-E01",
+      "topic": "capacity.shortage",
+      "purpose": "PULSE forecasts the shortfall and recommends flexible capacity",
+      "emitted_by": [
+        "public.report_capacity_shortage"
+      ],
+      "agent": "PULSE",
+      "tests": [
+        "db/99_b64_agent_triggers.sql",
+        "integration/wave-f-agent-subscriptions.test.ts"
+      ]
+    },
+    {
+      "id": "AUT-E02",
+      "topic": "exception.opened",
+      "purpose": "CLARA drafts the customer/merchant communication and recovery recommendation for a new delivery exception",
+      "emitted_by": [
+        "app_private.open_exception_core"
+      ],
+      "agent": "CLARA",
+      "tests": [
+        "db/60_b13_b20_platform.sql",
+        "integration/wave-f-agent-subscriptions.test.ts",
+        "unit/inference-adapter.test.ts",
+        "unit/sim-agents-network.test.ts"
+      ]
+    },
+    {
+      "id": "AUT-E03",
+      "topic": "feedback.negative",
+      "purpose": "Open (or reuse) a service exception for negative delivery feedback",
+      "emitted_by": [
+        "public.submit_delivery_feedback"
+      ],
+      "agent": null,
+      "tests": [
+        "db/60_b13_b20_platform.sql",
+        "integration/wave-f-event-consumption.test.ts"
+      ]
+    },
+    {
+      "id": "AUT-E04",
+      "topic": "finance.reconciliation_difference",
+      "purpose": "FINN investigates a ledger, close or batch difference and proposes a correcting entry for human approval",
+      "emitted_by": [
+        "public.close_operating_day",
+        "public.reconcile_settlement_batch"
+      ],
+      "agent": "FINN",
+      "tests": [
+        "db/99_b64_agent_triggers.sql",
+        "integration/wave-f-agent-subscriptions.test.ts"
+      ]
+    },
+    {
+      "id": "AUT-E05",
+      "topic": "offer.expired",
+      "purpose": "RELAY re-ranks after an offer lapses",
+      "emitted_by": [
+        "public.expire_offers"
+      ],
+      "agent": "PULSE",
+      "tests": [
+        "integration/wave-f-agent-subscriptions.test.ts"
+      ]
+    },
+    {
+      "id": "AUT-E06",
+      "topic": "offer.rejected",
+      "purpose": "RELAY re-ranks the remaining couriers for the route (rejection is never penalized)",
+      "emitted_by": [
+        "public.reject_offer"
+      ],
+      "agent": "PULSE",
+      "tests": [
+        "integration/wave-f-agent-subscriptions.test.ts"
+      ]
+    },
+    {
+      "id": "AUT-E07",
+      "topic": "operations.day_closed",
+      "purpose": "SAGE writes the founder's daily briefing from the close metrics",
+      "emitted_by": [
+        "public.close_operating_day"
+      ],
+      "agent": "SAGE",
+      "tests": [
+        "db/99_b64_agent_triggers.sql",
+        "integration/wave-f-agent-subscriptions.test.ts"
+      ]
+    },
+    {
+      "id": "AUT-E08",
+      "topic": "order.status_changed",
+      "purpose": "Tell the requester about the order's progress (in-app capture); when an order becomes plannable, ATLAS proposes a planning run",
+      "emitted_by": [],
+      "agent": "ATLAS",
+      "tests": [
+        "integration/wave-f-agent-subscriptions.test.ts",
+        "integration/wave-g-reliability.test.ts"
+      ]
+    },
+    {
+      "id": "AUT-E09",
+      "topic": "prospect.created",
+      "purpose": "NEXUS scores a new merchant lead and proposes the next touch",
+      "emitted_by": [
+        "public.submit_merchant_interest"
+      ],
+      "agent": "NEXUS",
+      "tests": [
+        "db/99_b65_workflow_os.sql",
+        "integration/wave-f-agent-subscriptions.test.ts"
+      ]
+    },
+    {
+      "id": "AUT-E10",
+      "topic": "prospect.pipeline_changed",
+      "purpose": "Pricing assessment for a qualified prospect; follow-up draft for interest received or at-risk (drafts only, never sent)",
+      "emitted_by": [
+        "app_private.prospect_pipeline_enter"
+      ],
+      "agent": null,
+      "tests": [
+        "db/99_b67_pipeline.sql",
+        "integration/wave-g-merchant-pipeline.test.ts"
+      ]
+    },
+    {
+      "id": "AUT-E11",
+      "topic": "route.contribution_shortfall",
+      "purpose": "GUARDIAN flags a route below the contribution minimum",
+      "emitted_by": [
+        "app_private.route_material_change"
+      ],
+      "agent": "FINN",
+      "tests": [
+        "db/99_b61_courier_economics.sql"
+      ]
+    },
+    {
+      "id": "AUT-E12",
+      "topic": "route.economics_deferred",
+      "purpose": "GUARDIAN explains a deferral and the batching that would rescue it",
+      "emitted_by": [],
+      "agent": "FINN",
+      "tests": [
+        "integration/wave-f-agent-subscriptions.test.ts"
+      ]
+    },
+    {
+      "id": "AUT-E13",
+      "topic": "route.economics_rejected",
+      "purpose": "GUARDIAN explains why a route failed its economics and what would make it viable",
+      "emitted_by": [],
+      "agent": "FINN",
+      "tests": [
+        "integration/wave-f-agent-subscriptions.test.ts"
+      ]
+    }
+  ],
+  "unsubscribed_topics": [
+    {
+      "topic": "agent.escalated",
+      "emitted_by": [
+        "public.record_agent_run"
+      ],
+      "tests": 1
+    },
+    {
+      "topic": "evidence.missing",
+      "emitted_by": [
+        "public.log_evidence_reconciliation"
+      ],
+      "tests": 0
+    },
+    {
+      "topic": "evidence.purge_failed",
+      "emitted_by": [
+        "public.finish_evidence_retention_run"
+      ],
+      "tests": 2
+    },
+    {
+      "topic": "exception.escalated",
+      "emitted_by": [
+        "public.record_recovery_attempt"
+      ],
+      "tests": 0
+    },
+    {
+      "topic": "intervention.escalated",
+      "emitted_by": [
+        "public.refresh_interventions"
+      ],
+      "tests": 1
+    },
+    {
+      "topic": "intervention.opened",
+      "emitted_by": [
+        "public.refresh_interventions"
+      ],
+      "tests": 0
+    },
+    {
+      "topic": "invitation.created",
+      "emitted_by": [
+        "public.create_invitation",
+        "public.create_partner_organization"
+      ],
+      "tests": 1
+    },
+    {
+      "topic": "offer.created",
+      "emitted_by": [
+        "public.create_route_offer"
+      ],
+      "tests": 0
+    },
+    {
+      "topic": "offer.withdrawn",
+      "emitted_by": [
+        "public.accept_offer"
+      ],
+      "tests": 1
+    },
+    {
+      "topic": "ops.alert_raised",
+      "emitted_by": [
+        "public.evaluate_alerts"
+      ],
+      "tests": 1
+    },
+    {
+      "topic": "payment.reconciliation_mismatch",
+      "emitted_by": [
+        "public.reconcile_payment_intent"
+      ],
+      "tests": 1
+    },
+    {
+      "topic": "privacy.erasure_requested",
+      "emitted_by": [
+        "public.request_erasure"
+      ],
+      "tests": 0
+    },
+    {
+      "topic": "provider.event_unresolved",
+      "emitted_by": [
+        "public.receive_provider_event"
+      ],
+      "tests": 0
+    },
+    {
+      "topic": "recurring.generation_failed",
+      "emitted_by": [
+        "app_private.generate_recurring_for"
+      ],
+      "tests": 1
+    },
+    {
+      "topic": "return.assessed",
+      "emitted_by": [
+        "app_private.insert_return_assessment"
+      ],
+      "tests": 1
+    },
+    {
+      "topic": "route.assigned",
+      "emitted_by": [
+        "public.accept_offer"
+      ],
+      "tests": 0
+    },
+    {
+      "topic": "route.completed",
+      "emitted_by": [
+        "app_private.maybe_complete_route"
+      ],
+      "tests": 1
+    },
+    {
+      "topic": "route.economics_",
+      "emitted_by": [
+        "public.revalidate_route_economics"
+      ],
+      "tests": 1
+    },
+    {
+      "topic": "route.overran",
+      "emitted_by": [
+        "app_private.maybe_complete_route"
+      ],
+      "tests": 1
+    },
+    {
+      "topic": "route.planned",
+      "emitted_by": [
+        "public.create_route_plan"
+      ],
+      "tests": 0
+    }
+  ],
+  "dynamic_emitters": [],
+  "timers": [
+    {
+      "id": "AUT-T01",
+      "step": "processBatch",
+      "purpose": "Claim up to 20 due outbox events (lease, skip-locked) and run their subscribers",
+      "evaluating_only": false,
+      "tests": [
+        "integration/golden.test.ts",
+        "integration/wave-f-agent-subscriptions.test.ts",
+        "integration/wave-f-event-consumption.test.ts",
+        "integration/wave-f-workflows.test.ts",
+        "integration/wave-g-merchant-pipeline.test.ts",
+        "integration/wave-g-reliability.test.ts",
+        "integration/z-operating-day.test.ts",
+        "integration/zz-multi-wave.test.ts"
+      ]
+    },
+    {
+      "id": "AUT-T02",
+      "step": "expire_offers",
+      "purpose": "Expire route offers past their deadline (emits offer.expired → RELAY)",
+      "evaluating_only": false,
+      "tests": []
+    },
+    {
+      "id": "AUT-T03",
+      "step": "generate_due_recurring_orders",
+      "purpose": "Generate the next local day's recurring orders as drafts (idempotent per schedule and date)",
+      "evaluating_only": false,
+      "tests": [
+        "db/99_b67_recurring.sql"
+      ]
+    },
+    {
+      "id": "AUT-T04",
+      "step": "pipeline_sweep",
+      "purpose": "Advance time-based merchant pipeline stages (AT_RISK, INACTIVE, activation)",
+      "evaluating_only": false,
+      "tests": [
+        "db/99_b67_pipeline.sql"
+      ]
+    },
+    {
+      "id": "AUT-T05",
+      "step": "deliverPending",
+      "purpose": "Deliver captured notifications through the configured channel (capture-only unless live mode is configured)",
+      "evaluating_only": false,
+      "tests": [
+        "integration/wave-c.test.ts",
+        "integration/wave-f-workflows.test.ts"
+      ]
+    },
+    {
+      "id": "AUT-T06",
+      "step": "worker_heartbeat",
+      "purpose": "Record liveness and throughput for the intervention queue and /api/ready",
+      "evaluating_only": true,
+      "tests": [
+        "db/97_b33_reliability.sql",
+        "db/99_b50_pruning.sql",
+        "db/99_b68_interventions.sql",
+        "integration/wave-d-reliability.test.ts",
+        "integration/wave-e-worker-shutdown.test.ts",
+        "integration/wave-g-reliability.test.ts"
+      ]
+    },
+    {
+      "id": "AUT-T07",
+      "step": "evaluate_alerts",
+      "purpose": "Raise and clear operational alerts against thresholds",
+      "evaluating_only": true,
+      "tests": [
+        "db/97_b33_reliability.sql"
+      ]
+    },
+    {
+      "id": "AUT-T08",
+      "step": "runRetention",
+      "purpose": "Evidence retention sweep (at most one per day; off by default)",
+      "evaluating_only": true,
+      "tests": [
+        "integration/wave-e-retention.test.ts"
+      ]
+    },
+    {
+      "id": "AUT-T09",
+      "step": "prune_operational",
+      "purpose": "Bounded growth: prune finished outbox rows, closed rate windows, silent workers",
+      "evaluating_only": true,
+      "tests": [
+        "db/99_b50_pruning.sql"
+      ]
+    },
+    {
+      "id": "AUT-T10",
+      "step": "refresh_interventions",
+      "purpose": "Recompute the founder intervention queue; escalate overdue items once",
+      "evaluating_only": true,
+      "tests": [
+        "db/99_b68_interventions.sql",
+        "integration/wave-g-reliability.test.ts"
+      ]
+    }
+  ],
+  "triggers": [
+    {
+      "id": "AUT-D001",
+      "tg": "agent_instruction_guard",
+      "tbl": "agent_instruction_versions",
+      "fn": "app_private.agent_instruction_guard",
+      "timing": "before",
+      "kind": "control",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D002",
+      "tg": "agent_run_reviews_immutable",
+      "tbl": "agent_run_reviews",
+      "fn": "app_private.append_only",
+      "timing": "before",
+      "kind": "control",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D003",
+      "tg": "agent_run_reviews_workflow",
+      "tbl": "agent_run_reviews",
+      "fn": "app_private.wf_finance_platform",
+      "timing": "after",
+      "kind": "workflow",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D004",
+      "tg": "agent_runs_immutable",
+      "tbl": "agent_runs",
+      "fn": "app_private.append_only",
+      "timing": "before",
+      "kind": "control",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D005",
+      "tg": "agent_runs_workflow",
+      "tbl": "agent_runs",
+      "fn": "app_private.wf_finance_platform",
+      "timing": "after",
+      "kind": "workflow",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D006",
+      "tg": "audit_events_correlation",
+      "tbl": "audit_events",
+      "fn": "app_private.stamp_correlation_text",
+      "timing": "before",
+      "kind": "automation",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D007",
+      "tg": "audit_events_no_mutation",
+      "tbl": "audit_events",
+      "fn": "app_private.audit_events_immutable",
+      "timing": "before",
+      "kind": "control",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D008",
+      "tg": "capacity_reservations_workflow",
+      "tbl": "capacity_reservations",
+      "fn": "app_private.wf_route_child",
+      "timing": "after",
+      "kind": "workflow",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D009",
+      "tg": "courier_availability_workflow",
+      "tbl": "courier_availability",
+      "fn": "app_private.wf_courier",
+      "timing": "after",
+      "kind": "workflow",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D010",
+      "tg": "courier_profiles_touch",
+      "tbl": "courier_profiles",
+      "fn": "app_private.touch_updated_at",
+      "timing": "before",
+      "kind": "bookkeeping",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D011",
+      "tg": "courier_profiles_workflow",
+      "tbl": "courier_profiles",
+      "fn": "app_private.wf_courier",
+      "timing": "after",
+      "kind": "workflow",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D012",
+      "tg": "courier_sync_receipts_immutable",
+      "tbl": "courier_sync_receipts",
+      "fn": "app_private.append_only",
+      "timing": "before",
+      "kind": "control",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D013",
+      "tg": "courier_sync_receipts_workflow",
+      "tbl": "courier_sync_receipts",
+      "fn": "app_private.wf_order_child",
+      "timing": "after",
+      "kind": "workflow",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D014",
+      "tg": "custody_events_append_only",
+      "tbl": "custody_events",
+      "fn": "app_private.append_only",
+      "timing": "before",
+      "kind": "control",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D015",
+      "tg": "custody_events_workflow",
+      "tbl": "custody_events",
+      "fn": "app_private.wf_order_child",
+      "timing": "after",
+      "kind": "workflow",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D016",
+      "tg": "delivery_feedback_workflow",
+      "tbl": "delivery_feedback",
+      "fn": "app_private.wf_order_child",
+      "timing": "after",
+      "kind": "workflow",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D017",
+      "tg": "delivery_orders_route_material_change",
+      "tbl": "delivery_orders",
+      "fn": "app_private.route_material_change",
+      "timing": "after",
+      "kind": "automation",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D018",
+      "tg": "delivery_orders_route_progress",
+      "tbl": "delivery_orders",
+      "fn": "app_private.sync_route_progress",
+      "timing": "after",
+      "kind": "automation",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D019",
+      "tg": "delivery_orders_route_revenue",
+      "tbl": "delivery_orders",
+      "fn": "app_private.route_revenue_sync",
+      "timing": "after",
+      "kind": "automation",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D020",
+      "tg": "delivery_orders_touch",
+      "tbl": "delivery_orders",
+      "fn": "app_private.touch_updated_at",
+      "timing": "before",
+      "kind": "bookkeeping",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D021",
+      "tg": "evidence_access_log_immutable",
+      "tbl": "evidence_access_log",
+      "fn": "app_private.append_only",
+      "timing": "before",
+      "kind": "control",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D022",
+      "tg": "evidence_objects_guard",
+      "tbl": "evidence_objects",
+      "fn": "app_private.evidence_objects_guard",
+      "timing": "before",
+      "kind": "control",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D023",
+      "tg": "evidence_retention_runs_guard",
+      "tbl": "evidence_retention_runs",
+      "fn": "app_private.retention_run_guard",
+      "timing": "before",
+      "kind": "control",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D024",
+      "tg": "exceptions_touch",
+      "tbl": "exceptions",
+      "fn": "app_private.touch_updated_at",
+      "timing": "before",
+      "kind": "bookkeeping",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D025",
+      "tg": "exceptions_workflow",
+      "tbl": "exceptions",
+      "fn": "app_private.wf_exception",
+      "timing": "after",
+      "kind": "workflow",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D026",
+      "tg": "financial_assumptions_guard",
+      "tbl": "financial_assumption_versions",
+      "fn": "app_private.financial_assumptions_guard",
+      "timing": "before",
+      "kind": "control",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D027",
+      "tg": "identity_events_immutable",
+      "tbl": "identity_events",
+      "fn": "app_private.append_only",
+      "timing": "before",
+      "kind": "control",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D028",
+      "tg": "identity_events_workflow",
+      "tbl": "identity_events",
+      "fn": "app_private.wf_courier",
+      "timing": "after",
+      "kind": "workflow",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D029",
+      "tg": "intervention_events_immutable",
+      "tbl": "intervention_events",
+      "fn": "app_private.append_only",
+      "timing": "before",
+      "kind": "control",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D030",
+      "tg": "journal_entries_append_only",
+      "tbl": "journal_entries",
+      "fn": "app_private.append_only",
+      "timing": "before",
+      "kind": "control",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D031",
+      "tg": "journal_entries_balanced",
+      "tbl": "journal_entries",
+      "fn": "app_private.assert_entry_balanced",
+      "timing": "after",
+      "kind": "automation",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D032",
+      "tg": "journal_lines_append_only",
+      "tbl": "journal_lines",
+      "fn": "app_private.append_only",
+      "timing": "before",
+      "kind": "control",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D033",
+      "tg": "journal_lines_balanced",
+      "tbl": "journal_lines",
+      "fn": "app_private.assert_entry_balanced",
+      "timing": "after",
+      "kind": "automation",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D034",
+      "tg": "merchant_agreements_immutable",
+      "tbl": "merchant_agreements",
+      "fn": "app_private.merchant_agreement_immutable",
+      "timing": "before",
+      "kind": "control",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D035",
+      "tg": "merchant_agreements_workflow",
+      "tbl": "merchant_agreements",
+      "fn": "app_private.wf_merchant",
+      "timing": "after",
+      "kind": "workflow",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D036",
+      "tg": "merchant_prospects_pipeline_derive",
+      "tbl": "merchant_prospects",
+      "fn": "app_private.prospect_pipeline_derive",
+      "timing": "before",
+      "kind": "automation",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D037",
+      "tg": "merchant_prospects_workflow",
+      "tbl": "merchant_prospects",
+      "fn": "app_private.wf_merchant",
+      "timing": "after",
+      "kind": "workflow",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D038",
+      "tg": "merchant_prospects_workflow_pipeline_ins",
+      "tbl": "merchant_prospects",
+      "fn": "app_private.prospect_pipeline_enter",
+      "timing": "after",
+      "kind": "automation",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D039",
+      "tg": "merchant_prospects_workflow_pipeline_upd",
+      "tbl": "merchant_prospects",
+      "fn": "app_private.prospect_pipeline_enter",
+      "timing": "after",
+      "kind": "automation",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D040",
+      "tg": "notification_consents_immutable",
+      "tbl": "notification_consents",
+      "fn": "app_private.append_only",
+      "timing": "before",
+      "kind": "control",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D041",
+      "tg": "notification_deliveries_immutable",
+      "tbl": "notification_deliveries",
+      "fn": "app_private.append_only",
+      "timing": "before",
+      "kind": "control",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D042",
+      "tg": "notification_deliveries_workflow",
+      "tbl": "notification_deliveries",
+      "fn": "app_private.wf_finance_platform",
+      "timing": "after",
+      "kind": "workflow",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D043",
+      "tg": "notification_templates_immutable",
+      "tbl": "notification_templates",
+      "fn": "app_private.append_only",
+      "timing": "before",
+      "kind": "control",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D044",
+      "tg": "notifications_immutable",
+      "tbl": "notifications",
+      "fn": "app_private.append_only",
+      "timing": "before",
+      "kind": "control",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D045",
+      "tg": "notifications_workflow",
+      "tbl": "notifications",
+      "fn": "app_private.wf_order_child",
+      "timing": "after",
+      "kind": "workflow",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D046",
+      "tg": "operating_day_closes_append_only",
+      "tbl": "operating_day_closes",
+      "fn": "app_private.append_only",
+      "timing": "before",
+      "kind": "control",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D047",
+      "tg": "operating_day_closes_workflow",
+      "tbl": "operating_day_closes",
+      "fn": "app_private.wf_finance_platform",
+      "timing": "after",
+      "kind": "workflow",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D048",
+      "tg": "order_events_append_only",
+      "tbl": "order_events",
+      "fn": "app_private.append_only",
+      "timing": "before",
+      "kind": "control",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D049",
+      "tg": "order_events_correlation",
+      "tbl": "order_events",
+      "fn": "app_private.stamp_correlation_uuid",
+      "timing": "before",
+      "kind": "automation",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D050",
+      "tg": "order_events_open_exceptions",
+      "tbl": "order_events",
+      "fn": "app_private.exceptions_from_order_events",
+      "timing": "after",
+      "kind": "automation",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D051",
+      "tg": "order_events_workflow",
+      "tbl": "order_events",
+      "fn": "app_private.wf_order_event",
+      "timing": "after",
+      "kind": "workflow",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D052",
+      "tg": "order_quotes_append_only",
+      "tbl": "order_quotes",
+      "fn": "app_private.append_only",
+      "timing": "before",
+      "kind": "control",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D053",
+      "tg": "order_recoveries_append_only",
+      "tbl": "order_recoveries",
+      "fn": "app_private.append_only",
+      "timing": "before",
+      "kind": "control",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D054",
+      "tg": "order_recoveries_workflow",
+      "tbl": "order_recoveries",
+      "fn": "app_private.wf_order_child",
+      "timing": "after",
+      "kind": "workflow",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D055",
+      "tg": "organization_memberships_audit",
+      "tbl": "organization_memberships",
+      "fn": "app_private.audit_membership_change",
+      "timing": "after",
+      "kind": "automation",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D056",
+      "tg": "organization_memberships_keys_immutable",
+      "tbl": "organization_memberships",
+      "fn": "app_private.membership_keys_immutable",
+      "timing": "before",
+      "kind": "control",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D057",
+      "tg": "organization_memberships_owner_present",
+      "tbl": "organization_memberships",
+      "fn": "app_private.enforce_owner_present",
+      "timing": "after",
+      "kind": "automation",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D058",
+      "tg": "organization_memberships_touch",
+      "tbl": "organization_memberships",
+      "fn": "app_private.touch_updated_at",
+      "timing": "before",
+      "kind": "bookkeeping",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D059",
+      "tg": "organization_memberships_workflow",
+      "tbl": "organization_memberships",
+      "fn": "app_private.wf_merchant",
+      "timing": "after",
+      "kind": "workflow",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D060",
+      "tg": "organizations_workflow",
+      "tbl": "organizations",
+      "fn": "app_private.wf_merchant",
+      "timing": "after",
+      "kind": "workflow",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D061",
+      "tg": "payment_state_events_immutable",
+      "tbl": "payment_state_events",
+      "fn": "app_private.append_only",
+      "timing": "before",
+      "kind": "control",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D062",
+      "tg": "payment_state_events_workflow",
+      "tbl": "payment_state_events",
+      "fn": "app_private.wf_order_child",
+      "timing": "after",
+      "kind": "workflow",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D063",
+      "tg": "payout_instructions_workflow",
+      "tbl": "payout_instructions",
+      "fn": "app_private.wf_finance_platform",
+      "timing": "after",
+      "kind": "workflow",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D064",
+      "tg": "payout_state_events_immutable",
+      "tbl": "payout_state_events",
+      "fn": "app_private.append_only",
+      "timing": "before",
+      "kind": "control",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D065",
+      "tg": "payout_state_events_workflow",
+      "tbl": "payout_state_events",
+      "fn": "app_private.wf_finance_platform",
+      "timing": "after",
+      "kind": "workflow",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D066",
+      "tg": "pricing_policies_params_immutable",
+      "tbl": "pricing_policies",
+      "fn": "app_private.append_only",
+      "timing": "before",
+      "kind": "control",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D067",
+      "tg": "privacy_requests_guard",
+      "tbl": "privacy_requests",
+      "fn": "app_private.privacy_request_guard",
+      "timing": "before",
+      "kind": "control",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D068",
+      "tg": "profiles_erased_guard",
+      "tbl": "profiles",
+      "fn": "app_private.erased_profile_guard",
+      "timing": "before",
+      "kind": "control",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D069",
+      "tg": "profiles_touch",
+      "tbl": "profiles",
+      "fn": "app_private.touch_updated_at",
+      "timing": "before",
+      "kind": "bookkeeping",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D070",
+      "tg": "prospect_activities_immutable",
+      "tbl": "prospect_activities",
+      "fn": "app_private.append_only",
+      "timing": "before",
+      "kind": "control",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D071",
+      "tg": "readiness_gate_decisions_append_only",
+      "tbl": "readiness_gate_decisions",
+      "fn": "app_private.append_only",
+      "timing": "before",
+      "kind": "control",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D072",
+      "tg": "readiness_items_workflow",
+      "tbl": "readiness_items",
+      "fn": "app_private.wf_finance_platform",
+      "timing": "after",
+      "kind": "workflow",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D073",
+      "tg": "recurring_schedules_version",
+      "tbl": "recurring_schedules",
+      "fn": "app_private.recurring_schedule_version",
+      "timing": "before",
+      "kind": "automation",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D074",
+      "tg": "recurring_schedules_workflow",
+      "tbl": "recurring_schedules",
+      "fn": "app_private.wf_merchant",
+      "timing": "after",
+      "kind": "workflow",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D075",
+      "tg": "return_assessments_guard",
+      "tbl": "return_assessments",
+      "fn": "app_private.return_assessment_guard",
+      "timing": "before",
+      "kind": "control",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D076",
+      "tg": "return_assessments_workflow",
+      "tbl": "return_assessments",
+      "fn": "app_private.wf_order_child",
+      "timing": "after",
+      "kind": "workflow",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D077",
+      "tg": "route_offers_economic_gate",
+      "tbl": "route_offers",
+      "fn": "app_private.route_offer_economic_gate",
+      "timing": "before",
+      "kind": "automation",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D078",
+      "tg": "route_offers_workflow",
+      "tbl": "route_offers",
+      "fn": "app_private.wf_route_child",
+      "timing": "after",
+      "kind": "workflow",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D079",
+      "tg": "routes_touch",
+      "tbl": "routes",
+      "fn": "app_private.touch_updated_at",
+      "timing": "before",
+      "kind": "bookkeeping",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D080",
+      "tg": "routes_workflow",
+      "tbl": "routes",
+      "fn": "app_private.wf_route",
+      "timing": "after",
+      "kind": "workflow",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D081",
+      "tg": "screening_checks_workflow",
+      "tbl": "screening_checks",
+      "fn": "app_private.wf_courier",
+      "timing": "after",
+      "kind": "workflow",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D082",
+      "tg": "settlement_batches_workflow",
+      "tbl": "settlement_batches",
+      "fn": "app_private.wf_finance_platform",
+      "timing": "after",
+      "kind": "workflow",
+      "tests": 0
+    },
+    {
+      "id": "AUT-D083",
+      "tg": "simulation_runs_immutable",
+      "tbl": "simulation_runs",
+      "fn": "app_private.append_only",
+      "timing": "before",
+      "kind": "control",
+      "tests": 0
+    }
+  ],
+  "agents": [
+    {
+      "code": "ATLAS",
+      "name": "Route planning",
+      "triggers": [
+        "ORDER_CREATED",
+        "order.status_changed",
+        "schedule.planning"
+      ],
+      "enabled": true,
+      "capabilities": [
+        "read.orders",
+        "propose.route_plan"
+      ],
+      "confidence_threshold": "0.70",
+      "max_cost_cents": 50
+    },
+    {
+      "code": "CLARA",
+      "name": "Support",
+      "triggers": [
+        "CUSTOMER_ISSUE",
+        "exception.opened",
+        "order.status_changed"
+      ],
+      "enabled": true,
+      "capabilities": [
+        "read.orders",
+        "read.exceptions",
+        "propose.message_draft"
+      ],
+      "confidence_threshold": "0.80",
+      "max_cost_cents": 30
+    },
+    {
+      "code": "FINN",
+      "name": "Financial reconciliation",
+      "triggers": [
+        "RECONCILIATION_DIFFERENCE",
+        "finance.reconciliation_difference",
+        "schedule.daily",
+        "settlement.batch"
+      ],
+      "enabled": true,
+      "capabilities": [
+        "read.ledger",
+        "propose.reconciliation"
+      ],
+      "confidence_threshold": "0.95",
+      "max_cost_cents": 20
+    },
+    {
+      "code": "GUARDIAN",
+      "name": "Policy & risk",
+      "triggers": [
+        "POLICY_EXCEPTION",
+        "agent.proposal",
+        "exception.opened",
+        "route.contribution_shortfall",
+        "route.economics_deferred",
+        "route.economics_rejected"
+      ],
+      "enabled": true,
+      "capabilities": [
+        "read.orders",
+        "read.exceptions",
+        "read.metrics"
+      ],
+      "confidence_threshold": "0.90",
+      "max_cost_cents": 20
+    },
+    {
+      "code": "NEXUS",
+      "name": "Merchant onboarding & retention",
+      "triggers": [
+        "MERCHANT_INTEREST_RECEIVED",
+        "prospect.created",
+        "schedule.daily"
+      ],
+      "enabled": true,
+      "capabilities": [
+        "read.prospects",
+        "propose.merchant_followup",
+        "propose.message_draft"
+      ],
+      "confidence_threshold": "0.70",
+      "max_cost_cents": 30
+    },
+    {
+      "code": "PULSE",
+      "name": "Demand & capacity",
+      "triggers": [
+        "CAPACITY_SHORTAGE",
+        "capacity.shortage",
+        "schedule.daily"
+      ],
+      "enabled": true,
+      "capabilities": [
+        "read.orders",
+        "read.couriers",
+        "propose.forecast"
+      ],
+      "confidence_threshold": "0.60",
+      "max_cost_cents": 50
+    },
+    {
+      "code": "RELAY",
+      "name": "Dispatch coordination",
+      "triggers": [
+        "DISPATCH_TIMEOUT",
+        "offer.expired",
+        "offer.rejected",
+        "route.planned"
+      ],
+      "enabled": true,
+      "capabilities": [
+        "read.routes",
+        "read.couriers",
+        "propose.courier_ranking"
+      ],
+      "confidence_threshold": "0.75",
+      "max_cost_cents": 50
+    },
+    {
+      "code": "SAGE",
+      "name": "Business intelligence",
+      "triggers": [
+        "DAILY_OPERATIONS_CLOSED",
+        "operations.day_closed",
+        "schedule.daily",
+        "schedule.weekly"
+      ],
+      "enabled": true,
+      "capabilities": [
+        "read.metrics",
+        "read.orders",
+        "read.ledger"
+      ],
+      "confidence_threshold": "0.60",
+      "max_cost_cents": 30
+    }
+  ],
+  "workflows": [
+    {
+      "code": "WF01",
+      "name": "Merchant onboarding",
+      "counts": {
+        "MANUAL": 1,
+        "ASSISTED": 11,
+        "PARTIALLY_AUTOMATED": 0,
+        "AUTOMATED_LOCAL": 10,
+        "AUTOMATED_SIMULATED_PROVIDER": 0,
+        "AUTOMATED_VERIFIED_STAGING": 0,
+        "BLOCKED_EXTERNAL": 0,
+        "NOT_IMPLEMENTED": 0
+      },
+      "steps": [
+        {
+          "code": "WF01",
+          "name": "Merchant onboarding",
+          "seq": 1,
+          "step": "Interest received",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": "ops",
+          "note": null
+        },
+        {
+          "code": "WF01",
+          "name": "Merchant onboarding",
+          "seq": 2,
+          "step": "NEXUS follow-up proposal",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": "ops",
+          "note": "landing-page leads only"
+        },
+        {
+          "code": "WF01",
+          "name": "Merchant onboarding",
+          "seq": 3,
+          "step": "Contacted",
+          "automation": "ASSISTED",
+          "owner_role": "ops",
+          "note": "outreach is human; no automated messages"
+        },
+        {
+          "code": "WF01",
+          "name": "Merchant onboarding",
+          "seq": 4,
+          "step": "Qualification",
+          "automation": "ASSISTED",
+          "owner_role": "ops",
+          "note": null
+        },
+        {
+          "code": "WF01",
+          "name": "Merchant onboarding",
+          "seq": 5,
+          "step": "Commercial review (pilot offered)",
+          "automation": "ASSISTED",
+          "owner_role": "hq",
+          "note": null
+        },
+        {
+          "code": "WF01",
+          "name": "Merchant onboarding",
+          "seq": 6,
+          "step": "Organization created and linked",
+          "automation": "ASSISTED",
+          "owner_role": "ops",
+          "note": null
+        },
+        {
+          "code": "WF01",
+          "name": "Merchant onboarding",
+          "seq": 7,
+          "step": "Organization identity verified",
+          "automation": "ASSISTED",
+          "owner_role": "ops",
+          "note": null
+        },
+        {
+          "code": "WF01",
+          "name": "Merchant onboarding",
+          "seq": 8,
+          "step": "Pickup locations captured",
+          "automation": "MANUAL",
+          "owner_role": "merchant",
+          "note": "addresses are entered per order; no location registry"
+        },
+        {
+          "code": "WF01",
+          "name": "Merchant onboarding",
+          "seq": 9,
+          "step": "Merchant agreement active",
+          "automation": "ASSISTED",
+          "owner_role": "hq",
+          "note": null
+        },
+        {
+          "code": "WF01",
+          "name": "Merchant onboarding",
+          "seq": 10,
+          "step": "Prospect won",
+          "automation": "ASSISTED",
+          "owner_role": "hq",
+          "note": null
+        },
+        {
+          "code": "WF01",
+          "name": "Merchant onboarding",
+          "seq": 11,
+          "step": "First order",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": "merchant",
+          "note": null
+        },
+        {
+          "code": "WF01",
+          "name": "Merchant onboarding",
+          "seq": 12,
+          "step": "Prospect lost",
+          "automation": "ASSISTED",
+          "owner_role": "ops",
+          "note": null
+        },
+        {
+          "code": "WF01",
+          "name": "Merchant onboarding",
+          "seq": 13,
+          "step": "Pipeline: interest received -> qualification task + follow-up draft",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": "ops",
+          "note": "task and draft are review items; nothing is sent"
+        },
+        {
+          "code": "WF01",
+          "name": "Merchant onboarding",
+          "seq": 14,
+          "step": "Pipeline: qualified -> pricing assessment + interview task",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": "ops",
+          "note": "answers are human (qualify_prospect); assessment by the worker"
+        },
+        {
+          "code": "WF01",
+          "name": "Merchant onboarding",
+          "seq": 15,
+          "step": "Pipeline: interviewed",
+          "automation": "ASSISTED",
+          "owner_role": "hq",
+          "note": "recorded by a signed-in owner or admin"
+        },
+        {
+          "code": "WF01",
+          "name": "Merchant onboarding",
+          "seq": 16,
+          "step": "Pipeline: pricing review task",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": "hq",
+          "note": null
+        },
+        {
+          "code": "WF01",
+          "name": "Merchant onboarding",
+          "seq": 17,
+          "step": "Pipeline: price accepted -> onboarding recommendation + commitment review",
+          "automation": "ASSISTED",
+          "owner_role": "hq",
+          "note": "acceptance needs evidence; never automated"
+        },
+        {
+          "code": "WF01",
+          "name": "Merchant onboarding",
+          "seq": 18,
+          "step": "Pipeline: pilot committed -> onboarding task",
+          "automation": "ASSISTED",
+          "owner_role": "hq",
+          "note": "signed reference required"
+        },
+        {
+          "code": "WF01",
+          "name": "Merchant onboarding",
+          "seq": 19,
+          "step": "Pipeline: onboarding -> activation gates",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": "ops",
+          "note": null
+        },
+        {
+          "code": "WF01",
+          "name": "Merchant onboarding",
+          "seq": 20,
+          "step": "Pipeline: active (gates met and first delivery completed)",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": "ops",
+          "note": null
+        },
+        {
+          "code": "WF01",
+          "name": "Merchant onboarding",
+          "seq": 21,
+          "step": "Pipeline: at risk -> retention review + draft",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": "hq",
+          "note": "worker sweep"
+        },
+        {
+          "code": "WF01",
+          "name": "Merchant onboarding",
+          "seq": 22,
+          "step": "Pipeline: inactive",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": "hq",
+          "note": "worker sweep, or lost / declined"
+        }
+      ]
+    },
+    {
+      "code": "WF02",
+      "name": "Customer delivery",
+      "counts": {
+        "MANUAL": 0,
+        "ASSISTED": 12,
+        "PARTIALLY_AUTOMATED": 0,
+        "AUTOMATED_LOCAL": 5,
+        "AUTOMATED_SIMULATED_PROVIDER": 1,
+        "AUTOMATED_VERIFIED_STAGING": 0,
+        "BLOCKED_EXTERNAL": 0,
+        "NOT_IMPLEMENTED": 0
+      },
+      "steps": [
+        {
+          "code": "WF02",
+          "name": "Customer delivery",
+          "seq": 1,
+          "step": "Coverage check",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": null,
+          "note": "enforced inside booking (check_service_availability)"
+        },
+        {
+          "code": "WF02",
+          "name": "Customer delivery",
+          "seq": 2,
+          "step": "Booking",
+          "automation": "ASSISTED",
+          "owner_role": "merchant",
+          "note": null
+        },
+        {
+          "code": "WF02",
+          "name": "Customer delivery",
+          "seq": 3,
+          "step": "Quote",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": "system",
+          "note": null
+        },
+        {
+          "code": "WF02",
+          "name": "Customer delivery",
+          "seq": 4,
+          "step": "Payment authorization (simulated)",
+          "automation": "AUTOMATED_SIMULATED_PROVIDER",
+          "owner_role": "system",
+          "note": "B2C only; no live capture"
+        },
+        {
+          "code": "WF02",
+          "name": "Customer delivery",
+          "seq": 5,
+          "step": "Confirmed",
+          "automation": "ASSISTED",
+          "owner_role": "merchant",
+          "note": null
+        },
+        {
+          "code": "WF02",
+          "name": "Customer delivery",
+          "seq": 6,
+          "step": "Released for pickup",
+          "automation": "ASSISTED",
+          "owner_role": "merchant",
+          "note": null
+        },
+        {
+          "code": "WF02",
+          "name": "Customer delivery",
+          "seq": 7,
+          "step": "Planned on a route",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": "ops",
+          "note": null
+        },
+        {
+          "code": "WF02",
+          "name": "Customer delivery",
+          "seq": 8,
+          "step": "Courier assigned",
+          "automation": "ASSISTED",
+          "owner_role": "courier",
+          "note": null
+        },
+        {
+          "code": "WF02",
+          "name": "Customer delivery",
+          "seq": 9,
+          "step": "Picked up",
+          "automation": "ASSISTED",
+          "owner_role": "courier",
+          "note": null
+        },
+        {
+          "code": "WF02",
+          "name": "Customer delivery",
+          "seq": 10,
+          "step": "Delivery evidence",
+          "automation": "ASSISTED",
+          "owner_role": "courier",
+          "note": null
+        },
+        {
+          "code": "WF02",
+          "name": "Customer delivery",
+          "seq": 11,
+          "step": "Delivered",
+          "automation": "ASSISTED",
+          "owner_role": "courier",
+          "note": null
+        },
+        {
+          "code": "WF02",
+          "name": "Customer delivery",
+          "seq": 12,
+          "step": "Status notification captured",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": "system",
+          "note": "capture only; external channels disabled"
+        },
+        {
+          "code": "WF02",
+          "name": "Customer delivery",
+          "seq": 13,
+          "step": "Revenue recognized (settlement pending)",
+          "automation": "ASSISTED",
+          "owner_role": "finance",
+          "note": null
+        },
+        {
+          "code": "WF02",
+          "name": "Customer delivery",
+          "seq": 14,
+          "step": "Settled in a settlement batch",
+          "automation": "ASSISTED",
+          "owner_role": "finance",
+          "note": null
+        },
+        {
+          "code": "WF02",
+          "name": "Customer delivery",
+          "seq": 15,
+          "step": "Feedback received",
+          "automation": "ASSISTED",
+          "owner_role": "customer",
+          "note": null
+        },
+        {
+          "code": "WF02",
+          "name": "Customer delivery",
+          "seq": 16,
+          "step": "Negative feedback routed to operations",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": "ops",
+          "note": null
+        },
+        {
+          "code": "WF02",
+          "name": "Customer delivery",
+          "seq": 17,
+          "step": "Delivery failed",
+          "automation": "ASSISTED",
+          "owner_role": "ops",
+          "note": null
+        },
+        {
+          "code": "WF02",
+          "name": "Customer delivery",
+          "seq": 18,
+          "step": "Cancelled",
+          "automation": "ASSISTED",
+          "owner_role": "merchant",
+          "note": null
+        }
+      ]
+    },
+    {
+      "code": "WF03",
+      "name": "Recurring merchant delivery",
+      "counts": {
+        "MANUAL": 0,
+        "ASSISTED": 6,
+        "PARTIALLY_AUTOMATED": 0,
+        "AUTOMATED_LOCAL": 3,
+        "AUTOMATED_SIMULATED_PROVIDER": 0,
+        "AUTOMATED_VERIFIED_STAGING": 0,
+        "BLOCKED_EXTERNAL": 0,
+        "NOT_IMPLEMENTED": 0
+      },
+      "steps": [
+        {
+          "code": "WF03",
+          "name": "Recurring merchant delivery",
+          "seq": 1,
+          "step": "Applicable contract",
+          "automation": "ASSISTED",
+          "owner_role": "hq",
+          "note": "active merchant agreement is applied at quote time"
+        },
+        {
+          "code": "WF03",
+          "name": "Recurring merchant delivery",
+          "seq": 2,
+          "step": "Recurrence rule created",
+          "automation": "ASSISTED",
+          "owner_role": "merchant",
+          "note": null
+        },
+        {
+          "code": "WF03",
+          "name": "Recurring merchant delivery",
+          "seq": 3,
+          "step": "Orders generated",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": "ops",
+          "note": "worker tick runs generate_due_recurring_orders (next recurring_lead_days local dates); one log row per schedule and date"
+        },
+        {
+          "code": "WF03",
+          "name": "Recurring merchant delivery",
+          "seq": 4,
+          "step": "Consolidation",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": null,
+          "note": "planning consolidates generated orders (tracked per order in WF02/WF06)"
+        },
+        {
+          "code": "WF03",
+          "name": "Recurring merchant delivery",
+          "seq": 5,
+          "step": "Assignment",
+          "automation": "ASSISTED",
+          "owner_role": null,
+          "note": "tracked per order in WF07"
+        },
+        {
+          "code": "WF03",
+          "name": "Recurring merchant delivery",
+          "seq": 6,
+          "step": "Fulfillment",
+          "automation": "ASSISTED",
+          "owner_role": null,
+          "note": "tracked per order in WF02"
+        },
+        {
+          "code": "WF03",
+          "name": "Recurring merchant delivery",
+          "seq": 7,
+          "step": "Statement",
+          "automation": "ASSISTED",
+          "owner_role": "merchant",
+          "note": "merchant_statement is computed on request; not persisted"
+        },
+        {
+          "code": "WF03",
+          "name": "Recurring merchant delivery",
+          "seq": 8,
+          "step": "Schedule paused",
+          "automation": "ASSISTED",
+          "owner_role": "merchant",
+          "note": null
+        },
+        {
+          "code": "WF03",
+          "name": "Recurring merchant delivery",
+          "seq": 9,
+          "step": "Order generation failed",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": "ops",
+          "note": "recorded in recurring_generation_log with the error"
+        }
+      ]
+    },
+    {
+      "code": "WF04",
+      "name": "Courier onboarding",
+      "counts": {
+        "MANUAL": 0,
+        "ASSISTED": 8,
+        "PARTIALLY_AUTOMATED": 0,
+        "AUTOMATED_LOCAL": 1,
+        "AUTOMATED_SIMULATED_PROVIDER": 3,
+        "AUTOMATED_VERIFIED_STAGING": 0,
+        "BLOCKED_EXTERNAL": 0,
+        "NOT_IMPLEMENTED": 0
+      },
+      "steps": [
+        {
+          "code": "WF04",
+          "name": "Courier onboarding",
+          "seq": 1,
+          "step": "Application",
+          "automation": "ASSISTED",
+          "owner_role": "courier",
+          "note": null
+        },
+        {
+          "code": "WF04",
+          "name": "Courier onboarding",
+          "seq": 2,
+          "step": "Second factor enrolled",
+          "automation": "ASSISTED",
+          "owner_role": "courier",
+          "note": null
+        },
+        {
+          "code": "WF04",
+          "name": "Courier onboarding",
+          "seq": 3,
+          "step": "Vehicle declared",
+          "automation": "ASSISTED",
+          "owner_role": "courier",
+          "note": null
+        },
+        {
+          "code": "WF04",
+          "name": "Courier onboarding",
+          "seq": 4,
+          "step": "Documents verified",
+          "automation": "ASSISTED",
+          "owner_role": "ops",
+          "note": null
+        },
+        {
+          "code": "WF04",
+          "name": "Courier onboarding",
+          "seq": 5,
+          "step": "Insurance verified",
+          "automation": "ASSISTED",
+          "owner_role": "ops",
+          "note": null
+        },
+        {
+          "code": "WF04",
+          "name": "Courier onboarding",
+          "seq": 6,
+          "step": "Screening requested (simulated)",
+          "automation": "AUTOMATED_SIMULATED_PROVIDER",
+          "owner_role": "ops",
+          "note": "no real background check is performed"
+        },
+        {
+          "code": "WF04",
+          "name": "Courier onboarding",
+          "seq": 7,
+          "step": "Screening clear (simulated)",
+          "automation": "AUTOMATED_SIMULATED_PROVIDER",
+          "owner_role": "ops",
+          "note": null
+        },
+        {
+          "code": "WF04",
+          "name": "Courier onboarding",
+          "seq": 8,
+          "step": "Screening needs review (simulated)",
+          "automation": "AUTOMATED_SIMULATED_PROVIDER",
+          "owner_role": "ops",
+          "note": null
+        },
+        {
+          "code": "WF04",
+          "name": "Courier onboarding",
+          "seq": 9,
+          "step": "Activated",
+          "automation": "ASSISTED",
+          "owner_role": "ops",
+          "note": null
+        },
+        {
+          "code": "WF04",
+          "name": "Courier onboarding",
+          "seq": 10,
+          "step": "Availability published",
+          "automation": "ASSISTED",
+          "owner_role": "courier",
+          "note": null
+        },
+        {
+          "code": "WF04",
+          "name": "Courier onboarding",
+          "seq": 11,
+          "step": "First offer",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": "ops",
+          "note": null
+        },
+        {
+          "code": "WF04",
+          "name": "Courier onboarding",
+          "seq": 12,
+          "step": "Suspended",
+          "automation": "ASSISTED",
+          "owner_role": "ops",
+          "note": null
+        }
+      ]
+    },
+    {
+      "code": "WF05",
+      "name": "Fleet onboarding",
+      "counts": {
+        "MANUAL": 0,
+        "ASSISTED": 6,
+        "PARTIALLY_AUTOMATED": 0,
+        "AUTOMATED_LOCAL": 1,
+        "AUTOMATED_SIMULATED_PROVIDER": 0,
+        "AUTOMATED_VERIFIED_STAGING": 0,
+        "BLOCKED_EXTERNAL": 0,
+        "NOT_IMPLEMENTED": 2
+      },
+      "steps": [
+        {
+          "code": "WF05",
+          "name": "Fleet onboarding",
+          "seq": 1,
+          "step": "Fleet organization",
+          "automation": "ASSISTED",
+          "owner_role": "hq",
+          "note": null
+        },
+        {
+          "code": "WF05",
+          "name": "Fleet onboarding",
+          "seq": 2,
+          "step": "Fleet administrator",
+          "automation": "ASSISTED",
+          "owner_role": "fleet",
+          "note": null
+        },
+        {
+          "code": "WF05",
+          "name": "Fleet onboarding",
+          "seq": 3,
+          "step": "Fleet verified",
+          "automation": "ASSISTED",
+          "owner_role": "ops",
+          "note": null
+        },
+        {
+          "code": "WF05",
+          "name": "Fleet onboarding",
+          "seq": 4,
+          "step": "Vehicles",
+          "automation": "NOT_IMPLEMENTED",
+          "owner_role": "fleet",
+          "note": "no fleet vehicle registry; vehicles are declared per driver profile"
+        },
+        {
+          "code": "WF05",
+          "name": "Fleet onboarding",
+          "seq": 5,
+          "step": "Driver joined",
+          "automation": "ASSISTED",
+          "owner_role": "fleet",
+          "note": null
+        },
+        {
+          "code": "WF05",
+          "name": "Fleet onboarding",
+          "seq": 6,
+          "step": "Driver activated",
+          "automation": "ASSISTED",
+          "owner_role": "ops",
+          "note": null
+        },
+        {
+          "code": "WF05",
+          "name": "Fleet onboarding",
+          "seq": 7,
+          "step": "Driver availability",
+          "automation": "ASSISTED",
+          "owner_role": "fleet",
+          "note": null
+        },
+        {
+          "code": "WF05",
+          "name": "Fleet onboarding",
+          "seq": 8,
+          "step": "First route assigned to a fleet driver",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": "ops",
+          "note": null
+        },
+        {
+          "code": "WF05",
+          "name": "Fleet onboarding",
+          "seq": 9,
+          "step": "Fleet statement",
+          "automation": "NOT_IMPLEMENTED",
+          "owner_role": "finance",
+          "note": "payouts are per courier; no fleet statement yet"
+        }
+      ]
+    },
+    {
+      "code": "WF06",
+      "name": "Route creation",
+      "counts": {
+        "MANUAL": 0,
+        "ASSISTED": 1,
+        "PARTIALLY_AUTOMATED": 0,
+        "AUTOMATED_LOCAL": 7,
+        "AUTOMATED_SIMULATED_PROVIDER": 0,
+        "AUTOMATED_VERIFIED_STAGING": 0,
+        "BLOCKED_EXTERNAL": 0,
+        "NOT_IMPLEMENTED": 0
+      },
+      "steps": [
+        {
+          "code": "WF06",
+          "name": "Route creation",
+          "seq": 1,
+          "step": "Ready demand",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": null,
+          "note": "orders released for pickup (WF02)"
+        },
+        {
+          "code": "WF06",
+          "name": "Route creation",
+          "seq": 2,
+          "step": "Clustering, constraints and route optimization",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": "ops",
+          "note": null
+        },
+        {
+          "code": "WF06",
+          "name": "Route creation",
+          "seq": 3,
+          "step": "Compensation and contribution validated",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": "ops",
+          "note": null
+        },
+        {
+          "code": "WF06",
+          "name": "Route creation",
+          "seq": 4,
+          "step": "Economics deferred",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": "ops",
+          "note": null
+        },
+        {
+          "code": "WF06",
+          "name": "Route creation",
+          "seq": 5,
+          "step": "Economics rejected",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": "ops",
+          "note": null
+        },
+        {
+          "code": "WF06",
+          "name": "Route creation",
+          "seq": 6,
+          "step": "GUARDIAN policy review (deferred)",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": "ops",
+          "note": null
+        },
+        {
+          "code": "WF06",
+          "name": "Route creation",
+          "seq": 7,
+          "step": "GUARDIAN policy review (rejected)",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": "ops",
+          "note": null
+        },
+        {
+          "code": "WF06",
+          "name": "Route creation",
+          "seq": 8,
+          "step": "Route cancelled",
+          "automation": "ASSISTED",
+          "owner_role": "ops",
+          "note": null
+        }
+      ]
+    },
+    {
+      "code": "WF07",
+      "name": "Dispatch",
+      "counts": {
+        "MANUAL": 0,
+        "ASSISTED": 3,
+        "PARTIALLY_AUTOMATED": 0,
+        "AUTOMATED_LOCAL": 4,
+        "AUTOMATED_SIMULATED_PROVIDER": 0,
+        "AUTOMATED_VERIFIED_STAGING": 0,
+        "BLOCKED_EXTERNAL": 0,
+        "NOT_IMPLEMENTED": 0
+      },
+      "steps": [
+        {
+          "code": "WF07",
+          "name": "Dispatch",
+          "seq": 1,
+          "step": "Eligible courier ranking",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": null,
+          "note": "rankRoute: hard filters, floors, explainable score"
+        },
+        {
+          "code": "WF07",
+          "name": "Dispatch",
+          "seq": 2,
+          "step": "Offer created",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": "ops",
+          "note": null
+        },
+        {
+          "code": "WF07",
+          "name": "Dispatch",
+          "seq": 3,
+          "step": "Offer accepted",
+          "automation": "ASSISTED",
+          "owner_role": "courier",
+          "note": null
+        },
+        {
+          "code": "WF07",
+          "name": "Dispatch",
+          "seq": 4,
+          "step": "Capacity reserved",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": "system",
+          "note": null
+        },
+        {
+          "code": "WF07",
+          "name": "Dispatch",
+          "seq": 5,
+          "step": "Route assigned",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": "system",
+          "note": null
+        },
+        {
+          "code": "WF07",
+          "name": "Dispatch",
+          "seq": 6,
+          "step": "Pickup",
+          "automation": "ASSISTED",
+          "owner_role": "courier",
+          "note": "tracked per order in WF09"
+        },
+        {
+          "code": "WF07",
+          "name": "Dispatch",
+          "seq": 7,
+          "step": "Route cancelled",
+          "automation": "ASSISTED",
+          "owner_role": "ops",
+          "note": null
+        }
+      ]
+    },
+    {
+      "code": "WF08",
+      "name": "Offer rejection",
+      "counts": {
+        "MANUAL": 0,
+        "ASSISTED": 4,
+        "PARTIALLY_AUTOMATED": 0,
+        "AUTOMATED_LOCAL": 5,
+        "AUTOMATED_SIMULATED_PROVIDER": 0,
+        "AUTOMATED_VERIFIED_STAGING": 0,
+        "BLOCKED_EXTERNAL": 0,
+        "NOT_IMPLEMENTED": 0
+      },
+      "steps": [
+        {
+          "code": "WF08",
+          "name": "Offer rejection",
+          "seq": 1,
+          "step": "Offer rejected",
+          "automation": "ASSISTED",
+          "owner_role": "courier",
+          "note": "rejection carries no penalty"
+        },
+        {
+          "code": "WF08",
+          "name": "Offer rejection",
+          "seq": 2,
+          "step": "Offer expired",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": "system",
+          "note": null
+        },
+        {
+          "code": "WF08",
+          "name": "Offer rejection",
+          "seq": 3,
+          "step": "RELAY re-evaluates eligibility (rejection)",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": "ops",
+          "note": null
+        },
+        {
+          "code": "WF08",
+          "name": "Offer rejection",
+          "seq": 4,
+          "step": "RELAY re-evaluates eligibility (expiry)",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": "ops",
+          "note": null
+        },
+        {
+          "code": "WF08",
+          "name": "Offer rejection",
+          "seq": 5,
+          "step": "Route released for re-offer",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": "system",
+          "note": null
+        },
+        {
+          "code": "WF08",
+          "name": "Offer rejection",
+          "seq": 6,
+          "step": "Re-offered",
+          "automation": "ASSISTED",
+          "owner_role": "ops",
+          "note": null
+        },
+        {
+          "code": "WF08",
+          "name": "Offer rejection",
+          "seq": 7,
+          "step": "Reassigned",
+          "automation": "ASSISTED",
+          "owner_role": "courier",
+          "note": null
+        },
+        {
+          "code": "WF08",
+          "name": "Offer rejection",
+          "seq": 8,
+          "step": "Capacity exhausted",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": "ops",
+          "note": null
+        },
+        {
+          "code": "WF08",
+          "name": "Offer rejection",
+          "seq": 9,
+          "step": "Route cancelled",
+          "automation": "ASSISTED",
+          "owner_role": "ops",
+          "note": null
+        }
+      ]
+    },
+    {
+      "code": "WF09",
+      "name": "Pickup and custody",
+      "counts": {
+        "MANUAL": 0,
+        "ASSISTED": 5,
+        "PARTIALLY_AUTOMATED": 0,
+        "AUTOMATED_LOCAL": 0,
+        "AUTOMATED_SIMULATED_PROVIDER": 0,
+        "AUTOMATED_VERIFIED_STAGING": 0,
+        "BLOCKED_EXTERNAL": 0,
+        "NOT_IMPLEMENTED": 0
+      },
+      "steps": [
+        {
+          "code": "WF09",
+          "name": "Pickup and custody",
+          "seq": 1,
+          "step": "Arrived at pickup",
+          "automation": "ASSISTED",
+          "owner_role": "courier",
+          "note": null
+        },
+        {
+          "code": "WF09",
+          "name": "Pickup and custody",
+          "seq": 2,
+          "step": "Package scanned",
+          "automation": "ASSISTED",
+          "owner_role": "courier",
+          "note": null
+        },
+        {
+          "code": "WF09",
+          "name": "Pickup and custody",
+          "seq": 3,
+          "step": "Pickup photo",
+          "automation": "ASSISTED",
+          "owner_role": "courier",
+          "note": null
+        },
+        {
+          "code": "WF09",
+          "name": "Pickup and custody",
+          "seq": 4,
+          "step": "Custody transferred",
+          "automation": "ASSISTED",
+          "owner_role": "courier",
+          "note": null
+        },
+        {
+          "code": "WF09",
+          "name": "Pickup and custody",
+          "seq": 5,
+          "step": "In transit",
+          "automation": "ASSISTED",
+          "owner_role": "courier",
+          "note": null
+        }
+      ]
+    },
+    {
+      "code": "WF10",
+      "name": "Delivery completion",
+      "counts": {
+        "MANUAL": 0,
+        "ASSISTED": 6,
+        "PARTIALLY_AUTOMATED": 0,
+        "AUTOMATED_LOCAL": 0,
+        "AUTOMATED_SIMULATED_PROVIDER": 0,
+        "AUTOMATED_VERIFIED_STAGING": 0,
+        "BLOCKED_EXTERNAL": 0,
+        "NOT_IMPLEMENTED": 0
+      },
+      "steps": [
+        {
+          "code": "WF10",
+          "name": "Delivery completion",
+          "seq": 1,
+          "step": "Arrived at drop-off",
+          "automation": "ASSISTED",
+          "owner_role": "courier",
+          "note": null
+        },
+        {
+          "code": "WF10",
+          "name": "Delivery completion",
+          "seq": 2,
+          "step": "Recipient PIN verified",
+          "automation": "ASSISTED",
+          "owner_role": "courier",
+          "note": "when a PIN was issued"
+        },
+        {
+          "code": "WF10",
+          "name": "Delivery completion",
+          "seq": 3,
+          "step": "Recipient confirmed",
+          "automation": "ASSISTED",
+          "owner_role": "courier",
+          "note": null
+        },
+        {
+          "code": "WF10",
+          "name": "Delivery completion",
+          "seq": 4,
+          "step": "Proof of delivery",
+          "automation": "ASSISTED",
+          "owner_role": "courier",
+          "note": null
+        },
+        {
+          "code": "WF10",
+          "name": "Delivery completion",
+          "seq": 5,
+          "step": "Delivered",
+          "automation": "ASSISTED",
+          "owner_role": "courier",
+          "note": null
+        },
+        {
+          "code": "WF10",
+          "name": "Delivery completion",
+          "seq": 6,
+          "step": "Financially eligible (revenue recognized)",
+          "automation": "ASSISTED",
+          "owner_role": "finance",
+          "note": null
+        }
+      ]
+    },
+    {
+      "code": "WF11",
+      "name": "Offline delivery",
+      "counts": {
+        "MANUAL": 0,
+        "ASSISTED": 0,
+        "PARTIALLY_AUTOMATED": 0,
+        "AUTOMATED_LOCAL": 4,
+        "AUTOMATED_SIMULATED_PROVIDER": 0,
+        "AUTOMATED_VERIFIED_STAGING": 0,
+        "BLOCKED_EXTERNAL": 0,
+        "NOT_IMPLEMENTED": 0
+      },
+      "steps": [
+        {
+          "code": "WF11",
+          "name": "Offline delivery",
+          "seq": 1,
+          "step": "Offline capture",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": "courier",
+          "note": "client-side; verified by the B25 E2E offline spec"
+        },
+        {
+          "code": "WF11",
+          "name": "Offline delivery",
+          "seq": 2,
+          "step": "Durable local queue",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": "courier",
+          "note": "IndexedDB outbox in the PWA"
+        },
+        {
+          "code": "WF11",
+          "name": "Offline delivery",
+          "seq": 3,
+          "step": "Synchronized",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": "system",
+          "note": null
+        },
+        {
+          "code": "WF11",
+          "name": "Offline delivery",
+          "seq": 4,
+          "step": "Conflict resolution",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": "system",
+          "note": "server state wins; stale transitions are refused and reported to the device"
+        }
+      ]
+    },
+    {
+      "code": "WF12",
+      "name": "Failed delivery",
+      "counts": {
+        "MANUAL": 0,
+        "ASSISTED": 6,
+        "PARTIALLY_AUTOMATED": 0,
+        "AUTOMATED_LOCAL": 1,
+        "AUTOMATED_SIMULATED_PROVIDER": 0,
+        "AUTOMATED_VERIFIED_STAGING": 0,
+        "BLOCKED_EXTERNAL": 0,
+        "NOT_IMPLEMENTED": 0
+      },
+      "steps": [
+        {
+          "code": "WF12",
+          "name": "Failed delivery",
+          "seq": 1,
+          "step": "Delivery failed",
+          "automation": "ASSISTED",
+          "owner_role": "courier",
+          "note": null
+        },
+        {
+          "code": "WF12",
+          "name": "Failed delivery",
+          "seq": 2,
+          "step": "Failed-attempt evidence (precedes the failure report)",
+          "automation": "ASSISTED",
+          "owner_role": "courier",
+          "note": null
+        },
+        {
+          "code": "WF12",
+          "name": "Failed delivery",
+          "seq": 3,
+          "step": "Responsibility assessed",
+          "automation": "ASSISTED",
+          "owner_role": "ops",
+          "note": null
+        },
+        {
+          "code": "WF12",
+          "name": "Failed delivery",
+          "seq": 4,
+          "step": "Recovery selected",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": "ops",
+          "note": null
+        },
+        {
+          "code": "WF12",
+          "name": "Failed delivery",
+          "seq": 5,
+          "step": "Rescheduled",
+          "automation": "ASSISTED",
+          "owner_role": "ops",
+          "note": null
+        },
+        {
+          "code": "WF12",
+          "name": "Failed delivery",
+          "seq": 6,
+          "step": "Return required (WF13)",
+          "automation": "ASSISTED",
+          "owner_role": "ops",
+          "note": null
+        },
+        {
+          "code": "WF12",
+          "name": "Failed delivery",
+          "seq": 7,
+          "step": "Cancelled",
+          "automation": "ASSISTED",
+          "owner_role": "ops",
+          "note": null
+        }
+      ]
+    },
+    {
+      "code": "WF13",
+      "name": "Return to merchant",
+      "counts": {
+        "MANUAL": 0,
+        "ASSISTED": 7,
+        "PARTIALLY_AUTOMATED": 0,
+        "AUTOMATED_LOCAL": 2,
+        "AUTOMATED_SIMULATED_PROVIDER": 0,
+        "AUTOMATED_VERIFIED_STAGING": 0,
+        "BLOCKED_EXTERNAL": 0,
+        "NOT_IMPLEMENTED": 0
+      },
+      "steps": [
+        {
+          "code": "WF13",
+          "name": "Return to merchant",
+          "seq": 1,
+          "step": "Return authorized",
+          "automation": "ASSISTED",
+          "owner_role": "ops",
+          "note": null
+        },
+        {
+          "code": "WF13",
+          "name": "Return to merchant",
+          "seq": 2,
+          "step": "Return assessed",
+          "automation": "ASSISTED",
+          "owner_role": "ops",
+          "note": null
+        },
+        {
+          "code": "WF13",
+          "name": "Return to merchant",
+          "seq": 3,
+          "step": "Return assessment event",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": "ops",
+          "note": null
+        },
+        {
+          "code": "WF13",
+          "name": "Return to merchant",
+          "seq": 4,
+          "step": "Custody preserved",
+          "automation": "ASSISTED",
+          "owner_role": "courier",
+          "note": "custody events continue on the same order"
+        },
+        {
+          "code": "WF13",
+          "name": "Return to merchant",
+          "seq": 5,
+          "step": "Return hand-off recorded",
+          "automation": "ASSISTED",
+          "owner_role": "courier",
+          "note": null
+        },
+        {
+          "code": "WF13",
+          "name": "Return to merchant",
+          "seq": 6,
+          "step": "Handed back to merchant",
+          "automation": "ASSISTED",
+          "owner_role": "courier",
+          "note": null
+        },
+        {
+          "code": "WF13",
+          "name": "Return to merchant",
+          "seq": 7,
+          "step": "Return travel compensated",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": "finance",
+          "note": null
+        },
+        {
+          "code": "WF13",
+          "name": "Return to merchant",
+          "seq": 8,
+          "step": "Merchant billing applied",
+          "automation": "ASSISTED",
+          "owner_role": "finance",
+          "note": null
+        },
+        {
+          "code": "WF13",
+          "name": "Return to merchant",
+          "seq": 9,
+          "step": "Closed without charge",
+          "automation": "ASSISTED",
+          "owner_role": "finance",
+          "note": null
+        }
+      ]
+    },
+    {
+      "code": "WF14",
+      "name": "Courier interruption",
+      "counts": {
+        "MANUAL": 1,
+        "ASSISTED": 5,
+        "PARTIALLY_AUTOMATED": 0,
+        "AUTOMATED_LOCAL": 0,
+        "AUTOMATED_SIMULATED_PROVIDER": 0,
+        "AUTOMATED_VERIFIED_STAGING": 0,
+        "BLOCKED_EXTERNAL": 0,
+        "NOT_IMPLEMENTED": 0
+      },
+      "steps": [
+        {
+          "code": "WF14",
+          "name": "Courier interruption",
+          "seq": 1,
+          "step": "Courier released the route",
+          "automation": "ASSISTED",
+          "owner_role": "courier",
+          "note": null
+        },
+        {
+          "code": "WF14",
+          "name": "Courier interruption",
+          "seq": 2,
+          "step": "Route reassigned by operations",
+          "automation": "ASSISTED",
+          "owner_role": "ops",
+          "note": null
+        },
+        {
+          "code": "WF14",
+          "name": "Courier interruption",
+          "seq": 3,
+          "step": "Operations exception opened",
+          "automation": "ASSISTED",
+          "owner_role": "ops",
+          "note": null
+        },
+        {
+          "code": "WF14",
+          "name": "Courier interruption",
+          "seq": 4,
+          "step": "Replacement offer",
+          "automation": "ASSISTED",
+          "owner_role": "ops",
+          "note": null
+        },
+        {
+          "code": "WF14",
+          "name": "Courier interruption",
+          "seq": 5,
+          "step": "Authorized custody transfer",
+          "automation": "MANUAL",
+          "owner_role": "ops",
+          "note": "hand-off between couriers is not modelled as a custody event"
+        },
+        {
+          "code": "WF14",
+          "name": "Courier interruption",
+          "seq": 6,
+          "step": "Route recovered",
+          "automation": "ASSISTED",
+          "owner_role": "courier",
+          "note": null
+        }
+      ]
+    },
+    {
+      "code": "WF15",
+      "name": "Order cancellation",
+      "counts": {
+        "MANUAL": 0,
+        "ASSISTED": 1,
+        "PARTIALLY_AUTOMATED": 0,
+        "AUTOMATED_LOCAL": 1,
+        "AUTOMATED_SIMULATED_PROVIDER": 1,
+        "AUTOMATED_VERIFIED_STAGING": 0,
+        "BLOCKED_EXTERNAL": 0,
+        "NOT_IMPLEMENTED": 1
+      },
+      "steps": [
+        {
+          "code": "WF15",
+          "name": "Order cancellation",
+          "seq": 1,
+          "step": "Cancelled (eligibility enforced by the transition guard)",
+          "automation": "ASSISTED",
+          "owner_role": "merchant",
+          "note": null
+        },
+        {
+          "code": "WF15",
+          "name": "Order cancellation",
+          "seq": 2,
+          "step": "Courier compensation assessment",
+          "automation": "NOT_IMPLEMENTED",
+          "owner_role": "finance",
+          "note": "no cancellation fee or courier compensation policy yet"
+        },
+        {
+          "code": "WF15",
+          "name": "Order cancellation",
+          "seq": 3,
+          "step": "Capacity released",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": "system",
+          "note": "cancelled orders leave their route"
+        },
+        {
+          "code": "WF15",
+          "name": "Order cancellation",
+          "seq": 4,
+          "step": "Refund (simulated)",
+          "automation": "AUTOMATED_SIMULATED_PROVIDER",
+          "owner_role": "finance",
+          "note": null
+        }
+      ]
+    },
+    {
+      "code": "WF16",
+      "name": "Merchant billing",
+      "counts": {
+        "MANUAL": 0,
+        "ASSISTED": 2,
+        "PARTIALLY_AUTOMATED": 0,
+        "AUTOMATED_LOCAL": 2,
+        "AUTOMATED_SIMULATED_PROVIDER": 0,
+        "AUTOMATED_VERIFIED_STAGING": 0,
+        "BLOCKED_EXTERNAL": 0,
+        "NOT_IMPLEMENTED": 1
+      },
+      "steps": [
+        {
+          "code": "WF16",
+          "name": "Merchant billing",
+          "seq": 1,
+          "step": "Delivery completed",
+          "automation": "ASSISTED",
+          "owner_role": "courier",
+          "note": null
+        },
+        {
+          "code": "WF16",
+          "name": "Merchant billing",
+          "seq": 2,
+          "step": "Applicable contract",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": null,
+          "note": "agreement terms applied at quote"
+        },
+        {
+          "code": "WF16",
+          "name": "Merchant billing",
+          "seq": 3,
+          "step": "Revenue recognized and receivable posted",
+          "automation": "ASSISTED",
+          "owner_role": "finance",
+          "note": null
+        },
+        {
+          "code": "WF16",
+          "name": "Merchant billing",
+          "seq": 4,
+          "step": "Invoice",
+          "automation": "NOT_IMPLEMENTED",
+          "owner_role": "finance",
+          "note": "statements are computed on request; no invoice document is issued"
+        },
+        {
+          "code": "WF16",
+          "name": "Merchant billing",
+          "seq": 5,
+          "step": "Reconciliation",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": "finance",
+          "note": "settlement batch reconciliation (WF17) and daily close (WF20)"
+        }
+      ]
+    },
+    {
+      "code": "WF17",
+      "name": "Courier settlement",
+      "counts": {
+        "MANUAL": 0,
+        "ASSISTED": 1,
+        "PARTIALLY_AUTOMATED": 0,
+        "AUTOMATED_LOCAL": 6,
+        "AUTOMATED_SIMULATED_PROVIDER": 3,
+        "AUTOMATED_VERIFIED_STAGING": 0,
+        "BLOCKED_EXTERNAL": 0,
+        "NOT_IMPLEMENTED": 0
+      },
+      "steps": [
+        {
+          "code": "WF17",
+          "name": "Courier settlement",
+          "seq": 1,
+          "step": "Payout instruction created",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": "finance",
+          "note": null
+        },
+        {
+          "code": "WF17",
+          "name": "Courier settlement",
+          "seq": 2,
+          "step": "Eligible",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": "finance",
+          "note": null
+        },
+        {
+          "code": "WF17",
+          "name": "Courier settlement",
+          "seq": 3,
+          "step": "Held",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": "finance",
+          "note": null
+        },
+        {
+          "code": "WF17",
+          "name": "Courier settlement",
+          "seq": 4,
+          "step": "Approved by finance",
+          "automation": "ASSISTED",
+          "owner_role": "finance",
+          "note": "never approved automatically"
+        },
+        {
+          "code": "WF17",
+          "name": "Courier settlement",
+          "seq": 5,
+          "step": "Submitted (simulated)",
+          "automation": "AUTOMATED_SIMULATED_PROVIDER",
+          "owner_role": "system",
+          "note": "no real funds move"
+        },
+        {
+          "code": "WF17",
+          "name": "Courier settlement",
+          "seq": 6,
+          "step": "Paid (simulated)",
+          "automation": "AUTOMATED_SIMULATED_PROVIDER",
+          "owner_role": "system",
+          "note": null
+        },
+        {
+          "code": "WF17",
+          "name": "Courier settlement",
+          "seq": 7,
+          "step": "Payout failed (simulated)",
+          "automation": "AUTOMATED_SIMULATED_PROVIDER",
+          "owner_role": "finance",
+          "note": null
+        },
+        {
+          "code": "WF17",
+          "name": "Courier settlement",
+          "seq": 8,
+          "step": "Reconciled",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": "finance",
+          "note": null
+        },
+        {
+          "code": "WF17",
+          "name": "Courier settlement",
+          "seq": 9,
+          "step": "Batch reconciled",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": "finance",
+          "note": null
+        },
+        {
+          "code": "WF17",
+          "name": "Courier settlement",
+          "seq": 10,
+          "step": "Batch reconciliation failed",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": "finance",
+          "note": null
+        }
+      ]
+    },
+    {
+      "code": "WF18",
+      "name": "Refund and dispute",
+      "counts": {
+        "MANUAL": 0,
+        "ASSISTED": 3,
+        "PARTIALLY_AUTOMATED": 0,
+        "AUTOMATED_LOCAL": 2,
+        "AUTOMATED_SIMULATED_PROVIDER": 2,
+        "AUTOMATED_VERIFIED_STAGING": 0,
+        "BLOCKED_EXTERNAL": 0,
+        "NOT_IMPLEMENTED": 0
+      },
+      "steps": [
+        {
+          "code": "WF18",
+          "name": "Refund and dispute",
+          "seq": 1,
+          "step": "Order disputed",
+          "automation": "ASSISTED",
+          "owner_role": "ops",
+          "note": null
+        },
+        {
+          "code": "WF18",
+          "name": "Refund and dispute",
+          "seq": 2,
+          "step": "Payment disputed (simulated)",
+          "automation": "AUTOMATED_SIMULATED_PROVIDER",
+          "owner_role": "system",
+          "note": null
+        },
+        {
+          "code": "WF18",
+          "name": "Refund and dispute",
+          "seq": 3,
+          "step": "Dispute case opened",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": "ops",
+          "note": null
+        },
+        {
+          "code": "WF18",
+          "name": "Refund and dispute",
+          "seq": 4,
+          "step": "Evidence review",
+          "automation": "ASSISTED",
+          "owner_role": "ops",
+          "note": "custody evidence is shown to ops with access logging"
+        },
+        {
+          "code": "WF18",
+          "name": "Refund and dispute",
+          "seq": 5,
+          "step": "Refund (simulated)",
+          "automation": "AUTOMATED_SIMULATED_PROVIDER",
+          "owner_role": "finance",
+          "note": null
+        },
+        {
+          "code": "WF18",
+          "name": "Refund and dispute",
+          "seq": 6,
+          "step": "Notification captured",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": "system",
+          "note": null
+        },
+        {
+          "code": "WF18",
+          "name": "Refund and dispute",
+          "seq": 7,
+          "step": "Closed by adjudication",
+          "automation": "ASSISTED",
+          "owner_role": "ops",
+          "note": null
+        }
+      ]
+    },
+    {
+      "code": "WF19",
+      "name": "Exception escalation",
+      "counts": {
+        "MANUAL": 0,
+        "ASSISTED": 5,
+        "PARTIALLY_AUTOMATED": 0,
+        "AUTOMATED_LOCAL": 4,
+        "AUTOMATED_SIMULATED_PROVIDER": 0,
+        "AUTOMATED_VERIFIED_STAGING": 0,
+        "BLOCKED_EXTERNAL": 0,
+        "NOT_IMPLEMENTED": 0
+      },
+      "steps": [
+        {
+          "code": "WF19",
+          "name": "Exception escalation",
+          "seq": 1,
+          "step": "Exception opened",
+          "automation": "ASSISTED",
+          "owner_role": "ops",
+          "note": null
+        },
+        {
+          "code": "WF19",
+          "name": "Exception escalation",
+          "seq": 2,
+          "step": "Severity assigned",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": "system",
+          "note": "severity defaults by kind at open"
+        },
+        {
+          "code": "WF19",
+          "name": "Exception escalation",
+          "seq": 3,
+          "step": "CLARA support draft",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": "ops",
+          "note": null
+        },
+        {
+          "code": "WF19",
+          "name": "Exception escalation",
+          "seq": 4,
+          "step": "Owner assigned",
+          "automation": "ASSISTED",
+          "owner_role": "ops",
+          "note": null
+        },
+        {
+          "code": "WF19",
+          "name": "Exception escalation",
+          "seq": 5,
+          "step": "Acknowledged",
+          "automation": "ASSISTED",
+          "owner_role": "ops",
+          "note": null
+        },
+        {
+          "code": "WF19",
+          "name": "Exception escalation",
+          "seq": 6,
+          "step": "SLA timer escalated",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": "ops",
+          "note": null
+        },
+        {
+          "code": "WF19",
+          "name": "Exception escalation",
+          "seq": 7,
+          "step": "Severity changed",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": "ops",
+          "note": null
+        },
+        {
+          "code": "WF19",
+          "name": "Exception escalation",
+          "seq": 8,
+          "step": "Resolved with root cause",
+          "automation": "ASSISTED",
+          "owner_role": "ops",
+          "note": null
+        },
+        {
+          "code": "WF19",
+          "name": "Exception escalation",
+          "seq": 9,
+          "step": "Closed",
+          "automation": "ASSISTED",
+          "owner_role": "ops",
+          "note": null
+        }
+      ]
+    },
+    {
+      "code": "WF20",
+      "name": "Founder daily close",
+      "counts": {
+        "MANUAL": 0,
+        "ASSISTED": 1,
+        "PARTIALLY_AUTOMATED": 0,
+        "AUTOMATED_LOCAL": 2,
+        "AUTOMATED_SIMULATED_PROVIDER": 0,
+        "AUTOMATED_VERIFIED_STAGING": 0,
+        "BLOCKED_EXTERNAL": 0,
+        "NOT_IMPLEMENTED": 1
+      },
+      "steps": [
+        {
+          "code": "WF20",
+          "name": "Founder daily close",
+          "seq": 1,
+          "step": "Day closed (outbox, ledger and KPI aggregation)",
+          "automation": "ASSISTED",
+          "owner_role": "ops",
+          "note": "started by operations; no scheduled close yet"
+        },
+        {
+          "code": "WF20",
+          "name": "Founder daily close",
+          "seq": 2,
+          "step": "SAGE founder briefing",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": "hq",
+          "note": null
+        },
+        {
+          "code": "WF20",
+          "name": "Founder daily close",
+          "seq": 3,
+          "step": "FINN reconciliation case",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": "finance",
+          "note": null
+        },
+        {
+          "code": "WF20",
+          "name": "Founder daily close",
+          "seq": 4,
+          "step": "Capacity release",
+          "automation": "NOT_IMPLEMENTED",
+          "owner_role": "ops",
+          "note": "availability windows simply lapse"
+        }
+      ]
+    },
+    {
+      "code": "WF21",
+      "name": "Agent governance",
+      "counts": {
+        "MANUAL": 1,
+        "ASSISTED": 2,
+        "PARTIALLY_AUTOMATED": 0,
+        "AUTOMATED_LOCAL": 6,
+        "AUTOMATED_SIMULATED_PROVIDER": 0,
+        "AUTOMATED_VERIFIED_STAGING": 0,
+        "BLOCKED_EXTERNAL": 0,
+        "NOT_IMPLEMENTED": 1
+      },
+      "steps": [
+        {
+          "code": "WF21",
+          "name": "Agent governance",
+          "seq": 1,
+          "step": "Recommendation within policy",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": "hq",
+          "note": null
+        },
+        {
+          "code": "WF21",
+          "name": "Agent governance",
+          "seq": 2,
+          "step": "Escalated for human approval",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": "hq",
+          "note": null
+        },
+        {
+          "code": "WF21",
+          "name": "Agent governance",
+          "seq": 3,
+          "step": "Escalation event",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": "hq",
+          "note": null
+        },
+        {
+          "code": "WF21",
+          "name": "Agent governance",
+          "seq": 4,
+          "step": "Denied by policy",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": "hq",
+          "note": null
+        },
+        {
+          "code": "WF21",
+          "name": "Agent governance",
+          "seq": 5,
+          "step": "Kill switch engaged",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": "hq",
+          "note": null
+        },
+        {
+          "code": "WF21",
+          "name": "Agent governance",
+          "seq": 6,
+          "step": "Agent run failed",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": "hq",
+          "note": null
+        },
+        {
+          "code": "WF21",
+          "name": "Agent governance",
+          "seq": 7,
+          "step": "Approved by a human",
+          "automation": "ASSISTED",
+          "owner_role": "hq",
+          "note": null
+        },
+        {
+          "code": "WF21",
+          "name": "Agent governance",
+          "seq": 8,
+          "step": "Rejected by a human",
+          "automation": "ASSISTED",
+          "owner_role": "hq",
+          "note": null
+        },
+        {
+          "code": "WF21",
+          "name": "Agent governance",
+          "seq": 9,
+          "step": "Authorized command",
+          "automation": "MANUAL",
+          "owner_role": "hq",
+          "note": "approved recommendations are executed by a person through the governed RPC"
+        },
+        {
+          "code": "WF21",
+          "name": "Agent governance",
+          "seq": 10,
+          "step": "Outcome feedback",
+          "automation": "NOT_IMPLEMENTED",
+          "owner_role": "hq",
+          "note": null
+        }
+      ]
+    },
+    {
+      "code": "WF22",
+      "name": "Document expiration",
+      "counts": {
+        "MANUAL": 0,
+        "ASSISTED": 4,
+        "PARTIALLY_AUTOMATED": 0,
+        "AUTOMATED_LOCAL": 1,
+        "AUTOMATED_SIMULATED_PROVIDER": 0,
+        "AUTOMATED_VERIFIED_STAGING": 0,
+        "BLOCKED_EXTERNAL": 0,
+        "NOT_IMPLEMENTED": 2
+      },
+      "steps": [
+        {
+          "code": "WF22",
+          "name": "Document expiration",
+          "seq": 1,
+          "step": "Expiration threshold timer",
+          "automation": "NOT_IMPLEMENTED",
+          "owner_role": "system",
+          "note": "no expiry reminder timer yet"
+        },
+        {
+          "code": "WF22",
+          "name": "Document expiration",
+          "seq": 2,
+          "step": "Renewal notification intent",
+          "automation": "NOT_IMPLEMENTED",
+          "owner_role": "system",
+          "note": null
+        },
+        {
+          "code": "WF22",
+          "name": "Document expiration",
+          "seq": 3,
+          "step": "Documents expired",
+          "automation": "ASSISTED",
+          "owner_role": "ops",
+          "note": null
+        },
+        {
+          "code": "WF22",
+          "name": "Document expiration",
+          "seq": 4,
+          "step": "Insurance expired",
+          "automation": "ASSISTED",
+          "owner_role": "ops",
+          "note": null
+        },
+        {
+          "code": "WF22",
+          "name": "Document expiration",
+          "seq": 5,
+          "step": "Dispatch restriction",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": "system",
+          "note": "expired eligibility excludes the courier from ranking and offers"
+        },
+        {
+          "code": "WF22",
+          "name": "Document expiration",
+          "seq": 6,
+          "step": "Documents re-verified",
+          "automation": "ASSISTED",
+          "owner_role": "ops",
+          "note": null
+        },
+        {
+          "code": "WF22",
+          "name": "Document expiration",
+          "seq": 7,
+          "step": "Insurance re-verified",
+          "automation": "ASSISTED",
+          "owner_role": "ops",
+          "note": null
+        }
+      ]
+    },
+    {
+      "code": "WF23",
+      "name": "Provider failure",
+      "counts": {
+        "MANUAL": 0,
+        "ASSISTED": 0,
+        "PARTIALLY_AUTOMATED": 0,
+        "AUTOMATED_LOCAL": 4,
+        "AUTOMATED_SIMULATED_PROVIDER": 0,
+        "AUTOMATED_VERIFIED_STAGING": 0,
+        "BLOCKED_EXTERNAL": 1,
+        "NOT_IMPLEMENTED": 0
+      },
+      "steps": [
+        {
+          "code": "WF23",
+          "name": "Provider failure",
+          "seq": 1,
+          "step": "Provider attempt failed",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": "system",
+          "note": null
+        },
+        {
+          "code": "WF23",
+          "name": "Provider failure",
+          "seq": 2,
+          "step": "Deferred (quiet hours)",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": "system",
+          "note": null
+        },
+        {
+          "code": "WF23",
+          "name": "Provider failure",
+          "seq": 3,
+          "step": "Held: external channel disabled",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": "system",
+          "note": "external providers are disabled; nothing is sent"
+        },
+        {
+          "code": "WF23",
+          "name": "Provider failure",
+          "seq": 4,
+          "step": "Delivered in app (approved fallback)",
+          "automation": "AUTOMATED_LOCAL",
+          "owner_role": "system",
+          "note": null
+        },
+        {
+          "code": "WF23",
+          "name": "Provider failure",
+          "seq": 5,
+          "step": "Provider reconciliation",
+          "automation": "BLOCKED_EXTERNAL",
+          "owner_role": "ops",
+          "note": "no provider account exists"
+        }
+      ]
+    },
+    {
+      "code": "WF24",
+      "name": "Business continuity",
+      "counts": {
+        "MANUAL": 1,
+        "ASSISTED": 0,
+        "PARTIALLY_AUTOMATED": 1,
+        "AUTOMATED_LOCAL": 0,
+        "AUTOMATED_SIMULATED_PROVIDER": 0,
+        "AUTOMATED_VERIFIED_STAGING": 0,
+        "BLOCKED_EXTERNAL": 1,
+        "NOT_IMPLEMENTED": 2
+      },
+      "steps": [
+        {
+          "code": "WF24",
+          "name": "Business continuity",
+          "seq": 1,
+          "step": "Founder unavailable",
+          "automation": "NOT_IMPLEMENTED",
+          "owner_role": "hq",
+          "note": null
+        },
+        {
+          "code": "WF24",
+          "name": "Business continuity",
+          "seq": 2,
+          "step": "Backup operator notification intent",
+          "automation": "NOT_IMPLEMENTED",
+          "owner_role": "hq",
+          "note": null
+        },
+        {
+          "code": "WF24",
+          "name": "Business continuity",
+          "seq": 3,
+          "step": "Authorized handover",
+          "automation": "BLOCKED_EXTERNAL",
+          "owner_role": "hq",
+          "note": "no backup operator is staffed"
+        },
+        {
+          "code": "WF24",
+          "name": "Business continuity",
+          "seq": 4,
+          "step": "Pending work review",
+          "automation": "MANUAL",
+          "owner_role": "ops",
+          "note": "the workflow monitor lists open, waiting, failed and stuck work"
+        },
+        {
+          "code": "WF24",
+          "name": "Business continuity",
+          "seq": 5,
+          "step": "Unstaffed-operation controls",
+          "automation": "PARTIALLY_AUTOMATED",
+          "owner_role": "system",
+          "note": "live dispatch, payments and outreach stay disabled; alerts still evaluate"
+        }
+      ]
+    },
+    {
+      "code": "WF25",
+      "name": "Commercial readiness",
+      "counts": {
+        "MANUAL": 1,
+        "ASSISTED": 6,
+        "PARTIALLY_AUTOMATED": 0,
+        "AUTOMATED_LOCAL": 0,
+        "AUTOMATED_SIMULATED_PROVIDER": 0,
+        "AUTOMATED_VERIFIED_STAGING": 0,
+        "BLOCKED_EXTERNAL": 0,
+        "NOT_IMPLEMENTED": 0
+      },
+      "steps": [
+        {
+          "code": "WF25",
+          "name": "Commercial readiness",
+          "seq": 1,
+          "step": "Evidence submitted",
+          "automation": "ASSISTED",
+          "owner_role": "hq",
+          "note": null
+        },
+        {
+          "code": "WF25",
+          "name": "Commercial readiness",
+          "seq": 2,
+          "step": "Verified by a reviewer",
+          "automation": "ASSISTED",
+          "owner_role": "hq",
+          "note": null
+        },
+        {
+          "code": "WF25",
+          "name": "Commercial readiness",
+          "seq": 3,
+          "step": "Requirement passed",
+          "automation": "ASSISTED",
+          "owner_role": "hq",
+          "note": null
+        },
+        {
+          "code": "WF25",
+          "name": "Commercial readiness",
+          "seq": 4,
+          "step": "Requirement failed",
+          "automation": "ASSISTED",
+          "owner_role": "hq",
+          "note": null
+        },
+        {
+          "code": "WF25",
+          "name": "Commercial readiness",
+          "seq": 5,
+          "step": "Requirement blocked",
+          "automation": "ASSISTED",
+          "owner_role": "hq",
+          "note": null
+        },
+        {
+          "code": "WF25",
+          "name": "Commercial readiness",
+          "seq": 6,
+          "step": "Release assessment",
+          "automation": "ASSISTED",
+          "owner_role": "hq",
+          "note": "gate-level decision (record_gate_decision)"
+        },
+        {
+          "code": "WF25",
+          "name": "Commercial readiness",
+          "seq": 7,
+          "step": "Independent approval",
+          "automation": "MANUAL",
+          "owner_role": "hq",
+          "note": "never automatic; requires a reviewer other than the implementer"
+        }
+      ]
+    }
+  ],
+  "step_totals": {
+    "MANUAL": 5,
+    "ASSISTED": 105,
+    "PARTIALLY_AUTOMATED": 1,
+    "AUTOMATED_LOCAL": 71,
+    "AUTOMATED_SIMULATED_PROVIDER": 10,
+    "AUTOMATED_VERIFIED_STAGING": 0,
+    "BLOCKED_EXTERNAL": 2,
+    "NOT_IMPLEMENTED": 10
+  }
+}

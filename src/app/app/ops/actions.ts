@@ -109,3 +109,24 @@ export async function exceptionAction(f: FormData) {
     return `Exception ${op} recorded.`;
   });
 }
+
+/** B58: route controls that already existed in the database (B08/B09) with no operator surface. */
+export async function routeControl(f: FormData) {
+  return act(P, async () => {
+    const op = str(f, "op"), reason = str(f, "reason");
+    if (reason.length < 3) throw new Error("Give a reason (at least 3 characters).");
+    if (op === "cancel") { await asUser((q) => q("select public.cancel_route_plan($1, $2)", [str(f, "route"), reason])); return "Route cancelled; its orders are released for the next plan."; }
+    if (op === "reassign") { await asUser((q) => q("select public.reassign_route($1, $2)", [str(f, "route"), reason])); return "Route released from its courier and re-offered on the next dispatch; the courier's capacity reservation is cleared."; }
+    throw new Error("unknown route action");
+  });
+}
+
+/** B58/WF20: operating-day close. Once per day; the result records whether the day reconciled. */
+export async function closeDay(f: FormData) {
+  return act(P, async () => {
+    const day = str(f, "day");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) throw new Error("Choose a day.");
+    const r = await asUser(async (q) => (await q<{ r: { reconciled?: boolean } }>("select public.close_operating_day($1::date) r", [day]))[0]!.r);
+    return r.reconciled ? `Day ${day} closed and reconciled.` : `Day ${day} closed but NOT reconciled — see the close metrics and work the open items.`;
+  });
+}

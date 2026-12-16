@@ -1,0 +1,61 @@
+{
+  "generated_by": "tests/integration/wave-g-reliability.test.ts",
+  "environment": "local disposable database (not hosted capacity)",
+  "cases": {
+    "worker_interruption": {
+      "detected_by": "staff refresh (no worker running)",
+      "severity": "critical",
+      "cleared_by": "restart tick",
+      "history": [
+        "opened",
+        "auto_resolved"
+      ]
+    },
+    "worker_crash": {
+      "reclaimed_after_lease": true,
+      "final_status": "done",
+      "attempts": 2
+    },
+    "delayed_job": {
+      "held_until_due": true,
+      "backlog_item": "opened then auto-resolved"
+    },
+    "duplicate_workers": {
+      "events": 30,
+      "processed_once": 30,
+      "split": [
+        20,
+        10,
+        0
+      ]
+    },
+    "database_interruption": {
+      "connections_killed": 3,
+      "first_tick": "ok",
+      "event_after_recovery": "done"
+    },
+    "failed_notification": {
+      "retried": 2,
+      "dead_lettered": true,
+      "intervention": "dead_letter/high",
+      "recovered_by": "owner requeue",
+      "notification_captured": true
+    },
+    "unprocessed_settlement": {
+      "queued_after_hours": 24,
+      "recovered_by": "settle_order (finance)"
+    },
+    "sync_conflict": {
+      "outcome": "conflict:reassigned",
+      "recorded": true,
+      "reviewed_by": "dispatcher"
+    },
+    "queue": {
+      "items": 2,
+      "first": {
+        "source": "worker",
+        "severity": "critical"
+      }
+    }
+  }
+}
