@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { asUser } from "@/server/auth";
+import { optional } from "@/server/db";
 import type { RoutingConfidence } from "@/server/services/operations";
 import { Button, Card, Flash, PageHeader, StatusBadge, Table, usd, short, when, Stat } from "../../_ui/ui";
 import { assessReturn, handoverControl, closeDay, dispatch, exceptionAction, housekeeping, planRoutes, recoverFailed, respondSupport, routeControl, planCapacity } from "./actions";
@@ -12,7 +13,8 @@ export default async function Ops({ searchParams }: { searchParams: Promise<Reco
     handover: (await q<{ id: string; status: string; unavailable_until: Date; ack_due_at: Date | null; checklist: Record<string, { label: string; done: boolean }>; pending_snapshot: Record<string, number | string> }>(
       "select id::text, status, unavailable_until, ack_due_at, checklist, pending_snapshot from public.continuity_handovers where backup_user_id = (select auth.uid()) and status in ('awaiting_acknowledgement','active') order by created_at desc limit 1"))[0] ?? null,
     delegations: (await q<{ r: string }>("select responsibility r from public.continuity_delegations where user_id = (select auth.uid()) and ended_at is null and expires_at > now()")).map((x) => x.r),
-    intakePaused: (await q<{ p: boolean }>("select coalesce((public.continuity_status() -> 'intake' ->> 'active')::boolean, false) p").catch(() => [{ p: false }]))[0]?.p ?? false,
+    // null = unknown (query failed or no recorded state): never presented as open. Pausing is idempotent, so it stays available.
+    intakePaused: (await optional(q, "ops.intake_status", [], (o) => o<{ p: boolean | null }>("select (public.continuity_status() -> 'intake' ->> 'active')::boolean p")))[0]?.p ?? null,
     territories: await q<{ id: string; name: string; ready: number }>(
       "select t.id::text, t.name, (select count(*)::int from public.delivery_orders o where o.territory_id = t.id and o.status = 'ready_for_pickup' and o.route_id is null) ready from public.territories t where t.status in ('pilot','active') order by name"),
     routes: await q<{ id: string; status: string; planned_start: Date; total_miles: string; revenue_cents: number; target_courier_pay_cents: number; courier_pay_cents: number | null; orders: number; open_offers: number; economic_status: string; economic_reasons: string[] | null; rc: RoutingConfidence }>(
@@ -131,6 +133,8 @@ export default async function Ops({ searchParams }: { searchParams: Promise<Reco
                 {!v.done && d.handover!.status === "awaiting_acknowledgement" && <form action={handoverControl}><input type="hidden" name="op" value="item" /><input type="hidden" name="id" value={d.handover!.id} /><input type="hidden" name="item" value={k} /><Button variant="ghost">Mark done</Button></form>}</li>))}</ul>
             {d.handover.status === "awaiting_acknowledgement" && <form action={handoverControl} className="mt-2"><input type="hidden" name="op" value="ack" /><input type="hidden" name="id" value={d.handover.id} /><Button>Acknowledge handover</Button></form>}
             {d.delegations.length > 0 && <p className="mt-2 text-xs text-cloud/60">Delegated: {d.delegations.join(", ").replaceAll("_", " ")}. Hard stops: no money movement, pricing, payouts, permissions, outreach or hosted changes; call the founder.</p>}
+            {d.delegations.includes("intake_control") && d.intakePaused === null && (
+              <p role="alert" className="mt-2 text-sm text-amber-300">Intake status unknown: it could not be loaded. You can still pause new intake; reload before reopening it.</p>)}
             {d.delegations.includes("intake_control") && (
               <form action={handoverControl} className="mt-2 flex flex-wrap items-end gap-2"><input type="hidden" name="op" value="intake" /><input type="hidden" name="pause" value={d.intakePaused ? "0" : "1"} />
                 <label className="min-w-60 flex-1">Intake reason<input name="reason" required minLength={5} /></label><Button variant="ghost">{d.intakePaused ? "Reopen intake" : "Pause new intake"}</Button></form>)}

@@ -50,6 +50,28 @@ async function tx<T>(setup: (c: pg.PoolClient) => Promise<void>, fn: (q: Q) => P
   }
 }
 
+/**
+ * Run a query whose failure must not fail the surrounding unit of work, returning `fallback` instead. A bare `.catch()` on q()
+ * cannot do this: PostgreSQL rejects every later statement in the transaction once one has failed. The savepoint undoes only
+ * this work. Await it before issuing other queries on the same q. The failure is logged, so a fallback is never silent.
+ */
+export async function optional<T>(q: Q, label: string, fallback: T, fn: (q: Q) => Promise<T>): Promise<T> {
+  await q("savepoint optional_query");
+  let out: T;
+  try {
+    out = await fn(q);
+  } catch (e) {
+    // If the connection itself is gone this throws too, and the whole unit of work fails as it should.
+    await q("rollback to savepoint optional_query");
+    await q("release savepoint optional_query");
+    const err = e as { message?: string; code?: string };
+    console.warn(JSON.stringify({ level: "warn", msg: "optional query failed", query: label, code: err.code, error: err.message, at: new Date().toISOString() }));
+    return fallback;
+  }
+  await q("release savepoint optional_query");
+  return out;
+}
+
 export function withUser<T>(actor: Actor, fn: (q: Q) => Promise<T>) {
   return tx(async (c) => {
     const claims = JSON.stringify({ sub: actor.sub, email: actor.email, aal: actor.aal ?? "aal1", role: "authenticated" });
