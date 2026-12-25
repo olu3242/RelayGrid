@@ -32,6 +32,8 @@ Evidence classes:
 ## 2. Fail-closed and configuration errors (locally verified)
 
 - With `AUTH_MODE=supabase` and configuration missing, the app refuses to start and names each missing variable. There is no local fallback (`env-auth-mode.test.ts`).
+- `APP_ENV` and `AUTH_MODE` are required and have no default, so a host that omits either refuses to start instead of enabling synthetic sign-in (`env-auth-mode.test.ts`).
+- `AUTH_MODE=local` also refuses any database that is not on the same machine (localhost or a unix socket), whatever `APP_ENV` says (`env-auth-mode.test.ts`).
 - Synthetic sign-in is refused in staging. Production is NO-GO in code (`env-auth-mode.test.ts`).
 - Configuration is rejected in these cases (`supabase-auth.test.ts`):
   - plain `http`;

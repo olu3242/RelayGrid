@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 // B22: environment selection fails closed. Hosted mode without configuration refuses to start; local sign-in is
 // refused outside local/CI; production is NO-GO.
+const LOCAL_DB = "postgresql://postgres@localhost:5432/relaygrid";
 const base = { DATABASE_URL: "postgres://x", SESSION_SECRET: "k".repeat(40) };
 const load = async (extra: Record<string, string>) => {
   vi.resetModules();
@@ -32,5 +33,24 @@ describe("env() authentication mode", () => {
     await expect(load({ AUTH_MODE: "local", APP_ENV: "staging" })).rejects.toThrow(/forbidden outside local\/CI/);
     await expect(load({ AUTH_MODE: "supabase", APP_ENV: "production", SUPABASE_URL: "https://abc.supabase.co", SUPABASE_ANON_KEY: "a",
       AUTH_SITE_URL: "https://x.test", SUPABASE_JWT_SECRET: "j".repeat(40) })).rejects.toThrow(/NO-GO/);
+  });
+  it("a host that forgot APP_ENV or AUTH_MODE refuses to start instead of becoming a local install", async () => {
+    vi.stubEnv("APP_ENV", undefined); vi.stubEnv("AUTH_MODE", undefined);
+    await expect(load({ DATABASE_URL: LOCAL_DB })).rejects.toThrow(/AUTH_MODE is required[\s\S]*APP_ENV is required/);
+    await expect(load({ DATABASE_URL: LOCAL_DB, AUTH_MODE: "local" })).rejects.toThrow(/APP_ENV is required/);
+    vi.stubEnv("AUTH_MODE", undefined);
+    await expect(load({ DATABASE_URL: LOCAL_DB, APP_ENV: "local" })).rejects.toThrow(/AUTH_MODE is required/);
+    await expect(load({ DATABASE_URL: LOCAL_DB, APP_ENV: "local", AUTH_MODE: "" })).rejects.toThrow(/AUTH_MODE is required/);
+  });
+  it("local sign-in works only against a database on this machine", async () => {
+    vi.stubEnv("PGHOST", undefined);
+    for (const url of [LOCAL_DB, "postgresql://u@127.0.0.1:5432/d", "postgresql://u@[::1]/d", "postgresql://u@localhost/d?host=/tmp/x&port=55433"])
+      await expect(load({ APP_ENV: "local", AUTH_MODE: "local", DATABASE_URL: url }), url).resolves.toMatchObject({ AUTH_MODE: "local" });
+    for (const url of ["postgresql://u:p@db.abc.supabase.co:5432/postgres", "postgresql://u@localhost/d?host=db.abc.supabase.co", "postgresql://u@127.evil.test/d",
+      "postgresql://u@localhost.evil.test/d", "postgresql://u@10.0.0.5/d"])
+      for (const APP_ENV of ["local", "ci"])
+        await expect(load({ APP_ENV, AUTH_MODE: "local", DATABASE_URL: url }), url).rejects.toThrow(/requires a database on this machine/);
+    vi.stubEnv("PGHOST", "db.abc.supabase.co");
+    await expect(load({ APP_ENV: "local", AUTH_MODE: "local", DATABASE_URL: "postgresql:///d" })).rejects.toThrow(/requires a database on this machine/);
   });
 });
