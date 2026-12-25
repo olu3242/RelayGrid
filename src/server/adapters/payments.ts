@@ -39,6 +39,36 @@ export function verifyWebhook(body: string, header: string | null, secret: strin
   return { ok: true };
 }
 
+/**
+ * B80: what a provider can do is declared, and anything outside it fails explicitly (never silently converts or no-ops).
+ * Only USD is supported: amounts are integer minor units and no FX conversion exists anywhere in the platform.
+ */
+export const SUPPORTED_CURRENCIES = ["USD"] as const;
+export type Capability = "authorize" | "capture" | "refund" | "dispute" | "payout" | "list_transactions" | "multi_currency";
+export const PROVIDER_CAPABILITIES: Record<string, readonly Capability[]> = {
+  simulated: ["authorize", "capture", "refund", "dispute", "payout", "list_transactions"],
+};
+export class UnsupportedProviderOperation extends Error {
+  constructor(readonly kind: "currency" | "capability" | "provider", message: string) { super(message); this.name = "UnsupportedProviderOperation"; }
+}
+export function assertCurrency(currency: string): asserts currency is (typeof SUPPORTED_CURRENCIES)[number] {
+  if (!(SUPPORTED_CURRENCIES as readonly string[]).includes(currency))
+    throw new UnsupportedProviderOperation("currency", `currency ${currency} is not supported (USD only; no conversion is performed)`);
+}
+export function assertCapability(provider: string, cap: Capability) {
+  const caps = PROVIDER_CAPABILITIES[provider];
+  if (!caps) throw new UnsupportedProviderOperation("provider", `payment provider ${provider} is not integrated (BLK-003)`);
+  if (!caps.includes(cap)) throw new UnsupportedProviderOperation("capability", `payment provider ${provider} does not support ${cap}`);
+}
+
+/** The provider's own record of a transaction, as a pull (list) API returns it. */
+export interface ProviderTransaction { id: string; type: string; intent_id?: string; payout_id?: string; to: string; amount_cents?: number; currency: string; created_at: string }
+export function toTransaction(ev: ProviderEvent, at: Date, currency = "USD"): ProviderTransaction {
+  assertCurrency(currency);
+  return { id: ev.id, type: ev.type, ...(ev.intentId ? { intent_id: ev.intentId } : {}), ...(ev.payoutId ? { payout_id: ev.payoutId } : {}),
+    to: ev.to, ...(ev.amountCents !== undefined ? { amount_cents: ev.amountCents } : {}), currency, created_at: at.toISOString() };
+}
+
 export interface ProviderEvent { id: string; type: string; intentId?: string; payoutId?: string; to: string; amountCents?: number; providerRef: string }
 
 /**
@@ -47,7 +77,8 @@ export interface ProviderEvent { id: string; type: string; intentId?: string; pa
  */
 export class SimulatedPaymentProvider {
   readonly id = "simulated";
-  authorize(intentId: string, amountCents: number, opts: { decline?: boolean } = {}): ProviderEvent {
+  authorize(intentId: string, amountCents: number, opts: { decline?: boolean; currency?: string } = {}): ProviderEvent {
+    assertCurrency(opts.currency ?? "USD");
     return { id: `sim_${intentId}_auth`, type: opts.decline ? "payment.failed" : "payment.authorized", intentId, to: opts.decline ? "FAILED" : "AUTHORIZED", amountCents, providerRef: `sim_pi_${intentId.slice(0, 8)}` };
   }
   capture(intentId: string, amountCents: number): ProviderEvent {

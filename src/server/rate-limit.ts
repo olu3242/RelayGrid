@@ -21,11 +21,7 @@ export function rateSubject(scope: RateScope, raw: string, salt = process.env.RA
   return createHash("sha256").update(`${salt}|${scope}|${raw.trim().toLowerCase()}`).digest("hex");
 }
 
-/** First address in X-Forwarded-For (set by the hosting proxy), else X-Real-IP, else a constant bucket. */
-export function clientAddress(h: Headers): string {
-  const xff = h.get("x-forwarded-for")?.split(",")[0]?.trim();
-  return xff || h.get("x-real-ip")?.trim() || "unknown-client";
-}
+export { clientAddress, normalizeAddress, proxyTrust, UNATTRIBUTED, type ProxyTrust } from "./client-address";
 
 export async function hit(scope: RateScope, raw: string): Promise<{ allowed: boolean; remaining: number; retryAfterSeconds: number }> {
   try {

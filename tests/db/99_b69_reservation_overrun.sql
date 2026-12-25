@@ -16,7 +16,7 @@ begin
   perform t.as_service('00000000-0000-0000-0000-0000000000f2');
   perform public.record_quote(v, (select version from public.delivery_orders where id = v), jsonb_build_object(
     'pricing_version',(public.active_policy('merchant_pricing')).version,'compensation_version',(public.active_policy('courier_compensation')).version,'inputs','{}'::jsonb,'breakdown',jsonb_build_object('metrics',t.quote_metrics(v)),
-    'price_cents',1899,'courier_pay_cents',t.floor_pay(v,1300),'variable_costs_cents',0,'contribution_cents',599,'distance_source','approximate','economically_viable',true));
+    'price_cents',2899,'courier_pay_cents',t.floor_pay(v,1300),'variable_costs_cents',0,'contribution_cents',599,'distance_source','approximate','economically_viable',true));
   perform t.as_user(who);
   perform public.transition_order(v, 'confirmed'); perform public.transition_order(v, 'ready_for_pickup');
   perform t.as_service('00000000-0000-0000-0000-0000000000f2');
@@ -52,8 +52,8 @@ select t.as_service('00000000-0000-0000-0000-0000000000f2');
 insert into ids values ('a1', t.ready_order('OVR-1')), ('a2', t.ready_order('OVR-2')), ('b1', t.ready_order('OVR-3')), ('b2', t.ready_order('OVR-4'));
 insert into ids values ('ra', t.plan2(t.id('a1'), t.id('a2'), '5 minutes')), ('rb', t.plan2(t.id('b1'), t.id('b2'), '40 minutes'));
 select public.revalidate_route_economics(t.id('ra'), 1700); select public.revalidate_route_economics(t.id('rb'), 1700);
-insert into ids values ('offa', public.create_route_offer(t.id('ra'), '00000000-0000-0000-0000-0000000000e1', 1700)),
-                       ('offb', public.create_route_offer(t.id('rb'), '00000000-0000-0000-0000-0000000000e1', 1700));
+insert into ids values ('offa', public.create_route_offer(t.id('ra'), '00000000-0000-0000-0000-0000000000e1', t.offer_pay(t.id('ra'), '00000000-0000-0000-0000-0000000000e1'))),
+                       ('offb', public.create_route_offer(t.id('rb'), '00000000-0000-0000-0000-0000000000e1', t.offer_pay(t.id('rb'), '00000000-0000-0000-0000-0000000000e1')));
 select t.as_user('00000000-0000-0000-0000-0000000000e1');
 select public.accept_offer(t.id('offa')); select public.accept_offer(t.id('offb'));
 select public.transition_order(o, 'arrived_pickup') from unnest(array[t.id('a1'), t.id('a2')]) o;

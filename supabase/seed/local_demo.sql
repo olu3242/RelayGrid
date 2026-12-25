@@ -2,6 +2,9 @@
 -- Enables synthetic courier verification and disables MFA enforcement for local development only.
 update app_private.settings set value = 'true' where key = 'allow_synthetic_verification';
 update app_private.settings set value = 'false' where key = 'enforce_mfa_for_privileged';
+-- B77: the local demo keeps the operating-day close manual (the E2E exercises the operator path); the worker scheduler is
+-- verified by tests that enable it explicitly. Hosted default: enabled.
+update app_private.settings set value = jsonb_set(value, '{enabled}', 'false') where key = 'day_close_schedule';
 insert into auth.users values
  ('00000000-0000-0000-0000-0000000000f1','hq@relaygrid.test'), ('00000000-0000-0000-0000-0000000000f2','ops@relaygrid.test'),
  ('00000000-0000-0000-0000-0000000000f3','finance@relaygrid.test'),

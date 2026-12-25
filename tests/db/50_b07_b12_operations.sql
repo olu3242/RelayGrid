@@ -16,7 +16,7 @@ begin
   perform t.as_service('00000000-0000-0000-0000-0000000000f2');
   perform public.record_quote(v, (select version from public.delivery_orders where id = v), jsonb_build_object(
     'pricing_version',(public.active_policy('merchant_pricing')).version,'compensation_version',(public.active_policy('courier_compensation')).version,'inputs','{}'::jsonb,'breakdown',jsonb_build_object('metrics',t.quote_metrics(v)),
-    'price_cents',1899,'courier_pay_cents',t.floor_pay(v,1300),'variable_costs_cents',0,'contribution_cents',599,'distance_source','approximate','economically_viable',true));
+    'price_cents',2899,'courier_pay_cents',t.floor_pay(v,1300),'variable_costs_cents',0,'contribution_cents',599,'distance_source','approximate','economically_viable',true));
   perform t.as_user('00000000-0000-0000-0000-0000000000a2');
   perform public.transition_order(v, 'confirmed'); perform public.transition_order(v, 'ready_for_pickup');
   perform t.as_service('00000000-0000-0000-0000-0000000000f2');
@@ -70,8 +70,8 @@ select t.throws(format($$select public.create_route_offer(%L, '00000000-0000-000
   'guaranteed pay 200 below minimum 700', 'G06: $2 offer blocked from dispatch');
 select t.throws(format($$select public.create_route_offer(%L, '00000000-0000-0000-0000-0000000000e1', 1200)$$, t.id('r1')),
   'estimated net', 'offer below net hourly floor blocked');
-insert into ids values ('off1', public.create_route_offer(t.id('r1'), '00000000-0000-0000-0000-0000000000e1', 1300));
-insert into ids values ('off2', public.create_route_offer(t.id('r1'), '00000000-0000-0000-0000-0000000000e2', 1300));
+insert into ids values ('off1', public.create_route_offer(t.id('r1'), '00000000-0000-0000-0000-0000000000e1', t.offer_pay(t.id('r1'), '00000000-0000-0000-0000-0000000000e1')));
+insert into ids values ('off2', public.create_route_offer(t.id('r1'), '00000000-0000-0000-0000-0000000000e2', t.offer_pay(t.id('r1'), '00000000-0000-0000-0000-0000000000e2')));
 select t.ok((select disclosure ?& array['guaranteed_pay_cents','total_miles','pickup_miles','stops','est_minutes','est_gross_hourly_cents',
   'pickup_zones','dropoff_zones','package_requirements','max_expected_wait_minutes'] and simulated from public.route_offers where id=t.id('off1')),
   'offer discloses pay, distance, stops, duration, zones, requirements, waiting, hourly');
@@ -121,13 +121,13 @@ select t.ok((select status from public.routes where id=t.id('r1'))='planned' and
   'G08: route back to planning, capacity released');
 select t.ok(exists (select 1 from public.exceptions where order_id=t.id('o1') and kind='courier_cancellation' and severity='sev2' and status='open'),
   'G08: courier cancellation opened sev2 exception automatically');
-insert into ids values ('off3', public.create_route_offer(t.id('r1'), '00000000-0000-0000-0000-0000000000e1', 1300));
+insert into ids values ('off3', public.create_route_offer(t.id('r1'), '00000000-0000-0000-0000-0000000000e1', t.offer_pay(t.id('r1'), '00000000-0000-0000-0000-0000000000e1')));
 select t.as_user('00000000-0000-0000-0000-0000000000e1');
 select public.accept_offer(t.id('off3'));
 -- capacity: overlapping second route for same courier
 insert into ids values ('o2', t.ready_order('R-2', '{"window_start":"2026-01-01T15:00:00Z","window_end":"2026-01-01T16:00:00Z"}'));
 insert into ids values ('r2', t.plan(t.id('o2')));
-insert into ids values ('off4', public.create_route_offer(t.id('r2'), '00000000-0000-0000-0000-0000000000e1', 1300));
+insert into ids values ('off4', public.create_route_offer(t.id('r2'), '00000000-0000-0000-0000-0000000000e1', t.offer_pay(t.id('r2'), '00000000-0000-0000-0000-0000000000e1')));
 select t.as_user('00000000-0000-0000-0000-0000000000e1');
 select t.throws(format($$select public.accept_offer(%L)$$, t.id('off4')), 'already committed', 'courier cannot hold overlapping assignments');
 -- G07: rejection is free
@@ -199,8 +199,8 @@ select t.as_user('00000000-0000-0000-0000-0000000000f3');
 select public.settle_order(t.id('o1'));
 select t.throws(format($$select public.settle_order(%L)$$, t.id('o1')), 'only delivered', 'double settlement blocked');
 select t.ok((select sum(balance_cents) from public.trial_balance())=0, 'trial balance nets to zero');
-select t.ok((select balance_cents from public.trial_balance() where account_code='4000')=-1899
-  and (select balance_cents from public.trial_balance() where account_code='2000')=-1300, 'revenue and courier payable recognized');
+select t.ok((select balance_cents from public.trial_balance() where account_code='4000')=-2899
+  and (select balance_cents from public.trial_balance() where account_code='2000')=-(select courier_pay_cents from public.routes where id=t.id('r1')), 'revenue and courier payable recognized');
 select public.record_tip(t.id('o1'), 300, 'tip-0001');
 select public.record_tip(t.id('o1'), 300, 'tip-0001');
 select t.ok((select balance_cents from public.trial_balance() where account_code='2300')=-300, 'tip idempotent, 100% to courier');
@@ -215,9 +215,9 @@ select t.throws($$update public.journal_lines set amount_cents = 1$$, 'append-on
 -- G13 duplicate payment callback
 create temp table pay (k text, v jsonb); grant all on pay to public;
 insert into pay select 'a', public.ingest_payment_event('simulated','evt_001','charge.succeeded',
-  jsonb_build_object('organization_id','10000000-0000-0000-0000-00000000000a','order_id',t.id('o1'),'amount_cents',1899,'fee_cents',85), true);
+  jsonb_build_object('organization_id','10000000-0000-0000-0000-00000000000a','order_id',t.id('o1'),'amount_cents',2899,'fee_cents',85), true);
 insert into pay select 'b', public.ingest_payment_event('simulated','evt_001','charge.succeeded',
-  jsonb_build_object('organization_id','10000000-0000-0000-0000-00000000000a','order_id',t.id('o1'),'amount_cents',1899,'fee_cents',85), true);
+  jsonb_build_object('organization_id','10000000-0000-0000-0000-00000000000a','order_id',t.id('o1'),'amount_cents',2899,'fee_cents',85), true);
 select t.ok((select (v->>'duplicate')::boolean from pay where k='b') and (select count(*) from public.journal_entries where kind='payment_received')=1,
   'G13: duplicate payment callback posts once');
 select t.ok((select v->'result'->>'status' from (select public.ingest_payment_event('simulated','evt_002','charge.succeeded','{}',false) v) x)='rejected',
@@ -231,7 +231,7 @@ select t.ok((select status from public.delivery_orders where id=t.id('o1'))='set
 -- B66: the batch creates payout instructions; nothing is paid until screening, finance approval and provider events
 select t.ok((select count(*) from public.payout_instructions where settlement_batch_id = t.id('batch')) = 2
   and (select bool_and(status = 'HELD') from public.payout_instructions where settlement_batch_id = t.id('batch')), 'B66: batch creates held instructions (pay + tips; no screening yet)');
-select t.ok((select balance_cents from public.trial_balance() where account_code='2000')=-1300
+select t.ok((select balance_cents from public.trial_balance() where account_code='2000')=-(select courier_pay_cents from public.routes where id=t.id('r1'))
   and (select balance_cents from public.trial_balance() where account_code='2300')=-300, 'B66: the batch itself pays nothing');
 select t.ok(public.run_settlement_batch(current_date - 1, current_date + 1) = t.id('batch')
   and (select count(*) from public.payout_instructions where settlement_batch_id = t.id('batch')) = 2, 'B66: re-running the batch creates no second instruction');
@@ -252,7 +252,7 @@ select t.ok((select balance_cents from public.trial_balance() where account_code
   and (select balance_cents from public.trial_balance() where account_code='2300')=0, 'courier pay and tips paid out (simulated) after approval');
 select t.ok((select bool_and(status = 'RECONCILED') from public.payout_instructions where settlement_batch_id = t.id('batch')), 'B66: paid instructions reconcile with their batch');
 select t.as_user('00000000-0000-0000-0000-0000000000e1');
-select t.ok((select -sum(amount_cents) from public.journal_lines where account_code in ('2000','2300') and amount_cents < 0)=1600, 'courier sees own earnings ledger');
+select t.ok((select -sum(amount_cents) from public.journal_lines where account_code in ('2000','2300') and amount_cents < 0)=(select courier_pay_cents from public.routes where id=t.id('r1')) + 300, 'courier sees own earnings ledger (pay + 300 tip)');
 select t.as_user('00000000-0000-0000-0000-0000000000b1');
 select t.ok((select count(*) from public.journal_lines)=0, 'other merchant sees no ledger lines');
 -- G14 dispute & refund

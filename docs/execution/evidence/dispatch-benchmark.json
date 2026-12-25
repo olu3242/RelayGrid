@@ -1,0 +1,933 @@
+{
+  "generated_by": "scripts/inventory/dispatch-benchmark.ts",
+  "distance_quality": "APPROXIMATE",
+  "acceptance": "assumed for a free eligible courier (both engines)",
+  "config": {
+    "seed": 7,
+    "days": 5,
+    "merchants": 8,
+    "ordersPerDay": 60,
+    "couriers": 4,
+    "scheduledShare": 0.65,
+    "serviceRadiusMiles": 14,
+    "crossCityShare": 0.08,
+    "shiftStartLocal": 510,
+    "shiftEndLocal": 1080,
+    "waveMinutes": [
+      510,
+      570,
+      630,
+      690,
+      750,
+      810,
+      870,
+      930
+    ]
+  },
+  "runs": [
+    {
+      "seed": 7,
+      "couriers": 4,
+      "wave": {
+        "engine": "wave",
+        "orders": {
+          "demanded": 300,
+          "completed": 91,
+          "delayed": 61,
+          "unserved": 40,
+          "rejected": 63,
+          "outsideBoundary": 45,
+          "carried": 272
+        },
+        "routes": 33,
+        "ordersPerRoute": 4.61,
+        "deliveriesPerEngagedHour": 1.76,
+        "engagedHours": 86.45,
+        "availableHours": 190,
+        "utilization": 0.455,
+        "emptyMileShare": 0.473,
+        "emptyBreakdown": {
+          "deadhead": 244.94,
+          "unloadedInRoute": 184.45,
+          "endOfDayReturn": 188.68
+        },
+        "totalMiles": 1306.35,
+        "courier": {
+          "meanNetPerEngagedHourCents": 2087,
+          "netPerAvailableHourCents": 918,
+          "netPerEngagedHourInclReturnCents": 1835,
+          "minPayOverFloorCents": 0
+        },
+        "contributionCents": 64242,
+        "economicsFailures": 113,
+        "releasedRoutes": 165,
+        "meanLatenessMinutesOfDelayed": 2534
+      },
+      "capacity": {
+        "engine": "capacity",
+        "orders": {
+          "demanded": 300,
+          "completed": 143,
+          "delayed": 100,
+          "unserved": 12,
+          "rejected": 0,
+          "outsideBoundary": 45,
+          "carried": 32
+        },
+        "routes": 101,
+        "ordersPerRoute": 2.41,
+        "deliveriesPerEngagedHour": 1.98,
+        "engagedHours": 122.85,
+        "availableHours": 190,
+        "utilization": 0.647,
+        "emptyMileShare": 0.455,
+        "emptyBreakdown": {
+          "deadhead": 571.34,
+          "unloadedInRoute": 16.23,
+          "endOfDayReturn": 241.51
+        },
+        "totalMiles": 1821.79,
+        "courier": {
+          "meanNetPerEngagedHourCents": 2167,
+          "netPerAvailableHourCents": 1360,
+          "netPerEngagedHourInclReturnCents": 1931,
+          "minPayOverFloorCents": 34
+        },
+        "contributionCents": 124350,
+        "economicsFailures": 0,
+        "releasedRoutes": 0,
+        "meanLatenessMinutesOfDelayed": 463
+      },
+      "tradeoffs": [
+        "capacity-aware delays more orders (100 vs 61)"
+      ]
+    },
+    {
+      "seed": 7,
+      "couriers": 6,
+      "wave": {
+        "engine": "wave",
+        "orders": {
+          "demanded": 300,
+          "completed": 76,
+          "delayed": 86,
+          "unserved": 22,
+          "rejected": 71,
+          "outsideBoundary": 45,
+          "carried": 231
+        },
+        "routes": 33,
+        "ordersPerRoute": 4.91,
+        "deliveriesPerEngagedHour": 1.79,
+        "engagedHours": 90.7,
+        "availableHours": 285,
+        "utilization": 0.318,
+        "emptyMileShare": 0.521,
+        "emptyBreakdown": {
+          "deadhead": 233.93,
+          "unloadedInRoute": 196.8,
+          "endOfDayReturn": 343.41
+        },
+        "totalMiles": 1486.69,
+        "courier": {
+          "meanNetPerEngagedHourCents": 2078,
+          "netPerAvailableHourCents": 623,
+          "netPerEngagedHourInclReturnCents": 1670,
+          "minPayOverFloorCents": 0
+        },
+        "contributionCents": 72772,
+        "economicsFailures": 147,
+        "releasedRoutes": 89,
+        "meanLatenessMinutesOfDelayed": 1946
+      },
+      "capacity": {
+        "engine": "capacity",
+        "orders": {
+          "demanded": 300,
+          "completed": 174,
+          "delayed": 78,
+          "unserved": 3,
+          "rejected": 0,
+          "outsideBoundary": 45,
+          "carried": 22
+        },
+        "routes": 111,
+        "ordersPerRoute": 2.27,
+        "deliveriesPerEngagedHour": 1.91,
+        "engagedHours": 132.13,
+        "availableHours": 285,
+        "utilization": 0.464,
+        "emptyMileShare": 0.496,
+        "emptyBreakdown": {
+          "deadhead": 664.04,
+          "unloadedInRoute": 11.67,
+          "endOfDayReturn": 366.28
+        },
+        "totalMiles": 2099.46,
+        "courier": {
+          "meanNetPerEngagedHourCents": 2164,
+          "netPerAvailableHourCents": 962,
+          "netPerEngagedHourInclReturnCents": 1843,
+          "minPayOverFloorCents": 34
+        },
+        "contributionCents": 117109,
+        "economicsFailures": 0,
+        "releasedRoutes": 0,
+        "meanLatenessMinutesOfDelayed": 371
+      },
+      "tradeoffs": []
+    },
+    {
+      "seed": 11,
+      "couriers": 4,
+      "wave": {
+        "engine": "wave",
+        "orders": {
+          "demanded": 300,
+          "completed": 121,
+          "delayed": 62,
+          "unserved": 37,
+          "rejected": 41,
+          "outsideBoundary": 39,
+          "carried": 170
+        },
+        "routes": 36,
+        "ordersPerRoute": 5.08,
+        "deliveriesPerEngagedHour": 1.77,
+        "engagedHours": 103.22,
+        "availableHours": 190,
+        "utilization": 0.543,
+        "emptyMileShare": 0.471,
+        "emptyBreakdown": {
+          "deadhead": 230.61,
+          "unloadedInRoute": 242.62,
+          "endOfDayReturn": 220.09
+        },
+        "totalMiles": 1471.64,
+        "courier": {
+          "meanNetPerEngagedHourCents": 2061,
+          "netPerAvailableHourCents": 1083,
+          "netPerEngagedHourInclReturnCents": 1817,
+          "minPayOverFloorCents": 0
+        },
+        "contributionCents": 79646,
+        "economicsFailures": 70,
+        "releasedRoutes": 126,
+        "meanLatenessMinutesOfDelayed": 2108
+      },
+      "capacity": {
+        "engine": "capacity",
+        "orders": {
+          "demanded": 300,
+          "completed": 137,
+          "delayed": 113,
+          "unserved": 11,
+          "rejected": 0,
+          "outsideBoundary": 39,
+          "carried": 42
+        },
+        "routes": 99,
+        "ordersPerRoute": 2.53,
+        "deliveriesPerEngagedHour": 1.97,
+        "engagedHours": 127.15,
+        "availableHours": 190,
+        "utilization": 0.669,
+        "emptyMileShare": 0.448,
+        "emptyBreakdown": {
+          "deadhead": 600.84,
+          "unloadedInRoute": 24.94,
+          "endOfDayReturn": 211.55
+        },
+        "totalMiles": 1867.01,
+        "courier": {
+          "meanNetPerEngagedHourCents": 2166,
+          "netPerAvailableHourCents": 1414,
+          "netPerEngagedHourInclReturnCents": 1964,
+          "minPayOverFloorCents": 16
+        },
+        "contributionCents": 130095,
+        "economicsFailures": 0,
+        "releasedRoutes": 0,
+        "meanLatenessMinutesOfDelayed": 510
+      },
+      "tradeoffs": [
+        "capacity-aware delays more orders (113 vs 62)"
+      ]
+    },
+    {
+      "seed": 11,
+      "couriers": 6,
+      "wave": {
+        "engine": "wave",
+        "orders": {
+          "demanded": 300,
+          "completed": 110,
+          "delayed": 75,
+          "unserved": 17,
+          "rejected": 59,
+          "outsideBoundary": 39,
+          "carried": 205
+        },
+        "routes": 42,
+        "ordersPerRoute": 4.4,
+        "deliveriesPerEngagedHour": 1.78,
+        "engagedHours": 104.22,
+        "availableHours": 285,
+        "utilization": 0.366,
+        "emptyMileShare": 0.529,
+        "emptyBreakdown": {
+          "deadhead": 283.05,
+          "unloadedInRoute": 211.02,
+          "endOfDayReturn": 395.12
+        },
+        "totalMiles": 1680.2,
+        "courier": {
+          "meanNetPerEngagedHourCents": 2073,
+          "netPerAvailableHourCents": 714,
+          "netPerEngagedHourInclReturnCents": 1665,
+          "minPayOverFloorCents": 0
+        },
+        "contributionCents": 76204,
+        "economicsFailures": 147,
+        "releasedRoutes": 70,
+        "meanLatenessMinutesOfDelayed": 2124
+      },
+      "capacity": {
+        "engine": "capacity",
+        "orders": {
+          "demanded": 300,
+          "completed": 177,
+          "delayed": 81,
+          "unserved": 3,
+          "rejected": 0,
+          "outsideBoundary": 39,
+          "carried": 21
+        },
+        "routes": 110,
+        "ordersPerRoute": 2.35,
+        "deliveriesPerEngagedHour": 1.94,
+        "engagedHours": 133.23,
+        "availableHours": 285,
+        "utilization": 0.467,
+        "emptyMileShare": 0.472,
+        "emptyBreakdown": {
+          "deadhead": 608.54,
+          "unloadedInRoute": 34.08,
+          "endOfDayReturn": 340.68
+        },
+        "totalMiles": 2081.77,
+        "courier": {
+          "meanNetPerEngagedHourCents": 2166,
+          "netPerAvailableHourCents": 975,
+          "netPerEngagedHourInclReturnCents": 1868,
+          "minPayOverFloorCents": 13
+        },
+        "contributionCents": 130141,
+        "economicsFailures": 0,
+        "releasedRoutes": 0,
+        "meanLatenessMinutesOfDelayed": 361
+      },
+      "tradeoffs": [
+        "capacity-aware delays more orders (81 vs 75)"
+      ]
+    },
+    {
+      "seed": 19,
+      "couriers": 4,
+      "wave": {
+        "engine": "wave",
+        "orders": {
+          "demanded": 300,
+          "completed": 83,
+          "delayed": 57,
+          "unserved": 41,
+          "rejected": 79,
+          "outsideBoundary": 40,
+          "carried": 244
+        },
+        "routes": 30,
+        "ordersPerRoute": 4.67,
+        "deliveriesPerEngagedHour": 1.76,
+        "engagedHours": 79.65,
+        "availableHours": 190,
+        "utilization": 0.419,
+        "emptyMileShare": 0.524,
+        "emptyBreakdown": {
+          "deadhead": 209.3,
+          "unloadedInRoute": 179.28,
+          "endOfDayReturn": 253.48
+        },
+        "totalMiles": 1225.52,
+        "courier": {
+          "meanNetPerEngagedHourCents": 2066,
+          "netPerAvailableHourCents": 824,
+          "netPerEngagedHourInclReturnCents": 1716,
+          "minPayOverFloorCents": 0
+        },
+        "contributionCents": 52648,
+        "economicsFailures": 117,
+        "releasedRoutes": 163,
+        "meanLatenessMinutesOfDelayed": 2274
+      },
+      "capacity": {
+        "engine": "capacity",
+        "orders": {
+          "demanded": 300,
+          "completed": 146,
+          "delayed": 106,
+          "unserved": 8,
+          "rejected": 0,
+          "outsideBoundary": 40,
+          "carried": 41
+        },
+        "routes": 104,
+        "ordersPerRoute": 2.42,
+        "deliveriesPerEngagedHour": 1.96,
+        "engagedHours": 128.33,
+        "availableHours": 190,
+        "utilization": 0.675,
+        "emptyMileShare": 0.458,
+        "emptyBreakdown": {
+          "deadhead": 612.75,
+          "unloadedInRoute": 17.06,
+          "endOfDayReturn": 242.42
+        },
+        "totalMiles": 1906.19,
+        "courier": {
+          "meanNetPerEngagedHourCents": 2166,
+          "netPerAvailableHourCents": 1422,
+          "netPerEngagedHourInclReturnCents": 1939,
+          "minPayOverFloorCents": 74
+        },
+        "contributionCents": 125458,
+        "economicsFailures": 0,
+        "releasedRoutes": 0,
+        "meanLatenessMinutesOfDelayed": 508
+      },
+      "tradeoffs": [
+        "capacity-aware delays more orders (106 vs 57)"
+      ]
+    },
+    {
+      "seed": 19,
+      "couriers": 6,
+      "wave": {
+        "engine": "wave",
+        "orders": {
+          "demanded": 300,
+          "completed": 89,
+          "delayed": 85,
+          "unserved": 11,
+          "rejected": 75,
+          "outsideBoundary": 40,
+          "carried": 195
+        },
+        "routes": 37,
+        "ordersPerRoute": 4.7,
+        "deliveriesPerEngagedHour": 1.78,
+        "engagedHours": 97.95,
+        "availableHours": 285,
+        "utilization": 0.344,
+        "emptyMileShare": 0.547,
+        "emptyBreakdown": {
+          "deadhead": 262.9,
+          "unloadedInRoute": 240.34,
+          "endOfDayReturn": 350.49
+        },
+        "totalMiles": 1559.84,
+        "courier": {
+          "meanNetPerEngagedHourCents": 2078,
+          "netPerAvailableHourCents": 675,
+          "netPerEngagedHourInclReturnCents": 1688,
+          "minPayOverFloorCents": 0
+        },
+        "contributionCents": 67299,
+        "economicsFailures": 162,
+        "releasedRoutes": 67,
+        "meanLatenessMinutesOfDelayed": 1943
+      },
+      "capacity": {
+        "engine": "capacity",
+        "orders": {
+          "demanded": 300,
+          "completed": 182,
+          "delayed": 70,
+          "unserved": 8,
+          "rejected": 0,
+          "outsideBoundary": 40,
+          "carried": 18
+        },
+        "routes": 112,
+        "ordersPerRoute": 2.25,
+        "deliveriesPerEngagedHour": 1.91,
+        "engagedHours": 132.28,
+        "availableHours": 285,
+        "utilization": 0.464,
+        "emptyMileShare": 0.508,
+        "emptyBreakdown": {
+          "deadhead": 666.68,
+          "unloadedInRoute": 24.94,
+          "endOfDayReturn": 363.08
+        },
+        "totalMiles": 2076.15,
+        "courier": {
+          "meanNetPerEngagedHourCents": 2158,
+          "netPerAvailableHourCents": 961,
+          "netPerEngagedHourInclReturnCents": 1840,
+          "minPayOverFloorCents": 0
+        },
+        "contributionCents": 116161,
+        "economicsFailures": 0,
+        "releasedRoutes": 0,
+        "meanLatenessMinutesOfDelayed": 363
+      },
+      "tradeoffs": []
+    }
+  ],
+  "v3_draft_runs": [
+    {
+      "seed": 7,
+      "couriers": 4,
+      "capacity": {
+        "engine": "capacity",
+        "orders": {
+          "demanded": 300,
+          "completed": 71,
+          "delayed": 158,
+          "unserved": 26,
+          "rejected": 0,
+          "outsideBoundary": 45,
+          "carried": 104
+        },
+        "routes": 64,
+        "ordersPerRoute": 3.58,
+        "deliveriesPerEngagedHour": 2.08,
+        "engagedHours": 110.15,
+        "availableHours": 190,
+        "utilization": 0.58,
+        "emptyMileShare": 0.419,
+        "emptyBreakdown": {
+          "deadhead": 338.81,
+          "unloadedInRoute": 28.42,
+          "endOfDayReturn": 189.5
+        },
+        "totalMiles": 1328.04,
+        "courier": {
+          "meanNetPerEngagedHourCents": 2539,
+          "netPerAvailableHourCents": 1440,
+          "netPerEngagedHourInclReturnCents": 2303,
+          "minPayOverFloorCents": 0
+        },
+        "contributionCents": 98960,
+        "economicsFailures": 0,
+        "releasedRoutes": 0,
+        "meanLatenessMinutesOfDelayed": 844
+      },
+      "wave": {
+        "engine": "wave",
+        "orders": {
+          "demanded": 300,
+          "completed": 43,
+          "delayed": 59,
+          "unserved": 4,
+          "rejected": 149,
+          "outsideBoundary": 45,
+          "carried": 311
+        },
+        "routes": 18,
+        "ordersPerRoute": 5.67,
+        "deliveriesPerEngagedHour": 1.73,
+        "engagedHours": 58.93,
+        "availableHours": 190,
+        "utilization": 0.31,
+        "emptyMileShare": 0.495,
+        "emptyBreakdown": {
+          "deadhead": 105.95,
+          "unloadedInRoute": 115.78,
+          "endOfDayReturn": 175.67
+        },
+        "totalMiles": 802.97,
+        "courier": {
+          "meanNetPerEngagedHourCents": 2276,
+          "netPerAvailableHourCents": 676,
+          "netPerEngagedHourInclReturnCents": 1920,
+          "minPayOverFloorCents": 0
+        },
+        "contributionCents": 31557,
+        "economicsFailures": 299,
+        "releasedRoutes": 40,
+        "meanLatenessMinutesOfDelayed": 2179
+      }
+    },
+    {
+      "seed": 7,
+      "couriers": 6,
+      "capacity": {
+        "engine": "capacity",
+        "orders": {
+          "demanded": 300,
+          "completed": 108,
+          "delayed": 132,
+          "unserved": 15,
+          "rejected": 0,
+          "outsideBoundary": 45,
+          "carried": 60
+        },
+        "routes": 73,
+        "ordersPerRoute": 3.29,
+        "deliveriesPerEngagedHour": 2,
+        "engagedHours": 120.17,
+        "availableHours": 285,
+        "utilization": 0.422,
+        "emptyMileShare": 0.447,
+        "emptyBreakdown": {
+          "deadhead": 405.52,
+          "unloadedInRoute": 17.64,
+          "endOfDayReturn": 277.05
+        },
+        "totalMiles": 1566.61,
+        "courier": {
+          "meanNetPerEngagedHourCents": 2546,
+          "netPerAvailableHourCents": 1042,
+          "netPerEngagedHourInclReturnCents": 2238,
+          "minPayOverFloorCents": 0
+        },
+        "contributionCents": 88321,
+        "economicsFailures": 0,
+        "releasedRoutes": 0,
+        "meanLatenessMinutesOfDelayed": 590
+      },
+      "wave": {
+        "engine": "wave",
+        "orders": {
+          "demanded": 300,
+          "completed": 47,
+          "delayed": 79,
+          "unserved": 4,
+          "rejected": 125,
+          "outsideBoundary": 45,
+          "carried": 294
+        },
+        "routes": 23,
+        "ordersPerRoute": 5.48,
+        "deliveriesPerEngagedHour": 1.75,
+        "engagedHours": 71.8,
+        "availableHours": 285,
+        "utilization": 0.252,
+        "emptyMileShare": 0.509,
+        "emptyBreakdown": {
+          "deadhead": 117.78,
+          "unloadedInRoute": 142.46,
+          "endOfDayReturn": 261.74
+        },
+        "totalMiles": 1024.79,
+        "courier": {
+          "meanNetPerEngagedHourCents": 2305,
+          "netPerAvailableHourCents": 551,
+          "netPerEngagedHourInclReturnCents": 1878,
+          "minPayOverFloorCents": 0
+        },
+        "contributionCents": 44812,
+        "economicsFailures": 283,
+        "releasedRoutes": 24,
+        "meanLatenessMinutesOfDelayed": 2309
+      }
+    },
+    {
+      "seed": 11,
+      "couriers": 4,
+      "capacity": {
+        "engine": "capacity",
+        "orders": {
+          "demanded": 300,
+          "completed": 87,
+          "delayed": 152,
+          "unserved": 22,
+          "rejected": 0,
+          "outsideBoundary": 39,
+          "carried": 87
+        },
+        "routes": 66,
+        "ordersPerRoute": 3.62,
+        "deliveriesPerEngagedHour": 2.04,
+        "engagedHours": 117.38,
+        "availableHours": 190,
+        "utilization": 0.618,
+        "emptyMileShare": 0.436,
+        "emptyBreakdown": {
+          "deadhead": 385.54,
+          "unloadedInRoute": 31.87,
+          "endOfDayReturn": 220.07
+        },
+        "totalMiles": 1462.79,
+        "courier": {
+          "meanNetPerEngagedHourCents": 2548,
+          "netPerAvailableHourCents": 1537,
+          "netPerEngagedHourInclReturnCents": 2292,
+          "minPayOverFloorCents": 0
+        },
+        "contributionCents": 99307,
+        "economicsFailures": 0,
+        "releasedRoutes": 0,
+        "meanLatenessMinutesOfDelayed": 738
+      },
+      "wave": {
+        "engine": "wave",
+        "orders": {
+          "demanded": 300,
+          "completed": 70,
+          "delayed": 65,
+          "unserved": 13,
+          "rejected": 113,
+          "outsideBoundary": 39,
+          "carried": 312
+        },
+        "routes": 25,
+        "ordersPerRoute": 5.4,
+        "deliveriesPerEngagedHour": 1.77,
+        "engagedHours": 76.3,
+        "availableHours": 190,
+        "utilization": 0.402,
+        "emptyMileShare": 0.465,
+        "emptyBreakdown": {
+          "deadhead": 154.87,
+          "unloadedInRoute": 125.67,
+          "endOfDayReturn": 178.51
+        },
+        "totalMiles": 986.88,
+        "courier": {
+          "meanNetPerEngagedHourCents": 2302,
+          "netPerAvailableHourCents": 894,
+          "netPerEngagedHourInclReturnCents": 2013,
+          "minPayOverFloorCents": 0
+        },
+        "contributionCents": 46160,
+        "economicsFailures": 188,
+        "releasedRoutes": 131,
+        "meanLatenessMinutesOfDelayed": 2066
+      }
+    },
+    {
+      "seed": 11,
+      "couriers": 6,
+      "capacity": {
+        "engine": "capacity",
+        "orders": {
+          "demanded": 300,
+          "completed": 107,
+          "delayed": 131,
+          "unserved": 23,
+          "rejected": 0,
+          "outsideBoundary": 39,
+          "carried": 63
+        },
+        "routes": 69,
+        "ordersPerRoute": 3.45,
+        "deliveriesPerEngagedHour": 2.01,
+        "engagedHours": 118.55,
+        "availableHours": 285,
+        "utilization": 0.416,
+        "emptyMileShare": 0.469,
+        "emptyBreakdown": {
+          "deadhead": 377.44,
+          "unloadedInRoute": 31.39,
+          "endOfDayReturn": 352.26
+        },
+        "totalMiles": 1623.89,
+        "courier": {
+          "meanNetPerEngagedHourCents": 2551,
+          "netPerAvailableHourCents": 1022,
+          "netPerEngagedHourInclReturnCents": 2164,
+          "minPayOverFloorCents": 0
+        },
+        "contributionCents": 97035,
+        "economicsFailures": 0,
+        "releasedRoutes": 0,
+        "meanLatenessMinutesOfDelayed": 606
+      },
+      "wave": {
+        "engine": "wave",
+        "orders": {
+          "demanded": 300,
+          "completed": 46,
+          "delayed": 67,
+          "unserved": 9,
+          "rejected": 139,
+          "outsideBoundary": 39,
+          "carried": 333
+        },
+        "routes": 20,
+        "ordersPerRoute": 5.65,
+        "deliveriesPerEngagedHour": 1.8,
+        "engagedHours": 62.68,
+        "availableHours": 285,
+        "utilization": 0.22,
+        "emptyMileShare": 0.505,
+        "emptyBreakdown": {
+          "deadhead": 136.04,
+          "unloadedInRoute": 108.53,
+          "endOfDayReturn": 196.83
+        },
+        "totalMiles": 874.01,
+        "courier": {
+          "meanNetPerEngagedHourCents": 2294,
+          "netPerAvailableHourCents": 482,
+          "netPerEngagedHourInclReturnCents": 1919,
+          "minPayOverFloorCents": 0
+        },
+        "contributionCents": 34669,
+        "economicsFailures": 325,
+        "releasedRoutes": 21,
+        "meanLatenessMinutesOfDelayed": 2707
+      }
+    },
+    {
+      "seed": 19,
+      "couriers": 4,
+      "capacity": {
+        "engine": "capacity",
+        "orders": {
+          "demanded": 300,
+          "completed": 83,
+          "delayed": 144,
+          "unserved": 33,
+          "rejected": 0,
+          "outsideBoundary": 40,
+          "carried": 105
+        },
+        "routes": 61,
+        "ordersPerRoute": 3.72,
+        "deliveriesPerEngagedHour": 2.08,
+        "engagedHours": 109.3,
+        "availableHours": 190,
+        "utilization": 0.575,
+        "emptyMileShare": 0.448,
+        "emptyBreakdown": {
+          "deadhead": 364.06,
+          "unloadedInRoute": 23.28,
+          "endOfDayReturn": 217.49
+        },
+        "totalMiles": 1348.93,
+        "courier": {
+          "meanNetPerEngagedHourCents": 2543,
+          "netPerAvailableHourCents": 1426,
+          "netPerEngagedHourInclReturnCents": 2274,
+          "minPayOverFloorCents": 0
+        },
+        "contributionCents": 91979,
+        "economicsFailures": 0,
+        "releasedRoutes": 0,
+        "meanLatenessMinutesOfDelayed": 889
+      },
+      "wave": {
+        "engine": "wave",
+        "orders": {
+          "demanded": 300,
+          "completed": 28,
+          "delayed": 56,
+          "unserved": 7,
+          "rejected": 169,
+          "outsideBoundary": 40,
+          "carried": 358
+        },
+        "routes": 16,
+        "ordersPerRoute": 5.25,
+        "deliveriesPerEngagedHour": 1.82,
+        "engagedHours": 46.23,
+        "availableHours": 190,
+        "utilization": 0.243,
+        "emptyMileShare": 0.475,
+        "emptyBreakdown": {
+          "deadhead": 65.76,
+          "unloadedInRoute": 79.72,
+          "endOfDayReturn": 144.54
+        },
+        "totalMiles": 610.62,
+        "courier": {
+          "meanNetPerEngagedHourCents": 2318,
+          "netPerAvailableHourCents": 540,
+          "netPerEngagedHourInclReturnCents": 1942,
+          "minPayOverFloorCents": 0
+        },
+        "contributionCents": 30454,
+        "economicsFailures": 364,
+        "releasedRoutes": 29,
+        "meanLatenessMinutesOfDelayed": 2375
+      }
+    },
+    {
+      "seed": 19,
+      "couriers": 6,
+      "capacity": {
+        "engine": "capacity",
+        "orders": {
+          "demanded": 300,
+          "completed": 116,
+          "delayed": 128,
+          "unserved": 16,
+          "rejected": 0,
+          "outsideBoundary": 40,
+          "carried": 58
+        },
+        "routes": 70,
+        "ordersPerRoute": 3.49,
+        "deliveriesPerEngagedHour": 2.04,
+        "engagedHours": 119.63,
+        "availableHours": 285,
+        "utilization": 0.42,
+        "emptyMileShare": 0.446,
+        "emptyBreakdown": {
+          "deadhead": 375.55,
+          "unloadedInRoute": 35.88,
+          "endOfDayReturn": 267.13
+        },
+        "totalMiles": 1522.06,
+        "courier": {
+          "meanNetPerEngagedHourCents": 2502,
+          "netPerAvailableHourCents": 1020,
+          "netPerEngagedHourInclReturnCents": 2207,
+          "minPayOverFloorCents": 0
+        },
+        "contributionCents": 101217,
+        "economicsFailures": 0,
+        "releasedRoutes": 0,
+        "meanLatenessMinutesOfDelayed": 627
+      },
+      "wave": {
+        "engine": "wave",
+        "orders": {
+          "demanded": 300,
+          "completed": 29,
+          "delayed": 62,
+          "unserved": 6,
+          "rejected": 163,
+          "outsideBoundary": 40,
+          "carried": 347
+        },
+        "routes": 17,
+        "ordersPerRoute": 5.35,
+        "deliveriesPerEngagedHour": 1.8,
+        "engagedHours": 50.48,
+        "availableHours": 285,
+        "utilization": 0.177,
+        "emptyMileShare": 0.476,
+        "emptyBreakdown": {
+          "deadhead": 73.72,
+          "unloadedInRoute": 96.47,
+          "endOfDayReturn": 141.15
+        },
+        "totalMiles": 653.73,
+        "courier": {
+          "meanNetPerEngagedHourCents": 2304,
+          "netPerAvailableHourCents": 392,
+          "netPerEngagedHourInclReturnCents": 1965,
+          "minPayOverFloorCents": 0
+        },
+        "contributionCents": 30259,
+        "economicsFailures": 378,
+        "releasedRoutes": 1,
+        "meanLatenessMinutesOfDelayed": 2311
+      }
+    }
+  ]
+}

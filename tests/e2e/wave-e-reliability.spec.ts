@@ -23,6 +23,11 @@ test("founder ops console shows live health, alerts and dead letters; merchants 
   await expect(page.getByRole("heading", { name: "System health" })).toBeVisible();
   await expect(page.getByText("Readiness checks")).toBeVisible();
   await expect(page.getByText("Outbox pending")).toBeVisible();
+  // B78: runtime observability (queue by topic, recovery history) is read from runtime_status()
+  await expect(page.getByText("Runtime (B78)")).toBeVisible();
+  await expect(page.getByText(/Lease\s*300s/)).toBeVisible();
+  await expect(page.getByRole("region", { name: "Table: Queue by topic" }).or(page.getByText("Queue is empty."))).toBeVisible();
+  await expect(page.getByRole("region", { name: "Table: Recovery history" }).or(page.getByText("No recoveries recorded."))).toBeVisible();
   // B46: the retention panel shows the real switch state and refuses to enable the purge before the R24 policy exists
   await expect(page.getByText("dry runs only")).toBeVisible();
   await expect(page.getByText("R24 policy not recorded")).toBeVisible();

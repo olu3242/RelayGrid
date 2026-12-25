@@ -1,0 +1,35 @@
+{
+  "generated_by": "tests/integration/wave-h-agent-improvement.test.ts",
+  "environment": "local disposable database (VERIFIED_LOCAL); deterministic agents, no live model",
+  "cases": {
+    "atlas_chain": {
+      "run": "proposed",
+      "mode": "deterministic_fallback",
+      "decision": "accepted",
+      "baseline": 1,
+      "observed": 0,
+      "improvement": 1,
+      "wf21_steps": [
+        "recommendation",
+        "approved",
+        "outcome_feedback"
+      ]
+    },
+    "clara_improvement": {
+      "reviewed": 10,
+      "accepted": 2,
+      "from": "v1",
+      "to": "v2",
+      "proposed_by": "evaluator:agent-eval-v1",
+      "governance_finding": "CLARA confidence does not separate accepted (0.85) from rejected (0.85) recommendations. The confidence threshold is a governance setting: review it with the policy owner.",
+      "next_run": {
+        "id": "b6801684-a1ac-4493-9170-d2fa82120e25",
+        "status": "proposed",
+        "mode": "deterministic_fallback",
+        "action": "message.draft",
+        "instruction_version": "v2",
+        "source_event": "outbox:69"
+      }
+    }
+  }
+}

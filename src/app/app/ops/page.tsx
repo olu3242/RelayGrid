@@ -1,17 +1,22 @@
 import { randomUUID } from "node:crypto";
 import { asUser } from "@/server/auth";
+import type { RoutingConfidence } from "@/server/services/operations";
 import { Button, Card, Flash, PageHeader, StatusBadge, Table, usd, short, when, Stat } from "../../_ui/ui";
-import { assessReturn, closeDay, dispatch, exceptionAction, housekeeping, planRoutes, recoverFailed, routeControl } from "./actions";
+import { assessReturn, handoverControl, closeDay, dispatch, exceptionAction, housekeeping, planRoutes, recoverFailed, respondSupport, routeControl, planCapacity } from "./actions";
 
 type Rec = { action: string; requiresHuman: boolean };
 
 export default async function Ops({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
   const d = await asUser(async (q) => ({
+    handover: (await q<{ id: string; status: string; unavailable_until: Date; ack_due_at: Date | null; checklist: Record<string, { label: string; done: boolean }>; pending_snapshot: Record<string, number | string> }>(
+      "select id::text, status, unavailable_until, ack_due_at, checklist, pending_snapshot from public.continuity_handovers where backup_user_id = (select auth.uid()) and status in ('awaiting_acknowledgement','active') order by created_at desc limit 1"))[0] ?? null,
+    delegations: (await q<{ r: string }>("select responsibility r from public.continuity_delegations where user_id = (select auth.uid()) and ended_at is null and expires_at > now()")).map((x) => x.r),
+    intakePaused: (await q<{ p: boolean }>("select coalesce((public.continuity_status() -> 'intake' ->> 'active')::boolean, false) p").catch(() => [{ p: false }]))[0]?.p ?? false,
     territories: await q<{ id: string; name: string; ready: number }>(
       "select t.id::text, t.name, (select count(*)::int from public.delivery_orders o where o.territory_id = t.id and o.status = 'ready_for_pickup' and o.route_id is null) ready from public.territories t where t.status in ('pilot','active') order by name"),
-    routes: await q<{ id: string; status: string; planned_start: Date; total_miles: string; revenue_cents: number; target_courier_pay_cents: number; courier_pay_cents: number | null; orders: number; open_offers: number; economic_status: string; economic_reasons: string[] | null }>(
-      `select r.id::text, r.status, r.planned_start, r.total_miles, r.revenue_cents, r.target_courier_pay_cents, r.courier_pay_cents, r.economic_status,
+    routes: await q<{ id: string; status: string; planned_start: Date; total_miles: string; revenue_cents: number; target_courier_pay_cents: number; courier_pay_cents: number | null; orders: number; open_offers: number; economic_status: string; economic_reasons: string[] | null; rc: RoutingConfidence }>(
+      `select r.id::text, public.routing_confidence(r.id) rc, r.status, r.planned_start, r.total_miles, r.revenue_cents, r.target_courier_pay_cents, r.courier_pay_cents, r.economic_status,
               (select array_agg(x) from jsonb_array_elements_text(r.economic_detail->'reasons') x) economic_reasons,
               (select count(distinct order_id)::int from public.route_stops s where s.route_id = r.id) orders,
               (select count(*)::int from public.route_offers o where o.route_id = r.id and o.status = 'open') open_offers
@@ -27,8 +32,15 @@ export default async function Ops({ searchParams }: { searchParams: Promise<Reco
         order by o.updated_at limit 30`),
     exceptions: await q<{ id: string; kind: string; severity: string; status: string; order_id: string | null; due_at: Date; description: string; recommended_actions: Rec[] | null }>(
       "select id::text, kind, severity, status, order_id::text, due_at, description, recommended_actions from public.exceptions where status in ('open','acknowledged') order by due_at limit 30"),
-    closes: await q<{ day: string; closed_at: Date; reconciled: boolean; metrics: Record<string, unknown> }>(
-      "select day::text, closed_at, reconciled, metrics from public.operating_day_closes order by day desc limit 7"),
+    closes: await q<{ day: string; closed_at: Date; reconciled: boolean; source: string; metrics: Record<string, unknown> }>(
+      "select day::text, closed_at, reconciled, source, metrics from public.operating_day_closes order by day desc limit 7"),
+    closeJobs: await q<{ run_key: string; status: string; attempts: number; last_error: string | null }>(
+      "select run_key, status, attempts, last_error from public.scheduled_job_runs where job = 'wf20_day_close' and status <> 'succeeded' order by run_key desc limit 5"),
+    replan: await q<{ territory_id: string; reasons: string[]; status: string; last_reason_at: Date; result: { created?: number; offered?: number } | null }>(
+      "select territory_id::text, reasons, status, last_reason_at, result from public.replan_requests order by last_reason_at desc limit 5"),
+    support: await q<{ id: string; category: string; priority: string; status: string; message: string; order_id: string | null; due_at: Date; created_at: Date }>(
+      "select id::text, category, priority, status, message, order_id::text, due_at, created_at from public.support_requests where status = 'open' order by due_at limit 30"),
+    holds: (await q<{ n: number }>("select count(*)::int n from public.dispatch_holds where status = 'active' and expires_at > now()"))[0]!.n,
     today: (await q<{ d: string }>("select (now() at time zone 'America/Chicago')::date::text d"))[0]!.d,
   }));
   const hidden = (n: string, v: string) => <input type="hidden" name={n} value={v} />;
@@ -43,9 +55,13 @@ export default async function Ops({ searchParams }: { searchParams: Promise<Reco
               {hidden("territory", t.id)}
               <Stat label={t.name} value={t.ready} hint="ready orders awaiting a route" />
               <label>Route start in (minutes)<input name="start_in" type="number" defaultValue={60} min={15} max={1440} /></label>
-              <Button disabled={!t.ready}>Plan routes</Button>
+              <div className="flex flex-wrap gap-2"><Button disabled={!t.ready}>Plan routes</Button>
+                <Button variant="ghost" formAction={planCapacity} disabled={!t.ready}>Plan for free couriers</Button></div>
             </form>
           ))}
+          <p className="text-xs text-cloud/45">&ldquo;Plan for free couriers&rdquo; (B73) plans only as many routes as couriers will be free within the hour, holds each route for its courier and offers it to them. {d.holds} courier hold(s) active.</p>
+          {d.replan.length > 0 && <div className="mt-2 text-xs text-cloud/60"><div className="font-medium text-cloud/70">Replan requests</div>
+            <ul>{d.replan.map((r, i) => <li key={i}>{r.status} · {r.reasons.join(", ")} · {when(r.last_reason_at)}{r.result?.created !== undefined ? ` · ${r.result.created} route(s), ${r.result.offered ?? 0} offered` : ""}</li>)}</ul></div>}
           <div className="mt-4 flex flex-wrap gap-2 border-t border-cloud/10 pt-4">
             {[["worker", "Process event queue"], ["expire", "Expire stale offers"], ["late", "Detect late deliveries"], ["recurring", "Generate today's recurring"]].map(([w, l]) => (
               <form key={w} action={housekeeping}>{hidden("what", w!)}<Button variant="ghost">{l}</Button></form>
@@ -53,9 +69,13 @@ export default async function Ops({ searchParams }: { searchParams: Promise<Reco
           </div>
         </Card>
         <Card title="Routes" className="xl:col-span-2" label="recorded">
-          <Table head={["Route", "Status", "Economics", "Start", "Orders", "Miles", "Revenue", "Courier pay", ""]} empty="No routes planned." rows={d.routes.map((r) => [
+          <Table head={["Route", "Status", "Economics", "Routing", "Start", "Orders", "Miles", "Revenue", "Courier pay", ""]} empty="No routes planned." rows={d.routes.map((r) => [
             short(r.id), <StatusBadge key="s" s={r.status} />,
-            <span key="e" title={(r.economic_reasons ?? []).join("; ")}><StatusBadge s={r.economic_status} /></span>, when(r.planned_start), r.orders, Number(r.total_miles).toFixed(1), usd(r.revenue_cents),
+            <span key="e" title={(r.economic_reasons ?? []).join("; ")}><StatusBadge s={r.economic_status} /></span>,
+            <span key="q" className="flex flex-col text-xs" aria-label="Routing confidence" title={r.rc.reasons.join("; ") || r.rc.basis_rule}>
+              <span>{r.rc.status === "hold" ? <StatusBadge s="held" /> : null} {r.rc.quality} ±{r.rc.uncertainty_pct}%</span>
+              <span className="text-cloud/50">{r.rc.source}{r.rc.computed_at ? ` · ${when(new Date(r.rc.computed_at))}` : " · unrecorded"}</span>
+            </span>, when(r.planned_start), r.orders, Number(r.total_miles).toFixed(1), usd(r.revenue_cents),
             r.courier_pay_cents ? usd(r.courier_pay_cents) : <span key="t" className="text-cloud/50">target {usd(r.target_courier_pay_cents)}</span>,
             ["planned", "offered"].includes(r.status) ? <div key="d" className="flex min-w-56 flex-col gap-1">
               <form action={dispatch}>{hidden("route", r.id)}<Button variant="ghost">{r.open_offers ? `Re-offer (${r.open_offers} open)` : "Offer"}</Button></form>
@@ -98,9 +118,33 @@ export default async function Ops({ searchParams }: { searchParams: Promise<Reco
             <label>Day<input name="day" type="date" defaultValue={d.today} required /></label>
             <Button disabled={d.closes.some((c) => c.day === d.today)}>Close day</Button>
           </form>
-          <Table head={["Day", "Closed", "Reconciled", "Delivered", "Returns closed", "Unreconciled orders"]} empty="No day has been closed yet." rows={d.closes.map((c) => [c.day, when(c.closed_at),
+          <Table head={["Day", "Closed", "Source", "Reconciled", "Delivered", "Returns closed", "Unreconciled orders"]} empty="No day has been closed yet." rows={d.closes.map((c) => [c.day, when(c.closed_at), c.source,
             <StatusBadge key="r" s={c.reconciled ? "reconciled" : "unreconciled"} />, String(c.metrics.delivered ?? "—"), String(c.metrics.returns_closed ?? "—"), String(c.metrics.settled_without_revenue ?? "—")])} />
-          <p className="mt-2 text-xs text-cloud/45">A close runs once per day and records reconciliation; it is an operator action (no scheduler runs it, L23).</p>
+          {d.closeJobs.length > 0 && <Table label="Scheduled close attempts" head={["Day", "Status", "Attempts", "Last error"]} empty="" rows={d.closeJobs.map((j) => [j.run_key, <StatusBadge key="s" s={j.status} />, String(j.attempts), j.last_error ?? "—"])} />}
+          <p className="mt-2 text-xs text-cloud/45">A close runs once per day and records reconciliation. When the schedule is enabled the worker closes each local day at its configured time (WF20 v2, B77); failed attempts retry with backoff and then open a scheduler intervention. Operators can still close a day manually.</p>
+        </Card>
+        {d.handover && (
+          <Card title="Founder handover" className="xl:col-span-3" label="recorded">
+            <p className="text-sm text-cloud/70">The founder is unavailable until {when(d.handover.unavailable_until)}. {d.handover.status === "awaiting_acknowledgement" && d.handover.ack_due_at ? `Acknowledge by ${when(d.handover.ack_due_at)}, or new intake is paused automatically.` : "You hold the delegated responsibilities below until then."}</p>
+            <ul className="mt-2 space-y-1">{Object.entries(d.handover.checklist).map(([k, v]) => (
+              <li key={k} className="flex flex-wrap items-center gap-2 text-sm"><StatusBadge s={v.done ? "done" : "pending"} /> {v.label}
+                {!v.done && d.handover!.status === "awaiting_acknowledgement" && <form action={handoverControl}><input type="hidden" name="op" value="item" /><input type="hidden" name="id" value={d.handover!.id} /><input type="hidden" name="item" value={k} /><Button variant="ghost">Mark done</Button></form>}</li>))}</ul>
+            {d.handover.status === "awaiting_acknowledgement" && <form action={handoverControl} className="mt-2"><input type="hidden" name="op" value="ack" /><input type="hidden" name="id" value={d.handover.id} /><Button>Acknowledge handover</Button></form>}
+            {d.delegations.length > 0 && <p className="mt-2 text-xs text-cloud/60">Delegated: {d.delegations.join(", ").replaceAll("_", " ")}. Hard stops: no money movement, pricing, payouts, permissions, outreach or hosted changes; call the founder.</p>}
+            {d.delegations.includes("intake_control") && (
+              <form action={handoverControl} className="mt-2 flex flex-wrap items-end gap-2"><input type="hidden" name="op" value="intake" /><input type="hidden" name="pause" value={d.intakePaused ? "0" : "1"} />
+                <label className="min-w-60 flex-1">Intake reason<input name="reason" required minLength={5} /></label><Button variant="ghost">{d.intakePaused ? "Reopen intake" : "Pause new intake"}</Button></form>)}
+          </Card>
+        )}
+        <Card title="Support requests" className="xl:col-span-3" label="recorded">
+          <Table label="Support requests" head={["Asked", "Topic", "Priority", "Order", "Due", "Message", "Reply"]} empty="No open support requests." rows={d.support.map((r) => [when(r.created_at), r.category.replaceAll("_", " "),
+            <StatusBadge key="p" s={r.priority === "urgent" ? "urgent" : "normal"} />, short(r.order_id), <span key="d" className={r.due_at < new Date() ? "text-red-300" : ""}>{when(r.due_at)}</span>,
+            <span key="m" className="text-cloud/70">{r.message}</span>,
+            <form key="r" action={respondSupport} className="flex min-w-72 flex-wrap items-end gap-1">{hidden("id", r.id)}
+              <label className="flex-1">Reply<input name="response" required minLength={5} maxLength={2000} /></label>
+              <label className="flex-row! items-center gap-1 text-xs"><input type="checkbox" name="close" className="w-auto!" /> close</label>
+              <Button variant="ghost">Send reply</Button></form>])} />
+          <p className="mt-2 text-xs text-cloud/45">Replies are delivered in the requester&apos;s app only. A request past its deadline (24 h, or 2 h for damaged or missing items) opens a support intervention.</p>
         </Card>
         <Card title="Exceptions" className="xl:col-span-3" label="recorded">
           <Table head={["Kind", "Sev", "Status", "Order", "Due", "Description", "Recommended (human approves)", "Actions"]} empty="No open exceptions." rows={d.exceptions.map((x) => [

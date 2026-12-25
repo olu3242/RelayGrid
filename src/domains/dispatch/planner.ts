@@ -30,6 +30,9 @@ export interface RouteForDispatch {
   variableCostsCents: number;
   parcels: number;
   weightGrams: number;
+  /** B74: return travel is charged from the last stop back to the courier's base. */
+  lastStop?: LatLng;
+  pickups?: number;
 }
 
 export interface RankedCourier {
@@ -51,7 +54,8 @@ export function rankCouriers(route: RouteForDispatch, couriers: CourierCandidate
     if (pickupMiles !== null && pickupMiles > c.serviceRadiusMiles) exclusions.push(`outside service radius (${pickupMiles} mi)`);
     const base = { routeMiles: route.routeMiles, pickupMiles, routeMinutes: route.routeMinutes, revenueCents: route.revenueCents,
       variableCostsCents: route.variableCostsCents, vehicleCostCentsPerMile: c.vehicleCostCentsPerMile, avgSpeedMph,
-      parcels: route.parcels, capacityParcels: c.capacityParcels, weightGrams: route.weightGrams, maxWeightGrams: c.maxWeightGrams };
+      parcels: route.parcels, capacityParcels: c.capacityParcels, weightGrams: route.weightGrams, maxWeightGrams: c.maxWeightGrams,
+      returnMiles: c.home && route.lastStop ? approxRoadMiles(route.lastStop, c.home, detourBps) : null, pickups: route.pickups };
     const pay = minimumViableOfferPay(base, comp);
     const ev = evaluateOffer({ ...base, payCents: pay }, comp);
     for (const r of ev.reasons) exclusions.push(r);

@@ -1,0 +1,4509 @@
+{
+  "generated_by": "scripts/inventory/traceability.ts",
+  "commands": 214,
+  "rows": [
+    {
+      "command": "accept_invitation",
+      "grant": "authenticated, service_role",
+      "surface": "public / any signed-in",
+      "entry": [
+        "/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 30_b04_identity.sql",
+        "SQL 99_b71_command_coverage.sql",
+        "INT wave-f-workflows.test.ts",
+        "INT wave-h-growth.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "BLK-001 hosted identity",
+      "ui_gap": false
+    },
+    {
+      "command": "accept_offer",
+      "grant": "authenticated, service_role",
+      "surface": "courier",
+      "entry": [
+        "/app/courier/actions.ts"
+      ],
+      "emits": [
+        "offer.withdrawn",
+        "route.assigned"
+      ],
+      "subscribers": [],
+      "tests": [
+        "SQL 50_b07_b12_operations.sql",
+        "SQL 70_b27_b29_b24.sql",
+        "SQL 90_wave_c_adapters.sql",
+        "SQL 95_wave_d_offline.sql",
+        "SQL 99_b61_courier_economics.sql",
+        "SQL 99_b69_reservation_overrun.sql",
+        "SQL 99_b73_capacity_dispatch.sql",
+        "SQL 99_b74_courier_true_economics.sql",
+        "E2E wave-d-offline.spec.ts",
+        "INT _flows.ts",
+        "INT golden.test.ts",
+        "INT scenarios.test.ts",
+        "INT wave-c.test.ts",
+        "INT wave-d-offline.test.ts",
+        "INT wave-e-concurrency.test.ts",
+        "INT wave-f-workflows.test.ts",
+        "INT z-operating-day.test.ts",
+        "INT zz-multi-wave.test.ts"
+      ],
+      "test_kinds": [
+        "E2E",
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "L28 road network",
+      "ui_gap": false
+    },
+    {
+      "command": "acknowledge_alert",
+      "grant": "authenticated, service_role",
+      "surface": "HQ/ops",
+      "entry": [
+        "/app/health/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 97_b33_reliability.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "acknowledge_exception",
+      "grant": "authenticated, service_role",
+      "surface": "operations",
+      "entry": [
+        "/app/ops/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "INT wave-f-workflows.test.ts"
+      ],
+      "test_kinds": [
+        "INT"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "acknowledge_handover",
+      "grant": "authenticated, service_role",
+      "surface": "operations",
+      "entry": [
+        "/app/ops/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b83_continuity.sql",
+        "INT wave-h-continuity.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "acknowledge_intervention",
+      "grant": "authenticated, service_role",
+      "surface": "HQ",
+      "entry": [
+        "/app/hq/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b68_interventions.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "activate_agent_improvement",
+      "grant": "authenticated, service_role",
+      "surface": "HQ/ops",
+      "entry": [
+        "/app/agents/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b79_agent_outcomes.sql",
+        "INT wave-h-agent-improvement.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "activate_pricing_policy",
+      "grant": "authenticated, service_role",
+      "surface": "none",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b61_courier_economics.sql",
+        "SQL 99_b74_courier_true_economics.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": true
+    },
+    {
+      "command": "active_policy",
+      "grant": "authenticated, service_role",
+      "surface": "server only (service)",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 40_b05_b06_orders_pricing.sql",
+        "SQL 50_b07_b12_operations.sql",
+        "SQL 70_b27_b29_b24.sql",
+        "SQL 90_wave_c_adapters.sql",
+        "SQL 95_wave_d_offline.sql",
+        "SQL 99_b61_courier_economics.sql",
+        "SQL 99_b69_reservation_overrun.sql",
+        "SQL 99_b71_command_coverage.sql",
+        "SQL 99_b73_capacity_dispatch.sql",
+        "SQL 99_b74_courier_true_economics.sql",
+        "SQL 99_b75_routing_confidence.sql",
+        "SQL _fixtures.sql",
+        "INT scenarios.test.ts",
+        "INT wave-g-merchant-pipeline.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": true
+    },
+    {
+      "command": "adjudicate_return",
+      "grant": "authenticated, service_role",
+      "surface": "finance",
+      "entry": [
+        "/app/finance/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 70_b27_b29_b24.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "advance_prospect",
+      "grant": "authenticated, service_role",
+      "surface": "HQ/ops",
+      "entry": [
+        "/app/crm/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 60_b13_b20_platform.sql",
+        "SQL 99_b65_workflow_os.sql",
+        "SQL 99_b67_pipeline.sql",
+        "SQL 99_b82_growth.sql",
+        "INT wave-f-workflows.test.ts",
+        "INT wave-g-merchant-pipeline.test.ts",
+        "INT wave-h-growth.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "BLK-006 real merchants",
+      "ui_gap": false
+    },
+    {
+      "command": "amend_order",
+      "grant": "authenticated, service_role",
+      "surface": "scripts only",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 40_b05_b06_orders_pricing.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": true
+    },
+    {
+      "command": "apply_offline_transition",
+      "grant": "authenticated, service_role",
+      "surface": "server only (service)",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 95_wave_d_offline.sql",
+        "INT wave-g-reliability.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": true
+    },
+    {
+      "command": "apply_payment_transition",
+      "grant": "service_role",
+      "surface": "none",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 90_wave_c_adapters.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "SIMULATED_PROVIDER",
+      "dependency": "BLK-003 provider sandbox",
+      "ui_gap": false
+    },
+    {
+      "command": "apply_payout_event",
+      "grant": "service_role",
+      "surface": "none",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 50_b07_b12_operations.sql",
+        "SQL 90_wave_c_adapters.sql",
+        "SQL 99_b80_finance.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "SIMULATED_PROVIDER",
+      "dependency": "BLK-003 provider sandbox",
+      "ui_gap": false
+    },
+    {
+      "command": "approve_payout",
+      "grant": "authenticated, service_role",
+      "surface": "finance",
+      "entry": [
+        "/app/finance/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 50_b07_b12_operations.sql",
+        "SQL 90_wave_c_adapters.sql",
+        "SQL 99_b80_finance.sql",
+        "INT wave-c.test.ts",
+        "INT wave-f-workflows.test.ts",
+        "INT wave-g-provider-callbacks.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "SIMULATED_PROVIDER",
+      "dependency": "BLK-003 provider sandbox",
+      "ui_gap": false
+    },
+    {
+      "command": "assess_return",
+      "grant": "authenticated, service_role",
+      "surface": "operations",
+      "entry": [
+        "/app/ops/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 70_b27_b29_b24.sql",
+        "INT scenarios.test.ts",
+        "INT wave-f-workflows.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "assign_fleet_vehicle",
+      "grant": "authenticated, service_role",
+      "surface": "fleet",
+      "entry": [
+        "/app/fleet/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b72_fleet_registry.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "assign_intervention",
+      "grant": "authenticated, service_role",
+      "surface": "HQ",
+      "entry": [
+        "/app/hq/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b68_interventions.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "authorize_evidence_access",
+      "grant": "authenticated, service_role",
+      "surface": "API",
+      "entry": [
+        "/api/evidence/route.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 90_wave_c_adapters.sql",
+        "INT wave-c.test.ts",
+        "INT wave-e-retention.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "BLK-001 hosted storage",
+      "ui_gap": false
+    },
+    {
+      "command": "bill_return_assessment",
+      "grant": "authenticated, service_role",
+      "surface": "finance",
+      "entry": [
+        "/app/finance/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 70_b27_b29_b24.sql",
+        "INT scenarios.test.ts",
+        "INT wave-f-workflows.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "cancel_route_plan",
+      "grant": "authenticated, service_role",
+      "surface": "operations",
+      "entry": [
+        "/app/ops/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b71_command_coverage.sql",
+        "INT wave-h-routing-confidence.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "L28 road network",
+      "ui_gap": false
+    },
+    {
+      "command": "capture_notification",
+      "grant": "service_role",
+      "surface": "server only (service, worker)",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 60_b13_b20_platform.sql",
+        "SQL 90_wave_c_adapters.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "BLK-003 provider sandbox",
+      "ui_gap": false
+    },
+    {
+      "command": "check_service_availability",
+      "grant": "anon, authenticated, service_role",
+      "surface": "public / any signed-in",
+      "entry": [
+        "/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 20_b02_closure.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "claim_erasure_tasks",
+      "grant": "service_role",
+      "surface": "server only (service)",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b81_erasure.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "claim_evidence_retention_run",
+      "grant": "service_role",
+      "surface": "server only (service)",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b36_retention.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "BLK-001 hosted storage",
+      "ui_gap": false
+    },
+    {
+      "command": "claim_replan_request",
+      "grant": "service_role",
+      "surface": "server only (worker)",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b73_capacity_dispatch.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "L28 road network",
+      "ui_gap": false
+    },
+    {
+      "command": "clear_my_availability",
+      "grant": "authenticated, service_role",
+      "surface": "courier",
+      "entry": [
+        "/app/courier/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b71_command_coverage.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "clear_recurring_override",
+      "grant": "authenticated, service_role",
+      "surface": "none",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b71_command_coverage.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": true
+    },
+    {
+      "command": "close_operating_day",
+      "grant": "authenticated, service_role",
+      "surface": "operations",
+      "entry": [
+        "/app/ops/actions.ts"
+      ],
+      "emits": [
+        "operations.day_closed",
+        "finance.reconciliation_difference"
+      ],
+      "subscribers": [
+        "operations.day_closed",
+        "finance.reconciliation_difference"
+      ],
+      "tests": [
+        "SQL 99_b64_agent_triggers.sql",
+        "SQL 99_b69_reservation_overrun.sql",
+        "SQL 99_b77_workflow_os.sql",
+        "INT wave-f-agent-subscriptions.test.ts",
+        "INT wave-f-workflows.test.ts",
+        "INT wave-h-agent-improvement.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "close_prospect_task",
+      "grant": "authenticated, service_role",
+      "surface": "HQ/ops",
+      "entry": [
+        "/app/crm/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b67_pipeline.sql",
+        "INT wave-g-merchant-pipeline.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "BLK-006 real merchants",
+      "ui_gap": false
+    },
+    {
+      "command": "close_support_request",
+      "grant": "authenticated, service_role",
+      "surface": "customer",
+      "entry": [
+        "/app/customer/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b82_growth.sql",
+        "INT wave-h-growth.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "command_center",
+      "grant": "authenticated, service_role",
+      "surface": "HQ/ops, HQ",
+      "entry": [
+        "/app/agents/actions.ts",
+        "/app/hq/page.tsx"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 60_b13_b20_platform.sql",
+        "INT golden.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "command_center_extended",
+      "grant": "authenticated, service_role",
+      "surface": "HQ",
+      "entry": [
+        "/app/hq/page.tsx"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 80_b32_economics.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "commercial_validation_summary",
+      "grant": "authenticated, service_role",
+      "surface": "none",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 70_b27_b29_b24.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "BLK-006 real merchants",
+      "ui_gap": true
+    },
+    {
+      "command": "complete_erasure_task",
+      "grant": "service_role",
+      "surface": "server only (service)",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b81_erasure.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "complete_handover_item",
+      "grant": "authenticated, service_role",
+      "surface": "operations",
+      "entry": [
+        "/app/ops/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b83_continuity.sql",
+        "INT wave-h-continuity.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "complete_onboarding",
+      "grant": "authenticated, service_role",
+      "surface": "none",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 30_b04_identity.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": true
+    },
+    {
+      "command": "complete_replan_request",
+      "grant": "authenticated, service_role",
+      "surface": "server only (worker)",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b73_capacity_dispatch.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "L28 road network",
+      "ui_gap": true
+    },
+    {
+      "command": "continuity_status",
+      "grant": "authenticated, service_role",
+      "surface": "HQ, operations",
+      "entry": [
+        "/app/hq/page.tsx",
+        "/app/ops/page.tsx"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b83_continuity.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "continuity_sweep",
+      "grant": "authenticated, service_role",
+      "surface": "server only (worker)",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b83_continuity.sql",
+        "INT wave-h-continuity.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": true
+    },
+    {
+      "command": "courier_candidates",
+      "grant": "authenticated, service_role",
+      "surface": "server only (service)",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 50_b07_b12_operations.sql",
+        "INT scenarios.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": true
+    },
+    {
+      "command": "courier_onboarding_queue",
+      "grant": "authenticated, service_role",
+      "surface": "HQ",
+      "entry": [
+        "/app/hq/page.tsx"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b72_fleet_registry.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "courier_release_route",
+      "grant": "authenticated, service_role",
+      "surface": "courier",
+      "entry": [
+        "/app/courier/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 50_b07_b12_operations.sql",
+        "SQL 99_b74_courier_true_economics.sql",
+        "INT wave-f-workflows.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "L28 road network",
+      "ui_gap": false
+    },
+    {
+      "command": "courier_true_earnings",
+      "grant": "authenticated, service_role",
+      "surface": "courier",
+      "entry": [
+        "/app/courier/page.tsx"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b74_courier_true_economics.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "create_customer_order",
+      "grant": "authenticated, service_role",
+      "surface": "customer",
+      "entry": [
+        "/app/customer/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 40_b05_b06_orders_pricing.sql",
+        "SQL 99_b43_privacy.sql",
+        "SQL 99_b81_erasure.sql",
+        "SQL 99_b82_growth.sql",
+        "SQL 99_b83_continuity.sql",
+        "INT golden.test.ts",
+        "INT wave-h-erasure.test.ts",
+        "INT wave-h-growth.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "create_invitation",
+      "grant": "authenticated, service_role",
+      "surface": "merchant",
+      "entry": [
+        "/app/merchant/actions.ts"
+      ],
+      "emits": [
+        "invitation.created"
+      ],
+      "subscribers": [],
+      "tests": [
+        "SQL 30_b04_identity.sql",
+        "SQL 99_b71_command_coverage.sql",
+        "INT wave-f-workflows.test.ts",
+        "INT wave-h-growth.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "BLK-001 hosted identity",
+      "ui_gap": false
+    },
+    {
+      "command": "create_order",
+      "grant": "authenticated, service_role",
+      "surface": "merchant",
+      "entry": [
+        "/app/merchant/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 40_b05_b06_orders_pricing.sql",
+        "SQL 50_b07_b12_operations.sql",
+        "SQL 60_b13_b20_platform.sql",
+        "SQL 70_b27_b29_b24.sql",
+        "SQL 90_wave_c_adapters.sql",
+        "SQL 95_wave_d_offline.sql",
+        "SQL 99_b39_correlation.sql",
+        "SQL 99_b61_courier_economics.sql",
+        "SQL 99_b65_workflow_os.sql",
+        "SQL 99_b67_pipeline.sql",
+        "SQL 99_b69_reservation_overrun.sql",
+        "SQL 99_b71_command_coverage.sql",
+        "SQL 99_b73_capacity_dispatch.sql",
+        "SQL 99_b74_courier_true_economics.sql",
+        "SQL 99_b75_routing_confidence.sql",
+        "SQL 99_b83_continuity.sql",
+        "E2E wave-d-offline.spec.ts",
+        "INT _flows.ts",
+        "INT golden.test.ts",
+        "INT scenarios.test.ts",
+        "INT wave-c.test.ts",
+        "INT wave-d-offline.test.ts",
+        "INT wave-e-concurrency.test.ts",
+        "INT wave-e-correlation.test.ts",
+        "INT wave-e-retention.test.ts",
+        "INT wave-f-workflows.test.ts",
+        "INT wave-h-continuity.test.ts",
+        "INT z-operating-day.test.ts",
+        "INT zz-multi-wave.test.ts"
+      ],
+      "test_kinds": [
+        "E2E",
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "create_orders_batch",
+      "grant": "authenticated, service_role",
+      "surface": "merchant",
+      "entry": [
+        "/app/merchant/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 40_b05_b06_orders_pricing.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "create_partner_organization",
+      "grant": "authenticated, service_role",
+      "surface": "HQ",
+      "entry": [
+        "/app/hq/actions.ts"
+      ],
+      "emits": [
+        "invitation.created"
+      ],
+      "subscribers": [],
+      "tests": [
+        "INT wave-f-workflows.test.ts"
+      ],
+      "test_kinds": [
+        "INT"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "create_payment_intent",
+      "grant": "authenticated, service_role",
+      "surface": "scripts only",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 90_wave_c_adapters.sql",
+        "INT wave-c.test.ts",
+        "INT wave-e-concurrency.test.ts",
+        "INT wave-f-workflows.test.ts",
+        "INT wave-g-provider-callbacks.test.ts",
+        "INT wave-h-finance.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "SIMULATED_PROVIDER",
+      "dependency": "BLK-003 provider sandbox",
+      "ui_gap": true
+    },
+    {
+      "command": "create_payout_instruction",
+      "grant": "authenticated, service_role",
+      "surface": "none",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 90_wave_c_adapters.sql",
+        "INT wave-c.test.ts",
+        "INT wave-g-provider-callbacks.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "SIMULATED_PROVIDER",
+      "dependency": "BLK-003 provider sandbox",
+      "ui_gap": true
+    },
+    {
+      "command": "create_prospect",
+      "grant": "authenticated, service_role",
+      "surface": "HQ/ops",
+      "entry": [
+        "/app/crm/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 70_b27_b29_b24.sql",
+        "SQL 99_b67_pipeline.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "BLK-006 real merchants",
+      "ui_gap": false
+    },
+    {
+      "command": "create_route_offer",
+      "grant": "authenticated, service_role",
+      "surface": "server only (service)",
+      "entry": [],
+      "emits": [
+        "offer.created"
+      ],
+      "subscribers": [],
+      "tests": [
+        "SQL 50_b07_b12_operations.sql",
+        "SQL 70_b27_b29_b24.sql",
+        "SQL 90_wave_c_adapters.sql",
+        "SQL 95_wave_d_offline.sql",
+        "SQL 99_b61_courier_economics.sql",
+        "SQL 99_b69_reservation_overrun.sql",
+        "SQL 99_b73_capacity_dispatch.sql",
+        "SQL 99_b74_courier_true_economics.sql",
+        "SQL 99_b75_routing_confidence.sql",
+        "INT golden.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "L28 road network",
+      "ui_gap": true
+    },
+    {
+      "command": "create_route_plan",
+      "grant": "service_role",
+      "surface": "server only (service)",
+      "entry": [],
+      "emits": [
+        "route.planned"
+      ],
+      "subscribers": [],
+      "tests": [
+        "SQL 50_b07_b12_operations.sql",
+        "SQL 70_b27_b29_b24.sql",
+        "SQL 90_wave_c_adapters.sql",
+        "SQL 95_wave_d_offline.sql",
+        "SQL 99_b61_courier_economics.sql",
+        "SQL 99_b69_reservation_overrun.sql",
+        "SQL 99_b71_command_coverage.sql",
+        "SQL 99_b73_capacity_dispatch.sql",
+        "SQL 99_b74_courier_true_economics.sql",
+        "SQL 99_b75_routing_confidence.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "L28 road network",
+      "ui_gap": false
+    },
+    {
+      "command": "create_tracking_link",
+      "grant": "authenticated, service_role",
+      "surface": "merchant",
+      "entry": [
+        "/app/merchant/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 60_b13_b20_platform.sql",
+        "INT golden.test.ts",
+        "INT wave-f-event-consumption.test.ts",
+        "INT wave-f-workflows.test.ts",
+        "INT wave-h-runtime.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "decide_erasure",
+      "grant": "authenticated, service_role",
+      "surface": "any signed-in",
+      "entry": [
+        "/app/privacy/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b43_privacy.sql",
+        "SQL 99_b81_erasure.sql",
+        "INT wave-h-erasure.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "declare_founder_unavailable",
+      "grant": "authenticated, service_role",
+      "surface": "HQ",
+      "entry": [
+        "/app/hq/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b83_continuity.sql",
+        "INT wave-h-continuity.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "delete_customer_address",
+      "grant": "authenticated, service_role",
+      "surface": "customer",
+      "entry": [
+        "/app/customer/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b71_command_coverage.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "designate_backup_operator",
+      "grant": "authenticated, service_role",
+      "surface": "HQ",
+      "entry": [
+        "/app/hq/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b68_interventions.sql",
+        "SQL 99_b83_continuity.sql",
+        "INT wave-h-continuity.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "detect_late_deliveries",
+      "grant": "authenticated, service_role",
+      "surface": "operations",
+      "entry": [
+        "/app/ops/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 50_b07_b12_operations.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "dispatch_courier_states",
+      "grant": "authenticated, service_role",
+      "surface": "server only (service)",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b73_capacity_dispatch.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "L28 road network",
+      "ui_gap": true
+    },
+    {
+      "command": "document_expiry_sweep",
+      "grant": "service_role",
+      "surface": "server only (worker)",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b82_growth.sql",
+        "INT wave-h-growth.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "end_merchant_contract_pause",
+      "grant": "authenticated, service_role",
+      "surface": "merchant",
+      "entry": [
+        "/app/merchant/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b82_growth.sql",
+        "INT wave-h-growth.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "erase_evidence_object",
+      "grant": "service_role",
+      "surface": "server only (service)",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b81_erasure.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "BLK-001 hosted storage",
+      "ui_gap": false
+    },
+    {
+      "command": "erase_local_identity",
+      "grant": "service_role",
+      "surface": "server only (service)",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b81_erasure.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "BLK-001 hosted identity",
+      "ui_gap": false
+    },
+    {
+      "command": "erasure_task_failed",
+      "grant": "service_role",
+      "surface": "server only (service)",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b81_erasure.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "evaluate_alerts",
+      "grant": "service_role",
+      "surface": "server only (worker)",
+      "entry": [],
+      "emits": [
+        "ops.alert_raised"
+      ],
+      "subscribers": [],
+      "tests": [
+        "SQL 97_b33_reliability.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "evidence_retention_candidates",
+      "grant": "authenticated, service_role",
+      "surface": "server only (service)",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 90_wave_c_adapters.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "BLK-001 hosted storage",
+      "ui_gap": true
+    },
+    {
+      "command": "evidence_retention_status",
+      "grant": "authenticated, service_role",
+      "surface": "HQ/ops",
+      "entry": [
+        "/app/health/page.tsx"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b46_retention_status.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "BLK-001 hosted storage",
+      "ui_gap": false
+    },
+    {
+      "command": "expire_dispatch_holds",
+      "grant": "authenticated, service_role",
+      "surface": "server only (worker)",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b73_capacity_dispatch.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "L28 road network",
+      "ui_gap": true
+    },
+    {
+      "command": "expire_offers",
+      "grant": "authenticated, service_role",
+      "surface": "operations",
+      "entry": [
+        "/app/ops/actions.ts"
+      ],
+      "emits": [
+        "offer.expired"
+      ],
+      "subscribers": [
+        "offer.expired"
+      ],
+      "tests": [
+        "SQL 99_b71_command_coverage.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "L28 road network",
+      "ui_gap": false
+    },
+    {
+      "command": "export_journal",
+      "grant": "authenticated, service_role",
+      "surface": "finance",
+      "entry": [
+        "/app/finance/export/route.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 50_b07_b12_operations.sql",
+        "INT wave-g-provider-callbacks.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "finance_merchant_directory",
+      "grant": "authenticated, service_role",
+      "surface": "finance",
+      "entry": [
+        "/app/finance/page.tsx"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b80_finance.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "finance_payout_queue",
+      "grant": "authenticated, service_role",
+      "surface": "finance",
+      "entry": [
+        "/app/finance/page.tsx"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b70_payout_queue.sql",
+        "SQL 99_b80_finance.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "SIMULATED_PROVIDER",
+      "dependency": "BLK-003 provider sandbox",
+      "ui_gap": false
+    },
+    {
+      "command": "finish_evidence_retention_run",
+      "grant": "service_role",
+      "surface": "server only (service)",
+      "entry": [],
+      "emits": [
+        "evidence.purge_failed"
+      ],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b36_retention.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "BLK-001 hosted storage",
+      "ui_gap": false
+    },
+    {
+      "command": "fleet_drivers",
+      "grant": "authenticated, service_role",
+      "surface": "fleet",
+      "entry": [
+        "/app/fleet/page.tsx"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b72_fleet_registry.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "fleet_statement",
+      "grant": "authenticated, service_role",
+      "surface": "fleet",
+      "entry": [
+        "/app/fleet/page.tsx"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b80_finance.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "generate_due_recurring_orders",
+      "grant": "authenticated, service_role",
+      "surface": "server only (worker)",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b67_recurring.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": true
+    },
+    {
+      "command": "generate_recurring_orders",
+      "grant": "authenticated, service_role",
+      "surface": "operations",
+      "entry": [
+        "/app/ops/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 40_b05_b06_orders_pricing.sql",
+        "SQL 99_b67_recurring.sql",
+        "SQL 99_b82_growth.sql",
+        "SQL 99_b83_continuity.sql",
+        "INT scenarios.test.ts",
+        "INT wave-f-workflows.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "get_tracking",
+      "grant": "anon, authenticated, service_role",
+      "surface": "recipient (anonymous link)",
+      "entry": [
+        "/track/[token]/page.tsx"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 60_b13_b20_platform.sql",
+        "INT golden.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "hold_courier_for_route",
+      "grant": "authenticated, service_role",
+      "surface": "server only (service)",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b73_capacity_dispatch.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "L28 road network",
+      "ui_gap": true
+    },
+    {
+      "command": "ingest_payment_event",
+      "grant": "service_role",
+      "surface": "none",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 50_b07_b12_operations.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "SIMULATED_PROVIDER",
+      "dependency": "BLK-003 provider sandbox",
+      "ui_gap": false
+    },
+    {
+      "command": "issue_delivery_pin",
+      "grant": "authenticated, service_role",
+      "surface": "none",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 50_b07_b12_operations.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": true
+    },
+    {
+      "command": "issue_merchant_invoice",
+      "grant": "authenticated, service_role",
+      "surface": "finance",
+      "entry": [
+        "/app/finance/actions.ts"
+      ],
+      "emits": [
+        "invoice.issued"
+      ],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b80_finance.sql",
+        "INT wave-h-finance.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "list_dead_letters",
+      "grant": "authenticated, service_role",
+      "surface": "HQ/ops",
+      "entry": [
+        "/app/health/page.tsx"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 97_b33_reliability.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "list_service_coverage",
+      "grant": "anon, authenticated, service_role",
+      "surface": "HQ",
+      "entry": [
+        "/app/network/page.tsx"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 20_b02_closure.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "log_evidence_reconciliation",
+      "grant": "service_role",
+      "surface": "server only (service)",
+      "entry": [],
+      "emits": [
+        "evidence.missing"
+      ],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b71_command_coverage.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "BLK-001 hosted storage",
+      "ui_gap": false
+    },
+    {
+      "command": "mark_evidence_purged",
+      "grant": "service_role",
+      "surface": "server only (service)",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 90_wave_c_adapters.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "BLK-001 hosted storage",
+      "ui_gap": false
+    },
+    {
+      "command": "merchant_activation_eligibility",
+      "grant": "authenticated, service_role",
+      "surface": "none",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b67_pipeline.sql",
+        "SQL 99_b82_growth.sql",
+        "INT wave-g-merchant-pipeline.test.ts",
+        "INT wave-h-growth.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": true
+    },
+    {
+      "command": "merchant_invoice_document",
+      "grant": "authenticated, service_role",
+      "surface": "invoices",
+      "entry": [
+        "/app/invoices/[id]/route.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b80_finance.sql",
+        "INT wave-h-finance.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "merchant_lifecycle_board",
+      "grant": "authenticated, service_role",
+      "surface": "HQ/ops",
+      "entry": [
+        "/app/crm/page.tsx"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b82_growth.sql",
+        "INT wave-h-growth.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "merchant_onboarding_status",
+      "grant": "authenticated, service_role",
+      "surface": "merchant",
+      "entry": [
+        "/app/merchant/page.tsx"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 60_b13_b20_platform.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "merchant_statement",
+      "grant": "authenticated, service_role",
+      "surface": "merchant",
+      "entry": [
+        "/app/merchant/statement/route.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 98_b35_readiness.sql",
+        "INT wave-g-provider-callbacks.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "my_courier_eligibility",
+      "grant": "authenticated, service_role",
+      "surface": "courier",
+      "entry": [
+        "/app/courier/page.tsx"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 50_b07_b12_operations.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "my_courier_statement",
+      "grant": "authenticated, service_role",
+      "surface": "courier",
+      "entry": [
+        "/app/courier/page.tsx"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b80_finance.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "my_data_export",
+      "grant": "authenticated, service_role",
+      "surface": "any signed-in",
+      "entry": [
+        "/app/privacy/export/route.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b43_privacy.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "my_workspaces",
+      "grant": "authenticated, service_role",
+      "surface": "server only (service)",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 30_b04_identity.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "open_exception",
+      "grant": "authenticated, service_role",
+      "surface": "server only (worker)",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 50_b07_b12_operations.sql",
+        "SQL 99_b61_courier_economics.sql",
+        "SQL 99_b71_command_coverage.sql",
+        "SQL 99_b73_capacity_dispatch.sql",
+        "INT golden.test.ts",
+        "INT wave-f-agent-subscriptions.test.ts",
+        "INT wave-f-workflows.test.ts",
+        "INT wave-h-agent-improvement.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": true
+    },
+    {
+      "command": "open_support_request",
+      "grant": "authenticated, service_role",
+      "surface": "customer",
+      "entry": [
+        "/app/customer/actions.ts"
+      ],
+      "emits": [
+        "support.request_opened"
+      ],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b82_growth.sql",
+        "SQL 99_b83_continuity.sql",
+        "INT wave-h-continuity.test.ts",
+        "INT wave-h-growth.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "ops_health",
+      "grant": "authenticated, service_role",
+      "surface": "HQ/ops",
+      "entry": [
+        "/app/health/page.tsx"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 97_b33_reliability.sql",
+        "INT wave-d-reliability.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "org_members",
+      "grant": "authenticated, service_role",
+      "surface": "HQ, merchant",
+      "entry": [
+        "/app/hq/page.tsx",
+        "/app/merchant/page.tsx"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b72_fleet_registry.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "BLK-001 hosted identity",
+      "ui_gap": false
+    },
+    {
+      "command": "pause_merchant_contract",
+      "grant": "authenticated, service_role",
+      "surface": "merchant",
+      "entry": [
+        "/app/merchant/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b82_growth.sql",
+        "INT wave-h-growth.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "pause_recurring_schedule",
+      "grant": "authenticated, service_role",
+      "surface": "merchant",
+      "entry": [
+        "/app/merchant/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b67_recurring.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "pipeline_sweep",
+      "grant": "service_role",
+      "surface": "server only (worker)",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b67_pipeline.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "post_adjustment",
+      "grant": "authenticated, service_role",
+      "surface": "finance",
+      "entry": [
+        "/app/finance/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 50_b07_b12_operations.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "preview_offer_economics",
+      "grant": "authenticated, service_role",
+      "surface": "server only (service)",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 50_b07_b12_operations.sql",
+        "SQL 99_b61_courier_economics.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "L28 road network",
+      "ui_gap": true
+    },
+    {
+      "command": "privacy_request_queue",
+      "grant": "authenticated, service_role",
+      "surface": "any signed-in",
+      "entry": [
+        "/app/privacy/page.tsx"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b43_privacy.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "propose_agent_improvement",
+      "grant": "authenticated, service_role",
+      "surface": "server only (service)",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b79_agent_outcomes.sql",
+        "INT wave-h-agent-improvement.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": true
+    },
+    {
+      "command": "provider_recon_due",
+      "grant": "service_role",
+      "surface": "server only (service)",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b80_finance.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "provider_recon_failed",
+      "grant": "service_role",
+      "surface": "server only (service)",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b80_finance.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "publish_agent_instructions",
+      "grant": "authenticated, service_role",
+      "surface": "none",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 90_wave_c_adapters.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": true
+    },
+    {
+      "command": "qualify_prospect",
+      "grant": "authenticated, service_role",
+      "surface": "HQ/ops",
+      "entry": [
+        "/app/crm/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b67_pipeline.sql",
+        "INT wave-g-merchant-pipeline.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "BLK-006 real merchants",
+      "ui_gap": false
+    },
+    {
+      "command": "rate_limit_hit",
+      "grant": "service_role",
+      "surface": "server only (service)",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b41_rate_limits.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "rate_limit_policies",
+      "grant": "authenticated, service_role",
+      "surface": "none",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b41_rate_limits.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": true
+    },
+    {
+      "command": "readiness_gate_status",
+      "grant": "authenticated, service_role",
+      "surface": "HQ",
+      "entry": [
+        "/app/readiness/page.tsx"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 98_b35_readiness.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "reassign_route",
+      "grant": "authenticated, service_role",
+      "surface": "operations",
+      "entry": [
+        "/app/ops/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 95_wave_d_offline.sql",
+        "SQL 99_b74_courier_true_economics.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "L28 road network",
+      "ui_gap": false
+    },
+    {
+      "command": "receive_provider_event",
+      "grant": "service_role",
+      "surface": "API",
+      "entry": [
+        "/api/webhooks/payments/route.ts"
+      ],
+      "emits": [
+        "provider.event_unresolved"
+      ],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b71_command_coverage.sql",
+        "SQL 99_b80_finance.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "SIMULATED_PROVIDER",
+      "dependency": "BLK-003 provider sandbox",
+      "ui_gap": false
+    },
+    {
+      "command": "reconcile_payment_intent",
+      "grant": "authenticated, service_role",
+      "surface": "scripts only",
+      "entry": [],
+      "emits": [
+        "payment.reconciliation_mismatch"
+      ],
+      "subscribers": [],
+      "tests": [
+        "INT wave-g-provider-callbacks.test.ts"
+      ],
+      "test_kinds": [
+        "INT"
+      ],
+      "classification": "SIMULATED_PROVIDER",
+      "dependency": "BLK-003 provider sandbox",
+      "ui_gap": true
+    },
+    {
+      "command": "reconcile_provider_transactions",
+      "grant": "authenticated, service_role",
+      "surface": "server only (service)",
+      "entry": [],
+      "emits": [
+        "finance.provider_recon_findings"
+      ],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b80_finance.sql",
+        "INT wave-h-finance.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": true
+    },
+    {
+      "command": "reconcile_settlement_batch",
+      "grant": "authenticated, service_role",
+      "surface": "finance",
+      "entry": [
+        "/app/finance/actions.ts"
+      ],
+      "emits": [
+        "finance.reconciliation_difference"
+      ],
+      "subscribers": [
+        "finance.reconciliation_difference"
+      ],
+      "tests": [
+        "SQL 50_b07_b12_operations.sql",
+        "SQL 99_b80_finance.sql",
+        "INT wave-f-workflows.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "record_agent_outcome",
+      "grant": "authenticated, service_role",
+      "surface": "HQ/ops",
+      "entry": [
+        "/app/agents/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b79_agent_outcomes.sql",
+        "INT wave-h-agent-improvement.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "record_agent_run",
+      "grant": "service_role",
+      "surface": "server only (service)",
+      "entry": [],
+      "emits": [
+        "agent.escalated"
+      ],
+      "subscribers": [],
+      "tests": [
+        "SQL 60_b13_b20_platform.sql",
+        "SQL 90_wave_c_adapters.sql",
+        "SQL 99_b78_runtime_fencing.sql",
+        "SQL 99_b79_agent_outcomes.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "record_custody_event",
+      "grant": "authenticated, service_role",
+      "surface": "courier",
+      "entry": [
+        "/app/courier/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 50_b07_b12_operations.sql",
+        "SQL 70_b27_b29_b24.sql",
+        "SQL 99_b69_reservation_overrun.sql",
+        "SQL 99_b74_courier_true_economics.sql",
+        "INT _flows.ts",
+        "INT golden.test.ts",
+        "INT scenarios.test.ts",
+        "INT wave-c.test.ts",
+        "INT wave-e-concurrency.test.ts",
+        "INT wave-f-workflows.test.ts",
+        "INT z-operating-day.test.ts",
+        "INT zz-multi-wave.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "record_followup_draft",
+      "grant": "service_role",
+      "surface": "server only (worker)",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b67_pipeline.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "record_gate_decision",
+      "grant": "authenticated, service_role",
+      "surface": "HQ",
+      "entry": [
+        "/app/readiness/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 98_b35_readiness.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "record_identity_event",
+      "grant": "service_role",
+      "surface": "public / any signed-in",
+      "entry": [
+        "/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 96_b22_identity.sql",
+        "SQL 99_b68_interventions.sql",
+        "SQL 99_b83_continuity.sql",
+        "INT wave-d-identity.test.ts",
+        "INT wave-f-workflows.test.ts",
+        "INT wave-h-continuity.test.ts",
+        "INT wave-h-growth.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "BLK-001 hosted identity",
+      "ui_gap": false
+    },
+    {
+      "command": "record_legacy_merchant_evidence",
+      "grant": "authenticated, service_role",
+      "surface": "HQ/ops",
+      "entry": [
+        "/app/crm/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b82_growth.sql",
+        "INT wave-h-growth.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "BLK-001 hosted storage",
+      "ui_gap": false
+    },
+    {
+      "command": "record_notification_attempt",
+      "grant": "service_role",
+      "surface": "server only (service)",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 90_wave_c_adapters.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "record_pricing_assessment",
+      "grant": "service_role",
+      "surface": "server only (worker)",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b67_pipeline.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "record_quote",
+      "grant": "service_role",
+      "surface": "server only (service)",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 40_b05_b06_orders_pricing.sql",
+        "SQL 50_b07_b12_operations.sql",
+        "SQL 70_b27_b29_b24.sql",
+        "SQL 90_wave_c_adapters.sql",
+        "SQL 95_wave_d_offline.sql",
+        "SQL 99_b61_courier_economics.sql",
+        "SQL 99_b69_reservation_overrun.sql",
+        "SQL 99_b71_command_coverage.sql",
+        "SQL 99_b73_capacity_dispatch.sql",
+        "SQL 99_b74_courier_true_economics.sql",
+        "SQL 99_b75_routing_confidence.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "record_readiness_evidence",
+      "grant": "authenticated, service_role",
+      "surface": "HQ",
+      "entry": [
+        "/app/readiness/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 60_b13_b20_platform.sql",
+        "SQL 98_b35_readiness.sql",
+        "SQL 99_b36_retention.sql",
+        "INT wave-e-retention.test.ts",
+        "INT wave-f-workflows.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "BLK-001 hosted storage",
+      "ui_gap": false
+    },
+    {
+      "command": "record_recovery_attempt",
+      "grant": "authenticated, service_role",
+      "surface": "operations",
+      "entry": [
+        "/app/ops/actions.ts"
+      ],
+      "emits": [
+        "exception.escalated"
+      ],
+      "subscribers": [],
+      "tests": [
+        "SQL 50_b07_b12_operations.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "record_route_quality",
+      "grant": "authenticated, service_role",
+      "surface": "server only (service)",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 90_wave_c_adapters.sql",
+        "SQL 99_b75_routing_confidence.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "L28 road network",
+      "ui_gap": true
+    },
+    {
+      "command": "record_screening_result",
+      "grant": "service_role",
+      "surface": "courier",
+      "entry": [
+        "/app/courier/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 50_b07_b12_operations.sql",
+        "SQL 90_wave_c_adapters.sql",
+        "INT wave-c.test.ts",
+        "INT wave-f-workflows.test.ts",
+        "INT wave-g-provider-callbacks.test.ts",
+        "INT wave-h-growth.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "SIMULATED_PROVIDER",
+      "dependency": "BLK-004 screening provider",
+      "ui_gap": false
+    },
+    {
+      "command": "record_tip",
+      "grant": "authenticated, service_role",
+      "surface": "finance",
+      "entry": [
+        "/app/finance/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 50_b07_b12_operations.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "record_validation_step",
+      "grant": "authenticated, service_role",
+      "surface": "none",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 70_b27_b29_b24.sql",
+        "SQL 99_b67_pipeline.sql",
+        "INT wave-g-merchant-pipeline.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "BLK-006 real merchants",
+      "ui_gap": true
+    },
+    {
+      "command": "recover_failed_order",
+      "grant": "authenticated, service_role",
+      "surface": "operations",
+      "entry": [
+        "/app/ops/actions.ts"
+      ],
+      "emits": [
+        "order.recovery"
+      ],
+      "subscribers": [
+        "order.status_changed (fallback)"
+      ],
+      "tests": [
+        "SQL 70_b27_b29_b24.sql",
+        "INT scenarios.test.ts",
+        "INT wave-f-workflows.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "refresh_interventions",
+      "grant": "authenticated, service_role",
+      "surface": "HQ",
+      "entry": [
+        "/app/hq/page.tsx"
+      ],
+      "emits": [
+        "intervention.opened",
+        "intervention.escalated"
+      ],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b68_interventions.sql",
+        "SQL 99_b80_finance.sql",
+        "SQL 99_b81_erasure.sql",
+        "SQL 99_b82_growth.sql",
+        "SQL 99_b83_continuity.sql",
+        "INT wave-g-reliability.test.ts",
+        "INT wave-h-erasure.test.ts",
+        "INT wave-h-finance.test.ts",
+        "INT wave-h-workflow-os.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "register_evidence_object",
+      "grant": "authenticated, service_role",
+      "surface": "server only (service)",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 90_wave_c_adapters.sql",
+        "SQL 99_b81_erasure.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "BLK-001 hosted storage",
+      "ui_gap": true
+    },
+    {
+      "command": "reject_offer",
+      "grant": "authenticated, service_role",
+      "surface": "courier",
+      "entry": [
+        "/app/courier/actions.ts"
+      ],
+      "emits": [
+        "offer.rejected"
+      ],
+      "subscribers": [
+        "offer.rejected"
+      ],
+      "tests": [
+        "SQL 50_b07_b12_operations.sql",
+        "SQL 99_b61_courier_economics.sql",
+        "SQL 99_b73_capacity_dispatch.sql",
+        "INT wave-f-agent-subscriptions.test.ts",
+        "INT wave-f-workflows.test.ts",
+        "INT wave-h-capacity-dispatch.test.ts",
+        "INT wave-h-routing-confidence.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "L28 road network",
+      "ui_gap": false
+    },
+    {
+      "command": "release_payout_hold",
+      "grant": "authenticated, service_role",
+      "surface": "finance",
+      "entry": [
+        "/app/finance/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 50_b07_b12_operations.sql",
+        "SQL 90_wave_c_adapters.sql",
+        "SQL 99_b80_finance.sql",
+        "INT wave-c.test.ts",
+        "INT wave-f-workflows.test.ts",
+        "INT wave-g-provider-callbacks.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "SIMULATED_PROVIDER",
+      "dependency": "BLK-003 provider sandbox",
+      "ui_gap": false
+    },
+    {
+      "command": "remove_member",
+      "grant": "authenticated, service_role",
+      "surface": "merchant",
+      "entry": [
+        "/app/merchant/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b71_command_coverage.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "BLK-001 hosted identity",
+      "ui_gap": false
+    },
+    {
+      "command": "report_capacity_shortage",
+      "grant": "authenticated, service_role",
+      "surface": "server only (service)",
+      "entry": [],
+      "emits": [
+        "capacity.shortage"
+      ],
+      "subscribers": [
+        "capacity.shortage"
+      ],
+      "tests": [
+        "SQL 99_b64_agent_triggers.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": true
+    },
+    {
+      "command": "report_delivery_failure",
+      "grant": "authenticated, service_role",
+      "surface": "courier",
+      "entry": [
+        "/app/courier/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 70_b27_b29_b24.sql",
+        "INT scenarios.test.ts",
+        "INT wave-f-workflows.test.ts",
+        "INT z-operating-day.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "report_routing_hold",
+      "grant": "service_role",
+      "surface": "server only (service)",
+      "entry": [],
+      "emits": [
+        "route.routing_hold"
+      ],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b75_routing_confidence.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "request_erasure",
+      "grant": "authenticated, service_role",
+      "surface": "any signed-in",
+      "entry": [
+        "/app/privacy/actions.ts"
+      ],
+      "emits": [
+        "privacy.erasure_requested"
+      ],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b43_privacy.sql",
+        "SQL 99_b81_erasure.sql",
+        "INT wave-h-erasure.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "request_hq_access",
+      "grant": "authenticated, service_role",
+      "surface": "none",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 20_b02_closure.sql",
+        "SQL 99_b71_command_coverage.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "BLK-001 hosted identity",
+      "ui_gap": true
+    },
+    {
+      "command": "request_screening",
+      "grant": "authenticated, service_role",
+      "surface": "courier",
+      "entry": [
+        "/app/courier/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 50_b07_b12_operations.sql",
+        "SQL 90_wave_c_adapters.sql",
+        "SQL 99_b71_command_coverage.sql",
+        "INT wave-c.test.ts",
+        "INT wave-f-workflows.test.ts",
+        "INT wave-g-provider-callbacks.test.ts",
+        "INT wave-h-growth.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "SIMULATED_PROVIDER",
+      "dependency": "BLK-004 screening provider",
+      "ui_gap": false
+    },
+    {
+      "command": "requeue_dead_letter",
+      "grant": "authenticated, service_role",
+      "surface": "HQ/ops",
+      "entry": [
+        "/app/health/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 97_b33_reliability.sql",
+        "INT wave-g-reliability.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "reserve_inference_spend",
+      "grant": "service_role",
+      "surface": "server only (service)",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 90_wave_c_adapters.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "resolve_dispute",
+      "grant": "authenticated, service_role",
+      "surface": "finance",
+      "entry": [
+        "/app/finance/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 50_b07_b12_operations.sql",
+        "INT wave-f-workflows.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "resolve_exception",
+      "grant": "authenticated, service_role",
+      "surface": "operations",
+      "entry": [
+        "/app/ops/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 50_b07_b12_operations.sql",
+        "INT wave-f-workflows.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "resolve_intervention",
+      "grant": "authenticated, service_role",
+      "surface": "HQ",
+      "entry": [
+        "/app/hq/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b68_interventions.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "resolve_provider_event",
+      "grant": "authenticated, service_role",
+      "surface": "finance",
+      "entry": [
+        "/app/finance/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b71_command_coverage.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "SIMULATED_PROVIDER",
+      "dependency": "BLK-003 provider sandbox",
+      "ui_gap": false
+    },
+    {
+      "command": "resolve_provider_finding",
+      "grant": "authenticated, service_role",
+      "surface": "finance",
+      "entry": [
+        "/app/finance/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b80_finance.sql",
+        "INT wave-h-finance.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "respond_support_request",
+      "grant": "authenticated, service_role",
+      "surface": "operations",
+      "entry": [
+        "/app/ops/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b82_growth.sql",
+        "SQL 99_b83_continuity.sql",
+        "INT wave-h-continuity.test.ts",
+        "INT wave-h-growth.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "restore_founder_operations",
+      "grant": "authenticated, service_role",
+      "surface": "HQ",
+      "entry": [
+        "/app/hq/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b83_continuity.sql",
+        "INT wave-h-continuity.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "retry_erasure_task",
+      "grant": "authenticated, service_role",
+      "surface": "any signed-in",
+      "entry": [
+        "/app/privacy/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b81_erasure.sql",
+        "INT wave-h-erasure.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "revalidate_route_economics",
+      "grant": "authenticated, service_role",
+      "surface": "server only (service)",
+      "entry": [],
+      "emits": [
+        "route.economics_"
+      ],
+      "subscribers": [],
+      "tests": [
+        "SQL 70_b27_b29_b24.sql",
+        "SQL 90_wave_c_adapters.sql",
+        "SQL 95_wave_d_offline.sql",
+        "SQL 99_b61_courier_economics.sql",
+        "SQL 99_b69_reservation_overrun.sql",
+        "SQL 99_b73_capacity_dispatch.sql",
+        "SQL 99_b74_courier_true_economics.sql",
+        "SQL 99_b75_routing_confidence.sql",
+        "INT wave-f-agent-subscriptions.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "L28 road network",
+      "ui_gap": true
+    },
+    {
+      "command": "reverse_entry",
+      "grant": "authenticated, service_role",
+      "surface": "finance",
+      "entry": [
+        "/app/finance/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 50_b07_b12_operations.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "review_agent_improvement",
+      "grant": "authenticated, service_role",
+      "surface": "HQ/ops",
+      "entry": [
+        "/app/agents/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b79_agent_outcomes.sql",
+        "INT wave-h-agent-improvement.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "review_agent_run",
+      "grant": "authenticated, service_role",
+      "surface": "HQ/ops",
+      "entry": [
+        "/app/agents/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 60_b13_b20_platform.sql",
+        "SQL 99_b79_agent_outcomes.sql",
+        "INT wave-c.test.ts",
+        "INT wave-f-workflows.test.ts",
+        "INT wave-h-agent-improvement.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "review_sync_conflicts",
+      "grant": "authenticated, service_role",
+      "surface": "scripts only",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "INT wave-g-reliability.test.ts"
+      ],
+      "test_kinds": [
+        "INT"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": true
+    },
+    {
+      "command": "revoke_backup_operator",
+      "grant": "authenticated, service_role",
+      "surface": "HQ",
+      "entry": [
+        "/app/hq/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b83_continuity.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "revoke_hq_access",
+      "grant": "authenticated, service_role",
+      "surface": "none",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b71_command_coverage.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "BLK-001 hosted identity",
+      "ui_gap": true
+    },
+    {
+      "command": "revoke_invitation",
+      "grant": "authenticated, service_role",
+      "surface": "merchant",
+      "entry": [
+        "/app/merchant/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b71_command_coverage.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "BLK-001 hosted identity",
+      "ui_gap": false
+    },
+    {
+      "command": "revoke_tracking_links",
+      "grant": "authenticated, service_role",
+      "surface": "none",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 60_b13_b20_platform.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": true
+    },
+    {
+      "command": "routing_confidence",
+      "grant": "authenticated, service_role",
+      "surface": "operations",
+      "entry": [
+        "/app/ops/page.tsx"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b75_routing_confidence.sql",
+        "INT wave-h-routing-confidence.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "run_scheduled_day_close",
+      "grant": "service_role",
+      "surface": "server only (worker)",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b77_workflow_os.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "run_settlement_batch",
+      "grant": "authenticated, service_role",
+      "surface": "finance",
+      "entry": [
+        "/app/finance/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 50_b07_b12_operations.sql",
+        "SQL 99_b80_finance.sql",
+        "INT wave-f-workflows.test.ts",
+        "INT wave-g-provider-callbacks.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "runtime_status",
+      "grant": "authenticated, service_role",
+      "surface": "HQ/ops",
+      "entry": [
+        "/app/health/page.tsx"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b78_runtime_fencing.sql",
+        "E2E wave-e-reliability.spec.ts",
+        "INT wave-h-runtime.test.ts"
+      ],
+      "test_kinds": [
+        "E2E",
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "save_customer_address",
+      "grant": "authenticated, service_role",
+      "surface": "customer",
+      "entry": [
+        "/app/customer/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 60_b13_b20_platform.sql",
+        "SQL 99_b71_command_coverage.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "save_financial_assumptions",
+      "grant": "authenticated, service_role",
+      "surface": "none",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 80_b32_economics.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": true
+    },
+    {
+      "command": "save_simulation_run",
+      "grant": "authenticated, service_role",
+      "surface": "HQ/finance",
+      "entry": [
+        "/app/simulator/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 60_b13_b20_platform.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "session_gate",
+      "grant": "authenticated, service_role",
+      "surface": "server only (service)",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 96_b22_identity.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": true
+    },
+    {
+      "command": "set_account_status",
+      "grant": "authenticated, service_role",
+      "surface": "none",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 30_b04_identity.sql",
+        "SQL 99_b43_privacy.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "BLK-001 hosted identity",
+      "ui_gap": true
+    },
+    {
+      "command": "set_agent_enabled",
+      "grant": "authenticated, service_role",
+      "surface": "HQ/ops",
+      "entry": [
+        "/app/agents/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 60_b13_b20_platform.sql",
+        "INT golden.test.ts",
+        "INT wave-c.test.ts",
+        "INT wave-f-agent-subscriptions.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "set_courier_status",
+      "grant": "authenticated, service_role",
+      "surface": "fleet, HQ",
+      "entry": [
+        "/app/fleet/actions.ts",
+        "/app/hq/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 50_b07_b12_operations.sql",
+        "SQL 70_b27_b29_b24.sql",
+        "SQL 90_wave_c_adapters.sql",
+        "SQL 95_wave_d_offline.sql",
+        "SQL 99_b61_courier_economics.sql",
+        "SQL 99_b69_reservation_overrun.sql",
+        "SQL 99_b72_fleet_registry.sql",
+        "SQL 99_b73_capacity_dispatch.sql",
+        "SQL 99_b74_courier_true_economics.sql",
+        "SQL 99_b75_routing_confidence.sql",
+        "SQL 99_b82_growth.sql",
+        "INT wave-f-workflows.test.ts",
+        "INT wave-h-growth.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "set_courier_verification",
+      "grant": "authenticated, service_role",
+      "surface": "HQ",
+      "entry": [
+        "/app/hq/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 50_b07_b12_operations.sql",
+        "SQL 70_b27_b29_b24.sql",
+        "SQL 90_wave_c_adapters.sql",
+        "SQL 95_wave_d_offline.sql",
+        "SQL 99_b61_courier_economics.sql",
+        "SQL 99_b69_reservation_overrun.sql",
+        "SQL 99_b72_fleet_registry.sql",
+        "SQL 99_b73_capacity_dispatch.sql",
+        "SQL 99_b74_courier_true_economics.sql",
+        "SQL 99_b75_routing_confidence.sql",
+        "SQL 99_b82_growth.sql",
+        "INT wave-f-workflows.test.ts",
+        "INT wave-h-growth.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "set_evidence_legal_hold",
+      "grant": "authenticated, service_role",
+      "surface": "none",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 90_wave_c_adapters.sql",
+        "SQL 99_b81_erasure.sql",
+        "INT wave-e-retention.test.ts",
+        "INT wave-h-erasure.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "BLK-001 hosted storage",
+      "ui_gap": true
+    },
+    {
+      "command": "set_evidence_retention_sweep",
+      "grant": "authenticated, service_role",
+      "surface": "HQ/ops",
+      "entry": [
+        "/app/health/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b36_retention.sql",
+        "INT wave-e-retention.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "BLK-001 hosted storage",
+      "ui_gap": false
+    },
+    {
+      "command": "set_exception_recommendations",
+      "grant": "service_role",
+      "surface": "operations",
+      "entry": [
+        "/app/ops/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b71_command_coverage.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "set_fleet_vehicle_status",
+      "grant": "authenticated, service_role",
+      "surface": "fleet",
+      "entry": [
+        "/app/fleet/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b72_fleet_registry.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "set_founder_targets",
+      "grant": "authenticated, service_role",
+      "surface": "none",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 60_b13_b20_platform.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": true
+    },
+    {
+      "command": "set_inference_budget",
+      "grant": "authenticated, service_role",
+      "surface": "none",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 90_wave_c_adapters.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": true
+    },
+    {
+      "command": "set_intake_paused",
+      "grant": "authenticated, service_role",
+      "surface": "HQ, operations",
+      "entry": [
+        "/app/hq/actions.ts",
+        "/app/ops/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b83_continuity.sql",
+        "INT wave-h-continuity.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "set_member_role",
+      "grant": "authenticated, service_role",
+      "surface": "merchant",
+      "entry": [
+        "/app/merchant/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 30_b04_identity.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "BLK-001 hosted identity",
+      "ui_gap": false
+    },
+    {
+      "command": "set_member_status",
+      "grant": "authenticated, service_role",
+      "surface": "none",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 30_b04_identity.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "BLK-001 hosted identity",
+      "ui_gap": true
+    },
+    {
+      "command": "set_merchant_agreement",
+      "grant": "authenticated, service_role",
+      "surface": "none",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 70_b27_b29_b24.sql",
+        "SQL 99_b67_pipeline.sql",
+        "INT wave-f-workflows.test.ts",
+        "INT wave-g-merchant-pipeline.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "BLK-006 real merchants",
+      "ui_gap": true
+    },
+    {
+      "command": "set_my_availability",
+      "grant": "authenticated, service_role",
+      "surface": "courier",
+      "entry": [
+        "/app/courier/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 50_b07_b12_operations.sql",
+        "SQL 70_b27_b29_b24.sql",
+        "SQL 90_wave_c_adapters.sql",
+        "SQL 95_wave_d_offline.sql",
+        "SQL 99_b61_courier_economics.sql",
+        "SQL 99_b69_reservation_overrun.sql",
+        "SQL 99_b71_command_coverage.sql",
+        "SQL 99_b73_capacity_dispatch.sql",
+        "SQL 99_b74_courier_true_economics.sql",
+        "SQL 99_b75_routing_confidence.sql",
+        "INT scenarios.test.ts",
+        "INT wave-f-workflows.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "set_notification_preferences",
+      "grant": "authenticated, service_role",
+      "surface": "customer",
+      "entry": [
+        "/app/customer/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 90_wave_c_adapters.sql",
+        "INT wave-c.test.ts",
+        "INT wave-f-workflows.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "set_organization_verification",
+      "grant": "authenticated, service_role",
+      "surface": "HQ",
+      "entry": [
+        "/app/hq/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "INT wave-f-workflows.test.ts"
+      ],
+      "test_kinds": [
+        "INT"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "set_rate_limit",
+      "grant": "authenticated, service_role",
+      "surface": "none",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b41_rate_limits.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": true
+    },
+    {
+      "command": "set_readiness_status",
+      "grant": "authenticated, service_role",
+      "surface": "none",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 60_b13_b20_platform.sql",
+        "SQL 98_b35_readiness.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": true
+    },
+    {
+      "command": "set_recurring_override",
+      "grant": "authenticated, service_role",
+      "surface": "none",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b67_recurring.sql",
+        "SQL 99_b71_command_coverage.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": true
+    },
+    {
+      "command": "settle_order",
+      "grant": "authenticated, service_role",
+      "surface": "finance",
+      "entry": [
+        "/app/finance/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 50_b07_b12_operations.sql",
+        "SQL 70_b27_b29_b24.sql",
+        "INT golden.test.ts",
+        "INT scenarios.test.ts",
+        "INT wave-c.test.ts",
+        "INT wave-e-concurrency.test.ts",
+        "INT wave-f-workflows.test.ts",
+        "INT wave-g-provider-callbacks.test.ts",
+        "INT wave-g-reliability.test.ts",
+        "INT wave-h-finance.test.ts",
+        "INT wave-h-workflow-os.test.ts",
+        "INT z-operating-day.test.ts",
+        "INT zz-multi-wave.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "settle_returned_order",
+      "grant": "authenticated, service_role",
+      "surface": "finance",
+      "entry": [
+        "/app/finance/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "INT scenarios.test.ts",
+        "INT z-operating-day.test.ts"
+      ],
+      "test_kinds": [
+        "INT"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "sim_provider_record",
+      "grant": "service_role",
+      "surface": "server only (service)",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b80_finance.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "sim_provider_transactions",
+      "grant": "service_role",
+      "surface": "server only (service)",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b80_finance.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "submit_delivery_feedback",
+      "grant": "anon, authenticated, service_role",
+      "surface": "recipient (anonymous link)",
+      "entry": [
+        "/track/[token]/actions.ts"
+      ],
+      "emits": [
+        "feedback.negative"
+      ],
+      "subscribers": [
+        "feedback.negative"
+      ],
+      "tests": [
+        "SQL 60_b13_b20_platform.sql",
+        "INT wave-f-event-consumption.test.ts",
+        "INT wave-f-workflows.test.ts",
+        "INT wave-h-runtime.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "submit_merchant_interest",
+      "grant": "anon, authenticated, service_role",
+      "surface": "public / any signed-in",
+      "entry": [
+        "/actions.ts"
+      ],
+      "emits": [
+        "prospect.created"
+      ],
+      "subscribers": [
+        "prospect.created"
+      ],
+      "tests": [
+        "SQL 60_b13_b20_platform.sql",
+        "SQL 99_b43_privacy.sql",
+        "SQL 99_b65_workflow_os.sql",
+        "SQL 99_b67_pipeline.sql",
+        "SQL 99_b82_growth.sql",
+        "INT golden.test.ts",
+        "INT wave-f-agent-subscriptions.test.ts",
+        "INT wave-f-workflows.test.ts",
+        "INT wave-g-merchant-pipeline.test.ts",
+        "INT wave-h-growth.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "transition_order",
+      "grant": "authenticated, service_role",
+      "surface": "courier, customer, merchant",
+      "entry": [
+        "/app/courier/actions.ts",
+        "/app/customer/actions.ts",
+        "/app/merchant/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 40_b05_b06_orders_pricing.sql",
+        "SQL 50_b07_b12_operations.sql",
+        "SQL 70_b27_b29_b24.sql",
+        "SQL 90_wave_c_adapters.sql",
+        "SQL 95_wave_d_offline.sql",
+        "SQL 99_b43_privacy.sql",
+        "SQL 99_b61_courier_economics.sql",
+        "SQL 99_b65_workflow_os.sql",
+        "SQL 99_b69_reservation_overrun.sql",
+        "SQL 99_b71_command_coverage.sql",
+        "SQL 99_b73_capacity_dispatch.sql",
+        "SQL 99_b74_courier_true_economics.sql",
+        "SQL 99_b75_routing_confidence.sql",
+        "SQL 99_b81_erasure.sql",
+        "E2E wave-d-offline.spec.ts",
+        "INT _flows.ts",
+        "INT golden.test.ts",
+        "INT scenarios.test.ts",
+        "INT wave-c.test.ts",
+        "INT wave-d-offline.test.ts",
+        "INT wave-e-concurrency.test.ts",
+        "INT wave-e-correlation.test.ts",
+        "INT wave-e-retention.test.ts",
+        "INT wave-f-agent-subscriptions.test.ts",
+        "INT wave-f-workflows.test.ts",
+        "INT wave-h-erasure.test.ts",
+        "INT z-operating-day.test.ts",
+        "INT zz-multi-wave.test.ts"
+      ],
+      "test_kinds": [
+        "E2E",
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "trial_balance",
+      "grant": "authenticated, service_role",
+      "surface": "HQ/ops, finance",
+      "entry": [
+        "/app/agents/actions.ts",
+        "/app/finance/page.tsx"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 50_b07_b12_operations.sql",
+        "SQL 70_b27_b29_b24.sql",
+        "SQL 90_wave_c_adapters.sql",
+        "INT golden.test.ts",
+        "INT scenarios.test.ts",
+        "INT wave-c.test.ts",
+        "INT wave-e-concurrency.test.ts",
+        "INT wave-g-provider-callbacks.test.ts",
+        "INT z-operating-day.test.ts",
+        "INT zz-multi-wave.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "update_my_profile",
+      "grant": "authenticated, service_role",
+      "surface": "none",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 30_b04_identity.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": true
+    },
+    {
+      "command": "upsert_fixed_cost",
+      "grant": "authenticated, service_role",
+      "surface": "finance",
+      "entry": [
+        "/app/finance/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 60_b13_b20_platform.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "upsert_fleet_vehicle",
+      "grant": "authenticated, service_role",
+      "surface": "fleet",
+      "entry": [
+        "/app/fleet/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b72_fleet_registry.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "upsert_my_courier_profile",
+      "grant": "authenticated, service_role",
+      "surface": "courier",
+      "entry": [
+        "/app/courier/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 50_b07_b12_operations.sql",
+        "SQL 70_b27_b29_b24.sql",
+        "SQL 90_wave_c_adapters.sql",
+        "SQL 95_wave_d_offline.sql",
+        "SQL 99_b61_courier_economics.sql",
+        "SQL 99_b69_reservation_overrun.sql",
+        "SQL 99_b71_command_coverage.sql",
+        "SQL 99_b72_fleet_registry.sql",
+        "SQL 99_b73_capacity_dispatch.sql",
+        "SQL 99_b74_courier_true_economics.sql",
+        "SQL 99_b75_routing_confidence.sql",
+        "SQL 99_b80_finance.sql",
+        "SQL 99_b82_growth.sql",
+        "INT wave-f-workflows.test.ts",
+        "INT wave-h-growth.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "upsert_recurring_schedule",
+      "grant": "authenticated, service_role",
+      "surface": "merchant",
+      "entry": [
+        "/app/merchant/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 40_b05_b06_orders_pricing.sql",
+        "SQL 99_b67_recurring.sql",
+        "SQL 99_b71_command_coverage.sql",
+        "SQL 99_b82_growth.sql",
+        "SQL 99_b83_continuity.sql",
+        "INT scenarios.test.ts",
+        "INT wave-f-workflows.test.ts",
+        "INT wave-h-growth.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "verify_delivery_pin",
+      "grant": "authenticated, service_role",
+      "surface": "courier",
+      "entry": [
+        "/app/courier/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 50_b07_b12_operations.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "void_merchant_invoice",
+      "grant": "authenticated, service_role",
+      "surface": "finance",
+      "entry": [
+        "/app/finance/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b80_finance.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "withdraw_screening_consent",
+      "grant": "authenticated, service_role",
+      "surface": "courier",
+      "entry": [
+        "/app/courier/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b71_command_coverage.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "SIMULATED_PROVIDER",
+      "dependency": "BLK-004 screening provider",
+      "ui_gap": false
+    },
+    {
+      "command": "worker_heartbeat",
+      "grant": "service_role",
+      "surface": "server only (worker)",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 97_b33_reliability.sql",
+        "SQL 99_b68_interventions.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "workflow_requeue",
+      "grant": "authenticated, service_role",
+      "surface": "HQ/ops",
+      "entry": [
+        "/app/workflows/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b65_workflow_os.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    }
+  ]
+}

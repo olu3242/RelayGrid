@@ -1,0 +1,94 @@
+{
+  "generated_by": "tests/integration/wave-h-growth.test.ts",
+  "environment": "local disposable database (VERIFIED_LOCAL at most)",
+  "note": "driven through RPCs and the worker tick; notifications captured only (no external delivery); legacy evidence is synthetic",
+  "results": {
+    "L27": {
+      "prospect": "61ede190-5bb7-4a34-b70a-853903f8b82c",
+      "missing_before": [
+        "agreement_active",
+        "pilot_committed",
+        "price_accepted"
+      ],
+      "missing_after": [
+        "agreement_active"
+      ],
+      "audits": 4,
+      "lifecycle": [
+        "interest:done",
+        "qualification:done*",
+        "pricing:done*",
+        "commitment:done*",
+        "onboarding:pending",
+        "first_delivery:pending",
+        "recurring:pending",
+        "statement:pending",
+        "retention:pending"
+      ],
+      "next_step": "onboarding",
+      "entry": "submit_merchant_interest → advance_prospect(won) → record_legacy_merchant_evidence ×4 → merchant_lifecycle_board"
+    },
+    "contract_pause": {
+      "schedule": "14a06c05-acd3-44f7-9a2e-a2eb72fa2ed6",
+      "log": [
+        {
+          "on_date": "2026-12-17",
+          "outcome": "skipped_contract_paused",
+          "detail": "contract renegotiation (synthetic)",
+          "order_id": null
+        }
+      ],
+      "audits": [
+        "merchant_contract.paused",
+        "merchant_contract.resumed"
+      ],
+      "entry": "pause_merchant_contract → worker tick (generate_due_recurring_orders) ×2 → end_merchant_contract_pause"
+    },
+    "WF22": {
+      "courier": "969ea67c-c0b3-40fe-853b-29c5679bb76f",
+      "expiry_events": [
+        "reminder_14",
+        "reminder_7",
+        "restricted"
+      ],
+      "notifications": [
+        {
+          "channel": "email",
+          "status": "captured"
+        },
+        {
+          "channel": "in_app",
+          "status": "captured"
+        }
+      ],
+      "outbound_deliveries": 0,
+      "document_status_at_expiry": "expired",
+      "workflow": {
+        "status": "completed",
+        "outcome": "reinstated",
+        "steps": [
+          "threshold",
+          "renewal_intent",
+          "threshold",
+          "renewal_intent",
+          "eligibility_review",
+          "documents_expired",
+          "restriction",
+          "documents_reverified"
+        ]
+      },
+      "entry": "set_courier_verification(+10d) → worker tick ×2 → document_expiry_sweep(+5d, +11d, +12d) → set_courier_verification (human renewal)"
+    },
+    "support": {
+      "request": "4ddaf982-75c5-42c3-aaff-5bb4019e7586",
+      "priority": "urgent",
+      "intervention_after_reply": "resolved",
+      "reply_notification": {
+        "status": "captured",
+        "channel": "in_app"
+      },
+      "final_status": "closed",
+      "entry": "create_customer_order → open_support_request → worker tick(evaluate: refresh_interventions) → respond_support_request → tick → close_support_request"
+    }
+  }
+}

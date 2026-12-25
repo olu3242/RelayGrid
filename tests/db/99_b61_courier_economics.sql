@@ -17,7 +17,7 @@ begin
   perform public.record_quote(v, (select version from public.delivery_orders where id = v), jsonb_build_object(
     'pricing_version',(public.active_policy('merchant_pricing')).version,'compensation_version',(public.active_policy('courier_compensation')).version,
     'inputs','{}'::jsonb,'breakdown',jsonb_build_object('metrics',t.quote_metrics(v)),
-    'price_cents',1899,'courier_pay_cents',t.floor_pay(v,1300),'variable_costs_cents',0,'contribution_cents',599,'distance_source','approximate','economically_viable',true));
+    'price_cents',2899,'courier_pay_cents',t.floor_pay(v,1300),'variable_costs_cents',0,'contribution_cents',599,'distance_source','approximate','economically_viable',true));
   perform t.as_user('00000000-0000-0000-0000-0000000000a2');
   perform public.transition_order(v, 'confirmed'); perform public.transition_order(v, 'ready_for_pickup');
   perform t.as_service('00000000-0000-0000-0000-0000000000f2');
@@ -49,20 +49,20 @@ insert into ids values ('q1', public.create_order('10000000-0000-0000-0000-00000
 select t.as_service('00000000-0000-0000-0000-0000000000f2');
 select t.throws(format($$select public.record_quote(%L, 1, jsonb_build_object('pricing_version',(public.active_policy('merchant_pricing')).version,
     'compensation_version',(public.active_policy('courier_compensation')).version,'inputs','{}'::jsonb,'breakdown',jsonb_build_object('metrics',t.quote_metrics(%L)),
-    'price_cents',1899,'courier_pay_cents',200,'variable_costs_cents',0,'contribution_cents',1699,'distance_source','approximate','economically_viable',true))$$,
+    'price_cents',2899,'courier_pay_cents',200,'variable_costs_cents',0,'contribution_cents',1699,'distance_source','approximate','economically_viable',true))$$,
     t.id('q1'), t.id('q1')), 'quoted courier pay 200 below minimum', 'B61: a quote paying the courier $2 is refused by the database');
 select t.throws(format($$select public.record_quote(%L, 1, jsonb_build_object('pricing_version',(public.active_policy('merchant_pricing')).version,
     'compensation_version',(public.active_policy('courier_compensation')).version,'inputs','{}'::jsonb,
     'breakdown',jsonb_build_object('metrics',t.quote_metrics(%L) || '{"loaded_miles":1,"total_miles":3}'),
-    'price_cents',1899,'courier_pay_cents',t.floor_pay(%L,1300),'variable_costs_cents',0,'contribution_cents',599,'distance_source','approximate','economically_viable',true))$$,
+    'price_cents',2899,'courier_pay_cents',t.floor_pay(%L,1300),'variable_costs_cents',0,'contribution_cents',599,'distance_source','approximate','economically_viable',true))$$,
     t.id('q1'), t.id('q1'), t.id('q1')), 'understate database distance', 'B61: a quote understating distance is refused');
 select t.throws(format($$select public.record_quote(%L, 1, jsonb_build_object('pricing_version',(public.active_policy('merchant_pricing')).version,
     'compensation_version',(public.active_policy('courier_compensation')).version,'inputs','{}'::jsonb,'breakdown','{}'::jsonb,
-    'price_cents',1899,'courier_pay_cents',1500,'variable_costs_cents',0,'contribution_cents',399,'distance_source','approximate','economically_viable',true))$$,
+    'price_cents',2899,'courier_pay_cents',1500,'variable_costs_cents',0,'contribution_cents',399,'distance_source','approximate','economically_viable',true))$$,
     t.id('q1')), 'no courier metrics', 'B61: a quote without courier metrics is refused');
 select t.ok(public.record_quote(t.id('q1'), 1, jsonb_build_object('pricing_version',(public.active_policy('merchant_pricing')).version,
     'compensation_version',(public.active_policy('courier_compensation')).version,'inputs','{}'::jsonb,'breakdown',jsonb_build_object('metrics',t.quote_metrics(t.id('q1'))),
-    'price_cents',1899,'courier_pay_cents',t.floor_pay(t.id('q1'),1300),'variable_costs_cents',0,'contribution_cents',599,'distance_source','approximate','economically_viable',true)) is not null,
+    'price_cents',2899,'courier_pay_cents',t.floor_pay(t.id('q1'),1300),'variable_costs_cents',0,'contribution_cents',599,'distance_source','approximate','economically_viable',true)) is not null,
   'B61: a floor-compliant quote is recorded');
 
 ------------------------------------------------------------------------------------------------------------------------
@@ -82,7 +82,7 @@ select t.ok((select (x->'breakdown'->>'route_minutes_used')::int = (x->'breakdow
 select t.ok((select (x->'measures'->>'binding') = 'est_net_per_engaged_hour' and (x->'measures'->>'tips_included')::boolean = false
                 and (x->'measures'->>'est_net_per_engaged_hour_cents')::int = (x->'metrics'->>'est_net_hourly_cents')::int
                 and x->'measures' ? 'est_net_per_working_hour_cents_kpi' from t.econ(t.id('r1'), '00000000-0000-0000-0000-0000000000e1', 1500) x),
-  'B61: the binding measure (net per engaged hour, tips excluded) is distinct from the working-hour KPI');
+  'B61: the binding measure under v2 (net per engaged hour, tips excluded) is distinct from the working-hour KPI');
 select t.ok((select (x->'breakdown'->>'return_position_known')::boolean and (x->'breakdown'->>'total_working_minutes')::int > (x->'breakdown'->>'engaged_minutes')::int
             from t.econ(t.id('r1'), '00000000-0000-0000-0000-0000000000e1', 1500) x),
   'B61: return travel is measured as working time, never mixed into the engaged-hour floor');
@@ -91,24 +91,24 @@ select t.ok((t.econ(t.id('r1'), '00000000-0000-0000-0000-0000000000e2', 1500)->'
 
 insert into ids values ('o2', t.ready_order('B61-2'));
 insert into ids values ('r2', t.plan(t.id('o2'), 30, '3 hours', '{"courier_expenses":{"parking_cents":300,"toll_cents":250}}'));
-select t.ok((select (x->'breakdown'->>'courier_expenses_cents')::int = (x->'breakdown'->>'vehicle_cost_cents')::int + 550
-                and (x->>'ok')::boolean = false and (x->'reasons')::text like '%cents/hour%'
-            from t.econ(t.id('r2'), '00000000-0000-0000-0000-0000000000e1', (t.econ(t.id('r1'), '00000000-0000-0000-0000-0000000000e1', 1500)->'metrics'->>'guaranteed_pay_cents')::int) x),
+select t.ok((select (x->'breakdown'->>'courier_expenses_cents')::int = (x->'breakdown'->>'vehicle_cost_cents')::int + (x->'breakdown'->>'return_vehicle_cost_cents')::int + 550
+                and (x->>'ok')::boolean = false and (x->'reasons')::text like '%cents%hour%'
+            from t.econ(t.id('r2'), '00000000-0000-0000-0000-0000000000e1', t.offer_pay(t.id('r1'), '00000000-0000-0000-0000-0000000000e1')) x),
   'B61: parking and tolls are courier expenses: the same pay now fails the net-hourly floor');
-select t.ok((select (x->'reasons')::text not like '%cents/hour%' and (x->'reasons')::text like '%route contribution%'
-            from t.econ(t.id('r2'), '00000000-0000-0000-0000-0000000000e1', 2100) x),
+select t.ok((select (x->'reasons')::text not like '%cents%hour%' and (x->'reasons')::text like '%route contribution%'
+            from t.econ(t.id('r2'), '00000000-0000-0000-0000-0000000000e1', greatest(t.offer_pay(t.id('r2'), '00000000-0000-0000-0000-0000000000e1'), 2899)) x),
   'B61: pay that covers parking and tolls clears the courier floor (and is then caught by the platform contribution minimum)');
 
 ------------------------------------------------------------------------------------------------------------------------
 -- 3. Acceptance re-checks under the policy active now; courier rejection carries no penalty
 ------------------------------------------------------------------------------------------------------------------------
 select public.revalidate_route_economics(t.id('r1'), 1500);
-insert into ids values ('off1', public.create_route_offer(t.id('r1'), '00000000-0000-0000-0000-0000000000e1', 1500));
+insert into ids values ('off1', public.create_route_offer(t.id('r1'), '00000000-0000-0000-0000-0000000000e1', t.offer_pay(t.id('r1'), '00000000-0000-0000-0000-0000000000e1')));
 select t.as_user('00000000-0000-0000-0000-0000000000e1');
 select public.reject_offer(t.id('off1'), 'too far today');
 select t.ok(cardinality(app_private.courier_ineligibility('00000000-0000-0000-0000-0000000000e1')) = 0, 'B61: a courier who rejects remains eligible (no penalty)');
 select t.as_service('00000000-0000-0000-0000-0000000000f2');
-insert into ids values ('off2', public.create_route_offer(t.id('r1'), '00000000-0000-0000-0000-0000000000e1', 1500));
+insert into ids values ('off2', public.create_route_offer(t.id('r1'), '00000000-0000-0000-0000-0000000000e1', t.offer_pay(t.id('r1'), '00000000-0000-0000-0000-0000000000e1')));
 -- policy tightened after the offer was made (fixture: a stronger draft activated by the service)
 reset role;
 insert into public.pricing_policies (kind, version, status, params, notes)
@@ -129,7 +129,7 @@ update public.pricing_policies set status = 'retired' where version = 'b61-test-
 update public.pricing_policies set status = 'active' where id = (select id from public.pricing_policies where kind = 'courier_compensation' and version <> 'b61-test-stronger'
                                                                    order by activated_at desc nulls last limit 1);
 select t.as_service('00000000-0000-0000-0000-0000000000f2');
-insert into ids values ('off3', public.create_route_offer(t.id('r1'), '00000000-0000-0000-0000-0000000000e1', 1500));
+insert into ids values ('off3', public.create_route_offer(t.id('r1'), '00000000-0000-0000-0000-0000000000e1', t.offer_pay(t.id('r1'), '00000000-0000-0000-0000-0000000000e1')));
 select t.as_user('00000000-0000-0000-0000-0000000000e1');
 select t.ok(public.accept_offer(t.id('off3')) = t.id('r1'), 'B61: a compliant offer is accepted');
 select t.as_service('00000000-0000-0000-0000-0000000000f2');
@@ -144,7 +144,8 @@ insert into ids values ('r3', public.create_route_plan(jsonb_build_object('plann
   'stops', jsonb_build_array(jsonb_build_object('order_id', t.id('o3'), 'kind', 'pickup'), jsonb_build_object('order_id', t.id('o4'), 'kind', 'pickup'),
     jsonb_build_object('order_id', t.id('o3'), 'kind', 'dropoff'), jsonb_build_object('order_id', t.id('o4'), 'kind', 'dropoff')))));
 select public.revalidate_route_economics(t.id('r3'), 2400);
-insert into ids values ('off4', public.create_route_offer(t.id('r3'), '00000000-0000-0000-0000-0000000000e1', 2400));
+-- pay above the floor (2700) so that losing one of the two 2899 orders leaves the platform short of its contribution minimum
+insert into ids values ('off4', public.create_route_offer(t.id('r3'), '00000000-0000-0000-0000-0000000000e1', greatest(2700, t.offer_pay(t.id('r3'), '00000000-0000-0000-0000-0000000000e1'))));
 select t.as_user('00000000-0000-0000-0000-0000000000e1');
 select public.accept_offer(t.id('off4'));
 select t.as_user('00000000-0000-0000-0000-0000000000f2');
@@ -157,12 +158,12 @@ select t.throws(format($$select public.create_route_plan(jsonb_build_object('pla
   'not ready_for_pickup', 'B61: an order already on a committed route cannot be inserted into another route');
 select t.as_user('00000000-0000-0000-0000-0000000000f2');
 select public.open_exception('merchant_not_ready', t.id('o3'), 'merchant preparation delayed 25 minutes');
-select t.ok((select courier_pay_cents = 2400 and status = 'assigned' from public.routes where id = t.id('r3')),
+select t.ok((select courier_pay_cents = (select guaranteed_pay_cents from public.route_offers where id = t.id('off4')) and status = 'assigned' from public.routes where id = t.id('r3')),
   'B61: delayed merchant preparation never reduces guaranteed pay or unassigns the courier');
 select public.transition_order(t.id('o4'), 'cancelled', 'merchant cancelled after assignment');
 select t.as_service('00000000-0000-0000-0000-0000000000f2');
-select t.ok((select courier_pay_cents = 2400 and status = 'assigned' and courier_user_id = '00000000-0000-0000-0000-0000000000e1'
-                and (economic_detail->'material_change'->>'courier_pay_protected')::boolean and revenue_cents = 1899
+select t.ok((select courier_pay_cents = (select guaranteed_pay_cents from public.route_offers where id = t.id('off4')) and status = 'assigned' and courier_user_id = '00000000-0000-0000-0000-0000000000e1'
+                and (economic_detail->'material_change'->>'courier_pay_protected')::boolean and revenue_cents = 2899
             from public.routes where id = t.id('r3')),
   'B61: cancelling an order on a committed route keeps guaranteed pay and the courier (custody obligations unchanged)');
 select t.ok(exists (select 1 from app_private.outbox where topic = 'route.contribution_shortfall' and aggregate_id = t.id('r3')::text),

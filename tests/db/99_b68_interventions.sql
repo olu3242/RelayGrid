@@ -69,11 +69,18 @@ select t.ok((select count(*) = 1 from app_private.outbox where topic = 'interven
   'B69: still exactly one intervention.escalated event for the item');
 
 -- with a backup operator recorded, overdue items are handed to them
-update app_private.settings set value = '"00000000-0000-0000-0000-0000000000f2"' where key = 'backup_operator_user_id';
+-- B83: a backup is recorded through designate_backup_operator (MFA-enrolled platform dispatcher, founder with aal2); the
+-- setting mirrors the designation and is no longer written directly
+select public.record_identity_event('00000000-0000-0000-0000-0000000000f2', 'mfa_enrolled', 'local', 'aal2');
+select t.as_claims('00000000-0000-0000-0000-0000000000f1', '{"aal":"aal2"}');
+select public.designate_backup_operator('00000000-0000-0000-0000-0000000000f2', array['intervention_queue'], now() + interval '30 days', 'B68 escalation test');
+select t.as_service();
 select app_private.emit('b68.test', null, 'dl-2', '{}');
 update app_private.outbox set status = 'dead', attempts = 8, last_error = 'second failure' where topic = 'b68.test' and aggregate_id = 'dl-2';
 select public.refresh_interventions();
-select t.ok((select count(*) = 0 from public.interventions where source = 'continuity' and status <> 'resolved'), 'B68: recording a backup operator clears the continuity item');
+select t.ok((select count(*) = 0 from public.interventions where source = 'continuity' and entity_id = 'unstaffed' and status <> 'resolved')
+  and (select count(*) = 1 from public.interventions where source = 'continuity' and entity_kind = 'backup_operator' and summary like '%not drilled%' and status <> 'resolved'),
+  'B68/B83: recording a backup operator clears the unstaffed item; an undrilled designation stays visible');
 update public.interventions set due_at = now() - interval '1 minute' where source = 'dead_letter' and status = 'open';
 select public.refresh_interventions();
 select t.ok((select status = 'escalated' and assigned_to = '00000000-0000-0000-0000-0000000000f2' and escalation like '%backup operator%'

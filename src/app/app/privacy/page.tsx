@@ -1,18 +1,20 @@
 import { asUser } from "@/server/auth";
 import { Badge, Button, Card, Flash, PageHeader, StatusBadge, Table, when } from "../../_ui/ui";
-import { decideErasure, requestErasure } from "./actions";
+import { decideErasure, requestErasure, retryErasureTask } from "./actions";
 
 export const dynamic = "force-dynamic";
 
 type Req = { id: string; kind: string; status: string; created_at: string; due_at: string; decision_note: string | null; result: Record<string, unknown> };
+type Task = { id: string; privacy_request_id: string; kind: string; target_id: string; status: string; hold_reason: string | null; attempts: number; last_error: string | null; outcome: string | null; not_before: string };
 type Queue = { id: string; kind: string; status: string; user_email: string | null; reason: string | null; due_at: string; created_at: string; blockers: string[] };
 
 // B45: every signed-in person's privacy page (export, erasure request); platform owner/admin also see the review queue.
 export default async function Privacy({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
-  const { mine, queue } = await asUser(async (q) => ({
+  const { mine, queue, tasks } = await asUser(async (q) => ({
     mine: await q<Req>("select id::text, kind, status, created_at, due_at, decision_note, result from public.privacy_requests where user_id = (select auth.uid()) order by created_at desc"),
     queue: await q<Queue>("select id::text, kind, status, user_email, reason, due_at, created_at, blockers from public.privacy_request_queue()"),
+    tasks: await q<Task>("select id::text, privacy_request_id::text, kind, target_id, status, hold_reason, attempts, last_error, outcome, not_before from public.erasure_tasks order by (status = 'completed'), id desc limit 100"),
   }));
   const openErasure = mine.some((r) => r.kind === "erasure" && r.status === "received");
   const reviewing = queue.length > 0;
@@ -48,7 +50,20 @@ export default async function Privacy({ searchParams }: { searchParams: Promise<
                   <Button name="decision" value="approve" disabled={r.blockers.length > 0}>Erase</Button>
                   <Button name="decision" value="refuse" variant="ghost">Refuse</Button>
                 </form>) : "—"])} />
-            <p className="mt-2 text-xs text-cloud/50">Decisions need a privileged session and a note; nobody decides their own request. The authentication account is deleted separately in the auth provider.</p>
+            <p className="mt-2 text-xs text-cloud/50">Decisions need a privileged session and a note; nobody decides their own request. Approval queues the identity-provider account and evidence files as erasure tasks below.</p>
+          </Card>)}
+        {reviewing && (
+          <Card title="Erasure tasks (owner/admin)" className="xl:col-span-2" label="recorded">
+            <Table label="Erasure tasks" head={["Request", "Kind", "Target", "Status", "Hold / outcome", "Attempts", "Last error", "Recover"]} empty="No erasure tasks."
+              rows={tasks.map((t) => [t.privacy_request_id.slice(0, 8), t.kind.replace("_", " "), t.target_id.slice(0, 8), <StatusBadge key="s" s={t.status} />,
+                t.hold_reason ?? t.outcome ?? (t.status === "completed" ? "done" : `next run ${when(t.not_before)}`), String(t.attempts), t.last_error ?? "—",
+                t.status === "dead" ? (
+                  <form key="r" action={retryErasureTask} className="flex min-w-[16rem] items-end gap-2">
+                    <input type="hidden" name="id" value={t.id} />
+                    <label className="flex-1">Note<input name="note" required minLength={10} /></label>
+                    <Button variant="ghost">Retry</Button>
+                  </form>) : "—"])} />
+            <p className="mt-2 text-xs text-cloud/50">The worker runs these: evidence under legal hold, on an open order or case, or inside its retention window is held and resumes when the hold ends. Failed tasks retry with backoff and, after 5 attempts, open a privacy intervention.</p>
           </Card>)}
       </div>
     </>

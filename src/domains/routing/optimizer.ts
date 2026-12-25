@@ -12,6 +12,7 @@ export interface RoutableOrder {
   dropoff: LatLng;
   windowStart?: Date | null;
   windowEnd?: Date | null;
+  readyAt?: Date | null; // B73: merchant readiness; a courier arriving earlier waits (bounded by maxWaitMinutes)
   packages: number;
   weightGrams: number;
   revenueCents: number;
@@ -26,6 +27,8 @@ export interface RouteConstraints {
   maxDetourFactor: number; // order's on-route loaded miles <= direct miles x factor (+ 1 mi grace)
   serviceMinutes: number;
   maxRouteMinutes?: number; // shift/route duration cap (first stop -> last stop)
+  maxWaitMinutes?: number; // B73: longest acceptable wait at one pickup for merchant readiness
+  endBy?: Date; // B73: the courier's shift end; the last stop must finish by then
 }
 
 export type StopKind = "pickup" | "dropoff";
@@ -71,6 +74,10 @@ export function evaluateSequence(visits: Visit[], orders: Map<string, RoutableOr
     if (idx === 0) firstArrival = clock;
     let wait = 0;
     if (v.kind === "pickup") {
+      if (o.readyAt && clock < o.readyAt) {
+        wait = (o.readyAt.getTime() - clock.getTime()) / 60000; clock = o.readyAt;
+        if (c.maxWaitMinutes !== undefined && wait > c.maxWaitMinutes) violations.push(`merchant wait ${Math.ceil(wait)} min at ${o.id} exceeds ${c.maxWaitMinutes}`);
+      }
       if (seenPickup.has(o.id)) violations.push(`duplicate pickup for ${o.id}`);
       seenPickup.add(o.id); load += o.packages; weight += o.weightGrams; pickupMilesMark.set(o.id, loaded);
       if (load > c.capacityParcels) violations.push(`capacity exceeded at pickup of ${o.id} (${load}/${c.capacityParcels} parcels)`);
@@ -79,7 +86,10 @@ export function evaluateSequence(visits: Visit[], orders: Map<string, RoutableOr
       if (!seenPickup.has(o.id)) violations.push(`precedence: drop-off before pickup for ${o.id}`);
       if (done.has(o.id)) violations.push(`duplicate drop-off for ${o.id}`);
       done.add(o.id); load -= o.packages; weight -= o.weightGrams;
-      if (o.windowStart && clock < o.windowStart) { wait = (o.windowStart.getTime() - clock.getTime()) / 60000; clock = o.windowStart; }
+      if (o.windowStart && clock < o.windowStart) {
+        wait = (o.windowStart.getTime() - clock.getTime()) / 60000; clock = o.windowStart;
+        if (c.maxWaitMinutes !== undefined && wait > c.maxWaitMinutes) violations.push(`early arrival: ${Math.ceil(wait)} min wait at drop-off of ${o.id} exceeds ${c.maxWaitMinutes}`);
+      }
       if (o.windowEnd) {
         const slack = (o.windowEnd.getTime() - clock.getTime()) / 60000;
         minSlack = minSlack === null ? slack : Math.min(minSlack, slack);
@@ -97,6 +107,7 @@ export function evaluateSequence(visits: Visit[], orders: Map<string, RoutableOr
   if (visits.length > c.maxStops) violations.push(`too many stops (${visits.length}/${c.maxStops})`);
   const estMinutes = Math.max(1, Math.ceil((clock.getTime() - (firstArrival ?? clock).getTime()) / 60000));
   if (c.maxRouteMinutes !== undefined && estMinutes > c.maxRouteMinutes) violations.push(`route duration ${estMinutes} min exceeds ${c.maxRouteMinutes}`);
+  if (c.endBy && clock > c.endBy) violations.push(`route ends after the courier's shift (${clock.toISOString()})`);
   const ids = [...seenPickup];
   return {
     feasible: violations.length === 0, violations, stops, orderIds: ids, deadheadMiles: round2(deadhead), loadedMiles: round2(loaded),
@@ -105,9 +116,9 @@ export function evaluateSequence(visits: Visit[], orders: Map<string, RoutableOr
   };
 }
 
-const cost = (p: RoutePlan) => p.deadheadMiles + p.loadedMiles + p.estMinutes / 60;
+export const cost = (p: RoutePlan) => p.deadheadMiles + p.loadedMiles + p.estMinutes / 60;
 
-function bestInsertion(seq: Visit[], o: RoutableOrder, orders: Map<string, RoutableOrder>, c: RouteConstraints, t: TravelProvider) {
+export function bestInsertion(seq: Visit[], o: RoutableOrder, orders: Map<string, RoutableOrder>, c: RouteConstraints, t: TravelProvider) {
   let best: { seq: Visit[]; plan: RoutePlan } | null = null;
   for (let i = 0; i <= seq.length; i++) {
     for (let j = i + 1; j <= seq.length + 1; j++) {

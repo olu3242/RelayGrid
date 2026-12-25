@@ -15,7 +15,7 @@ begin
   perform t.as_service('00000000-0000-0000-0000-0000000000f2');
   perform public.record_quote(v, (select version from public.delivery_orders where id = v), jsonb_build_object(
     'pricing_version',(public.active_policy('merchant_pricing')).version,'compensation_version',(public.active_policy('courier_compensation')).version,'inputs','{}'::jsonb,'breakdown',jsonb_build_object('metrics',t.quote_metrics(v)),
-    'price_cents',1899,'courier_pay_cents',t.floor_pay(v,1300),'variable_costs_cents',0,'contribution_cents',599,'distance_source','approximate','economically_viable',true));
+    'price_cents',2899,'courier_pay_cents',t.floor_pay(v,1300),'variable_costs_cents',0,'contribution_cents',599,'distance_source','approximate','economically_viable',true));
   perform t.as_user('00000000-0000-0000-0000-0000000000a2');
   perform public.transition_order(v, 'confirmed'); perform public.transition_order(v, 'ready_for_pickup');
   perform t.as_service('00000000-0000-0000-0000-0000000000f2');
@@ -63,7 +63,7 @@ select t.throws(format($$select public.record_route_quality(%L, '{}')$$, t.id('r
 -- assign o1 to courier e1
 select t.as_service('00000000-0000-0000-0000-0000000000f2');
 select public.revalidate_route_economics(t.id('r1'), 1500);
-insert into ids values ('off1', public.create_route_offer(t.id('r1'), '00000000-0000-0000-0000-0000000000e1', 1500));
+insert into ids values ('off1', public.create_route_offer(t.id('r1'), '00000000-0000-0000-0000-0000000000e1', t.offer_pay(t.id('r1'), '00000000-0000-0000-0000-0000000000e1')));
 select t.as_user('00000000-0000-0000-0000-0000000000e1');
 select public.accept_offer(t.id('off1'));
 
@@ -121,20 +121,20 @@ select t.throws(format($$select public.mark_evidence_purged(%L)$$, t.id('ev1')),
 
 -- ===== B28 payment lifecycle (simulated provider)
 select t.as_service(null);
-insert into ids values ('pi', public.create_payment_intent('10000000-0000-0000-0000-00000000000a', t.id('o1'), 1899, 'pi-key-1'));
-select t.ok(public.create_payment_intent('10000000-0000-0000-0000-00000000000a', t.id('o1'), 1899, 'pi-key-1') = t.id('pi'), 'B28: intent creation idempotent');
-select public.apply_payment_transition(t.id('pi'), 'AUTHORIZED', 1899, 'evt_1');
-select t.throws(format($$select public.apply_payment_transition(%L, 'CAPTURED', 2500, 'evt_2')$$, t.id('pi')), 'within the authorized', 'B28: cannot capture above authorization');
-select public.apply_payment_transition(t.id('pi'), 'CAPTURED', 1899, 'evt_2');
-select t.ok(public.apply_payment_transition(t.id('pi'), 'CAPTURED', 1899, 'evt_2') = 'CAPTURED', 'B28: replayed provider event is a no-op');
-select t.throws(format($$select public.apply_payment_transition(%L, 'AUTHORIZED', 1899, 'evt_3')$$, t.id('pi')), 'illegal payment transition', 'B28: no backwards transitions');
+insert into ids values ('pi', public.create_payment_intent('10000000-0000-0000-0000-00000000000a', t.id('o1'), 2899, 'pi-key-1'));
+select t.ok(public.create_payment_intent('10000000-0000-0000-0000-00000000000a', t.id('o1'), 2899, 'pi-key-1') = t.id('pi'), 'B28: intent creation idempotent');
+select public.apply_payment_transition(t.id('pi'), 'AUTHORIZED', 2899, 'evt_1');
+select t.throws(format($$select public.apply_payment_transition(%L, 'CAPTURED', 3500, 'evt_2')$$, t.id('pi')), 'within the authorized', 'B28: cannot capture above authorization');
+select public.apply_payment_transition(t.id('pi'), 'CAPTURED', 2899, 'evt_2');
+select t.ok(public.apply_payment_transition(t.id('pi'), 'CAPTURED', 2899, 'evt_2') = 'CAPTURED', 'B28: replayed provider event is a no-op');
+select t.throws(format($$select public.apply_payment_transition(%L, 'AUTHORIZED', 2899, 'evt_3')$$, t.id('pi')), 'illegal payment transition', 'B28: no backwards transitions');
 select t.throws(format($$select public.apply_payment_transition(%L, 'PARTIALLY_REFUNDED', 5000, 'evt_4')$$, t.id('pi')), 'exceeds captured', 'B28: refund bounded by capture');
 select public.apply_payment_transition(t.id('pi'), 'PARTIALLY_REFUNDED', 500, 'evt_5');
-select t.throws(format($$select public.apply_payment_transition(%L, 'PARTIALLY_REFUNDED', 1399, 'evt_6')$$, t.id('pi')), 'does not match', 'B28: full refund must be REFUNDED');
+select t.throws(format($$select public.apply_payment_transition(%L, 'PARTIALLY_REFUNDED', 2399, 'evt_6')$$, t.id('pi')), 'does not match', 'B28: full refund must be REFUNDED');
 select public.apply_payment_transition(t.id('pi'), 'DISPUTED', null, 'evt_7');
-select public.apply_payment_transition(t.id('pi'), 'REFUNDED', 1399, 'evt_8');
+select public.apply_payment_transition(t.id('pi'), 'REFUNDED', 2399, 'evt_8');
 select public.apply_payment_transition(t.id('pi'), 'RECONCILED', null, 'evt_9');
-select t.ok((select status = 'RECONCILED' and refunded_cents = 1899 and captured_cents = 1899 from public.payment_intents where id = t.id('pi')), 'B28: full lifecycle reaches RECONCILED');
+select t.ok((select status = 'RECONCILED' and refunded_cents = 2899 and captured_cents = 2899 from public.payment_intents where id = t.id('pi')), 'B28: full lifecycle reaches RECONCILED');
 select t.ok((select count(*) = 7 from public.payment_state_events where intent_id = t.id('pi')), 'B28: every state change recorded once');
 update app_private.settings set value = '"live"' where key = 'payments_mode';
 select t.throws(format($$select public.apply_payment_transition(%L, 'RECONCILED', null, 'evt_x')$$, t.id('pi')), 'live payments disabled', 'B28: nothing runs outside simulation');

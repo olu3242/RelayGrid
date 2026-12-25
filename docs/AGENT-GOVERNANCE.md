@@ -10,6 +10,9 @@
 | Model selection | Only `INFERENCE_MODEL` (env); tests use `test-model`; no model identifier in code | UNIT inference-adapter |
 | Outcome measures | One measure per event route (AGENT-REGISTRY) | INT G42 |
 | Self-modification | None: agents cannot change policies, capabilities or instructions | SQL 60 forbidden actions |
+| Outcome feedback (B79, WF21) | `record_agent_outcome` (people only): recommendation, reason, confidence, decision, authorized action, actual result, measured improvement (metric, baseline, observed, direction), human feedback and rating, plus agent, policy and instruction version and mode. Append-only; WF21 `outcome_feedback` step | SQL 99_b79; INT wave-h-agent-improvement (ATLAS chain); E2E workspace-controls |
+| Governed improvement (B79) | Observe (`agent_performance` per version and mode) → Evaluate (deterministic `agent-eval-v1` on each daily close, or "Evaluate now") → Recommend (`agent_improvement_proposals`) → Human review (owner/admin, MFA, not the proposer) → Versioned approval → Controlled activation (new instruction version; stale proposals refused). Only instructions can change. Governance findings (e.g. confidence that does not separate accepted from rejected) go to the policy owner and are never activated | SQL 99_b79; INT wave-h-agent-improvement (CLARA v1 → v2); UNIT agent-improvement-b79 |
+| Deterministic vs model-assisted | Every run, outcome and performance row carries `mode`. No live model is connected, so all recorded runs are `simulated` or `deterministic_fallback`; nothing here is evidence of live AI | INT wave-h-agent-improvement asserts the mode |
 
 **Enabling live inference requires all of the following:**
 1. a recorded evaluation on the instruction version (R29);

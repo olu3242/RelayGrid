@@ -1,23 +1,23 @@
 {
   "scenario": "G48",
   "environment": "local disposable PostgreSQL clusters (synthetic data)",
-  "commit": "4fb25b7",
-  "at": "2026-12-15T20:57:21.226Z",
+  "commit": "e305178",
+  "at": "2026-12-16T15:03:58.635Z",
   "durations_ms": {
-    "backup": 190,
-    "restore": 1509,
+    "backup": 165,
+    "restore": 1286,
     "validate": 1310,
-    "recovery_total": 3009
+    "recovery_total": 2761
   },
-  "dump_bytes": 936637,
+  "dump_bytes": 1280029,
   "ok": true,
   "checks": [
     {
       "name": "row_counts",
       "ok": true,
       "detail": {
-        "tables": 86,
-        "rows": 656,
+        "tables": 106,
+        "rows": 769,
         "mismatched": []
       }
     },
@@ -52,18 +52,18 @@
       "ok": true,
       "detail": {
         "source": {
-          "audit": "20",
-          "last_audit": "2026-12-15 20:57:18.073585+00",
+          "audit": "29",
+          "last_audit": "2026-12-16 15:03:55.759296+00",
           "identity": "0",
           "order_events": "14",
-          "guards": "26"
+          "guards": "29"
         },
         "restored": {
-          "audit": "20",
-          "last_audit": "2026-12-15 20:57:18.073585+00",
+          "audit": "29",
+          "last_audit": "2026-12-16 15:03:55.759296+00",
           "identity": "0",
           "order_events": "14",
-          "guards": "26"
+          "guards": "29"
         }
       }
     },
@@ -94,10 +94,10 @@
       "name": "migration_consistency",
       "ok": true,
       "detail": {
-        "functions": 269,
-        "policies": 102,
-        "relations": 337,
-        "triggers": 87
+        "functions": 367,
+        "policies": 123,
+        "relations": 438,
+        "triggers": 114
       }
     },
     {
@@ -105,15 +105,15 @@
       "ok": true,
       "detail": {
         "groups": 10,
-        "running": 3
+        "running": 4
       }
     },
     {
       "name": "pending_jobs",
       "ok": true,
       "detail": {
-        "groups": 8,
-        "pending": 21
+        "groups": 9,
+        "pending": 22
       }
     },
     {
