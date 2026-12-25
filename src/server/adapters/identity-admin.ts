@@ -44,8 +44,8 @@ export class SupabaseIdentityAdmin implements IdentityAdmin {
 }
 
 export function identityAdminFromEnv(env: Record<string, string | undefined> = process.env, fetchImpl?: Fetch): IdentityAdmin {
-  const mode = env.AUTH_MODE ?? "local";
+  const mode = env.AUTH_MODE;
   if (mode === "local") return new LocalIdentityAdmin();
   if (mode === "supabase") return new SupabaseIdentityAdmin(env.SUPABASE_URL ?? "", env.SUPABASE_SERVICE_ROLE_KEY ?? "", fetchImpl);
-  throw new Error(`Unknown AUTH_MODE ${mode}`);
+  throw new Error(`AUTH_MODE ${mode ?? "(unset)"} is not one of local | supabase`);
 }
