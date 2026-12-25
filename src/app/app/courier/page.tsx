@@ -1,5 +1,6 @@
 import { asUser } from "@/server/auth";
 import { Badge, Button, Card, Flash, PageHeader, Stat, StatusBadge, Table, usd, short, when } from "../../_ui/ui";
+import { OfflineSync } from "./offline-sync";
 import { addAvailability, advance, captureEvidence, clearAvailability, releaseRoute, reportFailure, respondOffer, saveProfile, verifyPin } from "./actions";
 
 const NEXT: Record<string, string> = { assigned: "arrived_pickup", arrived_pickup: "picked_up", picked_up: "in_transit", in_transit: "arrived_dropoff", arrived_dropoff: "delivered" };
@@ -58,6 +59,7 @@ export default async function Courier({ searchParams }: { searchParams: Promise<
             ))}
           </div>
         </Card>
+        <div className="xl:col-span-3"><OfflineSync stops={d.stops.map((s) => ({ orderId: s.order_id, seq: s.seq, kind: s.kind, status: s.status, address: s.address }))} /></div>
         <Card title="Active route" className="xl:col-span-3" label="recorded">
           {routeIds.length === 0 && <p className="text-sm text-cloud/50">No active route.</p>}
           {routeIds.map((rid) => (

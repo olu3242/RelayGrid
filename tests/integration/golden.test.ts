@@ -91,8 +91,9 @@ describe("G01 merchant order → quote → plan → offer → accept → custody
     expect(tb.reduce((s, r) => s + Number(r.balance_cents), 0)).toBe(0);
   });
   it("outbox worker captures notifications (capture-only) and the merchant sees them", async () => {
-    const r = await processBatch(100);
-    expect(r.failed).toBe(0);
+    let failed = 0; // drain: other suites may have queued events first (file order is not guaranteed)
+    for (let r = await processBatch(100); r.done + r.failed > 0; r = await processBatch(100)) failed += r.failed;
+    expect(failed).toBe(0);
     const n = await as(U.merchant)((q) => q<{ template: string; status: string }>("select template, status from public.notifications where order_id = $1", [ctx.order]));
     expect(n.map((x) => x.template)).toContain("order.delivered");
     expect(n.every((x) => x.status === "captured")).toBe(true);
@@ -106,7 +107,7 @@ describe("G01 merchant order → quote → plan → offer → accept → custody
     const [{ token }] = (await as(U.merchant)((q) => q<{ token: string }>("select public.create_tracking_link($1) token", [ctx.order]))) as [{ token: string }];
     const [{ t }] = (await withAnon((q) => q<{ t: Record<string, unknown> }>("select public.get_tracking($1) t", [token]))) as [{ t: Record<string, unknown> }];
     expect(t.status).toBe("settlement_pending");
-    expect(JSON.stringify(t)).not.toMatch(/Rosa|Broadway|555/);
+    expect(JSON.stringify(t)).not.toMatch(/Rosa|Broadway|210 555/); // phone pattern, not bare digits (timestamps can contain 555)
   });
 });
 
@@ -116,9 +117,13 @@ describe("governed agents through the outbox", () => {
     const [{ id }] = (await as(U.merchant)((q) => q<{ id: string }>("select public.create_order($1, $2, $3)::text id", [ALAMO, JSON.stringify(payload("G-EXC")), "idem-gexc-0001"]))) as [{ id: string }];
     await as(U.ops)((q) => q("select public.open_exception('incorrect_address', $1, 'suite missing', 'sev3')", [id]));
     await processBatch(100);
-    const runs = await as(U.ops)((q) => q<{ agent_code: string; status: string; mode: string }>("select agent_code, status, mode from public.agent_runs order by created_at"));
-    expect(runs).toEqual(expect.arrayContaining([expect.objectContaining({ agent_code: "CLARA", status: "proposed", mode: "simulated" }),
-      expect.objectContaining({ agent_code: "NEXUS", mode: "simulated" })]));
+    const runs = await as(U.ops)((q) => q<{ agent_code: string; status: string; mode: string; fallback_reason: string | null; instruction_version: string | null }>(
+      "select agent_code, status, mode, fallback_reason, instruction_version from public.agent_runs order by created_at"));
+    // B30: no model is configured, so worker runs are deterministic fallbacks that say why and which instructions applied.
+    expect(runs).toEqual(expect.arrayContaining([
+      expect.objectContaining({ agent_code: "CLARA", status: "proposed", mode: "deterministic_fallback", instruction_version: "v1",
+        fallback_reason: expect.stringContaining("not configured") }),
+      expect.objectContaining({ agent_code: "NEXUS", mode: "deterministic_fallback" })]));
   });
   it("killed agent records a killed run, never a proposal", async () => {
     await as(U.hq)((q) => q("select public.set_agent_enabled('CLARA', false, 'integration kill test')"));

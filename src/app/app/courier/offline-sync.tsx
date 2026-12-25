@@ -1,0 +1,165 @@
+"use client";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { aggregateState, applyResults, due, enqueue, prune, retryNow, transportFailed, type CourierEvent, type QueueItem, type SyncState } from "@/domains/offline/queue";
+
+/**
+ * B25 offline-ready courier controls. Every action is written to IndexedDB first (with a device-generated
+ * client_event_id and capture time), then replayed to /api/courier/sync whenever the device is online.
+ * The same path is used online and offline, so there is exactly one idempotent write path.
+ */
+export interface OfflineStop { orderId: string; seq: number; kind: string; status: string; address: string }
+
+const DB = "relaygrid-courier", STORE = "queue", KEY = "items";
+const NEXT: Record<string, string> = { assigned: "arrived_pickup", arrived_pickup: "picked_up", picked_up: "in_transit", in_transit: "arrived_dropoff", arrived_dropoff: "delivered" };
+const TONE: Record<SyncState, string> = { ONLINE: "text-cloud/70 ring-cloud/20", OFFLINE: "text-amber-200 ring-amber-300/40", SYNC_PENDING: "text-amber-200 ring-amber-300/40",
+  SYNCING: "text-sky-200 ring-sky-300/40", SYNC_FAILED: "text-rose-200 ring-rose-400/50", CONFLICT: "text-rose-200 ring-rose-400/50", SYNCED: "text-signal ring-signal/40" };
+
+function idb<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const open = indexedDB.open(DB, 1);
+    open.onupgradeneeded = () => open.result.createObjectStore(STORE);
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const tx = open.result.transaction(STORE, mode); const r = fn(tx.objectStore(STORE));
+      r.onsuccess = () => resolve(r.result); r.onerror = () => reject(r.error);
+      tx.oncomplete = () => open.result.close();
+    };
+  });
+}
+const load = async () => ((await idb<QueueItem[] | undefined>("readonly", (s) => s.get(KEY))) ?? []);
+const save = (q: QueueItem[]) => idb("readwrite", (s) => s.put(q, KEY));
+
+/** Capture time is the moment the courier acted on the device (event handler, never during render). */
+async function enqueueNow(event: CourierEvent) { return enqueue(await load(), event, crypto.randomUUID(), Date.now()); }
+
+async function sha256Hex(buf: ArrayBuffer) {
+  return [...new Uint8Array(await crypto.subtle.digest("SHA-256", buf))].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+function toBase64(buf: ArrayBuffer) {
+  let s = ""; const b = new Uint8Array(buf);
+  for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+
+export function OfflineSync({ stops }: { stops: OfflineStop[] }) {
+  const router = useRouter();
+  const [queue, setQueue] = useState<QueueItem[]>([]);
+  const [online, setOnline] = useState(true);
+  const [syncing, setSyncing] = useState(false);
+  const busy = useRef(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  const persist = useCallback(async (q: QueueItem[]) => { setQueue(q); await save(q); }, []);
+
+  const sync = useCallback(async (force = false) => {
+    if (busy.current || !navigator.onLine) return;
+    busy.current = true; setSyncing(true);
+    try {
+      let q = await load();
+      if (force) q = retryNow(q, Date.now());
+      const { send, queue: q2 } = due(q, Date.now()); q = q2;
+      if (send.length) {
+        const ids = send.map((i) => i.clientEventId);
+        try {
+          const res = await fetch("/api/courier/sync", { method: "POST", headers: { "content-type": "application/json" },
+            body: JSON.stringify({ events: send.slice(0, 25).map((i) => ({ clientEventId: i.clientEventId, capturedAt: i.capturedAt, ...i.event })) }) });
+          if (!res.ok) throw new Error(`sync HTTP ${res.status}`);
+          const body = (await res.json()) as { results: Parameters<typeof applyResults>[1] };
+          q = applyResults(q, body.results, Date.now());
+          if (body.results.some((r) => r.status === "applied")) router.refresh();
+        } catch (e) {
+          q = transportFailed(q, ids, Date.now(), e instanceof Error ? e.message : "network error");
+        }
+      }
+      // merge with anything enqueued while the request was in flight
+      const done = new Map(q.map((x) => [x.clientEventId, x]));
+      const merged = prune((await load()).map((c) => done.get(c.clientEventId) ?? c), Date.now());
+      await persist(merged);
+      // retry backed-off items when they fall due (transport hiccup right after reconnect), not only on the 15 s tick
+      const nextDue = Math.min(...merged.filter((i) => i.state === "SYNC_PENDING").map((i) => i.nextAttemptAt));
+      clearTimeout(timer.current);
+      if (Number.isFinite(nextDue)) timer.current = setTimeout(() => void syncRef.current(), Math.max(250, nextDue - Date.now()));
+    } finally { busy.current = false; setSyncing(false); }
+  }, [persist, router]);
+  const syncRef = useRef(sync);
+  useEffect(() => { syncRef.current = sync; }, [sync]);
+
+  useEffect(() => {
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+    void load().then(setQueue);
+    const up = () => { setOnline(navigator.onLine); if (navigator.onLine) void sync(true); };
+    up();
+    window.addEventListener("online", up); window.addEventListener("offline", up);
+    const t = setInterval(() => void sync(), 15_000);
+    return () => { window.removeEventListener("online", up); window.removeEventListener("offline", up); clearInterval(t); clearTimeout(timer.current); };
+  }, [sync]);
+
+  const add = async (event: CourierEvent) => {
+    const q = await enqueueNow(event);
+    await persist(q);
+    void sync();
+  };
+  const onPhoto = async (orderId: string, kind: "delivery_photo" | "failed_attempt_photo", file: File | undefined) => {
+    if (!file) return;
+    if (file.size > 10 * 1024 * 1024) { alert("Photo must be under 10 MB."); return; }
+    const buf = await file.arrayBuffer();
+    await add({ type: "custody", orderId, kind, photo: { base64: toBase64(buf), contentType: file.type, sha256: await sha256Hex(buf) } });
+  };
+
+  const state = aggregateState(online, queue, syncing);
+  const pending = queue.filter((i) => i.state === "SYNC_PENDING").length;
+  // Locally recorded (unconfirmed) steps are shown ahead of the server status; a conflicted or failed step is not.
+  const statusOf = (s: OfflineStop) => {
+    const local = queue.filter((i) => i.event.type === "transition" && i.event.orderId === s.orderId && i.state === "SYNC_PENDING");
+    const last = local.at(-1)?.event;
+    return last?.type === "transition" ? last.to : s.status;
+  };
+
+  return (
+    <section aria-label="Offline-ready controls" className="glass rounded-2xl border border-cloud/10 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-display text-lg font-semibold">Offline-ready controls</h2>
+        <div className="flex items-center gap-2 text-xs">
+          <span data-sync-state={state} role="status" aria-live="polite" className={`rounded-full px-2 py-0.5 font-semibold ring-1 ${TONE[state]}`}>{state.replace("_", " ")}</span>
+          <span data-pending={pending} className="text-cloud/60">{pending} queued</span>
+          <button type="button" onClick={() => void sync(true)} disabled={!online} className="rounded-lg border border-cloud/20 px-2 py-1 font-semibold hover:bg-cloud/10 disabled:opacity-40">Sync now</button>
+        </div>
+      </div>
+      <p className="mt-1 text-xs text-cloud/50">Works without signal: each step is saved on this device with its capture time and sent automatically when you reconnect (accepted for 72 h).</p>
+      {stops.length === 0 ? <p className="mt-3 text-sm text-cloud/50">No active stops.</p> : (
+        <ul className="mt-3 space-y-2">
+          {stops.map((s) => {
+            const st = statusOf(s), nx = NEXT[st];
+            const canStep = nx && ((s.kind === "pickup" && ["assigned", "arrived_pickup"].includes(st)) || (s.kind === "dropoff" && ["picked_up", "in_transit", "arrived_dropoff"].includes(st)));
+            return (
+              <li key={`${s.orderId}-${s.seq}`} data-offline-stop={`${s.kind}-${s.orderId}`} className="flex flex-wrap items-center gap-2 rounded-xl border border-cloud/10 p-2 text-sm">
+                <span className="w-16 text-cloud/60">#{s.seq} {s.kind}</span>
+                <span className="min-w-40 flex-1 truncate">{s.address}</span>
+                <span className="text-xs text-cloud/60" data-confirmed={st === s.status}>{st.replaceAll("_", " ")}{st !== s.status && <em className="ml-1 not-italic text-amber-200">on device · not yet confirmed</em>}</span>
+                {canStep && <button type="button" className="rounded-lg bg-signal px-3 py-1 text-xs font-semibold text-carbon" onClick={() => void add({ type: "transition", orderId: s.orderId, from: st, to: nx })}>{nx.replaceAll("_", " ")} (offline-safe)</button>}
+                {s.kind === "pickup" && st === "arrived_pickup" && (
+                  <form className="flex gap-1" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); void add({ type: "custody", orderId: s.orderId, kind: "pickup_scan", barcode: String(f.get("barcode") ?? "") }); e.currentTarget.reset(); }}>
+                    <input name="barcode" aria-label="Offline scan reference" placeholder="scan ref" required className="w-28" />
+                    <button className="rounded-lg border border-cloud/20 px-2 py-1 text-xs">Queue ref</button>
+                  </form>)}
+                {s.kind === "dropoff" && st === "arrived_dropoff" && (
+                  <label className="text-xs">Queue photo<input type="file" aria-label="Offline delivery photo" accept="image/*" capture="environment" onChange={(e) => void onPhoto(s.orderId, "delivery_photo", e.target.files?.[0])} /></label>)}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {queue.length > 0 && (
+        <ol className="mt-3 space-y-1 text-xs" aria-label="Sync queue">
+          {queue.map((i) => (
+            <li key={i.clientEventId} data-queue-item={i.state} className="flex gap-2 text-cloud/70">
+              <span className="font-mono">{i.state}</span>
+              <span>{i.event.type === "transition" ? `${i.event.from} → ${i.event.to}` : i.event.kind}</span>
+              <span className="text-cloud/40">{new Date(i.capturedAt).toLocaleTimeString()}</span>
+              {i.message && <span className="text-rose-200">{i.message}</span>}
+            </li>))}
+        </ol>)}
+    </section>
+  );
+}

@@ -45,6 +45,10 @@ export default async function Merchant({ searchParams }: { searchParams: Promise
           <Card title="Onboarding" label="recorded">
             <ul className="space-y-1 text-sm">{Object.entries(onboarding).map(([k, v]) => <li key={k} className="flex justify-between"><span className="text-cloud/70">{k.replaceAll("_", " ")}</span><Badge tone={v ? "good" : "muted"}>{v ? "done" : "pending"}</Badge></li>)}</ul>
           </Card>
+          {["owner", "admin", "finance"].includes(org.role ?? "") && <Card title="Statement" label="recorded">
+            <p className="text-sm text-cloud/70">Charges, credits and running balance for this month (CSV). Money is simulated until a processor is certified.</p>
+            <a className="mt-2 inline-block text-sm font-semibold text-signal underline-offset-4 hover:underline" href={`/app/merchant/statement?org=${org.organization_id}`}>Download this month&apos;s statement</a>
+          </Card>}
           <Card title="Recent feedback" label="recorded">
             <Table head={["Order", "Rating", "Comment"]} empty="No feedback yet." rows={feedback.map((f) => [short(f.order_id), "★".repeat(f.rating), f.comment ?? ""])} />
           </Card>
@@ -77,7 +81,7 @@ export default async function Merchant({ searchParams }: { searchParams: Promise
           <Card title="CSV import (all-or-nothing)">
             <form action={importCsv} className="grid gap-3">
               <input type="hidden" name="org" value={org.organization_id!} />
-              <input type="file" name="file" accept=".csv,text/csv" required />
+              <label className="grid gap-1 text-sm">CSV file<input type="file" name="file" accept=".csv,text/csv" required /></label>
               <Button type="submit">Validate & import</Button>
             </form>
             <p className="mt-3 text-xs text-cloud/50">Required columns: merchant_reference, pickup_address, pickup_postal_code, dropoff_address, dropoff_postal_code, recipient_name, recipient_phone. Any invalid row rejects the whole file.</p>

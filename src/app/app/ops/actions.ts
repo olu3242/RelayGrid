@@ -23,6 +23,8 @@ export async function dispatch(f: FormData) {
   return act(P, async () => {
     const actor = await requirePlatformRole(OPS);
     const r = await withService(actor, (q) => dispatchRoute(q, str(f, "route"), 2));
+    if (r.economics && r.economics.status !== "approved")
+      return `Not offered — route economics ${r.economics.status}: ${r.economics.reasons.join("; ")}. ${r.economics.status === "deferred" ? "Consolidate more orders or re-plan before the start." : "Re-plan or cancel the route."}`;
     if (!r.offers.length) return `No eligible courier: ${r.ranked.map((c) => `${c.userId.slice(0, 8)} — ${c.exclusions.join(", ")}`).join(" | ") || "no couriers"}`;
     return `Offered to ${r.offers.length} courier(s) at ${r.offers.map((o) => `$${(o.payCents / 100).toFixed(2)}`).join(", ")} guaranteed (simulation dispatch).`;
   });
@@ -46,11 +48,43 @@ export async function housekeeping(f: FormData) {
   });
 }
 
-/** Failed-order disposition: return to the merchant. Re-planning is withheld until it detaches the old route (L10). */
-export async function disposeFailed(f: FormData) {
+const RECOVERY = ["return", "retry_same_route", "redeliver", "reschedule", "replacement_courier", "address_correction", "alternate_destination"] as const;
+const RESPONSIBILITY = ["merchant_wrong_address", "merchant_requested", "recipient_unavailable", "courier_error", "platform_failure", "unclear"] as const;
+
+/** B27 failed-order recovery. Detaching actions need the package handed back first; the DB enforces custody, pay-once and history. */
+export async function recoverFailed(f: FormData) {
   return act(P, async () => {
-    await asUser((q) => q("select public.transition_order($1, 'return_required', $2)", [str(f, "order"), str(f, "reason") || null]));
-    return "Return started; the courier brings the package back to the merchant.";
+    const action = str(f, "action") as (typeof RECOVERY)[number];
+    if (!RECOVERY.includes(action)) throw new Error("Choose a recovery action.");
+    const detail: Record<string, unknown> = {};
+    if (action === "reschedule") {
+      detail.window_start = new Date(str(f, "window_start")).toISOString();
+      detail.window_end = new Date(str(f, "window_end")).toISOString();
+    }
+    if (action === "address_correction" || action === "alternate_destination") {
+      for (const k of ["dropoff_address", "dropoff_postal_code"]) detail[k] = str(f, k);
+      for (const k of ["dropoff_lat", "dropoff_lng"]) detail[k] = Number(str(f, k));
+      if (action === "alternate_destination" && str(f, "recipient_name")) detail.recipient_name = str(f, "recipient_name");
+    }
+    await asUser((q) => q("select public.recover_failed_order($1, $2, $3, $4, $5)",
+      [str(f, "order"), action, str(f, "reason"), JSON.stringify(detail), `ui-recover-${str(f, "order")}-${str(f, "nonce")}`]));
+    return action === "return" ? "Return started; the courier brings the package back to the merchant."
+      : action === "retry_same_route" ? "Order back in transit on its original route."
+      : "Order detached from its original route (history and attempt pay kept) and is ready for re-planning.";
+  });
+}
+
+/** B29 responsibility assessment (D-020). Pricing is snapshotted; merchant charges are posted by finance only. */
+export async function assessReturn(f: FormData) {
+  return act(P, async () => {
+    const resp = str(f, "responsibility") as (typeof RESPONSIBILITY)[number];
+    if (!RESPONSIBILITY.includes(resp)) throw new Error("Choose who was responsible.");
+    const [r] = await asUser(async (q) => {
+      const [a] = await q<{ id: string }>("select public.assess_return($1, $2, $3, $4, $5)::text id",
+        [str(f, "order"), str(f, "kind"), resp, str(f, "note") || null, `ui-assess-${str(f, "order")}-${str(f, "kind")}-${str(f, "nonce")}`]);
+      return q<{ decision: string; amount_cents: number; basis: string }>("select decision, amount_cents, basis from public.return_assessments where id = $1", [a!.id]);
+    });
+    return `Assessed: ${r!.decision.replaceAll("_", " ")}${r!.amount_cents ? ` $${(r!.amount_cents / 100).toFixed(2)}` : ""} — ${r!.basis}.`;
   });
 }
 

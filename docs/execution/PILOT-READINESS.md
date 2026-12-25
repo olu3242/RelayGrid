@@ -1,6 +1,6 @@
-# San Antonio pilot readiness (B20)
+# San Antonio pilot readiness (B20, extended by B35)
 
-This document mirrors `public.readiness_items` R01–R30. The DB register is the system of record.
+This document mirrors `public.readiness_items` R01–R50 and `public.readiness_gates`. The DB register is the system of record.
 - Every item there is seeded `NOT_TESTED`.
 - A PASS needs evidence of at least 20 characters, a named verifier and a timestamp (DB constraint `readiness_pass_requires_evidence`). The constraint was verified by `tests/db/60_b13_b20_platform.sql`.
 - The assessments below are engineering evidence for a human verifier to record in `/app/readiness`. They are **not** recorded as PASS in any database.
@@ -40,11 +40,69 @@ Statuses: PASS · FAIL · BLOCKED · NOT_TESTED · NOT_APPLICABLE. A "local" sco
 | R29 | Live-model agent mode evaluated | NOT_TESTED | Agents run simulated brains only; live mode not built |
 | R30 | Tracking links + notifications verified (capture mode) | PASS (local) | `60_…sql` tracking/feedback/notifications; G01 integration + E2E anonymous tracking |
 
-Totals: 6 PASS (local), 0 FAIL, 10 BLOCKED, 14 NOT_TESTED, 0 NOT_APPLICABLE.
+### R31–R50 (B35)
+
+Each item names the minimum evidence environment (`required_environment`).
+- An assessment marked **(engineering)** is evidence a human verifier may record. It is not recorded in any database.
+- Items needing `staging` or `production` cannot be satisfied by local or CI evidence (D-027).
+
+| Code | Item | Needs | Assessment | Evidence / reason |
+|---|---|---|---|---|
+| R31 | Road routing quality verified | staging | NOT_TESTED | Quality classes and the OSRM adapter are tested with a double (G24); no provider is deployed |
+| R32 | Offline courier workflow verified | ci | PASS (engineering, CI) | G27/G28 real-browser E2E, SQL 95, unit offline-queue, integration; human field test is UAT U05–U07 |
+| R33 | Private evidence storage verified | staging | NOT_TESTED | Local store verified (G29, SQL 90); hosted bucket BLOCKED (BLK-001) |
+| R34 | Failed-order replanning verified | ci | PASS (engineering, CI) | SQL 70, integration G30/G31 |
+| R35 | Return billing implemented | ci | PASS (engineering, CI) | SQL 70 G32–G35, G43; D-023 |
+| R36 | Merchant price acceptance verified | production | NOT_TESTED | No conversations recorded (MERCHANT-DISCOVERY) |
+| R37 | Three merchant commitments verified | production | NOT_TESTED | None recorded; none fabricated |
+| R38 | Courier compensation economics verified | production | NOT_TESTED | Simulated ≥ $20/h in every scenario; no real routes |
+| R39 | Positive dispatch contribution verified | production | NOT_TESTED | Enforced before every offer (G26); no real routes |
+| R40 | Empty mileage target verified | production | NOT_TESTED | 13% with the density policy (simulated); no real routes |
+| R41 | Delivery density target verified | production | FAIL (simulation) | 2.58 deliveries/h simulated, below the 3/h target. Corrective action: scheduled batching and merchant mix during discovery |
+| R42 | Founder income reconciled | production | NOT_TESTED | Simulated reconciliation (G46); no real ledger |
+| R43 | Operating expenses verified | production | NOT_TESTED | One active assumption version (G47); no real invoices |
+| R44 | Working capital adequacy verified | production | NOT_TESTED | Month-1 cash need is calculated (simulated); no real bank data |
+| R45 | Payment and payout sandbox reconciliation | staging | BLOCKED | Simulated provider only (G36/G37); BLK-003 |
+| R46 | Screening provider readiness | staging | BLOCKED | BLK-004; simulated screening never shown as completed |
+| R47 | Notification consent and delivery readiness | staging | NOT_TESTED | Consent and duplicates verified in capture mode (G39); no provider; NO-GO comms |
+| R48 | Agent governance and evaluation | ci | PASS (engineering, CI) for governance controls; evaluation NOT_TESTED | G40–G42, SQL 60/90; no recorded evaluation set run with a live model |
+| R49 | Full operational rehearsal | staging | NOT_TESTED | G49 passes locally; it does not satisfy a staging rehearsal |
+| R50 | Independent pilot launch approval | production | NOT_TESTED | Requires a named independent approver |
+
+### GO / NO-GO gates (B35, `readiness_gate_status()`)
+
+The **recorded** state of every gate is NO-GO: no gate decision exists in any database.
+
+The "engineering view" column states what would happen if a verifier recorded the engineering evidence above.
+- That evidence is only enough for the gates whose items all accept local or CI evidence.
+- Even then, a GO still needs a recorded decision with a rationale and a commit.
+
+| # | Gate | Required items | Recorded | Engineering view | Blocking |
+|---|---|---|---|---|---|
+| 1 | Local development | R01, R04, R05, R08 | NO-GO | **eligible once recorded** (CI evidence exists) | a verifier records the items, then a decision |
+| 2 | Integrated demonstration (synthetic) | R30, R32, R34, R35, R48 | NO-GO | **eligible once recorded**, after gate 1 is GO | a verifier records the items, then a decision |
+| 3 | Merchant discovery | R24 | NO-GO | not eligible | R24 privacy policy publication (production) |
+| 4 | Pricing validation | R16, R36 | NO-GO | not eligible | founder-led price conversations |
+| 5 | Hosted staging | R02, R03, R06, R07, R25, R26, R27, R31, R33 | NO-GO | not eligible | BLK-001 |
+| 6 | Human UAT | R09, R11, R13, R28, R45, R46, R47, R49 | NO-GO | not eligible | staging plus providers (BLK-003/004) plus human testers |
+| 7 | Controlled San Antonio pilot | R10, R12, R14, R15, R17–R23, R37, R44, R50 | NO-GO | not eligible | BLK-002/003/004, staffing, commitments, approval |
+| 8 | Full San Antonio operations | R29, R38–R43 | NO-GO | not eligible | real-route evidence |
+| 9 | Geographic expansion | R38–R44 | NO-GO | not eligible | gate 8 GO |
+| 10 | Territory commercialization | R19, R21, R23, R50 | NO-GO | **refused in this version** (D-003, D-027) | superseding founder decision and counsel |
+
+**R01–R30 engineering totals (unchanged since B20):** 6 PASS (local), 0 FAIL, 10 BLOCKED, 14 NOT_TESTED, 0 NOT_APPLICABLE.
+
+**R31–R50 engineering totals:**
+- 4 PASS (engineering, CI): R32, R34, R35, R48 (governance only).
+- 1 FAIL (simulation): R41.
+- 2 BLOCKED.
+- 13 NOT_TESTED.
+
+**Recorded in the database: 0 PASS.**
 
 **Mandate category mapping.**
-- Mobile usability and accessibility: NOT_TESTED. The UI uses labelled controls, role-based flash regions and responsive grids, but no audit has been run.
-- Performance: NOT_TESTED. No load test.
+- Mobile usability and accessibility: automated suite VERIFIED_CI (B34: 9 personas × 5 viewports, axe WCAG 2.2 AA tags with no serious/critical violations, keyboard focus, reduced motion; Chromium, Firefox, WebKit). Manual assistive-technology testing NOT_TESTED (UAT U15–U17).
+- Performance: page-level navigation timing recorded per persona and viewport (DOMContentLoaded < 3 s asserted). No load test (L14).
 - Architecture, database, auth, persona authorization, pricing, route feasibility, courier economics, dispatch integrity, custody, exception recovery, reconciliation and AI governance: covered locally by the suites in `TEST-EVIDENCE.md`.
 
 ## Economics (B13 simulation, deterministic seed 42)

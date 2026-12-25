@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { asUser } from "@/server/auth";
-import { Card, PageHeader, Stat, Table, StatusBadge, usd, short, when, DataLabel } from "../../_ui/ui";
+import { Badge, Card, PageHeader, Stat, Table, StatusBadge, usd, short, when, DataLabel } from "../../_ui/ui";
+import { dailyBriefing, weeklyReview, type CommandCenterExtended } from "@/domains/economics/briefing";
 
 type CC = {
   day: string; data_label: string;
@@ -13,8 +14,9 @@ type CC = {
 };
 
 export default async function HQ() {
-  const { cc, escalations, breaching } = await asUser(async (q) => ({
+  const { cc, ext, escalations, breaching } = await asUser(async (q) => ({
     cc: (await q<{ cc: CC }>("select public.command_center() cc"))[0]!.cc,
+    ext: (await q<{ x: CommandCenterExtended }>("select public.command_center_extended() x"))[0]!.x,
     escalations: await q<{ id: string; agent_code: string; action: string; confidence: string; created_at: Date }>(
       "select r.id::text, agent_code, action, confidence, created_at from public.agent_runs r where status = 'escalated' and not exists (select 1 from public.agent_run_reviews v where v.run_id = r.id) order by created_at desc limit 5"),
     breaching: await q<{ id: string; kind: string; severity: string; order_id: string; due_at: Date }>(
@@ -26,6 +28,9 @@ export default async function HQ() {
   const opProfit = contributionMtd - mtd.fixed_costs_monthly!;
   const actionCount = cc.exceptions.breaching_sla + cc.dispatch.routes_unassigned! + cc.dispatch.offers_expiring_30m! + cc.agents.escalations_pending! + cc.orders.held_for_economics!;
   const label = cc.data_label === "simulated_ledger" ? "simulated" : "recorded";
+  const brief = dailyBriefing(ext, { delivered: cc.orders.delivered_today!, revenueCents: today.revenue!, incomeTargetCents: cc.targets.monthly_income_target_cents });
+  const week = weeklyReview(ext);
+  const TONE = { good: "good", warn: "warn", bad: "bad", info: "info" } as const;
   return (
     <>
       <PageHeader title="Good morning." subtitle={`Founder command center for ${cc.day} (America/Chicago). Every figure is computed live from database records; nothing is a placeholder.`}>
@@ -71,6 +76,46 @@ export default async function HQ() {
           </div>
           <p className="mt-3 text-xs text-cloud/50">Courier payable outstanding: {usd(mtd.courier_payable_outstanding)} · cash reserve floor {usd(cc.targets.min_cash_reserve_cents)}.
             Founder driving earnings are part of courier compensation and are not double-counted. <Link href="/app/simulator" className="text-signal">Model scenarios →</Link></p>
+        </Card>
+        <Card title="Daily briefing" className="lg:col-span-2" label={label}>
+          <ul className="space-y-2 text-sm">{brief.map((b) => <li key={b.source} className="flex items-start gap-2"><Badge tone={TONE[b.tone]}>{b.tone}</Badge>
+            <Link href={b.href} className="hover:text-signal">{b.text}</Link></li>)}</ul>
+          <p className="mt-3 text-[11px] text-cloud/45">Rule-based from live records ({ext.source}); no AI inference is used to write this briefing.</p>
+        </Card>
+        <Card title="Today's money" label={label}>
+          <div className="grid grid-cols-2 gap-3">
+            <Stat label="Merchant receivables" value={usd(ext.money.merchant_receivables_cents)} />
+            <Stat label="Courier payable" value={usd(ext.money.courier_payable_cents)} />
+            <Stat label="Tips payable" value={usd(ext.money.tips_payable_cents)} hint="pass-through" />
+            <Stat label="Return charges MTD" value={usd(ext.money.return_charges_mtd_cents)} hint={`${ext.money.returns_on_hold} held`} />
+          </div>
+          <Link href="/app/finance" className="mt-3 inline-block text-xs text-signal">Open finance →</Link>
+        </Card>
+        <Card title="Today's risks" label="recorded">
+          <Table head={["Risk", "Count"]} rows={[["Routes failing economics", ext.risks.routes_failing_economics], ["Unassigned, starting ≤2 h", ext.risks.routes_starting_unassigned_2h],
+            ["Failed orders awaiting recovery", ext.risks.failed_orders_open], ["SLA breaches", ext.risks.sla_breaches],
+            ["Top merchant share (MTD)", ext.risks.merchant_concentration_top_share === null ? "—" : `${Math.round(ext.risks.merchant_concentration_top_share * 100)}%`],
+            ["Courier eligibility expiring 30 d", ext.risks.courier_documents_expiring_30d]]} />
+          <Link href="/app/ops" className="mt-3 inline-block text-xs text-signal">Open operations →</Link>
+        </Card>
+        <Card title="Today's opportunities" label="recorded">
+          <Table head={["Opportunity", "Count"]} rows={[["Prospects interested / price-accepted", ext.opportunities.prospects_interested], ["Pilot commitments (recorded by a human)", ext.opportunities.pilot_commitments],
+            ["Orders ready to consolidate", ext.opportunities.orders_awaiting_consolidation], ["Inbound interest (7 d)", ext.opportunities.inbound_interest_7d]]} />
+          <Link href="/app/crm" className="mt-3 inline-block text-xs text-signal">Open CRM →</Link>
+        </Card>
+        <Card title="Founder income" label={label}>
+          <Stat label="Founder driving pay MTD" value={usd(ext.founder_income.founder_driving_mtd_cents)} hint={`target ${usd(cc.targets.monthly_income_target_cents)}/mo — a target, not an achievement`} />
+          <p className="mt-2 text-xs text-cloud/50">{ext.founder_income.basis}.</p>
+          <Link href="/app/economics" className="mt-2 inline-block text-xs text-signal">Founder economics →</Link>
+        </Card>
+        <Card title="AI workforce" className="lg:col-span-2" label="recorded">
+          <Table head={["Agent", "Enabled", "Runs today", "Denied", "Awaiting review"]} empty="No agents registered." rows={Object.entries(ext.ai_workforce).map(([k, a]) => [k,
+            a.enabled ? <Badge key="e" tone="good">on</Badge> : <Badge key="e" tone="bad">killed</Badge>, a.runs_today, a.denied_today, a.escalated_open])} />
+          <Link href="/app/agents" className="mt-3 inline-block text-xs text-signal">Open agents →</Link>
+        </Card>
+        <Card title={`Weekly review · ${week.period}`} label={label}>
+          <Table head={["Measure", "Value"]} rows={week.rows} />
+          <p className="mt-2 text-xs text-cloud/50">Success rate {week.successRate === null ? "—" : `${week.successRate}%`}; revenue − courier pay {usd(week.contributionBeforeVariableCents)} (before variable costs).</p>
         </Card>
         <Card title="4 · Pipeline" label="recorded">
           <Table head={["Stage", "Prospects"]} empty="No prospects yet." rows={Object.entries(cc.pipeline).map(([k, v]) => [<StatusBadge key={k} s={k} />, v])} />

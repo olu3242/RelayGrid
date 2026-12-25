@@ -1,6 +1,9 @@
 # Runbooks and SOPs
 
-Status: **drafts**. Nothing here has been rehearsed (readiness R12), and hosted steps cannot run until BLK-001 clears. Steps that touch hosted systems need explicit founder approval.
+**Status: drafts.**
+- Only the backup/restore drill (§6.9) and the synthetic operating day (G49) have run, and only on local and CI disposable databases.
+- Nothing here counts as R07, R10, R11 or R12 evidence: those need hosted, staffed or rehearsed evidence.
+- Hosted steps cannot run until BLK-001 clears and need explicit founder approval.
 
 ## 1. Deployment (future, hosted)
 1. **Preconditions:** BLK-001 cleared; R06/R25/R27 resolved; founder approval recorded.
@@ -77,3 +80,105 @@ Start the stack:
 scripts/with-db.sh npx next start -p 3000
 ```
 Then follow `tests/e2e/pilot.spec.ts` step by step as a human. Each step names the persona email to sign in with from `/signin`. Record pass/fail per step and attach screenshots.
+
+## 6. Operational runbooks (B33)
+
+**Shared first steps for every runbook:**
+1. Open `/app/health` (owner/admin/dispatcher/finance).
+2. Note the correlation id from the failing response (`x-correlation-id`) and search the JSON logs for it.
+3. Acknowledge the alert with a note. Acknowledgement is audited.
+
+Readiness evidence boundaries:
+- R07 requires hosted recovery evidence.
+- R10 requires actual staffing.
+- R11 requires a deployed worker with alerting.
+- R12 requires a documented operating-day rehearsal.
+
+Local simulations never satisfy these on their own.
+
+### 6.1 Application unavailable
+- **Detect.** `/api/health` is not 200, or the uptime check fails (R26, not configured).
+- **Act:**
+  1. Check the platform status.
+  2. Redeploy the last good build (§1 rollback).
+  3. Confirm `/api/ready` returns 200.
+  4. Tell couriers to keep working offline: steps queue on the device for up to 72 h (B25).
+- **Verify.** Health and ready are both 200, and the courier queues drain (SYNCED).
+
+### 6.2 Database unavailable
+- **Detect.** `/api/ready` reports `database` as failing (503).
+- **Act:**
+  1. Check the Supabase status and connection limits.
+  2. Do not switch to demonstration data (no production fallback).
+  3. Pause new bookings through the merchant notice; offline couriers keep queueing.
+- **Verify.** Readiness is green and `ops_health` loads. Reconcile the trial balance to 0.
+
+### 6.3 Routing provider unavailable
+- **Detect.** The `routing_unavailable` alert, or route quality `UNAVAILABLE` / fallback reasons.
+- **Act.** Planning continues on APPROXIMATE with conservative pay (D-024). Check `OSRM_URL` health, and restart the OSRM container if it is self-hosted.
+- **Verify.** New routes record ROAD_NETWORK_LOCAL again. No courier pay was lowered.
+
+### 6.4 Payment provider unavailable
+- **Detect.** The `payment_failures` alert, or webhook signature/delivery errors.
+- **Act:**
+  1. Settlement keeps posting receivables. Do not mark payments received manually.
+  2. Retry webhooks from the provider dashboard. Duplicates are idempotent (G36).
+- **Verify.** Payment intents reach their final state, and the ledger is balanced.
+
+### 6.5 Courier offline
+- **Detect.** A route is stuck in progress, the courier shows SYNC_PENDING, or the exceptions SLA is breaching.
+- **Act:**
+  1. Phone the courier. Ask them to reconnect and press "Sync now".
+  2. If they are unreachable beyond the SLA, reassign the route (`reassign_route`). The former courier's queued steps then return `conflict:reassigned` and are never applied.
+- **Verify.** One custody chain per order, and no duplicate custody events (receipts).
+
+### 6.6 Evidence upload unavailable
+- **Detect.** The `evidence_missing` alert, or upload errors.
+- **Act:**
+  1. Couriers keep photos on the device. Resumable uploads continue later (G29).
+  2. Do not complete deliveries without evidence: the evidence gate is in the database.
+  3. Check bucket access and signed-link secret rotation.
+- **Verify.** `reconcile_missing` entries are resolved, and every checksum matches.
+
+### 6.7 Settlement inconsistency
+- **Detect.** The trial balance is not 0, FINN raises a reconciliation difference, or a batch reconciliation fails.
+- **Act (SEV1):**
+  1. Freeze settlement batches.
+  2. Export the journal (`/app/finance/export`) for the period.
+  3. Find the entry and correct it only by reversal (`reverse_entry`). Never edit an entry.
+- **Verify.** The trial balance is 0, the batch reconciles, and the root cause is written on the exception.
+
+### 6.8 Delivery incident (damage, loss, safety)
+- **Act:**
+  1. Courier safety comes first: call emergency services if needed.
+  2. Open an exception with the evidence.
+  3. Hold the order.
+  4. Assess return billing by responsibility (D-023): a platform or courier fault never charges the merchant.
+  5. Apply a legal hold on the evidence (`set_evidence_legal_hold`).
+- **Verify.** The exception is resolved with a root cause, and the hold is recorded.
+
+### 6.9 Data recovery
+- **Rehearse:** `scripts/backup-drill.sh`, which dumps the seeded database and restores it into a fresh cluster. It then validates:
+  - table and row counts;
+  - the ledger balance;
+  - the schema fingerprint (functions, policies, relations, triggers);
+  - evidence references.
+
+  Latest local evidence: `docs/execution/evidence/backup-drill-latest.json`.
+- **Hosted:**
+  1. Restore with PITR to a new branch or project.
+  2. Run the same validation script against it.
+  3. Record the result in R07, which needs staging evidence.
+
+### 6.10 Deployment rollback
+- **Act:**
+  1. Redeploy the previous build.
+  2. Migrations are forward-only. Write a compensating migration and never edit an applied one; `scripts/upgrade-test.sh` proves the upgrade path from the B04–B20 baseline.
+- **Verify.** `/api/ready` reports the schema sentinels present and the worker heartbeat fresh.
+
+### 6.11 Founder unavailable
+- **Act:**
+  1. Agents stay in proposal mode; nothing financial executes without a human.
+  2. Pause new merchant onboarding and new territories.
+  3. The named backup operator (R10, not yet staffed) handles exceptions and dispatch only, and cannot change pricing, payouts or readiness decisions.
+- **Gap.** No backup operator exists. This is why R10 is NOT_TESTED and the controlled-pilot gate stays NO-GO.

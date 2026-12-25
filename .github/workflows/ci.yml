@@ -9,6 +9,19 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  supply-chain:
+    name: supply chain (secret scan, lockfile sources, npm audit)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Secret scan and lockfile sources (scripts/supply-chain-check.sh)
+        run: scripts/supply-chain-check.sh
+      - name: Known vulnerabilities (fails on high or critical)
+        run: npm audit --audit-level=high
   database:
     name: database (PostgreSQL 16, migrations + RLS)
     runs-on: ubuntu-24.04
@@ -27,6 +40,10 @@ jobs:
           PGBIN: /usr/lib/postgresql/16/bin
           BASE_REF: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
         run: scripts/db-test.sh
+      - name: Upgrade path (B04–B20 baseline database → current migrations)
+        env:
+          PGBIN: /usr/lib/postgresql/16/bin
+        run: scripts/upgrade-test.sh
   app:
     name: app (typecheck, lint, unit, build, integration, e2e)
     runs-on: ubuntu-24.04
@@ -58,9 +75,27 @@ jobs:
         run: npm run test:integration
         env:
           APP_ENV: ci
+      - name: Backup and restoration drill (G48, disposable clusters)
+        run: scripts/backup-drill.sh
+        env:
+          APP_ENV: ci
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
       - name: End-to-end pilot day (ephemeral seeded DB)
         run: npm run test:e2e
         env:
           APP_ENV: ci
+      - name: Install Playwright Firefox and WebKit
+        run: npx playwright install --with-deps firefox webkit
+      - name: Cross-browser persona and accessibility suite (Firefox, WebKit)
+        run: npm run test:e2e -- --project=firefox --project=webkit
+        env:
+          APP_ENV: ci
+          E2E_BROWSERS: firefox,webkit
+      - name: Upload persona accessibility evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-persona-evidence
+          path: docs/execution/evidence/e2e-personas-*.json
+          if-no-files-found: warn

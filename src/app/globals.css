@@ -12,7 +12,7 @@
 }
 
 html { background: var(--rg-carbon); color: var(--rg-cloud); }
-body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; overflow-wrap: break-word; }
 .glass { background: rgb(245 245 240 / 0.04); border: 1px solid rgb(245 245 240 / 0.09); backdrop-filter: blur(14px); }
 .glow { box-shadow: 0 0 0 1px rgb(184 245 60 / 0.25), 0 10px 40px -12px rgb(184 245 60 / 0.25); }
 .grid-bg {
@@ -24,8 +24,17 @@ input, select, textarea {
   background: rgb(245 245 240 / 0.05); border: 1px solid rgb(245 245 240 / 0.14); border-radius: 10px; padding: 0.5rem 0.75rem;
   color: var(--rg-cloud); width: 100%; min-width: 0; max-width: 100%;
 }
+/* long option labels truncate with an ellipsis inside the control */
+select { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 input:focus, select:focus, textarea:focus { outline: 2px solid var(--rg-signal); outline-offset: 1px; }
-label { font-size: 0.8rem; color: rgb(245 245 240 / 0.7); display: grid; gap: 0.25rem; }
+/* WebKit counts a select's longest option text toward its parent's scroll width, even with overflow hidden on the select, widening
+   narrow pages: clip horizontally at the label, with the select's focus ring drawn inset so it is never clipped */
+label:has(> select) { overflow-x: clip; }
+select:focus { outline-offset: -2px; }
+label { font-size: 0.8rem; color: rgb(245 245 240 / 0.7); display: flex; flex-direction: column; min-width: 0; gap: 0.25rem; }
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .rise { animation: rise .35s ease-out both; }
-@media (prefers-reduced-motion: reduce) { .rise { animation: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .rise { animation: none; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
