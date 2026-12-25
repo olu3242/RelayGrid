@@ -10,7 +10,7 @@ export async function createCustomerOrder(f: FormData) {
     const { id, sub } = await asUser(async (q, s) => ({ sub: s.sub, id: (await q<{ id: string }>("select public.create_customer_order($1, $2)::text id", [JSON.stringify({
       pickup_address: str(f, "pickup_address"), pickup_postal_code: str(f, "pickup_postal_code"), pickup_lat: num(f, "pickup_lat"), pickup_lng: num(f, "pickup_lng"),
       dropoff_address: str(f, "dropoff_address"), dropoff_postal_code: str(f, "dropoff_postal_code"), dropoff_lat: num(f, "dropoff_lat"), dropoff_lng: num(f, "dropoff_lng"),
-      recipient_name: str(f, "recipient_name"), recipient_phone: str(f, "recipient_phone"), package_count: 1,
+      recipient_name: str(f, "recipient_name"), recipient_phone: str(f, "recipient_phone"), package_count: 1, dropoff_instructions: str(f, "dropoff_instructions") || null,
     }), str(f, "idem")]))[0]!.id }));
     try {
       const qt = await locateAndQuote(sub, id);

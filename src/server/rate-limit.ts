@@ -8,7 +8,7 @@ import { log } from "./log";
  * Fail-open on a database error for availability, but log it; credential scopes fail closed (an attacker who can break the
  * limiter must not get unlimited password guesses).
  */
-export type RateScope = "signin_ip" | "signin_account" | "recovery_account" | "interest_ip" | "coverage_ip" | "tracking_ip" | "feedback_token" | "courier_sync_user";
+export type RateScope = "signin_ip" | "signin_account" | "recovery_account" | "interest_ip" | "coverage_ip" | "tracking_ip" | "feedback_token" | "recipient_note_token" | "courier_sync_user";
 const FAIL_CLOSED: RateScope[] = ["signin_ip", "signin_account", "recovery_account"];
 
 export class RateLimitedError extends Error {

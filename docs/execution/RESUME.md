@@ -1,5 +1,7 @@
 # Resume point
 
+**Latest:** PRs #1–#8 are merged into `main` (B01–B85, sign-in defaults, first end-to-end launch flow). B86–B95 are summarised in `docs/RELEASE-NOTES.md`. Everything below is history.
+
 **Branches:**
 - B02: `claude/compassionate-planck-v9ou2b`, PR olu3242/RelayGrid#1 (draft).
 - B04–B20: `claude/relaygrid-b04-b20`, PR olu3242/RelayGrid#2 (draft), based on the PR #1 branch.

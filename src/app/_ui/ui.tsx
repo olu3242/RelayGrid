@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { formatUsd } from "@/lib/money";
 import { FlashFocus } from "./flash-focus";
+import { ShareLink } from "./share";
 
 export const usd = (c: number | string | null | undefined) => (c === null || c === undefined ? "—" : formatUsd(Number(c)));
 
@@ -73,9 +74,10 @@ export function Button({ children, variant = "primary", ...p }: { children: Reac
 export function Flash({ sp }: { sp: Record<string, string | string[] | undefined> }) {
   const ok = typeof sp.ok === "string" ? sp.ok : null, err = typeof sp.error === "string" ? sp.error : null;
   if (!ok && !err) return null;
+  const link = /\/(?:join\/[0-9a-f]{64}|track\/[0-9a-f]{48})\b/.exec(ok ?? "")?.[0];
   return (
     <FlashFocus error={!!err} className={`rise mb-4 rounded-xl px-4 py-3 text-sm outline-none focus-visible:ring-2 ${err ? "bg-rose-500/10 text-rose-200 ring-1 ring-rose-400/30" : "bg-signal/10 text-signal ring-1 ring-signal/30"}`}>
-      {err ?? ok}
+      <span className="break-words">{err ?? ok}</span>{!err && link && <ShareLink path={link} />}
     </FlashFocus>
   );
 }

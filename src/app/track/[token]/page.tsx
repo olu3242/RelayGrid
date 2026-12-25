@@ -1,12 +1,12 @@
 import { withAnon } from "@/server/db";
 import { clientAddress, hit, requestHeaders } from "@/server/rate-limit";
 import { Button, Flash, StatusBadge, when } from "../../_ui/ui";
-import { feedback } from "./actions";
+import { feedback, leaveNote } from "./actions";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Track your delivery", robots: { index: false } };
 
-type T = { reference: string; merchant: string; status: string; window_start: string | null; window_end: string | null; dropoff_area: string; timeline: { status: string; at: string }[]; feedback_open: boolean };
+type T = { reference: string; merchant: string; status: string; window_start: string | null; window_end: string | null; dropoff_area: string; timeline: { status: string; at: string }[]; feedback_open: boolean; note_open: boolean; note_left: boolean };
 
 export default async function Track({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { token } = await params;
@@ -28,6 +28,14 @@ export default async function Track({ params, searchParams }: { params: Promise<
               {t.timeline.map((e, i) => <li key={i} className="text-sm"><span className="mr-2 inline-block h-2 w-2 -translate-x-[21px] rounded-full bg-signal" />{e.status.replaceAll("_", " ")} <span className="text-cloud/50">· {when(e.at)}</span></li>)}
             </ol>
             <div className="mt-6"><Flash sp={sp} /></div>
+            {t.note_open && (
+              <form action={leaveNote} className="mt-2 grid gap-2">
+                <input type="hidden" name="token" value={token} />
+                <label>Note for the courier<textarea name="note" required minLength={3} maxLength={300} rows={2} placeholder="Gate code, where to leave it…" /></label>
+                {t.note_left && <p className="text-xs text-cloud/60">A note was already left. A new one replaces it.</p>}
+                <Button>Send note</Button>
+              </form>
+            )}
             {t.feedback_open && (
               <form action={feedback} className="mt-2 grid gap-2">
                 <input type="hidden" name="token" value={token} />

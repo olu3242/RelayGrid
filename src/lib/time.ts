@@ -10,3 +10,6 @@ export function chicagoLocalToIso(local: string): string {
   const first = new Date(asUtc.getTime() - offsetMin(asUtc) * 60000);
   return new Date(asUtc.getTime() - offsetMin(first) * 60000).toISOString();
 }
+
+/** The reverse: a value for a `datetime-local` input, in America/Chicago wall time. */
+export const toChicagoLocal = (d: Date | string | null) => (d ? new Date(d).toLocaleString("sv-SE", { timeZone: "America/Chicago" }).slice(0, 16).replace(" ", "T") : "");

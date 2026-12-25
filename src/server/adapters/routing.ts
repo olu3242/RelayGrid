@@ -170,6 +170,20 @@ export function geocoderFromEnv(env: Record<string, string | undefined> = proces
   }
 }
 
+/**
+ * "Directions" on a courier's stop. Off by default: tapping it hands the stop's address to that company's maps app, which is the
+ * operator's decision. Couriers can always copy the address instead.
+ */
+export function directionsLink(address: string, zip: string | null, env: Record<string, string | undefined> = process.env): string | null {
+  const to = encodeURIComponent([address, zip].filter(Boolean).join(", "));
+  switch (env.DIRECTIONS || "off") {
+    case "off": return null;
+    case "google": return `https://www.google.com/maps/dir/?api=1&destination=${to}`;
+    case "apple": return `https://maps.apple.com/?daddr=${to}`;
+    default: throw new Error("DIRECTIONS must be off, google or apple");
+  }
+}
+
 /** San Antonio test geography (approximate landmark coordinates for test fixtures; not surveyed points). */
 export const SA_TEST_POINTS: Record<string, LatLng> = {
   downtown: { lat: 29.4260, lng: -98.4861 }, medical_center: { lat: 29.5075, lng: -98.5760 }, airport: { lat: 29.5337, lng: -98.4698 },

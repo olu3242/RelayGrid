@@ -37,6 +37,9 @@
       - Courier: *Invite couriers & staff*, then send the link. After the courier saves a vehicle profile, record the review and set them `active`.
       - Dispatcher and finance staff are invited the same way. Until then the owner can use Operations and Finance.
    7. Choose `GEOCODER`. While it is off, merchants and couriers must type coordinates.
+   8. Optional: `DIRECTIONS=google` or `apple` gives couriers a Directions button, which opens that company's app with the stop's address.
+   9. RelayGrid sends no email or SMS itself (D-017/D-018). Invitation and tracking links have *Copy*, *Email it* and *Text it* buttons that use the sender's own apps.
+   10. Customers' own requests appear under *Customer requests* in Operations. Agree the price, then *Confirm* and *Mark ready*.
 7. **Rollback:**
    - Redeploy the previous build.
    - Migrations are forward-only, so write a compensating migration rather than editing an applied file.

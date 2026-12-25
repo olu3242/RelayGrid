@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { CensusGeocoder, geocoderFromEnv, type Geocoder } from "@/server/adapters/routing";
+import { CensusGeocoder, directionsLink, geocoderFromEnv, type Geocoder } from "@/server/adapters/routing";
 import { locateAddress } from "@/server/services/locate";
 import { redirectLocal } from "@/server/redirect";
 import { inviteLink } from "@/server/invite";
+import { chicagoLocalToIso, toChicagoLocal } from "@/lib/time";
 
 const reply = (body: unknown, status = 200) => (async () => new Response(JSON.stringify(body), { status })) as typeof fetch;
 const at = (postalCode: string | null): Geocoder => ({ id: "t", geocode: async () => ({ lat: 29.4, lng: -98.4, postalCode, quality: "APPROXIMATE", source: "t", displayName: null }) });
@@ -39,4 +40,16 @@ it("invitation links have one slash and no host when none is configured", () => 
     process.env.AUTH_SITE_URL = "https://a.test/"; expect(inviteLink("x")).toBe("https://a.test/join/x");
     delete process.env.AUTH_SITE_URL; expect(inviteLink("x")).toBe("/join/x");
   } finally { if (old === undefined) delete process.env.AUTH_SITE_URL; else process.env.AUTH_SITE_URL = old; }
+});
+
+describe("B88/B94 helpers", () => {
+  it("offers directions only when the operator chose a maps app", () => {
+    expect(directionsLink("1 Main St", "78205", {})).toBeNull();
+    expect(directionsLink("1 Main St & Elm", "78205", { DIRECTIONS: "google" })).toBe("https://www.google.com/maps/dir/?api=1&destination=1%20Main%20St%20%26%20Elm%2C%2078205");
+    expect(() => directionsLink("x", null, { DIRECTIONS: "bing" })).toThrow("DIRECTIONS must be");
+  });
+  it("shows and reads San Antonio time whatever zone the server runs in, across daylight saving", () => {
+    for (const local of ["2027-01-15T09:30", "2027-07-15T09:30"]) expect(toChicagoLocal(chicagoLocalToIso(local))).toBe(local);
+    expect(toChicagoLocal(null)).toBe("");
+  });
 });

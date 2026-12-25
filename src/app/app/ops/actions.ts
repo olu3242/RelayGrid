@@ -5,6 +5,9 @@ import { withService } from "@/server/db";
 import { requirePlatformRole } from "@/server/guards";
 import { dispatchRoute, planTerritory } from "@/server/services/operations";
 import { processBatch } from "@/server/worker";
+import { confirmAtSeenPrice, locateAddress, locateAndQuote } from "@/server/services/locate";
+import { geocoderFromEnv } from "@/server/adapters/routing";
+import { chicagoLocalToIso } from "@/lib/time";
 import { planCapacityAwareTerritory } from "@/server/services/capacity-dispatch";
 import { recommendRecovery, type ExceptionKind } from "@/domains/recovery/recommend";
 
@@ -71,12 +74,15 @@ export async function recoverFailed(f: FormData) {
     if (!RECOVERY.includes(action)) throw new Error("Choose a recovery action.");
     const detail: Record<string, unknown> = {};
     if (action === "reschedule") {
-      detail.window_start = new Date(str(f, "window_start")).toISOString();
-      detail.window_end = new Date(str(f, "window_end")).toISOString();
+      detail.window_start = chicagoLocalToIso(str(f, "window_start"));          // the form shows San Antonio time, whatever zone the server runs in
+      detail.window_end = chicagoLocalToIso(str(f, "window_end"));
     }
     if (action === "address_correction" || action === "alternate_destination") {
       for (const k of ["dropoff_address", "dropoff_postal_code"]) detail[k] = str(f, k);
-      for (const k of ["dropoff_lat", "dropoff_lng"]) detail[k] = Number(str(f, k));
+      const geocoder = geocoderFromEnv(), typed = str(f, "dropoff_lat") && str(f, "dropoff_lng") ? { lat: Number(str(f, "dropoff_lat")), lng: Number(str(f, "dropoff_lng")) } : null;
+      const at = typed ?? (geocoder && await locateAddress(String(detail.dropoff_address), String(detail.dropoff_postal_code), geocoder));
+      if (!at) throw new Error(geocoder ? "The new address could not be found in its ZIP code. Nothing was changed." : "Enter the new address's latitude and longitude.");   // blank used to become 0, 0
+      detail.dropoff_lat = at.lat; detail.dropoff_lng = at.lng;
       if (action === "alternate_destination" && str(f, "recipient_name")) detail.recipient_name = str(f, "recipient_name");
     }
     await asUser((q) => q("select public.recover_failed_order($1, $2, $3, $4, $5)",
@@ -167,5 +173,19 @@ export async function handoverControl(f: FormData) {
       return pause ? "New on-demand intake paused." : "Intake reopened.";
     }
     throw new Error("Unknown handover action.");
+  });
+}
+
+/** B92: customers' own requests belong to the platform, and operations confirms them (no online payment in the pilot). */
+export async function customerRequest(f: FormData) {
+  return act(P, async () => {
+    const actor = await requirePlatformRole(OPS), order = str(f, "order"), op = str(f, "op");
+    if (op === "quote") { const qt = await locateAndQuote(actor, order); return `Quoted $${(qt.price_cents / 100).toFixed(2)}.`; }
+    if (op === "confirm") return confirmAtSeenPrice(asUser, actor, order);
+    if (op === "ready") { await asUser((q) => q("select public.transition_order($1, 'ready_for_pickup', null)", [order])); return "Ready for pickup: it can be planned now."; }
+    if (op !== "decline") throw new Error("Unknown action.");
+    if (str(f, "reason").length < 3) throw new Error("Say why, so the customer knows.");
+    await asUser((q) => q("select public.transition_order($1, 'cancelled', $2)", [order, str(f, "reason")]));
+    return "Request declined. The customer is told in the app.";
   });
 }
