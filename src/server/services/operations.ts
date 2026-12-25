@@ -1,0 +1,108 @@
+import { CourierCompensationParams, MerchantPricingParams, type Policy } from "@/domains/pricing/policy";
+import { courierFloorPay, courierFormulaPay, quoteOrder, variableCosts, type Quote } from "@/domains/pricing/engine";
+import { ApproximateTravel, approxRoadMiles } from "@/domains/geo";
+import { planRoutes, type RoutableOrder } from "@/domains/routing/optimizer";
+import { rankCouriers, type CourierCandidate } from "@/domains/dispatch/planner";
+import type { Q } from "../db";
+
+/** Active policies are always read from the database (versioned, immutable); TS constants are never used as a fallback. */
+export async function loadPolicies(q: Q) {
+  const rows = await q<{ kind: string; version: string; params: unknown }>(
+    "select (p).kind, (p).version, (p).params from (select public.active_policy('merchant_pricing') p union all select public.active_policy('courier_compensation')) x",
+  );
+  const m = rows.find((r) => r.kind === "merchant_pricing"), c = rows.find((r) => r.kind === "courier_compensation");
+  if (!m || !c) throw new Error("No active pricing/compensation policy — quoting is blocked");
+  return {
+    pricing: { version: m.version, params: MerchantPricingParams.parse(m.params) } as Policy<MerchantPricingParams>,
+    compensation: { version: c.version, params: CourierCompensationParams.parse(c.params) } as Policy<CourierCompensationParams>,
+  };
+}
+
+interface OrderRow {
+  id: string; version: number; status: string; service_level: "standard" | "scheduled" | "express"; package_count: number; weight_grams: number | null;
+  pickup_lat: string | null; pickup_lng: string | null; dropoff_lat: string | null; dropoff_lng: string | null; extra_stops: number;
+}
+
+/** Service-side quote: distance + policy + engine, then record_quote (DB re-validates versions and viability gate). */
+export async function quoteDraftOrder(q: Q, orderId: string): Promise<Quote> {
+  const [o] = await q<OrderRow>(
+    `select d.id, d.version, d.status, d.service_level, d.package_count, d.weight_grams, d.pickup_lat, d.pickup_lng, d.dropoff_lat, d.dropoff_lng,
+            (select count(*)::int from public.order_stops s where s.order_id = d.id) extra_stops
+       from public.delivery_orders d where d.id = $1`, [orderId]);
+  if (!o) throw new Error("order not found");
+  if (o.status !== "draft") throw new Error(`order is ${o.status}, not draft`);
+  const { pricing, compensation } = await loadPolicies(q);
+  const hasCoords = [o.pickup_lat, o.pickup_lng, o.dropoff_lat, o.dropoff_lng].every((v) => v !== null);
+  if (!hasCoords) throw new Error("order needs pickup and drop-off coordinates to be priced (no distance guessing)");
+  const miles = approxRoadMiles({ lat: Number(o.pickup_lat), lng: Number(o.pickup_lng) }, { lat: Number(o.dropoff_lat), lng: Number(o.dropoff_lng) }, pricing.params.detour_factor_bps);
+  const quote = quoteOrder({ loadedMiles: miles, extraStops: o.extra_stops, packageCount: o.package_count, weightGrams: o.weight_grams,
+    serviceLevel: o.service_level, distanceSource: "approximate" }, pricing, compensation);
+  await q("select public.record_quote($1, $2, $3)", [orderId, o.version, JSON.stringify(quote)]);
+  return quote;
+}
+
+interface ReadyRow { id: string; organization_id: string; territory_id: string; pickup_lat: string; pickup_lng: string; dropoff_lat: string; dropoff_lng: string;
+  window_start: Date | null; window_end: Date | null; package_count: number; weight_grams: number | null; quoted_price_cents: number }
+
+/** B08: plan all ready orders of a territory into routes (hard constraints first), persist via create_route_plan. */
+export async function planTerritory(q: Q, territoryId: string, start: Date, opts: { maxRouteMinutes?: number; capacityParcels?: number } = {}) {
+  const { pricing, compensation } = await loadPolicies(q);
+  const rows = await q<ReadyRow>(
+    `select id, organization_id, territory_id, pickup_lat, pickup_lng, dropoff_lat, dropoff_lng, window_start, window_end, package_count, weight_grams,
+            coalesce(quoted_price_cents,0) quoted_price_cents
+       from public.delivery_orders where status = 'ready_for_pickup' and territory_id = $1 and route_id is null
+        and pickup_lat is not null and dropoff_lat is not null order by id`, [territoryId]);
+  const orders: RoutableOrder[] = rows.map((r) => ({ id: r.id, merchantId: r.organization_id,
+    pickup: { lat: Number(r.pickup_lat), lng: Number(r.pickup_lng) }, dropoff: { lat: Number(r.dropoff_lat), lng: Number(r.dropoff_lng) },
+    windowStart: r.window_start, windowEnd: r.window_end, packages: r.package_count, weightGrams: r.weight_grams ?? 1000, revenueCents: r.quoted_price_cents }));
+  const travel = new ApproximateTravel(pricing.params.detour_factor_bps, pricing.params.avg_speed_mph);
+  const { routes, unroutable } = planRoutes(orders, { start, capacityParcels: opts.capacityParcels ?? 12, maxWeightGrams: 40000, maxStops: 16,
+    maxDetourFactor: 2, serviceMinutes: pricing.params.service_minutes_per_stop, maxRouteMinutes: opts.maxRouteMinutes ?? 180 }, travel);
+  const created: { routeId: string; orders: number; targetPayCents: number; explanation: string[] }[] = [];
+  for (const r of routes) {
+    const p = r.plan;
+    const miles = p.loadedMiles + compensation.params.max_unpaid_repositioning_miles; // conservative: assume max repositioning
+    const minutes = p.estMinutes + Math.ceil((compensation.params.max_unpaid_repositioning_miles / pricing.params.avg_speed_mph) * 60);
+    const extraStops = Math.max(0, p.stops.length - 2);
+    const target = Math.max(courierFormulaPay(miles, minutes, extraStops, compensation.params),
+      courierFloorPay(miles, minutes, compensation.params.default_vehicle_cost_cents_per_mile, compensation.params));
+    const variable = p.orderIds.reduce((s, id) => s + variableCosts(orders.find((o) => o.id === id)!.revenueCents, pricing.params).total, 0);
+    const [{ id } = { id: "" }] = await q<{ id: string }>("select public.create_route_plan($1)::text id", [JSON.stringify({
+      planned_start: start.toISOString(), est_minutes: p.estMinutes, target_courier_pay_cents: target, distance_source: p.distanceSource,
+      declared_miles: p.loadedMiles, variable_costs_cents: variable,
+      plan: { explanation: r.explanation, violations: p.violations, deadhead_assumed_miles: compensation.params.max_unpaid_repositioning_miles },
+      stops: p.stops.map((s) => ({ order_id: s.orderId, kind: s.kind, planned_eta: s.eta.toISOString() })),
+    })]);
+    created.push({ routeId: id, orders: p.orderIds.length, targetPayCents: target, explanation: r.explanation });
+  }
+  return { created, unroutable };
+}
+
+/** B09: rank candidates with the TS planner (explainable), then offer to the top N via the guarded RPC. */
+export async function dispatchRoute(q: Q, routeId: string, topN = 2, expiresMinutes = 10) {
+  const { pricing, compensation } = await loadPolicies(q);
+  const [r] = await q<{ total_miles: string; est_minutes: number; revenue_cents: number; variable_costs_cents: number; first_lat: string; first_lng: string; parcels: number; weight: number }>(
+    `select r.total_miles, r.est_minutes, r.revenue_cents, r.variable_costs_cents,
+            (select s.lat from public.route_stops s where s.route_id = r.id order by seq limit 1) first_lat,
+            (select s.lng from public.route_stops s where s.route_id = r.id order by seq limit 1) first_lng,
+            (select coalesce(sum(d.package_count),0)::int from public.delivery_orders d where d.route_id = r.id) parcels,
+            (select coalesce(sum(coalesce(d.weight_grams,1000)),0)::int from public.delivery_orders d where d.route_id = r.id) weight
+       from public.routes r where r.id = $1`, [routeId]);
+  if (!r) throw new Error("route not found");
+  const cands = await q<{ user_id: string; ineligibility: string[]; home_lat: string | null; home_lng: string | null; service_radius_miles: string;
+    capacity_parcels: number; max_weight_grams: number; vehicle_cost_cents_per_mile: number | null; available: boolean; assignments_today: number; is_founder: boolean }>(
+    "select * from public.courier_candidates($1)", [routeId]);
+  const couriers: CourierCandidate[] = cands.map((c) => ({ userId: c.user_id, ineligibility: c.ineligibility,
+    home: c.home_lat && c.home_lng ? { lat: Number(c.home_lat), lng: Number(c.home_lng) } : null, serviceRadiusMiles: Number(c.service_radius_miles),
+    capacityParcels: c.capacity_parcels, maxWeightGrams: c.max_weight_grams, vehicleCostCentsPerMile: c.vehicle_cost_cents_per_mile,
+    available: c.available, assignmentsToday: c.assignments_today, isFounder: c.is_founder }));
+  const ranked = rankCouriers({ id: routeId, firstStop: { lat: Number(r.first_lat), lng: Number(r.first_lng) }, routeMiles: Number(r.total_miles),
+    routeMinutes: r.est_minutes, revenueCents: r.revenue_cents, variableCostsCents: r.variable_costs_cents, parcels: r.parcels, weightGrams: r.weight },
+    couriers, compensation.params, pricing.params.avg_speed_mph, pricing.params.detour_factor_bps);
+  const offers: { courier: string; offerId: string; payCents: number }[] = [];
+  for (const c of ranked.filter((x) => x.eligible).slice(0, topN)) {
+    const [{ id } = { id: "" }] = await q<{ id: string }>("select public.create_route_offer($1, $2, $3, $4)::text id", [routeId, c.userId, c.payCents, expiresMinutes]);
+    offers.push({ courier: c.userId, offerId: id, payCents: c.payCents! });
+  }
+  return { ranked, offers };
+}

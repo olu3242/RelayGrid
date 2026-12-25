@@ -1,0 +1,40 @@
+import { withAnon } from "@/server/db";
+import { Button, Flash, StatusBadge, when } from "../../_ui/ui";
+import { feedback } from "./actions";
+
+export const dynamic = "force-dynamic";
+export const metadata = { title: "Track your delivery", robots: { index: false } };
+
+type T = { reference: string; merchant: string; status: string; window_start: string | null; window_end: string | null; dropoff_area: string; timeline: { status: string; at: string }[]; feedback_open: boolean };
+
+export default async function Track({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const { token } = await params;
+  const sp = await searchParams;
+  const t = /^[0-9a-f]{48}$/.test(token) ? (await withAnon((q) => q<{ t: T | null }>("select public.get_tracking($1) t", [token])))[0]?.t ?? null : null;
+  return (
+    <main className="grid-bg grid min-h-dvh place-items-center px-4 py-10">
+      <div className="glass w-full max-w-lg rounded-2xl p-6">
+        <div className="font-display text-lg font-bold">Relay<span className="text-signal">Grid</span></div>
+        {!t ? <p className="mt-6 text-sm text-cloud/70">This tracking link is invalid, expired or was revoked.</p> : (
+          <>
+            <h1 className="font-display mt-4 text-2xl font-semibold">Delivery from {t.merchant}</h1>
+            <div className="mt-2 flex items-center gap-2 text-sm text-cloud/60">Ref {t.reference} · to {t.dropoff_area} <StatusBadge s={t.status} /></div>
+            {t.window_end && <p className="mt-2 text-sm">Expected by <b>{when(t.window_end)}</b></p>}
+            <ol className="mt-6 space-y-3 border-l border-cloud/15 pl-4">
+              {t.timeline.map((e, i) => <li key={i} className="text-sm"><span className="mr-2 inline-block h-2 w-2 -translate-x-[21px] rounded-full bg-signal" />{e.status.replaceAll("_", " ")} <span className="text-cloud/50">· {when(e.at)}</span></li>)}
+            </ol>
+            <div className="mt-6"><Flash sp={sp} /></div>
+            {t.feedback_open && (
+              <form action={feedback} className="mt-2 grid gap-2">
+                <input type="hidden" name="token" value={token} />
+                <label>How did we do?<select name="rating" defaultValue="5">{[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{"★".repeat(n)}</option>)}</select></label>
+                <label>Comment (optional)<textarea name="comment" maxLength={1000} rows={2} /></label>
+                <Button>Send feedback</Button>
+              </form>
+            )}
+          </>
+        )}
+      </div>
+    </main>
+  );
+}

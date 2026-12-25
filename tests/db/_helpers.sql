@@ -35,3 +35,12 @@ begin
   perform t.as_user(u);
 end $$;
 grant execute on function t.as_claims(uuid,jsonb) to public;
+-- t.as_service: trusted server path (no JWT), optional asserted actor.
+create function t.as_service(actor uuid default null) returns void language plpgsql as $$
+begin
+  execute 'reset role';
+  perform set_config('request.jwt.claim.sub', '', false);
+  perform set_config('request.jwt.claims', '', false);
+  perform set_config('app.actor_user_id', coalesce(actor::text, ''), false);
+end $$;
+grant execute on function t.as_service(uuid) to public;

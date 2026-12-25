@@ -80,6 +80,8 @@ select t.ok((select count(*) from public.organization_memberships where organiza
 
 -- HQ access
 select t.as_user('00000000-0000-0000-0000-0000000000f1');
+select t.throws($$select public.request_hq_access('10000000-0000-0000-0000-00000000000c','support ticket 42 investigation')$$, 'aal2', 'HQ grant requires MFA session');
+select t.as_claims('00000000-0000-0000-0000-0000000000f1', '{"aal":"aal2"}');
 select t.ok((select count(*) from public.organizations)=3, 'HQ owner sees organization directory');
 select t.ok((select count(*) from public.territories)=2, 'HQ owner sees all territories');
 select t.ok((select count(*) from public.delivery_orders)=0, 'HQ sees no tenant orders without a grant');
@@ -140,5 +142,6 @@ select t.ok(not exists (
   select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace
   where n.nspname='public' and has_function_privilege('anon', p.oid, 'execute')
     and not exists (select 1 from pg_depend d where d.objid=p.oid and d.deptype='e')
-    and p.proname not in ('check_service_availability','list_service_coverage')),
-  'anon can execute only the coverage functions');
+    -- explicit, reviewed public surface (D-017): coverage (B02/B03), interest capture (B16), token tracking + feedback (B17)
+    and p.proname not in ('check_service_availability','list_service_coverage','submit_merchant_interest','get_tracking','submit_delivery_feedback')),
+  'anon can execute only the reviewed public functions');

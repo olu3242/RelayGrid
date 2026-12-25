@@ -48,8 +48,35 @@ All exposed database tables require RLS. Tenant-owned rows must use membership-b
 - Clients are read-only and membership-scoped; writes go through the service role or audited RPCs.
 - Verification: `scripts/db-test.sh` (empty PostgreSQL 16 → all migrations → per-file isolated tests; Supabase auth/default-privilege shim is test-only). CI: `.github/workflows/ci.yml`.
 
+## Application (B04–B20)
+Next.js App Router persona workspaces over the database RPCs. The server runs each request as `anon`, `authenticated` or `service_role` with JWT claims set, so RLS and RPC guards apply exactly as for any client.
+- Workspaces: `/app/hq` (founder command center), `/app/ops`, `/app/merchant`, `/app/courier`, `/app/fleet`, `/app/customer`, `/app/finance`, `/app/simulator`, `/app/agents`, `/app/crm`, `/app/network`, `/app/readiness`; public `/` and `/track/[token]`.
+- Domain engines (TS, unit-tested): `src/domains/{pricing,routing,dispatch,simulation,agents,network,recovery}`.
+- Outbox worker: `npm run worker`.
+- Environment: `.env.example`. Local sign-in works with synthetic accounts only and is refused outside local/CI.
+
+```bash
+npm ci
+scripts/db-test.sh                                    # SQL suites
+npx vitest run                                        # unit
+npm run test:integration                              # golden scenarios on an ephemeral seeded DB
+npm run build && npm run test:e2e                     # Playwright pilot day
+scripts/with-db.sh npx next start -p 3000             # local demo (synthetic data)
+```
+
+## Documentation
+- `docs/ROLE-PERMISSION-MATRIX.md`, `docs/BUSINESS-RULES.md`, `docs/RUNBOOKS.md` (deployment, backup, incident, SOPs, UAT), `docs/KNOWN-LIMITATIONS.md` (release notes), `docs/screenshots/` (verified captures).
+
 ## Execution records
-`docs/execution/` — decisions, blockers, test evidence, resume point.
+`docs/execution/`:
+- `B04-B20-MASTER-PLAN.md`
+- `IMPLEMENTATION-REGISTER.md`
+- `GOLDEN-SCENARIOS.md`
+- `PILOT-READINESS.md` (R01–R30, economics, GO/NO-GO)
+- `DECISION-REGISTER.md`
+- `BLOCKERS.md`
+- `TEST-EVIDENCE.md`
+- `RESUME.md`
 
 ## Next
-Hosted apply after BLK-001 is cleared and the remote schema is reconciled. Then B03 landing and B04+ per the B04–B20 mandate.
+Founder decisions (D-020 return billing, R16 price validation). Hosted staging after BLK-001 is cleared and the remote schema is reconciled.
