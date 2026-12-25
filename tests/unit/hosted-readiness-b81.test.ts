@@ -10,6 +10,7 @@ describe("B81 L19: deployment-aware client attribution", () => {
     expect(proxyTrust({ APP_ENV: "local" })).toEqual({ kind: "first" });
     expect(proxyTrust({ APP_ENV: "ci" })).toEqual({ kind: "first" });
     expect(() => proxyTrust({ APP_ENV: "staging" })).toThrow(/TRUSTED_PROXY must be set/);
+    expect(() => proxyTrust({})).toThrow(/TRUSTED_PROXY must be set/);   // an unset APP_ENV is not local
     expect(() => proxyTrust({ APP_ENV: "staging", TRUSTED_PROXY: "first" })).toThrow(/local\/CI only/);
     expect(proxyTrust({ APP_ENV: "staging", TRUSTED_PROXY: "vercel" })).toEqual({ kind: "vercel" });
     expect(proxyTrust({ APP_ENV: "staging", TRUSTED_PROXY: "hops:2" })).toEqual({ kind: "hops", hops: 2 });
@@ -59,6 +60,7 @@ describe("B81 L20: identity-provider deletion adapter", () => {
     expect(identityAdminFromEnv({ AUTH_MODE: "local" })).toBeInstanceOf(LocalIdentityAdmin);
     expect(identityAdminFromEnv({ AUTH_MODE: "supabase", SUPABASE_URL: "https://x.supabase.co", SUPABASE_SERVICE_ROLE_KEY: "k" })).toBeInstanceOf(SupabaseIdentityAdmin);
     expect(() => identityAdminFromEnv({ AUTH_MODE: "supabase" })).toThrow(/SUPABASE_SERVICE_ROLE_KEY/);
+    expect(() => identityAdminFromEnv({})).toThrow(/\(unset\)/);
   });
 
   it("calls the admin API with a soft delete and the server-only key, mapping 404 and refusing on errors without echoing the body", async () => {

@@ -15,7 +15,7 @@ export const UNATTRIBUTED = "unknown-client";   // pre-B81 shared-bucket name, k
 
 export function proxyTrust(env: Record<string, string | undefined> = process.env): ProxyTrust {
   const v = (env.TRUSTED_PROXY ?? "").trim().toLowerCase();
-  const local = !env.APP_ENV || env.APP_ENV === "local" || env.APP_ENV === "ci";
+  const local = env.APP_ENV === "local" || env.APP_ENV === "ci";
   if (!v) {
     if (local) return { kind: "first" };
     throw new Error("TRUSTED_PROXY must be set outside local/CI: vercel | hops:N | none");
