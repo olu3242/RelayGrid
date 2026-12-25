@@ -11,6 +11,7 @@ import { as, deliverOne, U } from "./_flows";
  * The superuser connection only parks unrelated events, backdates a lease ("time passes") and holds a row lock to make the
  * handler run long; it never writes a downstream result.
  */
+process.env.DATABASE_POOL_MAX = "3";   // two workers share this one process here, so CI's single-connection run does not apply
 const admin = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 3 });
 const sql = async <T>(text: string, p: unknown[] = []) => (await admin.query(text, p)).rows as T[];
 const evidence: Record<string, unknown> = {};

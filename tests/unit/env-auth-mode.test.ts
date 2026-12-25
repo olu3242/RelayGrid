@@ -3,7 +3,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 // B22: environment selection fails closed. Hosted mode without configuration refuses to start; local sign-in is
 // refused outside local/CI; production is NO-GO.
 const LOCAL_DB = "postgresql://postgres@localhost:5432/relaygrid";
-const base = { DATABASE_URL: "postgres://x", SESSION_SECRET: "k".repeat(40) };
+const HOSTED_OK = { APP_ENV: "staging", AUTH_MODE: "supabase", DATABASE_URL: "postgresql://u:p@db.abc.supabase.co:5432/postgres?sslmode=verify-full",
+  SUPABASE_URL: "https://abc.supabase.co", SUPABASE_ANON_KEY: "anon", AUTH_SITE_URL: "https://staging.example.test", SUPABASE_JWT_SECRET: "j".repeat(40),
+  TRUSTED_PROXY: "vercel", RATE_LIMIT_SALT: "r".repeat(40), EVIDENCE_BACKEND: "supabase", EVIDENCE_BUCKET: "evidence", SUPABASE_SERVICE_ROLE_KEY: "service" };
+const base = { DATABASE_URL: "postgres://x/d?sslmode=verify-full", SESSION_SECRET: "k".repeat(40) };
 const load = async (extra: Record<string, string>) => {
   vi.resetModules();
   for (const [k, v] of Object.entries({ ...base, ...extra })) vi.stubEnv(k, v);
@@ -17,9 +20,20 @@ describe("env() authentication mode", () => {
     await expect(load({ AUTH_MODE: "supabase", APP_ENV: "staging" })).rejects.toThrow(/Hosted authentication is not configured/);
   });
   it("hosted mode with configuration starts", async () => {
-    await expect(load({ AUTH_MODE: "supabase", APP_ENV: "staging", SUPABASE_URL: "https://abc.supabase.co", SUPABASE_ANON_KEY: "anon",
-      AUTH_SITE_URL: "https://staging.example.test", SUPABASE_JWT_SECRET: "j".repeat(40), TRUSTED_PROXY: "vercel", RATE_LIMIT_SALT: "r".repeat(40) }))
-      .resolves.toMatchObject({ AUTH_MODE: "supabase" });
+    await expect(load(HOSTED_OK)).resolves.toMatchObject({ AUTH_MODE: "supabase", DATABASE_POOL_MAX: 10 });
+  });
+  it("hosted mode never stores evidence on local disk", async () => {
+    vi.stubEnv("EVIDENCE_BACKEND", undefined);
+    const { EVIDENCE_BACKEND: _, ...unset } = HOSTED_OK; void _;
+    await expect(load(unset)).rejects.toThrow(/EVIDENCE_BACKEND=supabase is required/);
+    await expect(load({ ...HOSTED_OK, EVIDENCE_BACKEND: "local" })).rejects.toThrow(/EVIDENCE_BACKEND=supabase is required/);
+    await expect(load({ ...HOSTED_OK, SUPABASE_SERVICE_ROLE_KEY: "", EVIDENCE_BUCKET: "" })).rejects.toThrow(/missing SUPABASE_SERVICE_ROLE_KEY, EVIDENCE_BUCKET/);
+  });
+  it("hosted mode requires verified database TLS and a sane pool size", async () => {
+    await expect(load({ ...HOSTED_OK, DATABASE_URL: "postgresql://u:p@db.abc.supabase.co:5432/postgres" })).rejects.toThrow(/requires verified TLS/);
+    await expect(load({ ...HOSTED_OK, DATABASE_POOL_MAX: "2" })).resolves.toMatchObject({ DATABASE_POOL_MAX: 2 });
+    await expect(load({ ...HOSTED_OK, DATABASE_POOL_MAX: "" })).resolves.toMatchObject({ DATABASE_POOL_MAX: 10 });
+    for (const v of ["0", "51", "2.5", "many"]) await expect(load({ ...HOSTED_OK, DATABASE_POOL_MAX: v }), v).rejects.toThrow(/DATABASE_POOL_MAX/);
   });
   it("B81 (L19): hosted mode refuses to start without a trusted-proxy mode or a real rate-limit salt", async () => {
     const hosted = { AUTH_MODE: "supabase", APP_ENV: "staging", SUPABASE_URL: "https://abc.supabase.co", SUPABASE_ANON_KEY: "anon",

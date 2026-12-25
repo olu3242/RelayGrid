@@ -1,4 +1,5 @@
 import { closePool, withService, type Q } from "./db";
+import { env } from "./env";
 import { withCorrelation } from "./context";
 import { runGovernedAgent } from "./services/agents";
 import { evaluateAndPropose } from "./services/agent-improvement";
@@ -275,6 +276,7 @@ export async function drainReplan(workerId: string) {
  * held is reclaimed by the next claim once its lease expires (at-least-once, idempotent handlers).
  */
 export async function runWorker(id: string, opts: { graceMs?: number; idleMs?: number; maxTicks?: number } = {}) {
+  env();   // misconfiguration must stop the process; inside the loop it would only be logged, every tick, forever
   const graceMs = opts.graceMs ?? 25_000, idleMs = opts.idleMs ?? 2000;
   let n = 0, wake: (() => void) | null = null;
   const stop = (signal: string) => {

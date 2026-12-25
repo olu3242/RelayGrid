@@ -1,3 +1,4 @@
+import { PhotoInput } from "./photo-input";
 import { asUser } from "@/server/auth";
 import { Badge, Button, Card, Flash, PageHeader, Stat, StatusBadge, Table, usd, short, when } from "../../_ui/ui";
 import { OfflineSync } from "./offline-sync";
@@ -127,8 +128,8 @@ export default async function Courier({ searchParams }: { searchParams: Promise<
                 <div key="e" className="flex min-w-72 flex-col gap-1">
                   {s.kind === "pickup" && s.status === "arrived_pickup" && <form action={captureEvidence} className="flex gap-1">{hidden("order", s.order_id)}{hidden("kind", "pickup_scan")}<input name="barcode" placeholder="scan / reference" required /><Button variant="ghost">Scan</Button></form>}
                   {s.kind === "dropoff" && s.status === "arrived_dropoff" && <>
-                    <form action={captureEvidence} className="flex gap-1">{hidden("order", s.order_id)}{hidden("kind", "delivery_photo")}<input type="file" name="file" accept="image/*" capture="environment" required /><Button variant="ghost">Photo</Button></form>
-                    <form action={captureEvidence} className="flex gap-1">{hidden("order", s.order_id)}{hidden("kind", "failed_attempt_photo")}<input type="file" name="file" aria-label="Attempt photo" accept="image/*" capture="environment" required /><Button variant="ghost">Attempt photo</Button></form>
+                    <form action={captureEvidence} className="flex gap-1">{hidden("order", s.order_id)}{hidden("kind", "delivery_photo")}<PhotoInput label="Delivery photo" /><Button variant="ghost">Photo</Button></form>
+                    <form action={captureEvidence} className="flex gap-1">{hidden("order", s.order_id)}{hidden("kind", "failed_attempt_photo")}<PhotoInput label="Attempt photo" /><Button variant="ghost">Attempt photo</Button></form>
                     {s.proof_policy?.pin && <form action={verifyPin} className="flex gap-1">{hidden("order", s.order_id)}<input name="pin" inputMode="numeric" placeholder="recipient PIN" required /><Button variant="ghost">Verify</Button></form>}
                     <form action={reportFailure} className="flex gap-1">{hidden("order", s.order_id)}
                       <select name="kind">{["recipient_unavailable", "incorrect_address", "damaged_package", "missing_package", "vehicle_breakdown", "failed_proof"].map((k) => <option key={k} value={k}>{k.replaceAll("_", " ")}</option>)}</select>

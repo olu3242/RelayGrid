@@ -59,7 +59,7 @@ export async function advance(f: FormData) {
   });
 }
 
-/** Evidence capture (B26): validated (type allowlist, magic bytes, 10 MB, SHA-256), stored via the EvidenceStore, registered in the DB. */
+/** Evidence capture (B26): validated (type allowlist, magic bytes, size, SHA-256), stored via the EvidenceStore, registered in the DB. */
 export async function captureEvidence(f: FormData) {
   return act(P, async () => {
     const order = str(f, "order"), kind = str(f, "kind");

@@ -46,6 +46,18 @@ export function due(queue: QueueItem[], now: number): { send: QueueItem[]; queue
   return { send, queue: next };
 }
 
+/** What one request carries: the oldest due items, limited by count and body size, always at least one. The rest stay due. */
+export function nextBatch(send: QueueItem[], maxBytes: number, maxItems = 25): QueueItem[] {
+  const out: QueueItem[] = [];
+  let bytes = 0;
+  for (const i of send.slice(0, maxItems)) {
+    bytes += JSON.stringify(i.event).length + 200;                         // photos are base64, so characters are bytes; 200 = envelope
+    if (out.length && bytes > maxBytes) break;
+    out.push(i);
+  }
+  return out;
+}
+
 export function applyResults(queue: QueueItem[], results: ServerResult[], now: number): QueueItem[] {
   const by = new Map(results.map((r) => [r.clientEventId, r]));
   return queue.map((i) => {

@@ -1,5 +1,7 @@
 import { readFileSync } from "node:fs";
 import { test, expect, type Page } from "@playwright/test";
+import { MAX_PHOTO_BYTES } from "@/domains/evidence/photo";
+import { largePng } from "./_photo";
 
 // End-to-end pilot day through the real UI against a seeded local database (synthetic data only).
 test.describe.configure({ mode: "serial" });
@@ -98,7 +100,12 @@ test("G01 through the UI: merchant → ops → courier → finance → HQ → tr
   await page.getByRole("button", { name: "delivered", exact: true }).click();
   await expect(alert(page)).toContainText("missing delivery photo");
   const photoForm = page.locator("form", { has: page.getByRole("button", { name: "Photo", exact: true }) });
-  await photoForm.locator('input[type="file"]').setInputFiles({ name: "door.png", mimeType: "image/png", buffer: PNG });
+  // a phone-sized photo: over the limit, so the page shrinks it before the form can be sent
+  await photoForm.locator('input[type="file"]').setInputFiles({ name: "door.png", mimeType: "image/png", buffer: largePng() });
+  await expect(photoForm.getByRole("status")).toHaveText("Photo reduced for upload.");
+  const sent = await photoForm.locator('input[type="file"]').evaluate((i: HTMLInputElement) => ({ type: i.files![0]!.type, size: i.files![0]!.size, valid: i.checkValidity() }));
+  expect(sent).toMatchObject({ type: "image/jpeg", valid: true });
+  expect(sent.size).toBeLessThanOrEqual(MAX_PHOTO_BYTES);
   await photoForm.getByRole("button", { name: "Photo", exact: true }).click();
   await expect(flash(page)).toContainText("delivery photo recorded (sha256");
   await step("delivered");

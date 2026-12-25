@@ -34,11 +34,14 @@ export type ReconResult = { run: string; pulled: number; matched: number; in_fli
 /** The pull is the server's call to the provider (service credentials), never the signed-in user's. */
 export const pullTransactions = (provider: string, from: Date, to: Date) => withService(null, (q) => providerPull(provider, q).listTransactions(from, to));
 
-/** Compare under `q`'s identity: the service (scheduled) or a signed-in finance user (manual), whom the RPC authorizes. */
-export async function reconcileProvider(q: Q, provider: string, from: Date, to: Date, source: "manual" | "scheduled", runKey: string | null = null): Promise<ReconResult> {
+/**
+ * Compare under `as`'s identity: the service (scheduled) or a signed-in finance user (manual), whom the RPC authorizes. The pull
+ * finishes before that transaction opens: holding one pooled connection while waiting for another can deadlock a small pool.
+ */
+export async function reconcileProvider(as: <T>(fn: (q: Q) => Promise<T>) => Promise<T>, provider: string, from: Date, to: Date, source: "manual" | "scheduled", runKey: string | null = null): Promise<ReconResult> {
   const txns = await pullTransactions(provider, from, to);
-  return (await q<{ r: ReconResult }>("select public.reconcile_provider_transactions($1, $2, $3, $4, $5, $6) r",
-    [provider, from, to, JSON.stringify(txns), source, runKey]))[0]!.r;
+  return (await as((q) => q<{ r: ReconResult }>("select public.reconcile_provider_transactions($1, $2, $3, $4, $5, $6) r",
+    [provider, from, to, JSON.stringify(txns), source, runKey])))[0]!.r;
 }
 
 /**
@@ -51,7 +54,7 @@ export async function runScheduledProviderReconciliation(workerId: string, now =
   const due = await withService(null, (q) => q<{ d: Due }>("select public.provider_recon_due($1) d", [now])).then((x) => x[0]!.d);
   if (!due.due) return { due: false, reason: due.reason };
   try {
-    return await withService(null, (q) => reconcileProvider(q, due.provider!, new Date(due.from!), new Date(due.to!), "scheduled", due.run_key!));
+    return await reconcileProvider((fn) => withService(null, fn), due.provider!, new Date(due.from!), new Date(due.to!), "scheduled", due.run_key!);
   } catch (e) {
     const status = await withService(null, (q) => q<{ s: string }>("select public.provider_recon_failed($1, $2, $3) s", [due.run_key, (e as Error).message, now]))
       .then((x) => x[0]!.s).catch(() => "unrecorded");

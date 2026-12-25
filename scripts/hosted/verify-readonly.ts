@@ -12,6 +12,7 @@
  */
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import pg from "pg";
+import { databaseConfig } from "../../src/server/db-config";
 
 const SELF_TEST = process.argv.includes("--self-test");
 // a self-test against a local database proves the verifier's mechanics only; it never writes hosted evidence
@@ -19,7 +20,7 @@ const OUT = SELF_TEST ? (process.env.SELF_TEST_OUT ?? "/dev/stdout") : "docs/exe
 // configuration the hosted deployment needs (names only); see src/server/env.ts and the adapters
 const REQUIRED_ENV = ["APP_ENV", "AUTH_MODE", "AUTH_SITE_URL", "DATABASE_URL", "SESSION_SECRET", "TRUSTED_PROXY", "RATE_LIMIT_SALT", "SUPABASE_URL", "SUPABASE_ANON_KEY",
   "SUPABASE_EXPECTED_REF", "SUPABASE_JWKS", "SUPABASE_SERVICE_ROLE_KEY", "EVIDENCE_BACKEND", "EVIDENCE_BUCKET"];
-const OPTIONAL_ENV = ["SUPABASE_JWT_SECRET", "OSRM_URL", "OSRM_TIMEOUT_MS", "OSRM_MAX_SNAP_METERS", "INFERENCE_PROVIDER", "INFERENCE_MODEL", "PAYMENTS_WEBHOOK_SECRET"];
+const OPTIONAL_ENV = ["DATABASE_CA_CERT", "DATABASE_POOL_MAX", "SUPABASE_JWT_SECRET", "OSRM_URL", "OSRM_TIMEOUT_MS", "OSRM_MAX_SNAP_METERS", "INFERENCE_PROVIDER", "INFERENCE_MODEL", "PAYMENTS_WEBHOOK_SECRET"];
 
 const canonical = readdirSync("supabase/migrations").filter((f) => f.endsWith(".sql")).sort();
 const canonicalVersions = canonical.map((f) => f.split("_")[0]!);
@@ -39,7 +40,7 @@ async function main() {
   const host = new URL(url).hostname;
   const local = ["localhost", "127.0.0.1", "::1"].includes(host) || host.endsWith(".local");
   if (local && !SELF_TEST) { console.error("refusing: a local database is not the hosted project (use --self-test to check the verifier's mechanics)"); process.exit(2); }
-  const client = new pg.Client({ connectionString: url, options: "-c default_transaction_read_only=on" });
+  const client = new pg.Client({ ...databaseConfig(url, process.env.DATABASE_CA_CERT), options: "-c default_transaction_read_only=on" });
   await client.connect();
   try {
     await client.query("begin transaction read only");

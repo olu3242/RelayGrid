@@ -1,7 +1,9 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { aggregateState, applyResults, due, enqueue, prune, retryNow, transportFailed, type CourierEvent, type QueueItem, type SyncState } from "@/domains/offline/queue";
+import { MAX_SYNC_BYTES } from "@/domains/evidence/photo";
+import { preparePhoto } from "./prepare-photo";
+import { aggregateState, applyResults, due, enqueue, nextBatch, prune, retryNow, transportFailed, type CourierEvent, type QueueItem, type SyncState } from "@/domains/offline/queue";
 
 /**
  * B25 offline-ready courier controls. Every action is written to IndexedDB first (with a device-generated
@@ -60,10 +62,10 @@ export function OfflineSync({ stops }: { stops: OfflineStop[] }) {
       if (force) q = retryNow(q, Date.now());
       const { send, queue: q2 } = due(q, Date.now()); q = q2;
       if (send.length) {
-        const ids = send.map((i) => i.clientEventId);
+        const batch = nextBatch(send, MAX_SYNC_BYTES), ids = batch.map((i) => i.clientEventId);
         try {
           const res = await fetch("/api/courier/sync", { method: "POST", headers: { "content-type": "application/json" },
-            body: JSON.stringify({ events: send.slice(0, 25).map((i) => ({ clientEventId: i.clientEventId, capturedAt: i.capturedAt, ...i.event })) }) });
+            body: JSON.stringify({ events: batch.map((i) => ({ clientEventId: i.clientEventId, capturedAt: i.capturedAt, ...i.event })) }) });
           if (!res.ok) throw new Error(`sync HTTP ${res.status}`);
           const body = (await res.json()) as { results: Parameters<typeof applyResults>[1] };
           q = applyResults(q, body.results, Date.now());
@@ -102,9 +104,10 @@ export function OfflineSync({ stops }: { stops: OfflineStop[] }) {
   };
   const onPhoto = async (orderId: string, kind: "delivery_photo" | "failed_attempt_photo", file: File | undefined) => {
     if (!file) return;
-    if (file.size > 10 * 1024 * 1024) { alert("Photo must be under 10 MB."); return; }
-    const buf = await file.arrayBuffer();
-    await add({ type: "custody", orderId, kind, photo: { base64: toBase64(buf), contentType: file.type, sha256: await sha256Hex(buf) } });
+    let ready: File;
+    try { ready = await preparePhoto(file); } catch (e) { alert(e instanceof Error ? e.message : "This photo could not be prepared."); return; }
+    const buf = await ready.arrayBuffer();
+    await add({ type: "custody", orderId, kind, photo: { base64: toBase64(buf), contentType: ready.type, sha256: await sha256Hex(buf) } });
   };
 
   const state = aggregateState(online, queue, syncing);

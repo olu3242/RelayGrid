@@ -1,26 +1,13 @@
 import { test, expect, type Page } from "@playwright/test";
-import { closePool, withService, withUser, type Q } from "@/server/db";
-import { dispatchRoute, planTerritory, quoteDraftOrder } from "@/server/services/operations";
+import { MAX_PHOTO_BYTES } from "@/domains/evidence/photo";
+import { largePng } from "./_photo";
+import { closePool, withService } from "@/server/db";
+import { as, assignedOrder, U } from "./_orders";
 
 // B25 real-browser offline: G27 (offline capture + reconnect sync, reload with no signal), G28 (conflict surfaced, not
 // overwritten), G17 upgrade (evidence replay is idempotent). Chromium only: Playwright's service-worker support is Chromium-based.
 test.describe.configure({ mode: "serial" });
 
-const U = { ops: "00000000-0000-0000-0000-0000000000f2", alamo: "00000000-0000-0000-0000-0000000000a2", courier: "00000000-0000-0000-0000-0000000000e1", courier2: "00000000-0000-0000-0000-0000000000e2" };
-const ALAMO = "10000000-0000-0000-0000-00000000000a", TERRITORY = "20000000-0000-0000-0000-000000000001";
-const as = (sub: string) => <T>(fn: (q: Q) => Promise<T>) => withUser({ sub, aal: "aal2" }, fn);
-
-async function assignedOrder(ref: string, courier = U.courier) {
-  const payload = { pickup_address: `${ref} 300 Alamo Plaza`, pickup_postal_code: "78205", pickup_lat: 29.4252, pickup_lng: -98.4946, dropoff_address: `${ref} 6000 Broadway`,
-    dropoff_postal_code: "78209", dropoff_lat: 29.476, dropoff_lng: -98.4651, recipient_name: "Synthetic", recipient_phone: "+1 210 555 0100", package_count: 1, weight_grams: 1500, merchant_reference: ref };
-  const [{ id }] = (await as(U.alamo)((q) => q<{ id: string }>("select public.create_order($1, $2, $3)::text id", [ALAMO, JSON.stringify(payload), `idem-${ref}`]))) as [{ id: string }];
-  await withService(U.ops, (q) => quoteDraftOrder(q, id));
-  await as(U.alamo)(async (q) => { await q("select public.transition_order($1, 'confirmed')", [id]); await q("select public.transition_order($1, 'ready_for_pickup')", [id]); });
-  const plan = await withService(U.ops, (q) => planTerritory(q, TERRITORY, new Date(Date.now() + 3600e3)));
-  const { offers } = await withService(U.ops, (q) => dispatchRoute(q, plan.created[0]!.routeId, 3));
-  await as(courier)((q) => q("select public.accept_offer($1)", [offers.find((o) => o.courier === courier)!.offerId]));
-  return id;
-}
 const orderStatus = async (id: string) => (await withService(null, (q) => q<{ status: string }>("select status from public.delivery_orders where id = $1", [id])))[0]!.status;
 const syncState = (page: Page) => page.locator("[data-sync-state]");
 
@@ -76,6 +63,34 @@ test("G27: steps captured with no signal survive a reload and sync on reconnect,
   });
   expect(replay).toEqual(["duplicate", "duplicate", "duplicate"]);
   // left at picked_up (not ready_for_pickup), so later planning suites are unaffected
+});
+
+test("offline photos: an oversized one is shrunk on the device, and several sync in requests the host accepts", async ({ page, context }) => {
+  test.setTimeout(60_000);
+  const [o] = (await withService(null, (q) => q<{ id: string }>("select id::text from public.delivery_orders where merchant_reference = 'E2E-OFFLINE'"))).map((r) => r.id) as [string];
+  await as(U.courier)(async (q) => { for (const s of ["in_transit", "arrived_dropoff"]) await q("select public.transition_order($1, $2)", [o, s]); });
+  await signInCourier(page);
+  const sizes: number[] = [];
+  page.on("request", (r) => { if (r.url().endsWith("/api/courier/sync")) sizes.push(r.postDataBuffer()?.length ?? 0); });
+  const input = page.locator(`[data-offline-stop="dropoff-${o}"]`).getByLabel("Offline delivery photo");
+  await context.setOffline(true);
+  await expect(syncState(page)).toHaveText("OFFLINE");
+  await input.setInputFiles({ name: "big.png", mimeType: "image/png", buffer: largePng() });
+  await expect(page.locator("[data-pending]")).toHaveAttribute("data-pending", "1", { timeout: 15_000 });
+  // two photos that already fit are kept byte for byte; together with the first they exceed one request
+  const fits = [largePng(1000, 800), largePng(1000, 801)];
+  for (const [i, buffer] of fits.entries()) {
+    await input.setInputFiles({ name: `fits-${i}.png`, mimeType: "image/png", buffer });
+    await expect(page.locator("[data-pending]")).toHaveAttribute("data-pending", String(i + 2), { timeout: 15_000 });
+  }
+  await context.setOffline(false);
+  await expect(page.locator("[data-pending]")).toHaveAttribute("data-pending", "0", { timeout: 30_000 });
+  const stored = await withService(null, (q) => q<{ t: string; n: number }>("select content_type t, size_bytes::int n from public.evidence_objects where order_id = $1 order by content_type", [o]));
+  expect(stored.map((s) => s.t)).toEqual(["image/jpeg", "image/png", "image/png"]);
+  expect(stored.filter((s) => s.t === "image/png").map((s) => s.n).sort()).toEqual(fits.map((b) => b.length).sort());
+  expect(stored[0]!.n).toBeLessThanOrEqual(MAX_PHOTO_BYTES);
+  expect(sizes.length).toBeGreaterThan(1);
+  for (const n of sizes) expect(n).toBeLessThan(4_500_000);
 });
 
 test("G28: an offline step the order has moved past is shown as a conflict, never applied over the newer state", async ({ page, context }) => {

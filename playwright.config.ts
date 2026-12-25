@@ -11,12 +11,12 @@ export default defineConfig({
   retries: 0,
   reporter: [["list"]],
   use: { baseURL: `http://127.0.0.1:${PORT}`, trace: "off", screenshot: "only-on-failure" },
-  // Chromium runs every spec. Firefox/WebKit (B34 cross-browser) run only the persona/accessibility spec and are opt-in via
+  // Chromium runs every spec. Firefox/WebKit (B34 cross-browser) run only the persona/accessibility and photo specs and are opt-in via
   // E2E_BROWSERS=firefox,webkit because their binaries are installed only in CI (`npx playwright install --with-deps firefox webkit`).
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },
     ...(process.env.E2E_BROWSERS ?? "").split(",").map((b) => b.trim()).filter((b) => b === "firefox" || b === "webkit")
-      .map((b) => ({ name: b, testMatch: /x-personas\.spec\.ts/, use: { ...devices[b === "firefox" ? "Desktop Firefox" : "Desktop Safari"] } })),
+      .map((b) => ({ name: b, testMatch: /x-(personas|photo)\.spec\.ts/, use: { ...devices[b === "firefox" ? "Desktop Firefox" : "Desktop Safari"] } })),
   ],
   webServer: { command: `npx next start -p ${PORT} -H 127.0.0.1`, url: `http://127.0.0.1:${PORT}/`, reuseExistingServer: false, timeout: 60_000, stdout: "pipe", stderr: "pipe" },
 });
