@@ -19,6 +19,18 @@ export async function signInHosted(f: FormData) {
   redirect("/app");
 }
 
+/** The answer never says whether the address already has an account. The invitation, if any, waits in its cookie. */
+export async function signUpHosted(f: FormData) {
+  const p = str(f, "password");
+  if (p !== str(f, "confirm")) redirect("/auth/signup?error=" + encodeURIComponent("The passwords do not match."));
+  try {
+    // sends an email, so it shares the per-address limit of recovery
+    await enforce(["signin_ip", clientAddress(await requestHeaders())], ["recovery_account", str(f, "email")]);
+    await hostedIdentity().signUp(str(f, "email"), p);
+  } catch (e) { fail("/auth/signup", e); }
+  redirect("/signin?ok=" + encodeURIComponent("Check your email for a link to verify your address. If you already have an account, sign in."));
+}
+
 export async function requestRecovery(f: FormData) {
   try {
     await enforce(["signin_ip", clientAddress(await requestHeaders())], ["recovery_account", str(f, "email")]);

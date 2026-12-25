@@ -4,7 +4,8 @@ export interface Workspace { organization_id: string | null; organization_name: 
 export const myWorkspaces = (q: Q) => q<Workspace>("select organization_id::text, organization_name, organization_kind, role, persona, enabled from public.my_workspaces()");
 
 export const PERSONA_ROUTES: Record<string, { href: string; label: string }[]> = {
-  hq: [{ href: "/app/hq", label: "Command center" }, { href: "/app/economics", label: "Founder economics" }, { href: "/app/simulator", label: "Pilot simulator" }, { href: "/app/network", label: "Network" },
+  // HQ owners/admins hold the operations and finance commands in SQL; a founder starting alone needs both pages.
+  hq: [{ href: "/app/hq", label: "Command center" }, { href: "/app/ops", label: "Operations" }, { href: "/app/finance", label: "Finance" }, { href: "/app/economics", label: "Founder economics" }, { href: "/app/simulator", label: "Pilot simulator" }, { href: "/app/network", label: "Network" },
        { href: "/app/agents", label: "Agents" }, { href: "/app/crm", label: "Merchant CRM" }, { href: "/app/readiness", label: "Readiness" }, { href: "/app/health", label: "System health" },
        { href: "/app/workflows", label: "Workflows" }, { href: "/app/audit", label: "Audit trail" }],
   operations: [{ href: "/app/ops", label: "Operations" }, { href: "/app/agents", label: "Agents" }, { href: "/app/crm", label: "Merchant CRM" }, { href: "/app/workflows", label: "Workflows" }, { href: "/app/health", label: "System health" }],

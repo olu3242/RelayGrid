@@ -73,6 +73,14 @@ export class HostedIdentity {
 
   async signIn(jar: Jar, email: string, password: string) { return this.adopt(jar, await this.client.signInWithPassword(email, password), "sign_in"); }
 
+  async signUp(email: string, password: string) {
+    if (password.length < 12) throw new AuthError("Choose a stronger password (at least 12 characters).", "weak_password", 400);
+    // Same answer for an existing account (no enumeration); real problems still surface.
+    await this.client.signUp(email, password).catch((e: unknown) => {
+      if (!(e instanceof AuthError && ["user_already_exists", "email_exists"].includes(e.code))) throw e;
+    });
+  }
+
   /** Rotate the provider session; suspension is re-checked on every refresh. */
   async refresh(jar: Jar) {
     const rt = jar.get(COOKIES.refresh);
@@ -108,9 +116,14 @@ export class HostedIdentity {
     await this.client.requestRecovery(email).catch((e: unknown) => { if (e instanceof AuthError && e.status >= 500) throw e; });
   }
 
+  /** The factor to challenge at a later sign-in. Without this a returning user could only enroll again. */
+  async verifiedFactor(jar: Jar): Promise<string | null> {
+    const u = await this.client.getUser(this.access(jar));
+    return u.factors?.find((x) => x.status === "verified" && x.factor_type === "totp")?.id ?? null;
+  }
   async enrollTotp(jar: Jar) {
     const s = readSession(jar, this.deps.secret, "supabase");
-    const f = await this.client.enrollTotp(this.access(jar), "RelayGrid authenticator");
+    const f = await this.client.enrollTotp(this.access(jar), `RelayGrid authenticator ${new Date().toISOString()}`);
     if (s) await record(this.deps, s.sub, "mfa_enrolled", "supabase", s.aal, { factor_id: f.id, status: "unverified" });
     return f;
   }

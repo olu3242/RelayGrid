@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { asUser } from "@/server/auth";
+import { geocoderFromEnv } from "@/server/adapters/routing";
 import { myWorkspaces } from "@/server/workspaces";
 import { Button, Card, Flash, PageHeader, StatusBadge, Table, usd, short, when, Badge } from "../../_ui/ui";
 import { contractPause, createOrder, importCsv, invite, memberControl, pauseRecurring, requote, revokeInvite, saveRecurring, trackingLink, transition } from "./actions";
@@ -89,7 +90,7 @@ export default async function Merchant({ searchParams }: { searchParams: Promise
               <label className="md:col-span-3">Drop-off instructions<input name="dropoff_instructions" maxLength={500} /></label>
               <div className="flex items-end"><Button type="submit">Create & quote</Button></div>
             </form>
-            <p className="mt-3 text-xs text-cloud/50">Coordinates are required for pricing until a geocoding provider is connected; orders without them stay in draft (no distance guessing).</p>
+            <p className="mt-3 text-xs text-cloud/50">{geocoderFromEnv() ? "Coordinates are optional: we look the address up. An address we cannot find in its ZIP code stays a draft (no distance guessing)." : "Coordinates are required for pricing until a geocoding provider is connected; orders without them stay in draft (no distance guessing)."}</p>
           </Card>
         )}
         {canWrite && (
@@ -170,7 +171,7 @@ export default async function Merchant({ searchParams }: { searchParams: Promise
               <label>Role<select name="role" defaultValue="dispatcher"><option value="admin">admin</option><option value="dispatcher">dispatcher</option><option value="finance">finance</option><option value="viewer">viewer</option></select></label>
               <Button>Invite</Button>
             </form>
-            <p className="mt-2 text-xs text-cloud/45">No email is sent in the pilot. Share the one-time code yourself; it only works for the invited address. The last owner can never be removed.</p>
+            <p className="mt-2 text-xs text-cloud/45">No email is sent in the pilot. Share the one-time link yourself; it only works for the invited address. The last owner can never be removed.</p>
           </Card>
         )}
       </div>

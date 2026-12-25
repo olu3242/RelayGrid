@@ -2,7 +2,8 @@
 import { act, str, num } from "@/server/action";
 import { dbErrorMessage, withAnon, withService } from "@/server/db";
 import { myWorkspaces, PERSONA_ROUTES } from "@/server/workspaces";
-import { asUser, signInLocal, signOut } from "@/server/auth";
+import { asUser, cookieJar, signInLocal, signOut } from "@/server/auth";
+import { INVITE_COOKIE } from "@/server/invite";
 import { redirect } from "next/navigation";
 import { withFlash } from "@/lib/flash";
 import { clientAddress, enforce, requestHeaders } from "@/server/rate-limit";
@@ -56,7 +57,9 @@ export async function acceptInvitation(f: FormData) {
     if (code.length < 16) throw new Error("Enter the full invitation code.");
     await asUser((q) => q("select public.accept_invitation($1)", [code]));
   } catch (e) {
-    redirect(withFlash("/app/disabled", "error", dbErrorMessage(e)));
+    redirect(withFlash(str(f, "back") === "/app/join" ? "/app/join" : "/app/disabled", "error", dbErrorMessage(e)));
+  } finally {
+    (await cookieJar()).delete(INVITE_COOKIE);               // used or refused: never keep sending the person back to it
   }
   redirect("/app");
 }

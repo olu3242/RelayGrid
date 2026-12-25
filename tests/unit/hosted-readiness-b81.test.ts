@@ -85,7 +85,7 @@ describe("B81 L20: identity-provider deletion adapter", () => {
 });
 
 describe("B81 provider readiness", () => {
-  const ADAPTERS = ["supabase_auth", "storage", "routing", "payments", "payouts", "screening", "email", "sms", "ai", "accounting", "request_attribution"];
+  const ADAPTERS = ["supabase_auth", "storage", "routing", "geocoding", "payments", "payouts", "screening", "email", "sms", "ai", "accounting", "request_attribution"];
 
   it("tracks every adapter independently and never claims hosted verification", () => {
     const rows = providerReadiness({ APP_ENV: "local" });

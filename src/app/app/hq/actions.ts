@@ -1,6 +1,7 @@
 "use server";
 import { act, str } from "@/server/action";
 import { asUser } from "@/server/auth";
+import { inviteLink } from "@/server/invite";
 
 const P = "/app/hq";
 
@@ -63,7 +64,7 @@ export async function createPartner(f: FormData) {
     const kind = str(f, "kind");
     if (!["merchant", "fleet"].includes(kind)) throw new Error("Choose merchant or fleet.");
     const r = await asUser((q) => q<{ r: { invitation_token: string } }>("select public.create_partner_organization($1, $2, $3) r", [str(f, "name"), kind, str(f, "email")]));
-    return `Organization created (unverified). Give the owner this one-time code to enter at /app/disabled after signing in with that email: ${r[0]!.r.invitation_token}`;
+    return `Organization created (unverified). No email is sent; give the owner this one-time link: ${inviteLink(r[0]!.r.invitation_token)}`;
   });
 }
 

@@ -2,8 +2,8 @@
 import { createHash } from "node:crypto";
 import { act, str, num } from "@/server/action";
 import { asUser } from "@/server/auth";
-import { withService } from "@/server/db";
-import { quoteDraftOrder } from "@/server/services/operations";
+import { locateAndQuote } from "@/server/services/locate";
+import { inviteLink } from "@/server/invite";
 import { validateOrderCsv } from "@/domains/orders/csv";
 import { chicagoLocalToIso } from "@/lib/time";
 
@@ -28,7 +28,7 @@ async function quoteVisible(orderId: string) {
     if (!r.length) throw new Error("Order not found.");
     return s.sub;
   });
-  return withService(sub, (q) => quoteDraftOrder(q, orderId));
+  return locateAndQuote(sub, orderId);
 }
 
 export async function createOrder(f: FormData) {
@@ -74,8 +74,9 @@ export async function importCsv(f: FormData) {
     const batchKey = "csv-" + createHash("sha256").update(text).digest("hex").slice(0, 32); // same file twice = same batch (idempotent)
     const ids = await asUser(async (q) => (await q<{ ids: string[] }>("select public.create_orders_batch($1, $2, $3)::text[] ids", [str(f, "org"), JSON.stringify(res.rows), batchKey]))[0]!.ids);
     let quoted = 0;
-    for (const id of ids) { try { await quoteVisible(id); quoted++; } catch { /* stays draft with visible status */ } }
-    return `Imported ${ids.length} order(s); ${quoted} quoted.`;
+    const until = Date.now() + 40_000;                       // a large file must not outlive the request; the rest stay drafts
+    for (const id of ids) { if (Date.now() > until) break; try { await quoteVisible(id); quoted++; } catch { /* stays draft with visible status */ } }
+    return `Imported ${ids.length} order(s); ${quoted} quoted.${quoted < ids.length ? " The rest are drafts: press Quote on each." : ""}`;
   });
 }
 
@@ -110,7 +111,7 @@ export async function invite(f: FormData) {
     const role = str(f, "role");
     if (!["admin", "dispatcher", "finance", "viewer"].includes(role)) throw new Error("Choose a role.");
     const token = await asUser(async (q) => (await q<{ t: string }>("select public.create_invitation($1, $2, $3, 7) t", [str(f, "org"), str(f, "email"), role]))[0]!.t);
-    return `Invitation created (valid 7 days). Give the invitee this code to enter at /app/disabled ("Accept an invitation") after signing in with that email: ${token}`;
+    return `Invitation created (valid 7 days). No email is sent; give them this link: ${inviteLink(token)}`;
   });
 }
 

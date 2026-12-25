@@ -28,7 +28,7 @@ test("merchant invites a user; the invitee redeems the code and gains the worksp
   await team.getByRole("combobox", { name: "Role", exact: true }).selectOption("viewer");
   await team.getByRole("button", { name: "Invite" }).click();
   await expect(flash(page)).toContainText("Invitation created");
-  const code = /after signing in with that email: (\S+)/.exec((await flash(page).textContent()) ?? "")![1]!;
+  const code = /\/join\/([0-9a-f]{64})/.exec((await flash(page).textContent()) ?? "")![1]!;
   await expect(page.locator("tr", { hasText: "owner@pearl-bakery.test" })).toContainText("pending");
 
   // a second invitation, revoked before use

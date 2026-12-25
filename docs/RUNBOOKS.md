@@ -31,6 +31,12 @@
    2. Rehearse with `scripts/hosted/bootstrap-platform.ts` (usage in the file). Without `--apply` it rolls back.
    3. With founder approval, repeat with `--apply`. It is audited and refuses to run twice.
    4. The owner enrols in MFA, which every privileged action still requires.
+   5. Supabase Auth settings: *Confirm email* on, and the confirmation and recovery email links pointing to `/auth/confirm?token_hash={{ .TokenHash }}&type=signup` (or `type=recovery`).
+   6. Onboard from `/app/hq` (rehearsed by `npm run test:launch`):
+      - Merchant: *Create partner organization*, then send the owner the one-time link and record the verification.
+      - Courier: *Invite couriers & staff*, then send the link. After the courier saves a vehicle profile, record the review and set them `active`.
+      - Dispatcher and finance staff are invited the same way. Until then the owner can use Operations and Finance.
+   7. Choose `GEOCODER`. While it is off, merchants and couriers must type coordinates.
 7. **Rollback:**
    - Redeploy the previous build.
    - Migrations are forward-only, so write a compensating migration rather than editing an applied file.

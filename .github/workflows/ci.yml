@@ -112,6 +112,11 @@ jobs:
         env:
           APP_ENV: ci
           DATABASE_POOL_MAX: "1"
+      - name: Launch from an empty database (hosted sign-in, MFA, first merchant, first courier, first settled delivery)
+        run: npm run test:launch
+        env:
+          APP_ENV: ci
+          DATABASE_POOL_MAX: "1"
       - name: Install Playwright Firefox and WebKit
         run: scripts/ci/install-browsers.sh "firefox webkit"
       - name: Cross-browser persona and accessibility suite (Firefox, WebKit)

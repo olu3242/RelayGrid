@@ -26,7 +26,8 @@ q() { PGOPTIONS="-c client_min_messages=warning" psql -X -q -t -A -v ON_ERROR_ST
 q postgres -c "create database relaygrid"
 q relaygrid -f "$ROOT/tests/db/00_supabase_shim.sql"
 for f in "$ROOT"/supabase/migrations/*.sql; do q relaygrid -f "$f"; done
-q relaygrid -f "$ROOT/supabase/seed/local_demo.sql"
+# RG_SEED=none leaves the database as a new hosted one is: migrated and empty
+[ "${RG_SEED:-demo}" = none ] || q relaygrid -f "$ROOT/supabase/seed/local_demo.sql"
 export DATABASE_URL="postgresql://postgres@localhost/relaygrid?host=$WORK&port=$PORT"
 export AUTH_MODE="${AUTH_MODE:-local}" APP_ENV="${APP_ENV:-local}" EVIDENCE_DIR="${EVIDENCE_DIR:-$WORK/evidence}"
 export SESSION_SECRET="${SESSION_SECRET:-local-only-session-secret-$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n')}"

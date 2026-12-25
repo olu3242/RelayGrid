@@ -142,6 +142,34 @@ export class NominatimGeocoder implements Geocoder {
   }
 }
 
+/** US Census Bureau geocoder: free, no key, US street addresses. Positions are interpolated along the street. */
+export class CensusGeocoder implements Geocoder {
+  readonly id = "us-census";
+  constructor(private opts: { fetchImpl?: Fetch; timeoutMs?: number } = {}) {}
+  async geocode(address: string): Promise<GeocodeResult | null> {
+    const url = `https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?benchmark=Public_AR_Current&format=json&address=${encodeURIComponent(address)}`;
+    try {
+      const res = await (this.opts.fetchImpl ?? fetch)(url, { signal: AbortSignal.timeout(this.opts.timeoutMs ?? 5000), headers: { accept: "application/json" } });
+      if (!res.ok) return null;
+      const hit = ((await res.json()) as { result?: { addressMatches?: { coordinates: { x: number; y: number }; matchedAddress?: string; addressComponents?: { zip?: string } }[] } }).result?.addressMatches?.[0];
+      if (!hit) return null;
+      return { lat: Number(hit.coordinates.y), lng: Number(hit.coordinates.x), postalCode: hit.addressComponents?.zip?.slice(0, 5) ?? null, quality: "APPROXIMATE", source: this.id, displayName: hit.matchedAddress ?? null };
+    } catch { return null; }
+  }
+}
+
+/** Off unless chosen: a lookup sends pickup and recipient street addresses to the named service. */
+export function geocoderFromEnv(env: Record<string, string | undefined> = process.env, fetchImpl?: Fetch): Geocoder | null {
+  switch (env.GEOCODER || "off") {
+    case "off": return null;
+    case "census": return new CensusGeocoder({ fetchImpl });
+    case "nominatim":
+      if (!env.GEOCODER_URL) throw new Error("GEOCODER=nominatim requires GEOCODER_URL");
+      return new NominatimGeocoder(env.GEOCODER_URL, { fetchImpl });
+    default: throw new Error("GEOCODER must be off, census or nominatim");
+  }
+}
+
 /** San Antonio test geography (approximate landmark coordinates for test fixtures; not surveyed points). */
 export const SA_TEST_POINTS: Record<string, LatLng> = {
   downtown: { lat: 29.4260, lng: -98.4861 }, medical_center: { lat: 29.5075, lng: -98.5760 }, airport: { lat: 29.5337, lng: -98.4698 },

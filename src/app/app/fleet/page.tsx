@@ -1,6 +1,7 @@
 import { asUser } from "@/server/auth";
 import { myWorkspaces } from "@/server/workspaces";
 import { Badge, Button, Card, Flash, PageHeader, StatusBadge, Table, usd, short, when } from "../../_ui/ui";
+import { TeamInvites } from "../team-invites";
 import { driverStatus, saveVehicle, vehicleControl } from "./actions";
 
 type Driver = { user_id: string; display_name: string; status: string; document_status: string; insurance_status: string; eligibility_expires_on: string | null;
@@ -74,6 +75,7 @@ export default async function Fleet({ searchParams }: { searchParams: Promise<Re
             <div className="flex items-end"><Button>Register vehicle</Button></div>
           </form>}
         </Card>
+        {d.isAdmin && <TeamInvites team="fleet" org={d.org.organization_id!} className="xl:col-span-2" />}
         <Card title="Routes" className="xl:col-span-2" label="recorded">
           <Table head={["Route", "Status", "Start", "Driver", "Pay"]} empty="No routes for your drivers yet." rows={d.routes.map((r) => [short(r.id), <StatusBadge key="s" s={r.status} />, when(r.planned_start), name.get(r.courier_user_id) ?? short(r.courier_user_id), usd(r.courier_pay_cents)])} />
         </Card>

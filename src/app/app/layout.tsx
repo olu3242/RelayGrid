@@ -7,7 +7,8 @@ import { SignOutCleanup } from "./sign-out-cleanup";
 export const dynamic = "force-dynamic";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const { ws, email } = await asUser(async (q, s) => ({ ws: await myWorkspaces(q), email: s.email }));
+  const { ws, email, hosted, aal } = await asUser(async (q, s) => ({ ws: await myWorkspaces(q), email: s.email, hosted: s.mode === "supabase", aal: s.aal }));
+  const needsMfa = hosted && aal !== "aal2" && ws.some((w) => w.enabled && (["owner", "admin"].includes(w.role ?? "") || ["operations", "finance"].includes(w.persona)));
   const nav = navFor(ws);
   // The route guard is in template.tsx: layouts persist across client navigations, templates are rendered for each one.
   const orgs = ws.filter((w) => w.enabled && w.organization_id && w.organization_name);
@@ -34,7 +35,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           Pilot safeguards: dispatch, payments and notifications run in simulation / capture mode.
         </div>
       </aside>
-      <main id="main" tabIndex={-1} className="grid-bg min-w-0 p-4 outline-none md:p-8">{children}</main>
+      <main id="main" tabIndex={-1} className="grid-bg min-w-0 p-4 outline-none md:p-8">
+        {needsMfa && <p className="mb-4 rounded-lg border border-amber-300/20 bg-amber-300/5 p-3 text-sm text-amber-200/90">Some of your actions need two-factor verification. <a className="font-semibold text-signal underline-offset-4 hover:underline" href="/auth/mfa">Verify now</a></p>}
+        {children}</main>
     </div>
   );
 }
