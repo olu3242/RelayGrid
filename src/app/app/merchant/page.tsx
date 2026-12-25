@@ -203,7 +203,7 @@ export default async function Merchant({ searchParams }: { searchParams: Promise
             <form action={skipDate} className="mt-3 flex flex-wrap items-end gap-2"><input type="hidden" name="org" value={org.organization_id!} />
               <label>Skip on<input name="date" type="date" required /></label>
               <label>Which schedule<select name="schedule"><option value="">all schedules</option>{schedules.filter((r) => r.active).map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select></label>
-              <label className="min-w-48 flex-1">Why skip<input name="reason" required minLength={3} maxLength={200} /></label><Button variant="ghost">Skip date</Button></form>
+              <label className="min-w-48! flex-1">Why skip<input name="reason" required minLength={3} maxLength={200} /></label><Button variant="ghost">Skip date</Button></form>
           </Card>
         )}
         <Card title="Help" className="xl:col-span-3" label="recorded">

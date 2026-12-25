@@ -292,6 +292,8 @@ test("day two: a corrected order, a recipient's note, a failed attempt, a redeli
   await expect(flash(merchant)).toContainText("confirmed");
   await merchant.getByLabel("Skip on").fill(localTime(24 * 5).slice(0, 10)); await merchant.getByLabel("Why skip").fill("closed for inventory");
   await merchant.getByRole("button", { name: "Skip date" }).click(); await expect(section(merchant, "Recurring deliveries")).toContainText("closed for inventory");
+  await merchant.setViewportSize({ width: 390, height: 844 });
+  expect((await merchant.getByLabel("Why skip").boundingBox())!.width).toBeGreaterThan(180);   // was squeezed to 11-32px on a phone
   await usable(merchant, "merchant-phone");
 
   // help
