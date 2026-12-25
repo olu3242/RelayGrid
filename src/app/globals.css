@@ -38,3 +38,81 @@ label { font-size: 0.8rem; color: rgb(245 245 240 / 0.7); display: flex; flex-di
   .rise { animation: none; }
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
+
+.zip{--lime:#b8f53c;background:#101110;color:#f5f5f0;letter-spacing:-.015em}
+.zip .zw{width:min(90%,1280px);margin:auto}
+.zip header{border-bottom:1px solid #ffffff24}
+.zip nav,.zlinks,.zlogo,.zip footer,.zct,.zcaption,.zk{display:flex;align-items:center}
+.zip nav{height:84px;justify-content:space-between;position:relative;z-index:3}
+.zlogo{gap:9px;font-size:26px;font-weight:750;letter-spacing:-1.5px}
+.zlogo svg,.zip em,.zcity a,.zcaption b{color:var(--lime);font-style:normal}
+.zlinks,.zip footer{gap:32px;font-size:15px}
+.zip a:hover{text-decoration:underline;text-underline-offset:5px}
+.zsignin,.zmenu summary{border:1px solid #ffffff50;border-radius:50px;padding:10px 21px}
+.zmenu{display:none}
+.zip summary{cursor:pointer;list-style:none}
+.zip summary::-webkit-details-marker{display:none}
+.zhero,.zcity,.zfaq{display:grid;grid-template-columns:1fr 1.12fr;gap:4%;align-items:center;padding:56px 0 72px}
+.zk{font:600 12px/1.5 system-ui;letter-spacing:.13em;text-transform:uppercase;gap:10px}
+.zk i{background:var(--lime);width:9px;height:9px;border-radius:100%}
+.zip h1,.zip h2,.zip h3{font-family:var(--font-display);font-weight:650;letter-spacing:-.055em;line-height:1.04}
+.zip h1{font-size:clamp(42px,5.75vw,82px);margin:28px 0}
+.zip h2{font-size:clamp(34px,4vw,60px);margin:16px 0 30px}
+.zip p{line-height:1.6;opacity:.82}
+.zhero p,.zcity p{max-width:480px;font-size:clamp(16px,1.4vw,20px)}
+.zct{gap:14px;margin-top:32px;flex-wrap:wrap}
+.zct a{border-radius:40px;border:1px solid #ffffff50;padding:15px 21px;font-weight:600;font-size:15px}
+.zct a:first-child{background:var(--lime);color:#101010}
+.zg,.zcity>div:first-child{position:relative;overflow:hidden;border-radius:26px;aspect-ratio:1.1;background:#282828}
+.zpic{position:absolute;inset:0;background-size:cover;background-position:center;opacity:0;transition:opacity .75s}
+.zpic[aria-hidden=false]{opacity:1}
+.handoff{background-image:url(/zip/handoff.webp)}
+.t0{background-image:url(/zip/t0.webp)}
+.t1{background-image:url(/zip/t1.webp)}
+.t2{background-image:url(/zip/t2.webp)}
+.zcaption{position:absolute;inset:auto 0 0;padding:68px 22px 22px;background:linear-gradient(transparent,#000c);gap:6px}
+.zcaption span{flex:1;font-weight:600}
+.zcaption b{display:block;font:12px monospace;margin-bottom:5px}
+.zcaption button{background:#1118;border:1px solid #fff9;width:44px;height:44px;border-radius:50%;font-size:19px;cursor:pointer}
+.zcaption button:hover{background:var(--lime);color:#111}
+.zlight{background:#f5f5f0;color:#151615;padding:74px 0}
+.zcards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.zcards article{background:white;padding:28px;border-radius:18px;position:relative}
+.zcards article:nth-child(2){background:var(--lime);animation-delay:.12s}
+.zcards article:nth-child(3){animation-delay:.24s}
+.zcards small{position:absolute;right:26px;top:30px;font:14px monospace}
+.zip h3{font-size:26px;margin:34px 0 12px}
+.zcity>div:first-child{background:center/cover url(/zip/t3.webp);aspect-ratio:1.55}
+.zcity a{display:inline-block;margin-top:22px}
+.zip #coverage h2,.zip #interest h2{font-size:30px}
+.zip #coverage{align-self:start}
+.zip #interest label{min-width:0}
+.zip :target{scroll-margin-top:18px}
+.zfaq{align-items:start;padding:0}
+.zfaq details{border-bottom:1px solid #17171740;padding:19px 0}
+.zfaq summary{display:flex;justify-content:space-between;font-weight:600;gap:15px;font-size:18px}
+.zfaq summary:after{content:'+'}
+.zfaq details[open] summary:after{content:'−'}
+.zfaq p{margin-top:12px}
+.zip footer{padding:52px 0;flex-wrap:wrap}
+.zip footer .zlogo{margin-right:auto}
+.zip footer small{width:100%;color:#bbb}
+@media(max-width:960px){
+.zlinks,.zsignin{display:none}.zmenu{display:block}
+.zmenu div{position:absolute;right:0;top:100%;background:#202120;border-radius:15px;box-shadow:0 12px 30px #0004;padding:10px}
+.zmenu a{display:block;padding:12px 24px}
+.zhero,.zcity,.zfaq{grid-template-columns:100%;gap:32px}
+.zhero h1{font-size:clamp(36px,10.9vw,76px)}
+.zg{aspect-ratio:1.35}.zcards{grid-template-columns:1fr}
+.zct a{padding:13px 15px;font-size:14px}
+.zip nav{height:72px}.zhero,.zcity,.zlight{padding:42px 0}
+.zip footer{gap:18px}.zip footer .zlogo{width:100%}
+.zfaq{gap:0}.zcaption{padding:50px 10px 12px;font-size:13px}.zk{font-size:10px}
+}
+@media(max-width:480px){.zg{aspect-ratio:1.03}.zlogo{font-size:22px}.zmenu summary{padding:8px 15px}.zct{gap:8px}.zct a{padding:13px 12px;font-size:13px}}
+@media(prefers-reduced-motion:no-preference){
+@keyframes zipIn{from{opacity:.1;transform:translateY(22px)}to{opacity:1;transform:none}}
+.zcards article{animation:zipIn .6s backwards}
+@supports(animation-timeline:view()){.zcards article{animation-timeline:view();animation-range:entry 0% entry 80%}.zcards article:nth-child(2){animation-range:entry 10% entry 90%}.zcards article:nth-child(3){animation-range:entry 20% entry 100%}}
+}
+@media(prefers-reduced-motion:reduce){.zpic{transition:none}}

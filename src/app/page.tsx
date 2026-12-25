@@ -1,45 +1,36 @@
 import { Flash, Button } from "./_ui/ui";
 import { checkCoverage, submitInterest } from "./actions";
-import Link from "next/link";
+import Gallery from "./ZipGallery";
+export const metadata={title:{absolute:"Ziplogistics — San Antonio local delivery"},description:"Schedule local pickup and delivery for your San Antonio business. Check your ZIP and request a pilot conversation."};
+function Logo(){return <a href="#top" className="zlogo" aria-label="Ziplogistics home"><svg viewBox="0 0 42 36" width="40" height="36" aria-hidden="true"><path fill="currentColor" d="M9 2H42L17 26H35L29 34H0L25 10H3Z"/><path fill="currentColor" d="M1 14H15L9 20H1ZM32 16H42V22H26Z"/></svg>Ziplogistics</a>}
+function Links(){return <><a href="#how">How it works</a><a href="#business">For merchants</a><a href="#coverage">Coverage</a><a href="#faq">FAQ</a></>}
 
 export default async function Landing({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
   return (
-    <main className="grid-bg min-h-dvh">
-      <nav className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6">
-        <div className="font-display text-lg font-bold tracking-tight">Relay<span className="text-signal">Grid</span></div>
-        <Link href="/signin" className="text-sm text-cloud/70 hover:text-cloud">Sign in</Link>
-      </nav>
-      <section className="mx-auto max-w-6xl px-6 pb-16 pt-10 md:pt-20">
-        <p className="rise mb-4 inline-flex rounded-full border border-signal/30 bg-signal/10 px-3 py-1 text-xs text-signal">San Antonio pilot · founder-operated</p>
-        <h1 className="rise font-display max-w-3xl text-4xl font-semibold leading-tight tracking-tight md:text-6xl">
-          Local delivery that shows up on time — and pays couriers fairly.
-        </h1>
-        <p className="rise mt-6 max-w-2xl text-lg text-cloud/70">
-          Scheduled and same-day routes for florists, bakeries, pharmacies and neighborhood shops. Transparent per-delivery pricing,
-          proof of delivery on every drop, and couriers paid at least $20/hour estimated net — before tips.
-        </p>
-        <div className="mt-8 flex flex-wrap gap-3">
-          <a href="#coverage" className="glow rounded-xl bg-signal px-5 py-3 font-semibold text-carbon">Check your ZIP</a>
-          <a href="#interest" className="rounded-xl border border-cloud/20 px-5 py-3 font-semibold">Join the merchant pilot</a>
-        </div>
-      </section>
-      <section className="mx-auto grid max-w-6xl gap-4 px-6 md:grid-cols-3">
-        {[
-          ["Reliable windows", "Routes are planned against your delivery windows, with live status and tracking links for recipients."],
-          ["Proof on every drop", "Pickup scans, delivery photos and optional recipient PINs — stored as tamper-evident records."],
-          ["Fair by design", "Every offer shows guaranteed pay, miles and time up front. Couriers are never penalized for declining."],
-        ].map(([t, d]) => (
-          <div key={t} className="glass rise rounded-2xl p-6"><h3 className="font-display text-lg font-semibold">{t}</h3><p className="mt-2 text-sm text-cloud/65">{d}</p></div>
-        ))}
-      </section>
-      <section className="mx-auto grid max-w-6xl gap-6 px-6 py-16 md:grid-cols-2">
+    <main className="zip" id="top">
+    <header><nav className="zw"><Logo/><div className="zlinks"><Links/></div><a href="/signin" className="zsignin">Sign in ↗</a>
+    <details className="zmenu"><summary>Menu</summary><div><Links/><a href="/signin">Sign in ↗</a></div></details></nav></header>
+    <div className="zw zhero"><div className="rise">
+    <div className="zk"><i/> San Antonio, TX · Merchant pilot</div>
+    <h1>Local delivery,<br/><em>on your terms.</em></h1>
+    <p>We pick up from your shop and deliver to your customers across San Antonio. Schedule a regular route or arrange a same-day pickup.</p>
+    <div className="zct"><a href="#interest">Join the merchant pilot ↗</a><a href="#coverage">Check your ZIP</a></div>
+    </div><Gallery/></div>
+    <section className="zlight" id="how"><div className="zw">
+    <div className="zk">How it works</div><h2>From your counter to their door.</h2>
+    <div className="zcards">{[
+    ["M3 6h18v15H3zM7 3v6M17 3v6M3 11h18","Schedule a pickup","Set a collection window that fits your prep time. Repeat it for standing orders."],
+    ["M6 8a3 3 0 1 0 0-6 3 3 0 1 0 0 6M18 22a3 3 0 1 0 0-6 3 3 0 1 0 0 6M9 5h8a3.5 3.5 0 0 1 0 7H7a3.5 3.5 0 0 0 0 7h8","Follow the route","Your courier collects the packed order. Customers can follow delivery updates through a tracking link."],
+    ["M21 12a9 9 0 1 1-9-9M8 11l4 4L22 4","Confirm the handoff","Check delivery photos or request a recipient PIN for orders that need an extra check."]].map(([path,title,copy],i)=><article key={title}><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d={path}/></svg><small>0{i+1}</small><h3>{title}</h3><p>{copy}</p></article>)}</div></div></section>
+    <section className="zw zcity" id="business"><div role="img" aria-label="San Antonio skyline at golden hour"/><div><div className="zk">For merchants</div><h2>One pickup. Multiple stops.</h2><p>Have several orders heading the same way? We group compatible deliveries into a single route. Couriers see the pay, mileage and estimated time before accepting.</p><a href="#interest">Talk about your route ↗</a></div></section>
+    <section className="mx-auto grid max-w-6xl gap-6 px-6 py-16 md:grid-cols-2">
         <div id="coverage" className="glass rounded-2xl p-6">
           <h2 className="font-display text-2xl font-semibold">Do we deliver to you?</h2>
-          <p className="mt-1 text-sm text-cloud/60">Coverage is read live from the pilot service area.</p>
+          <p className="mt-1 text-sm text-cloud/60">Enter a five-digit ZIP code to check the pilot area.</p>
           {(sp.zip !== undefined) && <div className="mt-4"><Flash sp={sp} /></div>}
           <form action={checkCoverage} className="mt-4 flex gap-2">
-            <input name="postal_code" inputMode="numeric" pattern="\d{5}" placeholder="78210" aria-label="ZIP code" defaultValue={typeof sp.zip === "string" ? sp.zip : ""} />
+            <input name="postal_code" required inputMode="numeric" pattern="\d{5}" placeholder="78210" aria-label="ZIP code" defaultValue={typeof sp.zip === "string" ? sp.zip : ""} />
             <Button type="submit">Check</Button>
           </form>
         </div>
@@ -56,12 +47,18 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
             <label>Category<select name="category" defaultValue=""><option value="">Choose…</option>{["florist","bakery","restaurant","pharmacy","retail","medical","legal","other"].map((c) => <option key={c}>{c}</option>)}</select></label>
             <label>Est. deliveries / day<input name="est_daily_orders" type="number" min={0} max={10000} /></label>
             <label className="sm:col-span-2">Anything we should know?<textarea name="message" rows={3} maxLength={2000} /></label>
-            <label className="flex-row! items-start gap-2 sm:col-span-2"><input type="checkbox" name="consent" required className="mt-1 w-auto!" /> I agree to be contacted about the RelayGrid pilot. No marketing lists.</label>
+            <label className="flex-row! items-start gap-2 sm:col-span-2"><input type="checkbox" name="consent" required className="mt-1 w-auto!" /> I agree to be contacted about the Ziplogistics pilot. No marketing lists.</label>
             <div className="sm:col-span-2"><Button type="submit">Request a pilot conversation</Button></div>
           </form>
         </div>
       </section>
-      <footer className="mx-auto max-w-6xl px-6 pb-10 text-xs text-cloud/40">Pilot service. Pricing and courier compensation are versioned pilot policies and may change after review.</footer>
+      <section className="zlight" id="faq"><div className="zw zfaq"><h2>Common questions</h2><div>{[
+    ["Where is the pilot available?","We’re starting in selected San Antonio ZIP codes. Use the coverage checker above to check your area."],
+    ["Do couriers shop for my items?","The merchant pilot focuses on pickup and delivery. Please pack and label each order before your pickup window."],
+    ["How much does delivery cost?","Pricing depends on distance, timing and stop count. Share your typical delivery volume so we can review your route and quote it before you commit."],
+    ["Can I schedule recurring pickups?","Yes. Include your preferred days and pickup windows in the merchant interest form."],
+    ["Does joining the pilot book a delivery?","No. The form requests a conversation about your business. We confirm coverage and timing with you before scheduling."]].map(([q,a])=><details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div></div></section>
+    <footer className="zw"><Logo/><Links/><a href="/signin">Sign in ↗</a><small>© 2026 Ziplogistics · San Antonio, Texas · Pilot service</small></footer>
     </main>
   );
 }
