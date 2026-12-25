@@ -2,10 +2,11 @@
 import { createHash } from "node:crypto";
 import { act, str, num } from "@/server/action";
 import { asUser } from "@/server/auth";
-import { locateAndQuote } from "@/server/services/locate";
-import { inviteLink } from "@/server/invite";
+import { confirmAtSeenPrice, locateAndQuote } from "@/server/services/locate";
+import { inviteLink, trackingUrl } from "@/server/invite";
 import { validateOrderCsv } from "@/domains/orders/csv";
-import { chicagoLocalToIso } from "@/lib/time";
+import { log } from "@/server/log";
+import { chicagoLocalToIso, toChicagoLocal } from "@/lib/time";
 
 const P = "/app/merchant";
 
@@ -16,6 +17,8 @@ function orderPayload(f: FormData) {
     dropoff_address: str(f, "dropoff_address"), dropoff_postal_code: str(f, "dropoff_postal_code"), dropoff_lat: num(f, "dropoff_lat"), dropoff_lng: num(f, "dropoff_lng"),
     recipient_name: str(f, "recipient_name"), recipient_phone: str(f, "recipient_phone"), package_count: num(f, "package_count") ?? 1, weight_grams: num(f, "weight_grams"),
     service_level: str(f, "service_level") || "standard", dropoff_instructions: str(f, "dropoff_instructions") || null,
+    pickup_instructions: str(f, "pickup_instructions") || null,
+    ...(f.get("pin") === "on" ? { proof_policy: { photo: true, signature: false, pin: true } } : {}),
     window_start: str(f, "window_start") ? chicagoLocalToIso(str(f, "window_start")) : null,
     window_end: str(f, "window_end") ? chicagoLocalToIso(str(f, "window_end")) : null,
   };
@@ -31,10 +34,28 @@ async function quoteVisible(orderId: string) {
   return locateAndQuote(sub, orderId);
 }
 
+/** B90: keep the addresses the merchant asked to keep. The order exists by now, so a full address book must not fail it. */
+async function remember(org: string, f: FormData) {
+  for (const side of ["pickup", "dropoff"] as const) {
+    if (f.get(`remember_${side}`) !== "on") continue;
+    const address = str(f, `${side}_address`), who = side === "dropoff" ? str(f, "recipient_name") : "";
+    await asUser((q) => q("select public.save_organization_location($1, $2)", [org, JSON.stringify({
+      label: [who, address].filter(Boolean).join(", ").slice(0, 60), address, postal_code: str(f, `${side}_postal_code`),
+      lat: num(f, `${side}_lat`), lng: num(f, `${side}_lng`), instructions: str(f, `${side}_instructions`),
+      contact_name: who, contact_phone: side === "dropoff" ? str(f, "recipient_phone") : "" })]))
+      .catch((e: unknown) => log.warn("address not remembered", { side, error: (e as Error).message }));
+  }
+}
+
+export async function forgetLocation(f: FormData) {
+  return act(P, async () => { await asUser((q) => q("select public.delete_organization_location($1)", [str(f, "id")])); return "Address removed."; });
+}
+
 export async function createOrder(f: FormData) {
   return act(P, async () => {
     const org = str(f, "org"), key = str(f, "idem");
     const id = await asUser(async (q) => (await q<{ id: string }>("select public.create_order($1, $2, $3)::text id", [org, JSON.stringify(orderPayload(f)), key]))[0]!.id);
+    await remember(org, f);
     try {
       const qt = await quoteVisible(id);
       return qt.economically_viable ? `Order ${id.slice(0, 8)} quoted at $${(qt.price_cents / 100).toFixed(2)}. Confirm it to book.`
@@ -51,6 +72,7 @@ export async function requote(f: FormData) {
 
 export async function transition(f: FormData) {
   return act(P, async () => {
+    if (str(f, "to") === "confirmed") return confirmAtSeenPrice(asUser, await asUser(async (_q, s) => s.sub), str(f, "order"));
     await asUser((q) => q("select public.transition_order($1, $2, $3)", [str(f, "order"), str(f, "to"), str(f, "reason") || null]));
     return `Order moved to ${str(f, "to").replaceAll("_", " ")}.`;
   });
@@ -59,7 +81,52 @@ export async function transition(f: FormData) {
 export async function trackingLink(f: FormData) {
   return act(P, async () => {
     const token = await asUser(async (q) => (await q<{ t: string }>("select public.create_tracking_link($1, 72) t", [str(f, "order")]))[0]!.t);
-    return `Tracking link (shown once, valid 72h): /track/${token}`;
+    return `Tracking link (shown once, valid 72h): ${trackingUrl(token)}`;
+  });
+}
+
+export async function stopTracking(f: FormData) {
+  return act(P, async () => {
+    const n = await asUser(async (q) => (await q<{ n: number }>("select public.revoke_tracking_links($1) n", [str(f, "order")]))[0]!.n);
+    return n ? `${n} tracking link(s) turned off.` : "This order has no active tracking link.";
+  });
+}
+
+/** B91: the PIN is shown once and only its hash is kept; a new one replaces the old one and clears a lockout. */
+export async function newPin(f: FormData) {
+  return act(P, async () => {
+    const pin = await asUser(async (q) => (await q<{ p: string }>("select public.issue_delivery_pin($1) p", [str(f, "order")]))[0]!.p);
+    return `Delivery PIN for order ${str(f, "order").slice(0, 8)}: ${pin}. Give it to the recipient only; it is shown once.`;
+  });
+}
+
+/** B89: correct a booked order before it is routed. Anything that affects the price sends it back to be priced and confirmed again. */
+export async function correctOrder(f: FormData) {
+  return act(P, async () => {
+    const id = str(f, "order");
+    const { patch, sub } = await asUser(async (q, s) => {
+      const [o] = await q<Record<string, string | number | Date | null>>(`select pickup_address, pickup_postal_code, dropoff_address, dropoff_postal_code, recipient_name, recipient_phone,
+        pickup_instructions, dropoff_instructions, package_count, weight_grams, window_start, window_end from public.delivery_orders where id = $1`, [id]);
+      if (!o) throw new Error("Order not found.");
+      const p: Record<string, string | number | null> = {};
+      for (const k of ["pickup_address", "pickup_postal_code", "dropoff_address", "dropoff_postal_code", "recipient_name", "recipient_phone", "pickup_instructions", "dropoff_instructions"])
+        if (str(f, k) !== (o[k] ?? "")) p[k] = str(f, k) || null;
+      for (const k of ["package_count", "weight_grams"]) if (num(f, k) !== o[k]) p[k] = num(f, k);
+      for (const k of ["window_start", "window_end"]) if (str(f, k) !== toChicagoLocal(o[k] as Date | null)) p[k] = str(f, k) ? chicagoLocalToIso(str(f, k)) : null;
+      // a new address must never keep the old address's coordinates
+      for (const side of ["pickup", "dropoff"]) if (`${side}_address` in p || `${side}_postal_code` in p || num(f, `${side}_lat`) !== null) {
+        p[`${side}_lat`] = num(f, `${side}_lat`); p[`${side}_lng`] = num(f, `${side}_lng`);
+      }
+      if (!Object.keys(p).length) throw new Error("Nothing was changed.");
+      await q("select public.amend_order($1, $2, $3, 'corrected by the merchant')", [id, num(f, "version"), JSON.stringify(p)]);
+      return { patch: p, sub: s.sub };
+    });
+    const [now] = await asUser((q) => q<{ status: string }>("select status from public.delivery_orders where id = $1", [id]));
+    if (now?.status !== "draft") return `Order ${id.slice(0, 8)} corrected (${Object.keys(patch).length} field(s)). The price is unchanged.`;
+    try {
+      const qt = await locateAndQuote(sub, id);
+      return qt.economically_viable ? `Order ${id.slice(0, 8)} corrected and priced again at $${(qt.price_cents / 100).toFixed(2)}. Confirm it to book.` : `Order ${id.slice(0, 8)} corrected but held: ${qt.reasons.join("; ")}`;
+    } catch (e) { return `Order ${id.slice(0, 8)} corrected and saved as draft — not priced: ${(e as Error).message}`; }
   });
 }
 
@@ -90,7 +157,7 @@ export async function saveRecurring(f: FormData) {
     const id = await asUser(async (q) => (await q<{ id: string }>(
       "select public.upsert_recurring_schedule(null, $1, $2, $3, $4::int[], $5::time, $6::time, $7::date, $8::date, true)::text id",
       [str(f, "org"), str(f, "name"), JSON.stringify(t), days, str(f, "start"), str(f, "end"), str(f, "starts_on"), str(f, "ends_on") || null]))[0]!.id);
-    return `Recurring schedule ${id.slice(0, 8)} saved. Orders are created automatically on each scheduled day and quoted like any other order.`;
+    return `Recurring schedule ${id.slice(0, 8)} saved. Orders are created automatically on each scheduled day and priced; confirm each one to book it.`;
   });
 }
 
@@ -144,4 +211,24 @@ export async function contractPause(f: FormData) {
     await asUser((q) => q("select public.pause_merchant_contract($1, $2, $3, $4)", [str(f, "org"), str(f, "from"), str(f, "until") || null, str(f, "reason")]));
     return "Contract paused: recurring deliveries for those dates will be skipped and recorded.";
   });
+}
+
+/** B87: a holiday or closing day. No schedule chosen means every schedule of the merchant. */
+export async function skipDate(f: FormData) {
+  return act(P, async () => {
+    if (str(f, "op") === "clear") { await asUser((q) => q("select public.clear_recurring_override($1)", [str(f, "id")])); return "That date runs as scheduled again."; }
+    await asUser((q) => q("select public.set_recurring_override($1, $2, $3::date, $4)", [str(f, "org"), str(f, "schedule") || null, str(f, "date"), str(f, "reason")]));
+    return `No recurring deliveries will be created for ${str(f, "date")}. An order already created for that date must be cancelled separately.`;
+  });
+}
+
+// B93: the same support desk customers use; replies arrive in Updates
+export async function askSupport(f: FormData) {
+  return act(P, async () => {
+    await asUser((q) => q("select public.open_support_request($1, $2, $3)", [str(f, "order") || null, str(f, "category"), str(f, "message")]));
+    return "Request sent. The reply appears here.";
+  });
+}
+export async function closeSupport(f: FormData) {
+  return act(P, async () => { await asUser((q) => q("select public.close_support_request($1)", [str(f, "id")])); return "Request closed."; });
 }

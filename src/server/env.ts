@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { supabaseAuthConfig } from "./adapters/supabase-auth";
 import { proxyTrust } from "./client-address";
-import { geocoderFromEnv } from "./adapters/routing";
+import { directionsLink, geocoderFromEnv } from "./adapters/routing";
 import { databaseConfig, isLoopbackDatabase } from "./db-config";
 
 // APP_ENV and AUTH_MODE have no default: a host that forgot them must refuse to start, not become a passwordless local install.
@@ -32,6 +32,7 @@ export function env(): Env {
   if (e.APP_ENV === "production") throw new Error("Production deployment is not authorized (NO-GO)");
   databaseConfig(e.DATABASE_URL, process.env.DATABASE_CA_CERT);
   geocoderFromEnv(process.env);
+  directionsLink("", null, process.env);
   // Hosted identity fails closed at startup: never a silent fallback to synthetic local identities.
   if (e.AUTH_MODE === "supabase") supabaseAuthConfig(process.env);
   // B81 (L19): hosted environments must say which proxy header is trustworthy and use a real rate-limit salt.

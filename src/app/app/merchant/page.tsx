@@ -3,22 +3,27 @@ import { asUser } from "@/server/auth";
 import { geocoderFromEnv } from "@/server/adapters/routing";
 import { myWorkspaces } from "@/server/workspaces";
 import { Button, Card, Flash, PageHeader, StatusBadge, Table, usd, short, when, Badge } from "../../_ui/ui";
-import { contractPause, createOrder, importCsv, invite, memberControl, pauseRecurring, requote, revokeInvite, saveRecurring, trackingLink, transition } from "./actions";
+import { toChicagoLocal } from "@/lib/time";
+import { askSupport, closeSupport, contractPause, correctOrder, createOrder, forgetLocation, importCsv, invite, memberControl, newPin, pauseRecurring, requote, revokeInvite, saveRecurring, skipDate, stopTracking, trackingLink, transition } from "./actions";
 
 const NEXT: Record<string, { to: string; label: string }[]> = {
   quoted: [{ to: "confirmed", label: "Confirm" }, { to: "cancelled", label: "Cancel" }],
   confirmed: [{ to: "ready_for_pickup", label: "Mark ready" }, { to: "cancelled", label: "Cancel" }],
   draft: [{ to: "cancelled", label: "Cancel" }],
 };
+const CORRECTABLE = ["draft", "quoted", "confirmed", "ready_for_pickup"];
+type Location = { id: string; label: string; address: string; postal_code: string; lat: string | null; lng: string | null; contact_name: string | null; contact_phone: string | null; instructions: string | null };
+type Editable = { id: string; version: number; status: string; pickup_address: string; pickup_postal_code: string; dropoff_address: string; dropoff_postal_code: string; recipient_name: string | null; recipient_phone: string | null;
+  pickup_instructions: string | null; dropoff_instructions: string | null; package_count: number; weight_grams: number | null; window_start: Date | null; window_end: Date | null };
 
 export default async function Merchant({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
-  const data = await asUser(async (q) => {
+  const data = await asUser(async (q, s) => {
     const ws = (await myWorkspaces(q)).filter((w) => w.persona === "merchant");
     const org = ws.find((w) => w.organization_id === sp.org) ?? ws[0];
     if (!org) return null;
-    const orders = await q<{ id: string; merchant_reference: string | null; status: string; quoted_price_cents: number | null; dropoff_address: string; window_end: Date | null; created_at: Date; hold_reason: string | null }>(
-      "select id::text, merchant_reference, status, quoted_price_cents, dropoff_address, window_end, created_at, hold_reason from public.delivery_orders where organization_id = $1 order by created_at desc limit 50", [org.organization_id]);
+    const orders = await q<{ id: string; merchant_reference: string | null; status: string; quoted_price_cents: number | null; dropoff_address: string; window_end: Date | null; created_at: Date; hold_reason: string | null; recipient_note: string | null; pin: boolean }>(
+      "select id::text, merchant_reference, status, quoted_price_cents, dropoff_address, window_end, created_at, hold_reason, recipient_note, coalesce((proof_policy->>'pin')::boolean, false) pin from public.delivery_orders where organization_id = $1 order by created_at desc limit 50", [org.organization_id]);
     const onboarding = (await q<{ s: Record<string, boolean> }>("select public.merchant_onboarding_status($1) s", [org.organization_id]))[0]!.s;
     const feedback = await q<{ rating: number; comment: string | null; order_id: string }>("select rating, comment, order_id::text from public.delivery_feedback where organization_id = $1 order by created_at desc limit 5", [org.organization_id]);
     const schedules = await q<{ id: string; name: string; days_of_week: number[]; window_start_local: string; window_end_local: string; starts_on: string; ends_on: string | null; active: boolean; paused_from: string | null; paused_until: string | null; version: number }>(
@@ -32,10 +37,23 @@ export default async function Merchant({ searchParams }: { searchParams: Promise
       "select id::text, email, role, expires_at, accepted_at, revoked_at from public.invitations where organization_id = $1 order by created_at desc limit 20", [org.organization_id]) : [];
     const members = isAdmin ? await q<{ user_id: string; display_name: string; email: string; role: string; status: string }>(
       "select user_id::text, display_name, email, role, status from public.org_members($1)", [org.organization_id]) : [];
-    return { org, orders, onboarding, feedback, schedules, invitations, members, invoices, isAdmin, pauses, canWrite: ["owner", "admin", "dispatcher"].includes(org.role ?? "") };
+    const canWrite = ["owner", "admin", "dispatcher"].includes(org.role ?? "");
+    const locations = canWrite ? await q<Location>("select id::text, label, address, postal_code, lat::text, lng::text, contact_name, contact_phone, instructions from public.organization_locations where organization_id = $1 order by lower(label)", [org.organization_id]) : [];
+    const editId = typeof sp.edit === "string" && /^[0-9a-f-]{36}$/.test(sp.edit) ? sp.edit : null;
+    const edit = canWrite && editId ? (await q<Editable>(`select id::text, version, status, pickup_address, pickup_postal_code, dropoff_address, dropoff_postal_code, recipient_name, recipient_phone, pickup_instructions,
+      dropoff_instructions, package_count, weight_grams, window_start, window_end from public.delivery_orders where id = $1 and organization_id = $2 and status = any($3)`, [editId, org.organization_id, CORRECTABLE]))[0] ?? null : null;
+    const skips = await q<{ id: string; on_date: string; reason: string; name: string | null }>(`select o.id::text, o.on_date::text, o.reason, s.name from public.recurring_overrides o left join public.recurring_schedules s on s.id = o.schedule_id
+      where o.organization_id = $1 and o.on_date >= (now() at time zone 'America/Chicago')::date order by o.on_date limit 30`, [org.organization_id]);
+    const updates = await q<{ subject: string | null; body: string; created_at: Date }>("select subject, body, created_at from public.notifications where recipient_user_id = $1 and channel = 'in_app' order by created_at desc limit 8", [s.sub]);
+    const support = await q<{ id: string; category: string; status: string; response: string | null; created_at: Date }>(
+      "select id::text, category, status, response, created_at from public.support_requests where requester_user_id = $1 order by created_at desc limit 10", [s.sub]);
+    return { locations, edit, skips, updates, support, org, orders, onboarding, feedback, schedules, invitations, members, invoices, isAdmin, pauses, canWrite };
   });
   if (!data) return <PageHeader title="Deliveries" subtitle="You are not a member of a merchant organization." />;
-  const { org, orders, onboarding, feedback, schedules, invitations, members, invoices, isAdmin, canWrite, pauses } = data;
+  const { org, orders, onboarding, feedback, schedules, invitations, members, invoices, isAdmin, canWrite, pauses, locations, edit, skips, updates, support } = data;
+  const from = locations.find((l) => l.id === sp.pickup), to = locations.find((l) => l.id === sp.dropoff);
+  const use = (side: "pickup" | "dropoff", id: string) => `/app/merchant?${new URLSearchParams({ org: org.organization_id!, ...(from ? { pickup: from.id } : {}), ...(to ? { dropoff: to.id } : {}), [side]: id })}#new-delivery`;
+  const a = "text-sm font-semibold text-signal underline-offset-4 hover:underline";
   const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   return (
     <>
@@ -45,17 +63,24 @@ export default async function Merchant({ searchParams }: { searchParams: Promise
         <Card title="Orders" className="xl:col-span-2" label="recorded">
           <Table head={["Ref", "Status", "Price", "Drop-off", "Window end", ""]} rows={orders.map((o) => [
             <span key="r" className="font-mono text-xs">{o.merchant_reference ?? short(o.id)}</span>,
-            <span key="s" className="space-y-1"><StatusBadge s={o.status} />{o.hold_reason && <div className="text-[11px] text-amber-200/70">{o.hold_reason}</div>}</span>,
+            <span key="s" className="space-y-1"><StatusBadge s={o.status} />{o.hold_reason && <div className="text-[11px] text-amber-200/70">{o.hold_reason}</div>}{o.recipient_note && <div className="text-[11px] text-cloud/60">Recipient: {o.recipient_note}</div>}</span>,
             usd(o.quoted_price_cents), <span key="d" className="text-cloud/70">{o.dropoff_address}</span>, when(o.window_end),
-            canWrite ? <div key="a" className="flex flex-wrap gap-1">
+            canWrite ? <div key="a" className="flex min-w-64 flex-wrap gap-1">
               {o.status === "draft" && <form action={requote}><input type="hidden" name="order" value={o.id} /><Button variant="ghost">Quote</Button></form>}
               {(NEXT[o.status] ?? []).map((n) => <form key={n.to} action={transition}><input type="hidden" name="order" value={o.id} /><input type="hidden" name="to" value={n.to} /><input type="hidden" name="reason" value={n.to === "cancelled" ? "merchant cancelled" : ""} /><Button variant={n.to === "cancelled" ? "danger" : "primary"}>{n.label}</Button></form>)}
               {["delivered", "settlement_pending", "settled"].includes(o.status) && <form action={transition} className="flex gap-1"><input type="hidden" name="order" value={o.id} /><input type="hidden" name="to" value="disputed" /><input name="reason" placeholder="dispute reason" required minLength={10} aria-label="Dispute reason" /><Button variant="ghost">Dispute</Button></form>}
               {!["draft", "quoted", "cancelled"].includes(o.status) && <form action={trackingLink}><input type="hidden" name="order" value={o.id} /><Button variant="ghost">Tracking link</Button></form>}
+              {!["draft", "quoted", "cancelled"].includes(o.status) && <form action={stopTracking}><input type="hidden" name="order" value={o.id} /><Button variant="ghost">Turn link off</Button></form>}
+              {o.pin && !["draft", "quoted", "cancelled", "delivered", "settlement_pending", "settled", "closed", "returned"].includes(o.status) && <form action={newPin}><input type="hidden" name="order" value={o.id} /><Button variant="ghost">New PIN</Button></form>}
+              {CORRECTABLE.includes(o.status) && <a className={`${a} px-2 py-1.5`} href={`/app/merchant?org=${org.organization_id}&edit=${o.id}#correct`}>Correct</a>}
             </div> : null,
           ])} />
         </Card>
         <div className="space-y-4">
+          <Card title="Updates" label="recorded">
+            <ul className="space-y-2 text-sm">{updates.map((n, i) => <li key={i}>{n.subject ?? n.body}<div className="text-xs text-cloud/50">{when(n.created_at)}</div></li>)}</ul>
+            {!updates.length && <p className="text-sm text-cloud/50">Nothing yet. Order progress and support replies appear here.</p>}
+          </Card>
           <Card title="Onboarding" label="recorded">
             <ul className="space-y-1 text-sm">{Object.entries(onboarding).map(([k, v]) => <li key={k} className="flex justify-between"><span className="text-cloud/70">{k.replaceAll("_", " ")}</span><Badge tone={v ? "good" : "muted"}>{v ? "done" : "pending"}</Badge></li>)}</ul>
           </Card>
@@ -69,28 +94,64 @@ export default async function Merchant({ searchParams }: { searchParams: Promise
             <Table head={["Order", "Rating", "Comment"]} empty="No feedback yet." rows={feedback.map((f) => [short(f.order_id), "★".repeat(f.rating), f.comment ?? ""])} />
           </Card>
         </div>
+        {edit && (
+          <div id="correct" className="xl:col-span-3"><Card title={`Correct order ${short(edit.id)}`}>
+            <form key={`${edit.id}-${edit.version}`} action={correctOrder} className="grid gap-3 md:grid-cols-4">
+              <input type="hidden" name="order" value={edit.id} /><input type="hidden" name="version" value={edit.version} />
+              {(["pickup", "dropoff"] as const).map((side) => { const name = side === "pickup" ? "Pickup" : "Drop-off"; return <div key={side} className="contents">
+                <label className="md:col-span-2">{name} address<input name={`${side}_address`} required minLength={5} defaultValue={edit[`${side}_address`]} /></label>
+                <label>{name} ZIP<input name={`${side}_postal_code`} required pattern="\d{5}" defaultValue={edit[`${side}_postal_code`]} /></label>
+                {geocoderFromEnv() ? <div /> : <div className="grid grid-cols-2 gap-2"><label>New lat<input name={`${side}_lat`} inputMode="decimal" /></label><label>New lng<input name={`${side}_lng`} inputMode="decimal" /></label></div>}
+              </div>; })}
+              <label>Recipient<input name="recipient_name" required defaultValue={edit.recipient_name ?? ""} /></label>
+              <label>Recipient phone<input name="recipient_phone" required defaultValue={edit.recipient_phone ?? ""} /></label>
+              <label>Packages<input name="package_count" type="number" min={1} max={50} required defaultValue={edit.package_count} /></label>
+              <label>Weight (g)<input name="weight_grams" type="number" min={1} max={45000} defaultValue={edit.weight_grams ?? ""} /></label>
+              <label>Window start<input name="window_start" type="datetime-local" defaultValue={toChicagoLocal(edit.window_start)} /></label>
+              <label>Window end<input name="window_end" type="datetime-local" defaultValue={toChicagoLocal(edit.window_end)} /></label>
+              <label>Pickup instructions<input name="pickup_instructions" maxLength={500} defaultValue={edit.pickup_instructions ?? ""} /></label>
+              <label>Drop-off instructions<input name="dropoff_instructions" maxLength={500} defaultValue={edit.dropoff_instructions ?? ""} /></label>
+              <div className="flex items-center gap-3 md:col-span-4"><Button>Save correction</Button><a className={a} href={`/app/merchant?org=${org.organization_id}`}>Keep as it was</a></div>
+            </form>
+            <p className="mt-3 text-xs text-cloud/50">Names, phone and instructions change at once. Changing an address, window, package count or weight prices the order again, and you confirm the new price.</p>
+          </Card></div>
+        )}
         {canWrite && (
-          <Card title="New delivery" className="xl:col-span-2">
-            <form action={createOrder} className="grid gap-3 md:grid-cols-4">
+          <div id="new-delivery" className="xl:col-span-2"><Card title="New delivery">
+            <form key={`${from?.id}-${to?.id}`} action={createOrder} className="grid gap-3 md:grid-cols-4">
               <input type="hidden" name="org" value={org.organization_id!} /><input type="hidden" name="idem" value={`ui-${randomUUID()}`} />
               <label>Reference<input name="merchant_reference" maxLength={80} /></label>
               <label>Service<select name="service_level" defaultValue="standard"><option>standard</option><option>scheduled</option><option>express</option></select></label>
               <label>Packages<input name="package_count" type="number" min={1} max={50} defaultValue={1} /></label>
               <label>Weight (g)<input name="weight_grams" type="number" min={1} max={45000} /></label>
-              <label className="md:col-span-2">Pickup address<input name="pickup_address" required minLength={5} /></label>
-              <label>Pickup ZIP<input name="pickup_postal_code" required pattern="\d{5}" /></label>
-              <div className="grid grid-cols-2 gap-2"><label>Lat<input name="pickup_lat" inputMode="decimal" /></label><label>Lng<input name="pickup_lng" inputMode="decimal" /></label></div>
-              <label className="md:col-span-2">Drop-off address<input name="dropoff_address" required minLength={5} /></label>
-              <label>Drop-off ZIP<input name="dropoff_postal_code" required pattern="\d{5}" /></label>
-              <div className="grid grid-cols-2 gap-2"><label>Lat<input name="dropoff_lat" inputMode="decimal" /></label><label>Lng<input name="dropoff_lng" inputMode="decimal" /></label></div>
-              <label>Recipient<input name="recipient_name" required /></label>
-              <label>Recipient phone<input name="recipient_phone" required /></label>
+              <label className="md:col-span-2">Pickup address<input name="pickup_address" defaultValue={from?.address ?? ""} required minLength={5} /></label>
+              <label>Pickup ZIP<input name="pickup_postal_code" defaultValue={from?.postal_code ?? ""} required pattern="\d{5}" /></label>
+              <div className="grid grid-cols-2 gap-2"><label>Lat<input name="pickup_lat" defaultValue={from?.lat ?? ""} inputMode="decimal" /></label><label>Lng<input name="pickup_lng" defaultValue={from?.lng ?? ""} inputMode="decimal" /></label></div>
+              <label className="md:col-span-2">Drop-off address<input name="dropoff_address" defaultValue={to?.address ?? ""} required minLength={5} /></label>
+              <label>Drop-off ZIP<input name="dropoff_postal_code" defaultValue={to?.postal_code ?? ""} required pattern="\d{5}" /></label>
+              <div className="grid grid-cols-2 gap-2"><label>Lat<input name="dropoff_lat" defaultValue={to?.lat ?? ""} inputMode="decimal" /></label><label>Lng<input name="dropoff_lng" defaultValue={to?.lng ?? ""} inputMode="decimal" /></label></div>
+              <label>Recipient<input name="recipient_name" defaultValue={to?.contact_name ?? ""} required /></label>
+              <label>Recipient phone<input name="recipient_phone" defaultValue={to?.contact_phone ?? ""} required /></label>
               <label>Window start<input name="window_start" type="datetime-local" /></label>
               <label>Window end<input name="window_end" type="datetime-local" /></label>
-              <label className="md:col-span-3">Drop-off instructions<input name="dropoff_instructions" maxLength={500} /></label>
+              <label className="md:col-span-2">Pickup instructions<input name="pickup_instructions" maxLength={500} defaultValue={from?.instructions ?? ""} /></label>
+              <label className="md:col-span-2">Drop-off instructions<input name="dropoff_instructions" maxLength={500} defaultValue={to?.instructions ?? ""} /></label>
+              <div className="flex flex-wrap gap-4 md:col-span-3">
+                <label className="flex-row! items-center gap-2"><input type="checkbox" name="pin" className="w-auto!" />Ask for a PIN at the door</label>
+                <label className="flex-row! items-center gap-2"><input type="checkbox" name="remember_pickup" className="w-auto!" />Remember pickup</label>
+                <label className="flex-row! items-center gap-2"><input type="checkbox" name="remember_dropoff" className="w-auto!" />Remember drop-off</label>
+              </div>
               <div className="flex items-end"><Button type="submit">Create & quote</Button></div>
             </form>
             <p className="mt-3 text-xs text-cloud/50">{geocoderFromEnv() ? "Coordinates are optional: we look the address up. An address we cannot find in its ZIP code stays a draft (no distance guessing)." : "Coordinates are required for pricing until a geocoding provider is connected; orders without them stay in draft (no distance guessing)."}</p>
+          </Card></div>
+        )}
+        {canWrite && (
+          <Card title="Address book" label="recorded">
+            <Table label="Address book" head={["Address", ""]} empty="No saved addresses. Tick Remember on a delivery to save its pickup or drop-off." rows={locations.map((l) => [
+              <span key="l">{l.label}<div className="text-xs text-cloud/50">{l.address}, {l.postal_code}</div></span>,
+              <div key="u" className="flex flex-wrap items-center gap-2"><a className={a} href={use("pickup", l.id)}>Pick up here</a><a className={a} href={use("dropoff", l.id)}>Deliver here</a>
+                <form action={forgetLocation}><input type="hidden" name="id" value={l.id} /><Button variant="ghost" aria-label={`Remove ${l.label}`}>Remove</Button></form></div>])} />
           </Card>
         )}
         {canWrite && (
@@ -135,9 +196,26 @@ export default async function Merchant({ searchParams }: { searchParams: Promise
                 <div className="flex items-end md:col-span-2"><Button>Save schedule</Button></div>
               </form>
             </details>
-            <p className="mt-2 text-xs text-cloud/45">The worker creates each scheduled order once per day (America/Chicago, holiday overrides honoured). Changing a schedule creates a new version; generated orders keep the version they came from.</p>
+            <p className="mt-2 text-xs text-cloud/45">The worker creates each scheduled order once per day (America/Chicago, holiday overrides honoured). Changing a schedule creates a new version; generated orders keep the version they came from. Each order is priced automatically; you confirm it.</p>
+            <h3 className="mt-4 text-sm font-medium text-cloud/70">Dates to skip</h3>
+            <Table label="Dates to skip" head={["Date", "Schedule", "Reason", ""]} empty="No dates are skipped." rows={skips.map((x) => [x.on_date, x.name ?? "all schedules", x.reason,
+              <form key="c" action={skipDate}><input type="hidden" name="op" value="clear" /><input type="hidden" name="id" value={x.id} /><Button variant="ghost">Undo skip</Button></form>])} />
+            <form action={skipDate} className="mt-3 flex flex-wrap items-end gap-2"><input type="hidden" name="org" value={org.organization_id!} />
+              <label>Skip on<input name="date" type="date" required /></label>
+              <label>Which schedule<select name="schedule"><option value="">all schedules</option>{schedules.filter((r) => r.active).map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select></label>
+              <label className="min-w-48 flex-1">Why skip<input name="reason" required minLength={3} maxLength={200} /></label><Button variant="ghost">Skip date</Button></form>
           </Card>
         )}
+        <Card title="Help" className="xl:col-span-3" label="recorded">
+          <form action={askSupport} className="grid gap-2 md:grid-cols-4">
+            <label>About order<select name="order"><option value="">(no specific order)</option>{orders.map((o) => <option key={o.id} value={o.id}>{o.merchant_reference ?? short(o.id)} · {o.status.replaceAll("_", " ")}</option>)}</select></label>
+            <label>Topic<select name="category"><option value="delivery_status">Where is a delivery?</option><option value="change_request">Change a delivery</option><option value="damage_or_loss">Damaged or missing</option><option value="billing">Billing</option><option value="other">Something else</option></select></label>
+            <label className="md:col-span-2">Message<input name="message" required minLength={10} maxLength={2000} /></label>
+            <div className="md:col-span-4"><Button>Ask support</Button></div>
+          </form>
+          <Table label="My support requests" head={["Asked", "Topic", "Status", "Reply", ""]} empty="No support requests." rows={support.map((r) => [when(r.created_at), r.category.replaceAll("_", " "), <StatusBadge key="s" s={r.status} />, r.response ?? "—",
+            r.status === "closed" ? "—" : <form key="c" action={closeSupport}><input type="hidden" name="id" value={r.id} /><Button variant="ghost">Close</Button></form>])} />
+        </Card>
         {isAdmin && (
           <Card title="Contract pause" className="xl:col-span-3" label="recorded">
             <Table label="Contract pauses" head={["From", "Until", "Reason", "Status", ""]} empty="The contract has never been paused." rows={pauses.map((x) => [x.paused_from, x.paused_until ?? "until ended", x.reason,

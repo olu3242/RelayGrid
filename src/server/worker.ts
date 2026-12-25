@@ -8,6 +8,7 @@ import { loadPolicies, rankRoute } from "./services/operations";
 import { planCapacityAwareTerritory } from "./services/capacity-dispatch";
 import { assessProspectPricing, followupDraft } from "@/domains/commercial/pipeline";
 import { deliverPending } from "./services/notifications";
+import { priceRecurring } from "./services/locate";
 import { hostname } from "node:os";
 import { log } from "./log";
 import { appVersion } from "./services/health";
@@ -206,6 +207,9 @@ export async function tick(workerId: string, opts: { evaluate?: boolean } = {}) 
   if (replan) log.info("capacity replan", { worker: workerId, ...replan });
   // B67 timer: recurring schedules generate the next local day(s); idempotent per schedule and date, so every tick is safe
   await withService(null, (q) => q("select public.generate_due_recurring_orders()")).catch((e: unknown) => log.error("recurring generation failed", { worker: workerId, error: (e as Error).message }));
+  // B87: price those drafts, so the merchant only has to confirm. Address lookups run between transactions.
+  const recurring = await priceRecurring().catch((e: unknown) => { log.error("recurring pricing failed", { worker: workerId, error: (e as Error).message }); return null; });
+  if (recurring && recurring.priced + recurring.attention > 0) log.info("recurring pricing", { worker: workerId, ...recurring });
   // B77/L23 timer: WF20 operating-day close on the America/Chicago business-day schedule. Idempotent per day, catches up
   // missed days, serialized across workers by an advisory lock; a failing day retries with backoff, then dead-letters.
   type Close = { enabled: boolean; closed?: string[]; failed?: { day: string; error: string }[]; skipped?: string | string[] };
@@ -216,7 +220,8 @@ export async function tick(workerId: string, opts: { evaluate?: boolean } = {}) 
   const providerRecon = await runScheduledProviderReconciliation(workerId).catch((e: unknown) => { log.error("provider reconciliation failed", { worker: workerId, error: (e as Error).message }); return null; });
   if (providerRecon && "run" in providerRecon) log.info("provider reconciliation", { worker: workerId, ...providerRecon });
   // B81 (L20): approved erasures finish in the identity provider and evidence store; holds are re-checked every run
-  const erasure = await processErasureTasks((fn) => withService(null, fn), storeFromEnv(), identityAdminFromEnv()).catch((e: unknown) => {
+  // The adapters are built inside the promise: a missing key throws there, and must cost this step only, not the rest of the tick.
+  const erasure = await (async () => processErasureTasks((fn) => withService(null, fn), storeFromEnv(), identityAdminFromEnv()))().catch((e: unknown) => {
     log.error("erasure processing failed", { worker: workerId, error: (e as Error).message }); return null; });
   if (erasure && erasure.claimed) log.info("erasure tasks", { worker: workerId, ...erasure });
   // B82 timer (WF22): document-expiry reminders (captured, never sent), eligibility review, restriction once expired
@@ -233,7 +238,7 @@ export async function tick(workerId: string, opts: { evaluate?: boolean } = {}) 
   // B36: the retention sweep is attempted with each alert evaluation; the database grants at most one real sweep per day,
   // and none while `evidence_retention_sweep_enabled` is off (the default).
   const retention = opts.evaluate
-    ? await runRetention((fn) => withService(null, fn), storeFromEnv(), { workerId }).catch((e: unknown) => {
+    ? await (async () => runRetention((fn) => withService(null, fn), storeFromEnv(), { workerId }))().catch((e: unknown) => {
         log.error("retention sweep failed", { worker: workerId, error: (e as Error).message }); return null; })
     : null;
   // B50: bounded growth for operational tables (finished outbox events, closed rate windows, silent workers), batch-limited

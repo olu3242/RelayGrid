@@ -46,6 +46,7 @@ export default async function Customer({ searchParams }: { searchParams: Promise
             <div className="grid grid-cols-2 gap-2"><label>Lat<input name="dropoff_lat" /></label><label>Lng<input name="dropoff_lng" /></label></div>
             <label>Recipient<input name="recipient_name" required /></label>
             <label>Recipient phone<input name="recipient_phone" required /></label>
+            <label className="md:col-span-2">Instructions for the courier<input name="dropoff_instructions" maxLength={500} /></label>
             <div className="flex items-end"><Button>Request quote</Button></div>
           </form>
         </Card>

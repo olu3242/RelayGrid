@@ -10,7 +10,7 @@ import { aggregateState, applyResults, due, enqueue, nextBatch, prune, retryNow,
  * client_event_id and capture time), then replayed to /api/courier/sync whenever the device is online.
  * The same path is used online and offline, so there is exactly one idempotent write path.
  */
-export interface OfflineStop { orderId: string; seq: number; kind: string; status: string; address: string }
+export interface OfflineStop { orderId: string; seq: number; kind: string; status: string; address: string; note?: string }
 
 const DB = "relaygrid-courier", STORE = "queue", KEY = "items";
 const NEXT: Record<string, string> = { assigned: "arrived_pickup", arrived_pickup: "picked_up", picked_up: "in_transit", in_transit: "arrived_dropoff", arrived_dropoff: "delivered" };
@@ -138,7 +138,7 @@ export function OfflineSync({ stops }: { stops: OfflineStop[] }) {
             return (
               <li key={`${s.orderId}-${s.seq}`} data-offline-stop={`${s.kind}-${s.orderId}`} className="flex flex-wrap items-center gap-2 rounded-xl border border-cloud/10 p-2 text-sm">
                 <span className="w-16 text-cloud/60">#{s.seq} {s.kind}</span>
-                <span className="min-w-40 flex-1 truncate">{s.address}</span>
+                <span className="min-w-40 flex-1">{s.address}{s.note && <span className="block text-xs text-cloud/60">{s.note}</span>}</span>
                 <span className="text-xs text-cloud/60" data-confirmed={st === s.status}>{st.replaceAll("_", " ")}{st !== s.status && <em className="ml-1 not-italic text-amber-200">on device · not yet confirmed</em>}</span>
                 {canStep && <button type="button" className="rounded-lg bg-signal px-3 py-1 text-xs font-semibold text-carbon" onClick={() => void add({ type: "transition", orderId: s.orderId, from: st, to: nx })}>{nx.replaceAll("_", " ")} (offline-safe)</button>}
                 {s.kind === "pickup" && st === "arrived_pickup" && (

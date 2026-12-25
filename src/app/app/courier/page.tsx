@@ -1,6 +1,7 @@
 import { PhotoInput } from "./photo-input";
 import { asUser } from "@/server/auth";
-import { geocoderFromEnv } from "@/server/adapters/routing";
+import { directionsLink, geocoderFromEnv } from "@/server/adapters/routing";
+import { CopyButton } from "../../_ui/share";
 import { Badge, Button, Card, Flash, PageHeader, Stat, StatusBadge, Table, usd, short, when } from "../../_ui/ui";
 import { OfflineSync } from "./offline-sync";
 import { addAvailability, advance, captureEvidence, clearAvailability, releaseRoute, reportFailure, respondOffer, saveProfile, screening, verifyPin } from "./actions";
@@ -23,8 +24,13 @@ export default async function Courier({ searchParams }: { searchParams: Promise<
     eligibility: (await q<{ e: string[] }>("select public.my_courier_eligibility() e"))[0]?.e ?? [],
     availability: await q<{ id: string; starts: Date; ends: Date }>("select id::text, lower(during) starts, upper(during) ends from public.courier_availability where courier_user_id = $1 and upper(during) > now() order by lower(during)", [s.sub]),
     offers: await q<{ id: string; route_id: string; disclosure: Disclosure; economics: Econ; expires_at: Date }>("select id::text, route_id::text, disclosure, economics, expires_at from public.route_offers where courier_user_id = $1 and status = 'open' and expires_at > now() order by expires_at", [s.sub]),
-    stops: await q<{ route_id: string; seq: number; kind: string; order_id: string; address: string; planned_eta: Date; status: string; proof_policy: { photo?: boolean; pin?: boolean } }>(
-      `select s.route_id::text, s.seq, s.kind, s.order_id::text, s.address, s.planned_eta, o.status, o.proof_policy
+    stops: await q<{ route_id: string; seq: number; kind: string; order_id: string; address: string; planned_eta: Date; status: string; proof_policy: { photo?: boolean; pin?: boolean }; zip: string | null; contact: string | null; phone: string | null; instructions: string | null; recipient_note: string | null; package_count: number; reference: string | null }>(
+      `select s.route_id::text, s.seq, s.kind, s.order_id::text, s.address, s.planned_eta, o.status, o.proof_policy, o.package_count, o.merchant_reference reference,
+              case s.kind when 'pickup' then o.pickup_postal_code else o.dropoff_postal_code end zip,
+              case s.kind when 'pickup' then o.pickup_contact_name else o.recipient_name end contact,
+              case s.kind when 'pickup' then o.pickup_contact_phone else o.recipient_phone end phone,
+              case s.kind when 'pickup' then o.pickup_instructions else o.dropoff_instructions end instructions,
+              case s.kind when 'dropoff' then o.recipient_note end recipient_note
          from public.route_stops s join public.routes r on r.id = s.route_id join public.delivery_orders o on o.id = s.order_id
         where r.courier_user_id = $1 and r.status in ('assigned','in_progress') order by s.route_id, s.seq`, [s.sub]),
     payouts: await q<{ id: string; amount_cents: number; status: string; hold_reason: string | null; created_at: Date }>(
@@ -115,7 +121,7 @@ export default async function Courier({ searchParams }: { searchParams: Promise<
             ))}
           </div>
         </Card>
-        <div className="xl:col-span-3"><OfflineSync stops={d.stops.map((s) => ({ orderId: s.order_id, seq: s.seq, kind: s.kind, status: s.status, address: s.address }))} /></div>
+        <div className="xl:col-span-3"><OfflineSync stops={d.stops.map((s) => ({ orderId: s.order_id, seq: s.seq, kind: s.kind, status: s.status, address: s.address, note: [s.contact, s.phone, s.instructions, s.recipient_note].filter(Boolean).join(" · ") }))} /></div>
         <Card title="Active route" className="xl:col-span-3" label="recorded">
           {routeIds.length === 0 && <p className="text-sm text-cloud/50">No active route.</p>}
           {routeIds.map((rid) => (
@@ -123,7 +129,14 @@ export default async function Courier({ searchParams }: { searchParams: Promise<
               <div className="mb-2 flex items-center justify-between text-sm"><span>Route {short(rid)}</span>
                 <form action={releaseRoute} className="flex gap-1">{hidden("route", rid)}<input name="reason" placeholder="why release?" required /><Button variant="danger">Release route</Button></form></div>
               <Table head={["#", "Stop", "Address", "ETA", "Order", "Next step", "Evidence"]} rows={d.stops.filter((s) => s.route_id === rid).map((s) => [
-                s.seq, s.kind, s.address, when(s.planned_eta), <StatusBadge key="st" s={s.status} />,
+                s.seq, s.kind, <div key="a" className="min-w-56 space-y-1">
+                  <div>{s.address}{s.zip && !s.address.includes(s.zip) ? `, ${s.zip}` : ""}</div>
+                  <div className="text-xs text-cloud/70">{s.contact && <>{s.contact} · </>}{s.phone && <><a className="text-signal underline underline-offset-4" href={`tel:${s.phone.replace(/[^+\d]/g, "")}`}>{s.phone}</a> · </>}{s.package_count} package(s){s.reference ? ` · ref ${s.reference}` : ""}</div>
+                  {s.instructions && <div className="text-xs text-amber-200/90">Instructions: {s.instructions}</div>}
+                  {s.recipient_note && <div className="text-xs text-amber-200/90">Recipient says: {s.recipient_note}</div>}
+                  <div className="flex gap-2"><CopyButton text={[s.address, s.zip].filter(Boolean).join(", ")} label="Copy address" />
+                    {directionsLink(s.address, s.zip) && <a className="rounded-lg border border-cloud/20 px-2 py-1 text-xs font-semibold hover:bg-cloud/10" href={directionsLink(s.address, s.zip)!} target="_blank" rel="noreferrer">Directions</a>}</div>
+                </div>, when(s.planned_eta), <StatusBadge key="st" s={s.status} />,
                 NEXT[s.status] && ((s.kind === "pickup" && ["assigned", "arrived_pickup"].includes(s.status)) || (s.kind === "dropoff" && ["picked_up", "in_transit", "arrived_dropoff"].includes(s.status)))
                   ? <form key="n" action={advance}>{hidden("order", s.order_id)}{hidden("to", NEXT[s.status]!)}<Button>{NEXT[s.status]!.replaceAll("_", " ")}</Button></form> : null,
                 <div key="e" className="flex min-w-72 flex-col gap-1">
@@ -136,9 +149,10 @@ export default async function Courier({ searchParams }: { searchParams: Promise<
                       <select name="kind">{["recipient_unavailable", "incorrect_address", "damaged_package", "missing_package", "vehicle_breakdown", "failed_proof"].map((k) => <option key={k} value={k}>{k.replaceAll("_", " ")}</option>)}</select>
                       <input name="description" placeholder="what happened" required /><Button variant="danger">Fail</Button></form>
                   </>}
-                  {s.kind === "dropoff" && s.status === "return_required" && <>
+                  {s.kind === "dropoff" && ["failed", "return_required"].includes(s.status) && <>
                     <form action={captureEvidence} className="flex gap-1">{hidden("order", s.order_id)}{hidden("kind", "return_handoff")}<input name="barcode" placeholder="merchant hand-off ref" required /><Button variant="ghost">Hand off</Button></form>
-                    <form action={advance}>{hidden("order", s.order_id)}{hidden("to", "returned")}<Button>Mark returned</Button></form>
+                    {s.status === "return_required" ? <form action={advance}>{hidden("order", s.order_id)}{hidden("to", "returned")}<Button>Mark returned</Button></form>
+                      : <span className="text-xs text-cloud/60">Operations decides what happens next. If you bring the package back, record who took it.</span>}
                   </>}
                 </div>,
               ])} />

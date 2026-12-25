@@ -1,5 +1,16 @@
 # Release notes
 
+## B86–B95 (daily operations; local/CI scope)
+
+- **Phones (B86):** sign-out and organization switching work at phone width.
+- **Recurring (B87):** generated orders are priced by the worker; dates can be skipped from the merchant page.
+- **Courier (B88):** each stop shows the contact, phone, package count, instructions and the recipient's note. Directions button is off by default.
+- **Orders (B89):** a booked order can be corrected before routing; an expired quote is priced again on Confirm instead of leaving a dead end.
+- **Address book (B90)**, **recipient note, shareable and revocable links, PIN from a secure source (B91)**, **customer requests confirmed by Operations (B92)**, **merchant updates and support (B93)**.
+- **Recovery (B94):** reschedule times are San Antonio time, not the server's; a corrected address without coordinates is looked up instead of becoming 0, 0; a courier can record the hand-back that a redelivery needs. A missing identity-provider key no longer stops the worker's heartbeat, alerts and notifications.
+- **Proof (B95):** `npm run test:launch` runs a second day from an empty database with the real worker process. Not proven: a hosted Supabase project and a live geocoder.
+- **Deployment:** one additive migration (`20261231050000`), one optional variable (`DIRECTIONS`).
+
 ## B56–B70 (PR olu3242/RelayGrid#4, draft; local/CI scope)
 
 - **Automation:** all 8 agents subscribed to real business events (B64); Workflow OS WF01–WF25 with monitor/requeue (B65); recurring orders and the merchant pipeline on worker timers (B67); generated automation inventory and coverage report (B56, B70).

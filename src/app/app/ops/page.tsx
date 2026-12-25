@@ -3,7 +3,7 @@ import { asUser } from "@/server/auth";
 import { optional } from "@/server/db";
 import type { RoutingConfidence } from "@/server/services/operations";
 import { Button, Card, Flash, PageHeader, StatusBadge, Table, usd, short, when, Stat } from "../../_ui/ui";
-import { assessReturn, handoverControl, closeDay, dispatch, exceptionAction, housekeeping, planRoutes, recoverFailed, respondSupport, routeControl, planCapacity } from "./actions";
+import { assessReturn, customerRequest, handoverControl, closeDay, dispatch, exceptionAction, housekeeping, planRoutes, recoverFailed, respondSupport, routeControl, planCapacity } from "./actions";
 
 type Rec = { action: string; requiresHuman: boolean };
 
@@ -17,6 +17,8 @@ export default async function Ops({ searchParams }: { searchParams: Promise<Reco
     intakePaused: (await optional(q, "ops.intake_status", [], (o) => o<{ p: boolean | null }>("select (public.continuity_status() -> 'intake' ->> 'active')::boolean p")))[0]?.p ?? null,
     territories: await q<{ id: string; name: string; ready: number }>(
       "select t.id::text, t.name, (select count(*)::int from public.delivery_orders o where o.territory_id = t.id and o.status = 'ready_for_pickup' and o.route_id is null) ready from public.territories t where t.status in ('pilot','active') order by name"),
+    requests: await q<{ id: string; status: string; pickup_address: string; dropoff_address: string; quoted_price_cents: number | null; created_at: Date; recipient_name: string | null }>(
+      "select id::text, status, pickup_address, dropoff_address, quoted_price_cents, created_at, recipient_name from public.delivery_orders where customer_user_id is not null and status in ('draft','quoted','confirmed') order by created_at limit 30"),
     routes: await q<{ id: string; status: string; planned_start: Date; total_miles: string; revenue_cents: number; target_courier_pay_cents: number; courier_pay_cents: number | null; orders: number; open_offers: number; economic_status: string; economic_reasons: string[] | null; rc: RoutingConfidence }>(
       `select r.id::text, public.routing_confidence(r.id) rc, r.status, r.planned_start, r.total_miles, r.revenue_cents, r.target_courier_pay_cents, r.courier_pay_cents, r.economic_status,
               (select array_agg(x) from jsonb_array_elements_text(r.economic_detail->'reasons') x) economic_reasons,
@@ -86,6 +88,13 @@ export default async function Ops({ searchParams }: { searchParams: Promise<Reco
             : r.status === "assigned" ? <form key="d" action={routeControl} className="flex min-w-56 gap-1">{hidden("route", r.id)}{hidden("op", "reassign")}<input name="reason" placeholder="reason" required minLength={3} aria-label="Reassign reason" /><Button variant="ghost">Reassign</Button></form> : null,
           ])} />
         </Card>
+        {d.requests.length > 0 && <Card title="Customer requests" className="xl:col-span-3" label="recorded">
+          <Table label="Customer requests" head={["Request", "Status", "From", "To", "Price", "Asked", ""]} rows={d.requests.map((o) => [short(o.id), <StatusBadge key="s" s={o.status} />, o.pickup_address, `${o.dropoff_address} (${o.recipient_name ?? "no name"})`, usd(o.quoted_price_cents), when(o.created_at),
+            <form key="f" action={customerRequest} className="flex min-w-72 flex-wrap gap-1">{hidden("order", o.id)}
+              {o.status === "draft" ? <Button name="op" value="quote" formNoValidate>Quote</Button> : o.status === "quoted" ? <Button name="op" value="confirm" formNoValidate>Confirm</Button> : <Button name="op" value="ready" formNoValidate>Mark ready</Button>}
+              <input name="reason" placeholder="why decline" required minLength={3} aria-label="Decline reason" className="w-32" /><Button name="op" value="decline" variant="danger">Decline</Button></form>])} />
+          <p className="mt-2 text-xs text-cloud/45">Agree the price with the customer before you confirm: online payment is not enabled in the pilot.</p>
+        </Card>}
         {d.failed.length > 0 && <Card title="Failed deliveries — recovery & return billing" className="xl:col-span-3" label="recorded">
           <Table head={["Order", "Status", "Since", "Recovery", "Responsibility (D-020)"]} rows={d.failed.map((o) => [o.merchant_reference ?? short(o.id), <StatusBadge key="s" s={o.status} />, when(o.updated_at),
             o.status === "failed" ? <form key="r" action={recoverFailed} className="grid min-w-72 gap-1">{hidden("order", o.id)}{hidden("nonce", randomUUID().slice(0, 8))}

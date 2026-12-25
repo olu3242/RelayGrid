@@ -11,3 +11,13 @@ export async function feedback(f: FormData) {
     return "Thank you — your feedback was sent to the merchant.";
   });
 }
+
+/** B91: shown to the courier and the merchant, never shown back through the link. */
+export async function leaveNote(f: FormData) {
+  const token = str(f, "token");
+  return act(`/track/${encodeURIComponent(token)}`, async () => {
+    await enforce(["recipient_note_token", token]);
+    await withAnon((q) => q("select public.submit_recipient_note($1, $2)", [token, str(f, "note")]));
+    return "Your note was sent to the courier.";
+  });
+}

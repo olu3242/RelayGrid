@@ -16,4 +16,8 @@ Migration `20261223040000_b67_recurring_automation.sql`; tests `tests/db/99_b67_
 | Failure | Order creation runs inside an exception block: logs `failed` with the error, emits `recurring.generation_failed`, and WF03 waits at `generation_failed` (owner: operations). |
 | RLS | Overrides and log readable by organization members and platform ops; writes only through the commands. |
 
+## Pricing (B87)
+
+The worker prices each generated draft (`claim_recurring_pricing` → address lookup and quote → `record_recurring_pricing`). The merchant is told in the app and presses **Confirm**; nothing is booked automatically. A failure is retried after 5 and then 15 minutes; after the third the merchant is asked to correct the order. Quotes last 30 minutes: confirming later prices the order again, and a changed price needs a second Confirm.
+
 Not covered: hosted scheduler cadence (the worker is not deployed — BLK-001), and holiday calendars are entered manually (no external calendar feed).

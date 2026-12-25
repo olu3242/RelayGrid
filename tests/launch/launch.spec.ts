@@ -1,4 +1,4 @@
-import { execFile } from "node:child_process";
+import { execFile, spawn, type ChildProcess } from "node:child_process";
 import { promisify } from "node:util";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Page } from "@playwright/test";
@@ -11,14 +11,15 @@ const PW = "correct horse battery";
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
 const flash = (p: Page) => p.locator('[data-flash="ok"][role="status"]');
 const problem = (p: Page) => p.locator('[data-flash="error"][role="alert"]');
-const section = (p: Page, name: string) => p.locator("section", { has: p.getByRole("heading", { name, exact: true }) });
+const section = (p: Page, name: string | RegExp) => p.locator("section", { has: p.getByRole("heading", { name, exact: true }) });
 
-/** The two screens every newcomer sees, at phone width. */
+/** The screen fits a phone and has no serious accessibility problem. */
 async function usable(page: Page, shot: string) {
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
+  await page.evaluate(() => Promise.allSettled(document.getAnimations().map((a) => a.finished)));   // cards fade in; contrast is judged once they have
   const bad = (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze()).violations.filter((v) => ["serious", "critical"].includes(v.impact ?? ""));
-  expect(bad.map((v) => v.id)).toEqual([]);
+  expect(bad.map((v) => `${v.id}: ${v.nodes.map((n) => n.html.slice(0, 160)).join(" | ")}`)).toEqual([]);
   if (process.env.LAUNCH_SHOTS) await page.screenshot({ path: `${process.env.LAUNCH_SHOTS}/${shot}.png` });
   await page.setViewportSize({ width: 1280, height: 720 });
 }
@@ -41,9 +42,13 @@ const join = async (page: Page) => { await expect(page).toHaveURL(/\/app\/join/)
 const linkIn = async (page: Page) => /http\S+\/join\/[0-9a-f]{64}/.exec((await flash(page).textContent()) ?? "")![0];
 const localTime = (h: number) => new Date(Date.now() + h * 3600e3).toLocaleString("sv-SE", { timeZone: "America/Chicago" }).slice(0, 16).replace(" ", "T");
 
+test.describe.configure({ mode: "serial" });
+let hq: Page, merchant: Page, courier: Page, stranger: Page, worker: ChildProcess | undefined;
+test.afterAll(() => { worker?.kill("SIGTERM"); });
+
 test("an empty database becomes a working delivery business: HQ, merchant and courier onboard, deliver and get settled", async ({ browser }) => {
   // founder signs up; the one-time command makes them HQ
-  const hq = await person(browser, "founder@example.test");
+  hq = await person(browser, "founder@example.test");
   await promisify(execFile)("npx", ["tsx", "scripts/hosted/bootstrap-platform.ts", "--email", "founder@example.test", "--zips", "78205,78209,78210", "--reason", "launch rehearsal", "--apply"],
     { env: { ...process.env, BOOTSTRAP_DATABASE_URL: process.env.DATABASE_URL } });
   await hq.goto("/app/hq");
@@ -73,7 +78,7 @@ test("an empty database becomes a working delivery business: HQ, merchant and co
   await hq.getByRole("button", { name: "Create organization" }).click();
   await expect(flash(hq)).toContainText("Organization created");
   const merchantLink = await linkIn(hq);
-  const merchant = await person(browser, "owner@southtown.test", merchantLink);
+  merchant = await person(browser, "owner@southtown.test", merchantLink);
   await usable(merchant, "join");
   await join(merchant);
   await expect(merchant.getByRole("heading", { level: 1 })).toHaveText("Southtown Books");
@@ -87,7 +92,7 @@ test("an empty database becomes a working delivery business: HQ, merchant and co
   await visitor.goto("/auth/signup"); await usable(visitor, "signup"); await visitor.context().close();
 
   // the link is not transferable
-  const stranger = await person(browser, "stranger@example.test", merchantLink);
+  stranger = await person(browser, "stranger@example.test", merchantLink);
   await stranger.getByRole("button", { name: "Join organization" }).click();
   await expect(problem(stranger)).toBeVisible();
 
@@ -97,7 +102,7 @@ test("an empty database becomes a working delivery business: HQ, merchant and co
   await team.getByLabel("Invitee email").fill("cora@couriers.test");
   await team.getByRole("button", { name: "Create invitation" }).click();
   await expect(flash(hq)).toContainText("Invitation created");
-  const courier = await person(browser, "cora@couriers.test", await linkIn(hq));
+  courier = await person(browser, "cora@couriers.test", await linkIn(hq));
   await join(courier);
   await expect(courier).toHaveURL(/\/app\/courier/);
   await courier.getByLabel(/^Start address/).fill("300 Alamo Plaza");
@@ -171,4 +176,141 @@ test("an empty database becomes a working delivery business: HQ, merchant and co
   await expect(hq.getByText("balanced", { exact: true })).toBeVisible();
   await courier.reload();
   await expect(courier.getByText("Pay accrued (unpaid)").locator("..")).toContainText(/\$[1-9]/);
+});
+
+test("day two: a corrected order, a recipient's note, a failed attempt, a redelivery with a PIN, recurring orders and support", async ({ browser }) => {
+  test.setTimeout(150_000);
+  // the worker runs as its own process with the web app's settings, as it does when hosted
+  worker = spawn("npx", ["tsx", "src/server/worker.ts"], { stdio: ["ignore", "ignore", "inherit"], env: { ...process.env, ...JSON.parse(process.env.LAUNCH_APP_ENV!) as Record<string, string> } });
+
+  // on a phone the courier can sign out
+  await courier.setViewportSize({ width: 390, height: 844 });
+  await expect(courier.getByRole("button", { name: "Sign out" })).toBeVisible();
+  await usable(courier, "courier-phone");
+
+  // merchant: a mistyped address is corrected instead of cancelled and retyped
+  await merchant.goto("/app/merchant");
+  const form = merchant.locator("form", { has: merchant.getByRole("button", { name: "Create & quote" }) });
+  await form.getByLabel("Reference").fill("L-002");
+  await form.getByLabel("Pickup address").fill("1100 S Alamo St"); await form.getByLabel("Pickup ZIP").fill("78210");
+  await form.getByLabel("Drop-off address").fill("6000 Brodway"); await form.getByLabel("Drop-off ZIP").fill("78209");
+  await form.getByLabel("Recipient", { exact: true }).fill("Rosa M"); await form.getByLabel("Recipient phone").fill("+1 210 555 0142");
+  await form.getByLabel("Pickup instructions").fill("Ring at the loading dock");
+  await form.getByLabel("Drop-off instructions").fill("Fragile, keep upright");
+  await form.getByLabel("Ask for a PIN at the door").check(); await form.getByLabel("Remember pickup").check();
+  await form.getByRole("button", { name: "Create & quote" }).click();
+  await expect(flash(merchant)).toContainText("drop-off address could not be found");
+  const order = (ref = "L-002") => merchant.locator("tr", { hasText: ref });
+  await order().getByRole("link", { name: "Correct" }).click();
+  const fix = section(merchant, /^Correct order/);
+  await expect(fix.getByLabel("Drop-off address")).toHaveValue("6000 Brodway");
+  await fix.getByLabel("Drop-off address").fill("6000 Broadway");
+  await fix.getByRole("button", { name: "Save correction" }).click();
+  await expect(flash(merchant)).toContainText(/corrected and priced again at \$\d+/);
+  // the saved pickup fills the next delivery
+  await section(merchant, "Address book").getByRole("link", { name: "Pick up here" }).click();
+  await expect(form.getByLabel("Pickup address")).toHaveValue("1100 S Alamo St");
+  await expect(form.getByLabel("Pickup instructions")).toHaveValue("Ring at the loading dock");
+  await order().getByRole("button", { name: "Confirm" }).click(); await expect(flash(merchant)).toContainText("confirmed");
+  await order().getByRole("button", { name: "Mark ready" }).click(); await expect(flash(merchant)).toContainText("ready for pickup");
+  await order().getByRole("button", { name: "New PIN" }).click();
+  await expect(flash(merchant)).toContainText("Delivery PIN for order");
+  const pin = /: (\d{4})\./.exec((await flash(merchant).textContent()) ?? "")![1]!;
+
+  // the recipient leaves a note through the link the merchant shares
+  await order().getByRole("button", { name: "Tracking link" }).click();
+  await expect(merchant.getByRole("button", { name: "Text it" })).toBeVisible(); await expect(flash(merchant)).toContainText("/track/");
+  const recipient = await (await browser.newContext()).newPage();
+  await recipient.goto(/http\S+\/track\/[0-9a-f]{48}/.exec((await flash(merchant).textContent()) ?? "")![0]);
+  await recipient.getByLabel("Note for the courier").fill("Gate code 4411");
+  await recipient.getByRole("button", { name: "Send note" }).click();
+  await expect(flash(recipient)).toContainText("sent to the courier");
+  await usable(recipient, "track");
+  await expect(recipient.getByText("4411")).toHaveCount(0);
+
+  const dispatchIt = async () => {
+    await hq.goto("/app/ops");
+    await hq.getByRole("button", { name: "Plan routes" }).click(); await expect(flash(hq)).toContainText("Planned 1 route(s) covering 1 order(s)");
+    await hq.getByRole("button", { name: /^Offer$/ }).click(); await expect(flash(hq)).toContainText("Offered to 1 courier(s)");
+    await courier.goto("/app/courier");
+    await courier.getByRole("button", { name: "Accept" }).click(); await expect(flash(courier)).toContainText("Route accepted");
+  };
+  const step = async (name: string) => { await courier.getByRole("button", { name, exact: true }).click(); await expect(flash(courier)).toContainText("Marked"); };
+  const toDoor = async () => {
+    await step("arrived pickup");
+    await courier.getByPlaceholder("scan / reference").fill("L-002"); await courier.getByRole("button", { name: "Scan" }).click(); await expect(flash(courier)).toContainText("pickup scan recorded");
+    await step("picked up"); await step("in transit"); await step("arrived dropoff");
+  };
+  const shoot = async (label: string, said: string) => {
+    const f = courier.locator("form", { has: courier.getByRole("button", { name: label, exact: true }) });
+    await f.locator('input[type="file"]').setInputFiles({ name: "door.png", mimeType: "image/png", buffer: PNG });
+    await f.locator("button").click(); await expect(flash(courier)).toContainText(said);
+  };
+
+  // first attempt fails; the courier has everything needed at each stop
+  await dispatchIt();
+  const route = section(courier, "Active route");
+  await expect(route).toContainText("Ring at the loading dock"); await expect(route).toContainText("Fragile, keep upright");
+  await expect(route).toContainText("Gate code 4411"); await expect(route.getByRole("link", { name: "+1 210 555 0142" })).toHaveAttribute("href", "tel:+12105550142");
+  if (process.env.LAUNCH_SHOTS) await route.screenshot({ path: `${process.env.LAUNCH_SHOTS}/route-phone.png` });
+  await toDoor();
+  await shoot("Attempt photo", "recorded");
+  await courier.getByPlaceholder("what happened").fill("nobody answered the door"); await courier.getByRole("button", { name: "Fail", exact: true }).click();
+  await expect(route).toContainText("Operations decides what happens next");
+  await courier.getByPlaceholder("merchant hand-off ref").fill("returned to Ana"); await courier.getByRole("button", { name: "Hand off" }).click();
+  await expect(flash(courier)).toContainText("recorded");
+
+  // operations sends it out again; the PIN proves who took it
+  await hq.goto("/app/ops");
+  const failed = hq.locator("tr", { hasText: "L-002" }).first();
+  await failed.getByLabel("Recovery action").selectOption("redeliver"); await failed.getByLabel("Reason", { exact: true }).fill("recipient is home tonight");
+  await failed.getByRole("button", { name: "Apply" }).click();
+  await expect(flash(hq)).toContainText("ready for re-planning");
+  await dispatchIt(); await toDoor();
+  await shoot("Photo", "delivery photo recorded");
+  await courier.getByRole("button", { name: "delivered", exact: true }).click();
+  await expect(problem(courier)).toContainText("recipient PIN");
+  await courier.getByPlaceholder("recipient PIN").fill(pin); await courier.getByRole("button", { name: "Verify", exact: true }).click(); await expect(flash(courier)).toBeVisible();
+  await step("delivered");
+  await recipient.reload();
+  await recipient.getByRole("button", { name: "Send feedback" }).click(); await expect(flash(recipient)).toContainText("Thank you");
+
+  // a standing order is created and priced by the worker; the merchant only confirms it
+  await merchant.goto("/app/merchant");
+  await merchant.getByText("New recurring schedule").click();
+  const rec = merchant.locator("form", { has: merchant.getByRole("button", { name: "Save schedule" }) });
+  await rec.getByLabel("Name", { exact: true }).fill("Morning books");
+  for (const d of ["Sun", "Sat"]) await rec.getByLabel(d, { exact: true }).check();
+  await rec.getByLabel("Starts on").fill(localTime(0).slice(0, 10));
+  await rec.getByLabel("Pickup address").fill("1100 S Alamo St"); await rec.getByLabel("Pickup ZIP").fill("78210");
+  await rec.getByLabel("Drop-off address").fill("6000 Broadway"); await rec.getByLabel("Drop-off ZIP").fill("78209");
+  await rec.getByLabel("Recipient", { exact: true }).fill("Reading Club"); await rec.getByLabel("Recipient phone").fill("+1 210 555 0143");
+  await rec.getByRole("button", { name: "Save schedule" }).click(); await expect(flash(merchant)).toContainText("saved");
+  const told = section(merchant, "Updates").getByText(/Morning books for .* is priced at \$\d+/).first();   // before noon there are two: today and tomorrow
+  await expect(async () => { await merchant.goto("/app/merchant"); await expect(told).toBeVisible({ timeout: 1000 }); }).toPass({ timeout: 40_000 });
+  await merchant.locator("tr", { hasText: "quoted" }).first().getByRole("button", { name: "Confirm" }).click();
+  await expect(flash(merchant)).toContainText("confirmed");
+  await merchant.getByLabel("Skip on").fill(localTime(24 * 5).slice(0, 10)); await merchant.getByLabel("Why skip").fill("closed for inventory");
+  await merchant.getByRole("button", { name: "Skip date" }).click(); await expect(section(merchant, "Recurring deliveries")).toContainText("closed for inventory");
+  await usable(merchant, "merchant-phone");
+
+  // help
+  await merchant.getByLabel("Message").fill("Can we move Friday to the afternoon?");
+  await merchant.getByRole("button", { name: "Ask support" }).click(); await expect(flash(merchant)).toContainText("Request sent");
+  await hq.goto("/app/ops");
+  await hq.getByLabel("Reply").fill("Yes, moved to 2 pm."); await hq.getByRole("button", { name: "Send reply" }).click();
+  await merchant.goto("/app/merchant");
+  await expect(section(merchant, "Help")).toContainText("Yes, moved to 2 pm.");
+
+  // a person without a business asks for a delivery, and operations takes it on
+  await stranger.goto("/app/customer");
+  await stranger.getByLabel("Pickup address").fill("300 Alamo Plaza"); await stranger.getByLabel("Pickup ZIP").fill("78205");
+  await stranger.getByLabel("Drop-off address").fill("6000 Broadway"); await stranger.getByLabel("Drop-off ZIP").fill("78209");
+  await stranger.getByLabel("Recipient", { exact: true }).fill("Grandma"); await stranger.getByLabel("Recipient phone").fill("+1 210 555 0144");
+  await stranger.getByRole("button", { name: "Request quote" }).click(); await expect(flash(stranger)).toContainText("Quoted");
+  await hq.goto("/app/ops");
+  const ask = () => section(hq, "Customer requests").locator("tr", { hasText: "Grandma" });
+  await ask().getByRole("button", { name: "Confirm" }).click(); await expect(flash(hq)).toContainText("confirmed");
+  await ask().getByRole("button", { name: "Mark ready" }).click(); await expect(flash(hq)).toContainText("it can be planned now");
+  await stranger.reload(); await expect(stranger.locator("tr", { hasText: "6000 Broadway" })).toContainText("ready for pickup");
 });

@@ -5,7 +5,7 @@ update app_private.settings set value = 'false' where key = 'enforce_mfa_for_pri
 create temp table h as select encode(sha256('client-a'::bytea), 'hex') a, encode(sha256('client-b'::bytea), 'hex') b; grant all on h to public;
 
 select t.as_service(null);
-select t.ok((select count(*) = 8 from app_private.rate_limit_policies), 'B41: eight scopes have limits');
+select t.ok((select count(*) = 9 from app_private.rate_limit_policies), 'B41: nine scopes have limits (B91 added recipient notes)');
 select t.ok((public.rate_limit_hit('interest_ip', (select a from h)) ->> 'remaining')::int = 4, 'B41: first hit allowed, 4 remaining of 5');
 select public.rate_limit_hit('interest_ip', (select a from h)) from generate_series(1, 4);
 select t.ok(not (public.rate_limit_hit('interest_ip', (select a from h)) ->> 'allowed')::boolean, 'B41: the 6th hit in the window is refused');
@@ -24,7 +24,7 @@ select t.ok((select count(*) = 0 from public.rate_limit_policies()), 'B41: merch
 select t.throws($$select public.set_rate_limit('interest_ip', 50, 3600, 'merchant wants more')$$, 'owner/admin only', 'B41: merchants cannot change limits');
 
 select t.as_user('00000000-0000-0000-0000-0000000000f1');
-select t.ok((select count(*) = 8 from public.rate_limit_policies()), 'B41: HQ reads the policies');
+select t.ok((select count(*) = 9 from public.rate_limit_policies()), 'B41: HQ reads the policies');
 select t.throws($$select public.set_rate_limit('interest_ip', 0, 3600, 'turn it off entirely')$$, 'max_hits', 'B41: a limit cannot be disabled by setting zero');
 select public.set_rate_limit('interest_ip', 10, 3600, 'pilot launch week: more inbound');
 select t.as_service(null);
