@@ -13,8 +13,31 @@
    - set the `.env.example` variables, with secrets held in the platform secret store;
    - `AUTH_MODE` must be the hosted adapter, never `local`;
    - `APP_ENV=staging|production`.
-5. **Deploy the outbox worker** (`npm run worker`) as one long-running process, with dead-letter alerting (R11).
-6. **Rollback:**
+   - `EVIDENCE_BACKEND=supabase` with a **private** bucket named in `EVIDENCE_BUCKET`; the app refuses local disk outside local/CI.
+   - Database connections (the app refuses a remote database without verified TLS):
+
+     | Process | Supabase endpoint | `DATABASE_POOL_MAX` |
+     |---|---|---|
+     | Web app on Vercel | transaction pooler, port 6543 | 2 to 3 |
+     | Worker | session pooler, port 5432 | 2 to 3 |
+
+     Set `DATABASE_CA_CERT` to the text of the project's CA certificate (Supabase: Database settings → SSL) and keep `sslmode` out of the URL.
+5. **Deploy the outbox worker** from `Dockerfile.worker` as one long-running instance, with dead-letter alerting (R11):
+   - It uses the same variables as the web app, except `TRUSTED_PROXY=none`. On Railway, set `RAILWAY_DOCKERFILE_PATH=Dockerfile.worker`.
+   - It exits with an error when its configuration is wrong. A database it cannot reach is logged and retried.
+   - On SIGTERM it finishes the event in hand, for up to 25 s. Give the platform at least 30 s before it kills the process.
+6. **Bootstrap a new database, once.** Migrations create no HQ organization, owner or territory.
+   1. The owner signs up in the app and verifies their email.
+   2. Rehearse with `scripts/hosted/bootstrap-platform.ts` (usage in the file). Without `--apply` it rolls back.
+   3. With founder approval, repeat with `--apply`. It is audited and refuses to run twice.
+   4. The owner enrols in MFA, which every privileged action still requires.
+   5. Supabase Auth settings: *Confirm email* on, and the confirmation and recovery email links pointing to `/auth/confirm?token_hash={{ .TokenHash }}&type=signup` (or `type=recovery`).
+   6. Onboard from `/app/hq` (rehearsed by `npm run test:launch`):
+      - Merchant: *Create partner organization*, then send the owner the one-time link and record the verification.
+      - Courier: *Invite couriers & staff*, then send the link. After the courier saves a vehicle profile, record the review and set them `active`.
+      - Dispatcher and finance staff are invited the same way. Until then the owner can use Operations and Finance.
+   7. Choose `GEOCODER`. While it is off, merchants and couriers must type coordinates.
+7. **Rollback:**
    - Redeploy the previous build.
    - Migrations are forward-only, so write a compensating migration rather than editing an applied file.
    - Keep the money/dispatch flags in simulation until certification.

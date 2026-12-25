@@ -18,11 +18,13 @@ const pages = files.filter((f) => f.endsWith("page.tsx")).map((f) => ({ file: f,
 const handlers = files.filter((f) => f.endsWith("route.ts")).map((f) => ({ file: f, route: toRoute(f), src: readFileSync(f, "utf8") }));
 
 // Shared /app pages any signed-in user may open (the layout still requires a session).
-const SHARED_APP_PAGES = ["/app", "/app/disabled", "/app/privacy"];
+const SHARED_APP_PAGES = ["/app", "/app/disabled", "/app/join", "/app/privacy"];
 // Reviewed routes outside the /app guard, with the control that protects each one.
 const PUBLIC: Record<string, string> = {
   "/": "marketing page; the pilot-interest form writes nothing without consent",
   "/signin": "sign-in",
+  "/auth/signup": "sign-up; never discloses whether an account exists",
+  "/join/[code]": "remembers an invitation code in a cookie; joining needs a session and the invited email",
   "/auth/mfa": "MFA challenge for the signed-in session",
   "/auth/password": "password change for the signed-in session (or recovery link)",
   "/auth/recover": "recovery request; never discloses whether an account exists",

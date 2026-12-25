@@ -2,7 +2,8 @@
 import { act, str, num } from "@/server/action";
 import { dbErrorMessage, withAnon, withService } from "@/server/db";
 import { myWorkspaces, PERSONA_ROUTES } from "@/server/workspaces";
-import { asUser, signInLocal, signOut } from "@/server/auth";
+import { asUser, cookieJar, signInLocal, signOut } from "@/server/auth";
+import { INVITE_COOKIE } from "@/server/invite";
 import { redirect } from "next/navigation";
 import { withFlash } from "@/lib/flash";
 import { clientAddress, enforce, requestHeaders } from "@/server/rate-limit";
@@ -43,12 +44,9 @@ export async function doSignOut() {
 /** B22 organization switching: only to a workspace the caller actually holds; recorded in identity history. */
 export async function switchOrganization(f: FormData) {
   const org = str(f, "org");
-  const target = await asUser(async (q, s) => {
-    const w = (await myWorkspaces(q)).find((x) => x.enabled && x.organization_id === org);
-    if (w) await withService(null, (sq) => sq("select public.record_identity_event($1, 'org_switched', $2, $3, $4)", [s.sub, s.mode, s.aal, JSON.stringify({ organization_id: org, persona: w.persona })]));
-    return w;
-  });
+  const { target, s } = await asUser(async (q, s) => ({ s, target: (await myWorkspaces(q)).find((x) => x.enabled && x.organization_id === org) }));
   if (!target) redirect("/app?error=" + encodeURIComponent("You are not a member of that organization."));
+  await withService(null, (q) => q("select public.record_identity_event($1, 'org_switched', $2, $3, $4)", [s.sub, s.mode, s.aal, JSON.stringify({ organization_id: org, persona: target.persona })]));
   redirect(`${PERSONA_ROUTES[target.persona]?.[0]?.href ?? "/app"}?org=${encodeURIComponent(org)}`);
 }
 
@@ -59,7 +57,9 @@ export async function acceptInvitation(f: FormData) {
     if (code.length < 16) throw new Error("Enter the full invitation code.");
     await asUser((q) => q("select public.accept_invitation($1)", [code]));
   } catch (e) {
-    redirect(withFlash("/app/disabled", "error", dbErrorMessage(e)));
+    redirect(withFlash(str(f, "back") === "/app/join" ? "/app/join" : "/app/disabled", "error", dbErrorMessage(e)));
+  } finally {
+    (await cookieJar()).delete(INVITE_COOKIE);               // used or refused: never keep sending the person back to it
   }
   redirect("/app");
 }

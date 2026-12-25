@@ -23,27 +23,47 @@ jobs:
       - name: Known vulnerabilities (fails on high or critical)
         run: npm audit --audit-level=high
   database:
-    name: database (PostgreSQL 16, migrations + RLS)
+    name: database (PostgreSQL ${{ matrix.pg }}, migrations + RLS)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        pg: [16, 17]   # 17 is what new Supabase projects run
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Install PostgreSQL 16 server binaries
+      - name: Install PostgreSQL ${{ matrix.pg }} server binaries
         run: |
-          if [ ! -x /usr/lib/postgresql/16/bin/initdb ]; then
-            sudo apt-get -o Acquire::Retries=3 update -q && sudo apt-get -o Acquire::Retries=3 install -y -q postgresql-16 postgresql-contrib-16
+          if [ ! -x /usr/lib/postgresql/${{ matrix.pg }}/bin/initdb ]; then
+            sudo apt-get -o Acquire::Retries=3 update -q && sudo apt-get -o Acquire::Retries=3 install -y -q postgresql-common
+            # Ubuntu 24.04 ships 16 only; other versions come from the PostgreSQL project's own apt repository
+            [ "${{ matrix.pg }}" = 16 ] || sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+            sudo apt-get -o Acquire::Retries=3 install -y -q postgresql-${{ matrix.pg }}
           fi
       - name: Migrations from empty database + RLS/invariant tests
         env:
-          PGBIN: /usr/lib/postgresql/16/bin
+          PGBIN: /usr/lib/postgresql/${{ matrix.pg }}/bin
           BASE_REF: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
         run: scripts/db-test.sh
       - name: Upgrade path (B04–B20 baseline database → current migrations)
         env:
-          PGBIN: /usr/lib/postgresql/16/bin
+          PGBIN: /usr/lib/postgresql/${{ matrix.pg }}/bin
         run: scripts/upgrade-test.sh
+  worker-image:
+    name: worker image (build, fail-closed start)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: docker build -f Dockerfile.worker --build-arg GIT_SHA=${{ github.sha }} -t relaygrid-worker .
+      - name: Starts far enough to refuse missing configuration, as a non-root user
+        run: |
+          [ "$(docker run --rm relaygrid-worker id -un)" = node ]
+          if out="$(timeout 60 docker run --rm relaygrid-worker 2>&1)"; then echo "started without configuration: $out"; exit 1; fi
+          echo "$out"; grep -q "DATABASE_URL" <<<"$out"
   app:
     name: app (typecheck, lint, unit, build, integration, e2e)
     runs-on: ubuntu-24.04
@@ -80,6 +100,7 @@ jobs:
         env:
           APP_ENV: ci
           RG_TEST_PARALLEL: "1"
+          DATABASE_POOL_MAX: "1"   # code that takes a second connection while holding one hangs here, not on a small hosted pool
       - name: Backup and restoration drill (G48, disposable clusters)
         run: scripts/backup-drill.sh
         env:
@@ -90,6 +111,12 @@ jobs:
         run: npm run test:e2e
         env:
           APP_ENV: ci
+          DATABASE_POOL_MAX: "1"
+      - name: Launch from an empty database (hosted sign-in, MFA, first merchant, first courier, first settled delivery)
+        run: npm run test:launch
+        env:
+          APP_ENV: ci
+          DATABASE_POOL_MAX: "1"
       - name: Install Playwright Firefox and WebKit
         run: scripts/ci/install-browsers.sh "firefox webkit"
       - name: Cross-browser persona and accessibility suite (Firefox, WebKit)

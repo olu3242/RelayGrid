@@ -17,7 +17,7 @@ describe("B26 evidence validation", () => {
     expect(() => validateEvidence(PNG, "image/jpeg")).toThrow(/does not match/);
     expect(() => validateEvidence(Buffer.from("MZ\x90\x00 executable"), "image/png")).toThrow(/does not match/);
     expect(() => validateEvidence(PNG, "image/gif")).toThrow(/JPEG, PNG/);
-    expect(() => validateEvidence(Buffer.concat([JPEG, Buffer.alloc(11 * 1024 * 1024)]), "image/jpeg")).toThrow(/10 MB/);
+    expect(() => validateEvidence(Buffer.concat([JPEG, Buffer.alloc(3 * 1024 * 1024)]), "image/jpeg")).toThrow(/3 MB/);
   });
   it("verifies a client-supplied hash", () => {
     expect(validateEvidence(PNG, "image/png", sha(PNG)).sha256).toBe(sha(PNG));

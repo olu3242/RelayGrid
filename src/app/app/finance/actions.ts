@@ -1,6 +1,6 @@
 "use server";
 import { act, str, num } from "@/server/action";
-import { asUser } from "@/server/auth";
+import { asUser, requireSession } from "@/server/auth";
 import { reconcileProvider } from "@/server/services/provider-reconciliation";
 
 const P = "/app/finance";
@@ -122,7 +122,8 @@ export async function reconcileProviderNow(f: FormData) {
   return act(P, async () => {
     const hours = Math.min(168, Math.max(1, num(f, "hours") ?? 48));
     const to = new Date(), from = new Date(to.getTime() - hours * 3_600_000);
-    const r = await asUser((q) => reconcileProvider(q, "simulated", from, to, "manual"));
+    await requireSession();                                                  // nothing is pulled for a signed-out caller; the RPC checks the role
+    const r = await reconcileProvider((fn) => asUser((q) => fn(q)), "simulated", from, to, "manual");
     return "Provider reconciliation: " + r.pulled + " pulled, " + r.matched + " matched, " + r.in_flight + " in flight, " + r.findings + " finding(s).";
   });
 }

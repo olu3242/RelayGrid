@@ -2,6 +2,8 @@
 import { randomUUID } from "node:crypto";
 import { act, str, num } from "@/server/action";
 import { asUser } from "@/server/auth";
+import { geocoderFromEnv } from "@/server/adapters/routing";
+import { locateAddress } from "@/server/services/locate";
 import { storeFromEnv } from "@/server/adapters/storage";
 import { storeEvidence } from "@/server/services/evidence";
 import { chicagoLocalToIso } from "@/lib/time";
@@ -14,9 +16,16 @@ const SCREENING_CONSENT_VERSION = "screening-consent-v1";
 
 export async function saveProfile(f: FormData) {
   return act(P, async () => {
+    let home = { lat: num(f, "home_lat"), lng: num(f, "home_lng") };
+    const address = str(f, "home_address"), zip = str(f, "home_zip"), geocoder = geocoderFromEnv();
+    if (address && geocoder) {                               // looked up once; only the coordinates are stored
+      const hit = await locateAddress(address, zip, geocoder);
+      if (!hit) throw new Error("That start address could not be found in its ZIP code. Nothing was saved.");
+      home = hit;
+    }
     await asUser((q) => q("select public.upsert_my_courier_profile($1)", [JSON.stringify({
       vehicle_type: str(f, "vehicle_type"), capacity_parcels: num(f, "capacity_parcels"), max_weight_grams: num(f, "max_weight_grams"),
-      service_radius_miles: num(f, "service_radius_miles"), home_lat: num(f, "home_lat"), home_lng: num(f, "home_lng"),
+      service_radius_miles: num(f, "service_radius_miles"), home_lat: home.lat, home_lng: home.lng,
       vehicle_cost_cents_per_mile: num(f, "vehicle_cost_cents_per_mile"),
     })]));
     return "Profile saved.";
@@ -59,7 +68,7 @@ export async function advance(f: FormData) {
   });
 }
 
-/** Evidence capture (B26): validated (type allowlist, magic bytes, 10 MB, SHA-256), stored via the EvidenceStore, registered in the DB. */
+/** Evidence capture (B26): validated (type allowlist, magic bytes, size, SHA-256), stored via the EvidenceStore, registered in the DB. */
 export async function captureEvidence(f: FormData) {
   return act(P, async () => {
     const order = str(f, "order"), kind = str(f, "kind");

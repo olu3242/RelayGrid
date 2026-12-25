@@ -33,6 +33,7 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<R
               <Button type="submit">Sign in</Button>
             </form>
             <p className="mt-4 text-sm"><a className="text-signal underline-offset-4 hover:underline" href="/auth/recover">Forgot your password?</a></p>
+            <p className="mt-2 text-sm text-cloud/60">New here? <a className="text-signal underline-offset-4 hover:underline" href="/auth/signup">Create an account</a></p>
           </>
         )}
       </div>

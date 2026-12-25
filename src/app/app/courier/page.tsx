@@ -1,4 +1,6 @@
+import { PhotoInput } from "./photo-input";
 import { asUser } from "@/server/auth";
+import { geocoderFromEnv } from "@/server/adapters/routing";
 import { Badge, Button, Card, Flash, PageHeader, Stat, StatusBadge, Table, usd, short, when } from "../../_ui/ui";
 import { OfflineSync } from "./offline-sync";
 import { addAvailability, advance, captureEvidence, clearAvailability, releaseRoute, reportFailure, respondOffer, saveProfile, screening, verifyPin } from "./actions";
@@ -127,8 +129,8 @@ export default async function Courier({ searchParams }: { searchParams: Promise<
                 <div key="e" className="flex min-w-72 flex-col gap-1">
                   {s.kind === "pickup" && s.status === "arrived_pickup" && <form action={captureEvidence} className="flex gap-1">{hidden("order", s.order_id)}{hidden("kind", "pickup_scan")}<input name="barcode" placeholder="scan / reference" required /><Button variant="ghost">Scan</Button></form>}
                   {s.kind === "dropoff" && s.status === "arrived_dropoff" && <>
-                    <form action={captureEvidence} className="flex gap-1">{hidden("order", s.order_id)}{hidden("kind", "delivery_photo")}<input type="file" name="file" accept="image/*" capture="environment" required /><Button variant="ghost">Photo</Button></form>
-                    <form action={captureEvidence} className="flex gap-1">{hidden("order", s.order_id)}{hidden("kind", "failed_attempt_photo")}<input type="file" name="file" aria-label="Attempt photo" accept="image/*" capture="environment" required /><Button variant="ghost">Attempt photo</Button></form>
+                    <form action={captureEvidence} className="flex gap-1">{hidden("order", s.order_id)}{hidden("kind", "delivery_photo")}<PhotoInput label="Delivery photo" /><Button variant="ghost">Photo</Button></form>
+                    <form action={captureEvidence} className="flex gap-1">{hidden("order", s.order_id)}{hidden("kind", "failed_attempt_photo")}<PhotoInput label="Attempt photo" /><Button variant="ghost">Attempt photo</Button></form>
                     {s.proof_policy?.pin && <form action={verifyPin} className="flex gap-1">{hidden("order", s.order_id)}<input name="pin" inputMode="numeric" placeholder="recipient PIN" required /><Button variant="ghost">Verify</Button></form>}
                     <form action={reportFailure} className="flex gap-1">{hidden("order", s.order_id)}
                       <select name="kind">{["recipient_unavailable", "incorrect_address", "damaged_package", "missing_package", "vehicle_breakdown", "failed_proof"].map((k) => <option key={k} value={k}>{k.replaceAll("_", " ")}</option>)}</select>
@@ -156,6 +158,9 @@ export default async function Courier({ searchParams }: { searchParams: Promise<
             <label>Parcels capacity<input name="capacity_parcels" type="number" defaultValue={p?.capacity_parcels ?? 10} /></label>
             <label>Max weight (g)<input name="max_weight_grams" type="number" defaultValue={p?.max_weight_grams ?? 30000} /></label>
             <label>Service radius (mi)<input name="service_radius_miles" type="number" step="0.5" defaultValue={p?.service_radius_miles ?? 10} /></label>
+            {geocoderFromEnv() && <>
+              <label className="md:col-span-3">Start address (used once to find your starting point, not stored)<input name="home_address" autoComplete="street-address" /></label>
+              <label>Start ZIP<input name="home_zip" pattern="\d{5}" autoComplete="postal-code" /></label></>}
             <label>Home lat<input name="home_lat" defaultValue={p?.home_lat ?? ""} /></label>
             <label>Home lng<input name="home_lng" defaultValue={p?.home_lng ?? ""} /></label>
             <label>Your vehicle cost (¢/mi, optional)<input name="vehicle_cost_cents_per_mile" type="number" defaultValue={p?.vehicle_cost_cents_per_mile ?? ""} /></label>

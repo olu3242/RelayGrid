@@ -7,7 +7,7 @@ import { proxyTrust } from "@/server/client-address";
  * returned). "Configured" means the adapter would start; it is not hosted verification. No row can report HOSTED_VERIFIED:
  * that status needs a hosted run with committed evidence, which BLK-001 prevents.
  */
-export type Adapter = "supabase_auth" | "storage" | "routing" | "payments" | "payouts" | "screening" | "email" | "sms" | "ai" | "accounting" | "request_attribution";
+export type Adapter = "geocoding" | "supabase_auth" | "storage" | "routing" | "payments" | "payouts" | "screening" | "email" | "sms" | "ai" | "accounting" | "request_attribution";
 export type ReadinessStatus =
   | "LOCAL_ONLY"              // a local/synthetic adapter is active; fine for local/CI, not a hosted capability
   | "CONFIGURED_UNVERIFIED"  // hosted adapter selected and its configuration is complete; never run against the provider
@@ -45,6 +45,11 @@ export function providerReadiness(env: Env = process.env): ProviderReadiness[] {
   add(env.OSRM_URL
     ? { adapter: "routing", mode: "osrm", status: "CONFIGURED_UNVERIFIED", detail: "OSRM configured; quality ROAD_NETWORK_LOCAL only after a San Antonio extract is verified", missing: [], blocker: "BLK-007", local_evidence: "routing tests on a synthetic grid (B60)" }
     : { adapter: "routing", mode: "approximate", status: "LOCAL_ONLY", detail: "haversine x detour factor, labelled APPROXIMATE (never verified road distance)", missing: ["OSRM_URL"], blocker: "BLK-007", local_evidence: "routing.test.ts" });
+
+  const geo = env.GEOCODER || "off";
+  add({ adapter: "geocoding", mode: geo, status: geo === "off" ? "DISABLED" : geo === "nominatim" && !env.GEOCODER_URL ? "MISSING_CONFIG" : "CONFIGURED_UNVERIFIED",
+    detail: geo === "off" ? "people enter coordinates by hand" : "addresses are sent to the geocoder; a result outside the typed ZIP is refused",
+    missing: geo === "nominatim" ? missing(env, ["GEOCODER_URL"]) : [], blocker: geo === "off" ? "geocoder choice (founder)" : null, local_evidence: "locate.test.ts, launch.spec.ts" });
 
   const hook = env.PAYMENTS_WEBHOOK_SECRET ? [] : ["PAYMENTS_WEBHOOK_SECRET"];
   add({ adapter: "payments", mode: "simulated", status: "SIMULATED", detail: "simulated provider only; webhook endpoint refuses events without a secret", missing: hook, blocker: "BLK-003", local_evidence: "wave-g callbacks, wave-h-finance" });

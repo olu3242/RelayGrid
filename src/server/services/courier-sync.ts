@@ -1,3 +1,4 @@
+import { MAX_PHOTO_BYTES } from "@/domains/evidence/photo";
 import { z } from "zod";
 import type { Q } from "../db";
 import { dbErrorMessage } from "../db";
@@ -10,7 +11,7 @@ export const SyncEvent = z.discriminatedUnion("type", [
   z.object({ ...Base, type: z.literal("transition"), orderId: z.uuid(), from: z.string().max(30), to: z.string().max(30), reason: z.string().max(500).optional() }),
   z.object({ ...Base, type: z.literal("custody"), orderId: z.uuid(), kind: z.enum(["pickup_scan", "delivery_photo", "failed_attempt_photo", "return_handoff"]),
     barcode: z.string().max(120).optional(), lat: z.number().optional(), lng: z.number().optional(),
-    photo: z.object({ base64: z.string().max(14_000_000), contentType: z.string().max(40), sha256: z.string().regex(/^[0-9a-f]{64}$/) }).optional() }),
+    photo: z.object({ base64: z.string().max(Math.ceil(MAX_PHOTO_BYTES / 3) * 4), contentType: z.string().max(40), sha256: z.string().regex(/^[0-9a-f]{64}$/) }).optional() }),
 ]);
 export type SyncEvent = z.infer<typeof SyncEvent>;
 

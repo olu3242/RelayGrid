@@ -1,8 +1,7 @@
 "use server";
 import { act, str, num } from "@/server/action";
 import { asUser } from "@/server/auth";
-import { withService } from "@/server/db";
-import { quoteDraftOrder } from "@/server/services/operations";
+import { locateAndQuote } from "@/server/services/locate";
 
 const P = "/app/customer";
 
@@ -14,7 +13,7 @@ export async function createCustomerOrder(f: FormData) {
       recipient_name: str(f, "recipient_name"), recipient_phone: str(f, "recipient_phone"), package_count: 1,
     }), str(f, "idem")]))[0]!.id }));
     try {
-      const qt = await withService(sub, (q) => quoteDraftOrder(q, id));
+      const qt = await locateAndQuote(sub, id);
       return `Quoted ${(qt.price_cents / 100).toFixed(2)} USD. Online payment is not enabled during the pilot; operations will confirm with you.`;
     } catch (e) {
       return `Request saved (${id.slice(0, 8)}) but not priced: ${(e as Error).message}`;

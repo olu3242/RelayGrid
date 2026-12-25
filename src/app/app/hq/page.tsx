@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { asUser } from "@/server/auth";
+import { myWorkspaces } from "@/server/workspaces";
+import { TeamInvites } from "../team-invites";
 import { optional } from "@/server/db";
 import { Badge, Button, Card, Flash, PageHeader, Stat, Table, StatusBadge, usd, short, when, DataLabel } from "../../_ui/ui";
 import { dailyBriefing, weeklyReview, type CommandCenterExtended } from "@/domains/economics/briefing";
@@ -27,7 +29,8 @@ export default async function HQ({ searchParams }: { searchParams: Promise<Recor
   type Cont = { staffed: boolean; designation: { id: string; user_id: string; name: string | null; responsibilities: string[]; valid_until: string; last_drill_at: string | null } | null;
     handover: { id: string; status: string; unavailable_until: string; ack_due_at: string | null; drill: boolean; intake_restricted: boolean; pending_snapshot: Record<string, number> } | null;
     last_restored: { id: string; restored_at: string; drill: boolean; summary: { final_status: string; backup_actions: number } } | null; intake: { active: boolean; reason?: string } };
-  const { cc, ext, escalations, breaching, interventions, orgQueue, couriers, staffRows, continuity } = await asUser(async (q) => ({
+  const { hqOrg, cc, ext, escalations, breaching, interventions, orgQueue, couriers, staffRows, continuity } = await asUser(async (q) => ({
+    hqOrg: (await myWorkspaces(q)).find((w) => w.persona === "hq")?.organization_id ?? null,
     continuity: await optional(q, "hq.continuity_status", null, (o) => o<{ c: Cont | null }>("select public.continuity_status() c")),
     orgQueue: await q<{ id: string; name: string; kind: string; verification_status: string; created_at: Date }>(
       "select id::text, name, kind, verification_status, created_at from public.organizations where kind in ('merchant','fleet','enterprise') and verification_status <> 'verified' order by created_at limit 20"),
@@ -199,6 +202,7 @@ export default async function HQ({ searchParams }: { searchParams: Promise<Recor
             </form>
           </details>
         </Card>
+        {hqOrg && <TeamInvites team="hq" org={hqOrg} className="lg:col-span-3" />}
         <Card title="Couriers & capacity" label="recorded">
           <div className="grid grid-cols-2 gap-3">
             <Stat label="Eligible couriers" value={cc.couriers.eligible} />

@@ -34,6 +34,9 @@ Evidence classes:
 - With `AUTH_MODE=supabase` and configuration missing, the app refuses to start and names each missing variable. There is no local fallback (`env-auth-mode.test.ts`).
 - `APP_ENV` and `AUTH_MODE` are required and have no default, so a host that omits either refuses to start instead of enabling synthetic sign-in (`env-auth-mode.test.ts`).
 - `AUTH_MODE=local` also refuses any database that is not on the same machine (localhost or a unix socket), whatever `APP_ENV` says (`env-auth-mode.test.ts`).
+- A remote database must use verified TLS (`DATABASE_CA_CERT`, or `sslmode=verify-full`); plaintext, `require` and `no-verify` are refused (`db-config.test.ts`).
+- Outside local/CI, evidence must use the private bucket. An unset or `local` `EVIDENCE_BACKEND` refuses to start (`env-auth-mode.test.ts`).
+- The worker exits on a configuration error instead of retrying forever (`hosted-bootstrap.test.ts`).
 - Synthetic sign-in is refused in staging. Production is NO-GO in code (`env-auth-mode.test.ts`).
 - Configuration is rejected in these cases (`supabase-auth.test.ts`):
   - plain `http`;
@@ -66,7 +69,9 @@ Once BLK-001 clears, the founder:
 2. runs `HOSTED_DATABASE_URL=… npx tsx scripts/hosted/verify-readonly.ts`;
 3. reviews the drift report.
 
-After that, any hosted apply follows RUNBOOKS §1 with explicit approval. Then rows 1–14 are repeated with a disposable hosted test identity, created by the founder, and the evidence is recorded in this file.
+The URL needs verified TLS too: set `DATABASE_CA_CERT` alongside it.
+
+After that, any hosted apply follows RUNBOOKS §1 with explicit approval, including the one-time bootstrap (§1 step 6). Then rows 1–14 are repeated with a disposable hosted test identity, created by the founder, and the evidence is recorded in this file.
 
 ## 4. B81 hosted readiness (2026-12-16)
 

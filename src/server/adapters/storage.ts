@@ -1,6 +1,7 @@
 import { createHash, createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { mkdir, readFile, readdir, rename, rm, stat, writeFile, appendFile } from "node:fs/promises";
 import path from "node:path";
+import { MAX_PHOTO_BYTES, PHOTO_TOO_LARGE } from "@/domains/evidence/photo";
 
 /**
  * B26 evidence storage abstraction. Bytes live behind an EvidenceStore; the database keeps the authoritative record
@@ -14,7 +15,6 @@ import path from "node:path";
  */
 export const EVIDENCE_TYPES = { "image/jpeg": "jpeg", "image/png": "png", "image/webp": "webp", "image/heic": "heic" } as const;
 export type EvidenceType = keyof typeof EVIDENCE_TYPES;
-export const MAX_EVIDENCE_BYTES = 10 * 1024 * 1024;
 
 export interface StoredObject { key: string; sha256: string; size: number; contentType: EvidenceType }
 export interface EvidenceStore {
@@ -39,7 +39,7 @@ export function sniffType(b: Buffer): EvidenceType | null {
 export function validateEvidence(bytes: Buffer, declaredType: string, expectedSha256?: string): { sha256: string; contentType: EvidenceType } {
   if (!(declaredType in EVIDENCE_TYPES)) throw new EvidenceValidationError("Photo must be JPEG, PNG, WebP or HEIC.");
   if (bytes.length === 0) throw new EvidenceValidationError("Empty upload.");
-  if (bytes.length > MAX_EVIDENCE_BYTES) throw new EvidenceValidationError("Photo must be under 10 MB.");
+  if (bytes.length > MAX_PHOTO_BYTES) throw new EvidenceValidationError(PHOTO_TOO_LARGE);
   const sniffed = sniffType(bytes);
   if (sniffed !== declaredType) throw new EvidenceValidationError(`File content does not match ${declaredType}.`);
   const sha256 = createHash("sha256").update(bytes).digest("hex");
@@ -164,7 +164,7 @@ export class ResumableUploads {
   private data(id: string) { return path.join(/*turbopackIgnore: true*/ this.dir, `${id}.bin`); }
   async start(key: string, size: number, sha256: string, contentType: EvidenceType): Promise<string> {
     assertKey(key);
-    if (size <= 0 || size > MAX_EVIDENCE_BYTES) throw new EvidenceValidationError("Photo must be under 10 MB.");
+    if (size <= 0 || size > MAX_PHOTO_BYTES) throw new EvidenceValidationError(PHOTO_TOO_LARGE);
     if (!/^[0-9a-f]{64}$/.test(sha256)) throw new EvidenceValidationError("sha256 required");
     const id = randomUUID();
     await mkdir(this.dir, { recursive: true });
