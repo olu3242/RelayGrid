@@ -2,6 +2,8 @@ import { defineConfig, devices } from "@playwright/test";
 
 // Run via `npm run test:e2e` (scripts/with-db.sh provides an ephemeral, seeded local database). Requires `npm run build` first.
 const PORT = Number(process.env.E2E_PORT ?? 3100);
+// The simulated provider webhook refuses without a secret (503). E2E signs its own test callbacks with this local-only value.
+process.env.PAYMENTS_WEBHOOK_SECRET ??= "e2e-local-webhook-secret";
 export default defineConfig({
   testDir: "tests/e2e",
   fullyParallel: false,

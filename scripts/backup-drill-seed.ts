@@ -1,11 +1,15 @@
-/** B33 drill fixture: one synthetic delivery with photo evidence written to EVIDENCE_DIR, so the drill restores real objects. */
+/**
+ * B33 drill fixture: one synthetic delivery with photo evidence written to EVIDENCE_DIR, so the drill restores real objects.
+ * B68: plus money and work in flight, so every check compares real rows: settlement (ledger), a simulated payment captured
+ * through the provider-event path, a booked-but-unplanned order (running workflow) and the intervention queue with history.
+ */
 import { createHash } from "node:crypto";
 import { closePool, withService, withUser, type Q } from "@/server/db";
 import { dispatchRoute, planTerritory, quoteDraftOrder } from "@/server/services/operations";
 import { applyCourierEvent } from "@/server/services/courier-sync";
 import { LocalFsStore } from "@/server/adapters/storage";
 
-const U = { ops: "00000000-0000-0000-0000-0000000000f2", alamo: "00000000-0000-0000-0000-0000000000a2", courier: "00000000-0000-0000-0000-0000000000e1" };
+const U = { fin: "00000000-0000-0000-0000-0000000000f3", ops: "00000000-0000-0000-0000-0000000000f2", alamo: "00000000-0000-0000-0000-0000000000a2", courier: "00000000-0000-0000-0000-0000000000e1" };
 const as = (sub: string) => <T>(fn: (q: Q) => Promise<T>) => withUser({ sub, aal: "aal2" }, fn);
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
 
@@ -31,7 +35,16 @@ async function main() {
     const r = await as(U.courier)((q) => applyCourierEvent(q, store, U.courier, { ...s, clientEventId: cid(), capturedAt: at, orderId: id } as never));
     if (r.status !== "applied") throw new Error(`drill seed step failed: ${JSON.stringify(r)}`);
   }
-  console.log(JSON.stringify({ seeded_order: id }));
+  const ORG = "10000000-0000-0000-0000-00000000000a";
+  await as(U.fin)((q) => q("select public.settle_order($1)", [id]));
+  const [{ pi }] = (await withService(null, (q) => q<{ pi: string }>("select public.create_payment_intent($1, $2, 1500, 'drill-pi-1')::text pi", [ORG, id]))) as [{ pi: string }];
+  for (const [ev, to] of [["drill_auth", "AUTHORIZED"], ["drill_capture", "CAPTURED"]] as const) {
+    await withService(null, (q) => q("select public.receive_provider_event($1)", [JSON.stringify({ id: ev, type: "payment." + to.toLowerCase(), intent_id: pi, to, amount_cents: 1500 })]));
+  }
+  const [{ id: open }] = (await as(U.alamo)((q) => q<{ id: string }>("select public.create_order($1, $2, $3)::text id", [ORG,
+    JSON.stringify({ ...payload, merchant_reference: "DRILL-2" }), "idem-drill-2"]))) as [{ id: string }];
+  const iv = await withService(null, (q) => q<{ r: unknown }>("select public.refresh_interventions() r"));
+  console.log(JSON.stringify({ seeded_order: id, payment_intent: pi, open_order: open, interventions: iv[0]!.r }));
   await closePool();
 }
 void main();

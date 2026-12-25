@@ -1,0 +1,1880 @@
+{
+  "generated_by": "scripts/rehearsal/seven-day.ts",
+  "model": "C",
+  "label": "SUSTAINABILITY: 12 merchants, 50–70/day, mixed couriers",
+  "seed": 7,
+  "couriers": [
+    {
+      "kind": "full1",
+      "hours": [
+        "08:00",
+        "18:00"
+      ]
+    },
+    {
+      "kind": "full2",
+      "hours": [
+        "08:30",
+        "18:30"
+      ]
+    },
+    {
+      "kind": "full3",
+      "hours": [
+        "09:00",
+        "18:00"
+      ]
+    },
+    {
+      "kind": "flex1",
+      "hours": [
+        "09:00",
+        "14:00"
+      ]
+    },
+    {
+      "kind": "flex2",
+      "hours": [
+        "12:00",
+        "18:00"
+      ]
+    }
+  ],
+  "merchants": [
+    "florist",
+    "bakery",
+    "retailer",
+    "print_shop",
+    "office_supplies",
+    "auto_parts",
+    "florist",
+    "bakery",
+    "retailer",
+    "print_shop",
+    "office_supplies",
+    "auto_parts"
+  ],
+  "clock": "controlled (libfaketime on the disposable database), America/Chicago days 2027-02-08..14",
+  "evidence_classes": {
+    "road_network": "NONE measured (all distances APPROXIMATE: haversine × detour)",
+    "routing": "estimated",
+    "providers": "synthetic (simulated payment provider, capture-only notifications, synthetic screening)",
+    "external": "NONE"
+  },
+  "assumptions": {
+    "vehicle_cost_cents_per_mile": 30,
+    "fixed_cost_allocation": "active fixed costs / 28 days",
+    "founder_workload": "modelled minutes per recorded human action (see MINUTES in the script) + driving time"
+  },
+  "week": {
+    "requested": 414,
+    "accepted": 414,
+    "rejected": 0,
+    "deferred": 192,
+    "completed": 351,
+    "failed": 19,
+    "routes": 68,
+    "engaged_hours": 153.12,
+    "loaded_miles_estimated": 1593.3,
+    "empty_miles_estimated": 481.3,
+    "route_compensation_cents": 376765,
+    "courier_gross_cents": 376765,
+    "courier_net_est_cents": 314531,
+    "revenue_cents": 652345,
+    "variable_expense_cents": 0,
+    "platform_contribution_cents": 275580,
+    "fixed_allocation_cents": 14000,
+    "operating_profit_cents": 261580,
+    "cash_collected_cents": 163713,
+    "founder_earnings_cents": 261580,
+    "founder_driving_pay_cents": 0,
+    "founder_workload_minutes_modelled": 2798,
+    "interventions_opened": 270,
+    "interventions_resolved": 180,
+    "deliveries_per_engaged_hour": 2.29,
+    "checks_passed": 69,
+    "checks_total": 69,
+    "errors": 0,
+    "empty_miles_pct": 23.2,
+    "founder_earnings_monthly_equiv_cents": 1133513
+  },
+  "per_courier": [
+    {
+      "courier": "full1",
+      "routes": 17,
+      "deliveries": 89,
+      "available_hours": 70,
+      "engaged_hours": 39.7,
+      "utilization_pct": 56.7,
+      "gross_ex_tips_cents": 98432,
+      "tips_cents": 0,
+      "gross_per_engaged_hour_cents": 2479,
+      "gross_per_available_hour_cents": 1406,
+      "deliveries_per_engaged_hour": 2.24,
+      "loaded_miles": 429.9,
+      "empty_miles": 119.7,
+      "empty_miles_pct": 21.8,
+      "net_est_cents": 81944
+    },
+    {
+      "courier": "full2",
+      "routes": 16,
+      "deliveries": 83,
+      "available_hours": 70,
+      "engaged_hours": 37.5,
+      "utilization_pct": 53.6,
+      "gross_ex_tips_cents": 91707,
+      "tips_cents": 0,
+      "gross_per_engaged_hour_cents": 2443,
+      "gross_per_available_hour_cents": 1310,
+      "deliveries_per_engaged_hour": 2.21,
+      "loaded_miles": 389.5,
+      "empty_miles": 113,
+      "empty_miles_pct": 22.5,
+      "net_est_cents": 76633
+    },
+    {
+      "courier": "full3",
+      "routes": 14,
+      "deliveries": 89,
+      "available_hours": 63,
+      "engaged_hours": 35.7,
+      "utilization_pct": 56.6,
+      "gross_ex_tips_cents": 86598,
+      "tips_cents": 0,
+      "gross_per_engaged_hour_cents": 2427,
+      "gross_per_available_hour_cents": 1375,
+      "deliveries_per_engaged_hour": 2.49,
+      "loaded_miles": 367.6,
+      "empty_miles": 99.7,
+      "empty_miles_pct": 21.3,
+      "net_est_cents": 72578
+    },
+    {
+      "courier": "flex1",
+      "routes": 11,
+      "deliveries": 50,
+      "available_hours": 35,
+      "engaged_hours": 22.3,
+      "utilization_pct": 63.7,
+      "gross_ex_tips_cents": 56359,
+      "tips_cents": 0,
+      "gross_per_engaged_hour_cents": 2527,
+      "gross_per_available_hour_cents": 1610,
+      "deliveries_per_engaged_hour": 2.24,
+      "loaded_miles": 226.1,
+      "empty_miles": 85.5,
+      "empty_miles_pct": 27.4,
+      "net_est_cents": 47011
+    },
+    {
+      "courier": "flex2",
+      "routes": 10,
+      "deliveries": 44,
+      "available_hours": 36,
+      "engaged_hours": 17.9,
+      "utilization_pct": 49.7,
+      "gross_ex_tips_cents": 43669,
+      "tips_cents": 0,
+      "gross_per_engaged_hour_cents": 2440,
+      "gross_per_available_hour_cents": 1213,
+      "deliveries_per_engaged_hour": 2.46,
+      "loaded_miles": 180.3,
+      "empty_miles": 63.2,
+      "empty_miles_pct": 26,
+      "net_est_cents": 36364
+    }
+  ],
+  "end_of_week_orders": {
+    "closed": 8,
+    "ready_for_pickup": 55,
+    "settled": 351
+  },
+  "days": [
+    {
+      "day": 1,
+      "date": "2027-02-08",
+      "scenario": "normal",
+      "metrics": {
+        "requested": 56,
+        "recurring": 0,
+        "accepted": 56,
+        "rejected": 0,
+        "deferred": 14,
+        "completed": 42,
+        "on_time_pct": 95.2,
+        "failed": 0,
+        "return_rate_pct": 0,
+        "routes": 7,
+        "engaged_hours": 18.52,
+        "deliveries_per_engaged_hour": 2.27,
+        "loaded_miles_estimated": 185.9,
+        "empty_miles_estimated": 60.9,
+        "empty_miles_pct": 24.7,
+        "route_compensation_cents": 44528,
+        "courier_gross_cents": 44528,
+        "courier_net_est_cents": 37122,
+        "revenue_cents": 78976,
+        "variable_expense_cents": 0,
+        "platform_contribution_cents": 34448,
+        "fixed_allocation_cents": 2000,
+        "operating_profit_cents": 32448,
+        "cash_collected_cents": 0,
+        "captured_processor_cents": 0,
+        "receivables_cents": 78976,
+        "founder_earnings_cents": 32448,
+        "founder_driving_pay_cents": 0,
+        "founder_workload_minutes_modelled": 178,
+        "manual_actions": {
+          "planning_run": 8,
+          "replan_unaccepted": 14,
+          "planning_run_on_completion": 7,
+          "settlement_review": 2,
+          "intervention_worked": 13,
+          "daily_close": 1
+        },
+        "interventions_opened": 17,
+        "interventions_by_source": {
+          "workflow": 16,
+          "continuity": 1
+        },
+        "interventions_by_title": {
+          "workflow: WF10 stuck at completion": 16,
+          "continuity: No backup operator is staffed": 1
+        },
+        "interventions_resolved": 16,
+        "automation_success_pct": 100,
+        "recovery_success": 0,
+        "outstanding": {
+          "open_interventions": 1,
+          "open_exceptions": 0,
+          "disputes": 0,
+          "return_holds": 0
+        }
+      },
+      "checks": [
+        {
+          "name": "orders_reconcile",
+          "ok": true,
+          "failures": 0,
+          "detail": {
+            "draft": 14,
+            "settled": 42
+          }
+        },
+        {
+          "name": "capacity_reservations_reconcile",
+          "ok": true,
+          "failures": 0
+        },
+        {
+          "name": "custody_reconcile",
+          "ok": true,
+          "failures": 0,
+          "detail": {
+            "delivered_without_proof": 0,
+            "returned_without_handback": 0
+          }
+        },
+        {
+          "name": "journal_balanced",
+          "ok": true,
+          "failures": 0
+        },
+        {
+          "name": "trial_balance_zero",
+          "ok": true,
+          "failures": 0
+        },
+        {
+          "name": "duplicate_financial_effects",
+          "ok": true,
+          "failures": 0
+        },
+        {
+          "name": "due_jobs_processed_or_escalated",
+          "ok": true,
+          "failures": 0,
+          "detail": {
+            "pending": 0,
+            "dead_unqueued": 0,
+            "due_topics": []
+          }
+        },
+        {
+          "name": "future_jobs_scheduled",
+          "ok": true,
+          "failures": 0,
+          "detail": {
+            "schedules_due_tomorrow": 2,
+            "generated": 2
+          }
+        },
+        {
+          "name": "cases_carry_forward",
+          "ok": true,
+          "failures": 0
+        },
+        {
+          "name": "rescheduled_orders_carried",
+          "ok": true,
+          "failures": 0
+        }
+      ],
+      "daily_close": {
+        "day": "2027-02-08",
+        "failed": 0,
+        "returned": 0,
+        "delivered": 42,
+        "outbox_due": 72,
+        "reconciled": true,
+        "outbox_dead": 0,
+        "revenue_cents": 78976,
+        "open_in_flight": 0,
+        "orders_created": 58,
+        "returns_closed": 0,
+        "open_exceptions": 0,
+        "unbalanced_entries": 0,
+        "trial_balance_cents": 0,
+        "settled_without_revenue": 0
+      },
+      "notes": [
+        "08:30: route bcd6fe7b not accepted → released for the next wave",
+        "09:30: route f811de81 no eligible courier now → released",
+        "09:30: route 4a6de8c5 no eligible courier now → released",
+        "10:30: route f2bcd9bb not accepted → released for the next wave",
+        "10:30: route 8bc75bfd no eligible courier now → released",
+        "10:30: route 5698da2a no eligible courier now → released",
+        "10:30: route 62e305bf no eligible courier now → released",
+        "10:30: route ace52cc2 not accepted → released for the next wave",
+        "18:00Z on-completion: route 4ff73c98 not accepted → released for the next wave",
+        "18:00Z on-completion: route 0f81232b not accepted → released for the next wave",
+        "18:00Z on-completion: route 5e5898f2 not accepted → released for the next wave",
+        "18:01Z on-completion: route 84774d95 not accepted → released for the next wave",
+        "18:01Z on-completion: route ce3fcdd3 not accepted → released for the next wave",
+        "18:01Z on-completion: route b6bf8e37 not accepted → released for the next wave"
+      ],
+      "errors": []
+    },
+    {
+      "day": 2,
+      "date": "2027-02-09",
+      "scenario": "merchant_delays",
+      "metrics": {
+        "requested": 58,
+        "recurring": 2,
+        "accepted": 58,
+        "rejected": 0,
+        "deferred": 28,
+        "completed": 44,
+        "on_time_pct": 100,
+        "failed": 0,
+        "return_rate_pct": 0,
+        "routes": 9,
+        "engaged_hours": 17.95,
+        "deliveries_per_engaged_hour": 2.45,
+        "loaded_miles_estimated": 187.9,
+        "empty_miles_estimated": 73.2,
+        "empty_miles_pct": 28,
+        "route_compensation_cents": 44437,
+        "courier_gross_cents": 44437,
+        "courier_net_est_cents": 36605,
+        "revenue_cents": 80349,
+        "variable_expense_cents": 0,
+        "platform_contribution_cents": 35912,
+        "fixed_allocation_cents": 2000,
+        "operating_profit_cents": 33912,
+        "cash_collected_cents": 0,
+        "captured_processor_cents": 78976,
+        "receivables_cents": 80349,
+        "founder_earnings_cents": 33912,
+        "founder_driving_pay_cents": 0,
+        "founder_workload_minutes_modelled": 198,
+        "manual_actions": {
+          "quote_recurring": 2,
+          "requote_carried": 14,
+          "planning_run": 8,
+          "replan_unaccepted": 15,
+          "planning_run_on_completion": 9,
+          "settlement_review": 2,
+          "intervention_escalated_again": 7,
+          "intervention_worked": 10,
+          "daily_close": 1
+        },
+        "interventions_opened": 26,
+        "interventions_by_source": {
+          "workflow": 24,
+          "outbox": 2
+        },
+        "interventions_by_title": {
+          "workflow: WF10 stuck at completion": 15,
+          "workflow: WF21 stuck at escalated": 7,
+          "outbox: Outbox events are waiting longer than the threshold": 2,
+          "workflow: WF02 stuck at booking": 2
+        },
+        "interventions_resolved": 19,
+        "automation_success_pct": 100,
+        "recovery_success": 0,
+        "outstanding": {
+          "open_interventions": 8,
+          "open_exceptions": 0,
+          "disputes": 0,
+          "return_holds": 0
+        }
+      },
+      "checks": [
+        {
+          "name": "orders_reconcile",
+          "ok": true,
+          "failures": 0,
+          "detail": {
+            "draft": 28,
+            "settled": 86
+          }
+        },
+        {
+          "name": "capacity_reservations_reconcile",
+          "ok": true,
+          "failures": 0
+        },
+        {
+          "name": "custody_reconcile",
+          "ok": true,
+          "failures": 0,
+          "detail": {
+            "delivered_without_proof": 0,
+            "returned_without_handback": 0
+          }
+        },
+        {
+          "name": "journal_balanced",
+          "ok": true,
+          "failures": 0
+        },
+        {
+          "name": "trial_balance_zero",
+          "ok": true,
+          "failures": 0
+        },
+        {
+          "name": "duplicate_financial_effects",
+          "ok": true,
+          "failures": 0
+        },
+        {
+          "name": "due_jobs_processed_or_escalated",
+          "ok": true,
+          "failures": 0,
+          "detail": {
+            "pending": 0,
+            "dead_unqueued": 0,
+            "due_topics": []
+          }
+        },
+        {
+          "name": "future_jobs_scheduled",
+          "ok": true,
+          "failures": 0,
+          "detail": {
+            "schedules_due_tomorrow": 4,
+            "generated": 4
+          }
+        },
+        {
+          "name": "cases_carry_forward",
+          "ok": true,
+          "failures": 0
+        },
+        {
+          "name": "rescheduled_orders_carried",
+          "ok": true,
+          "failures": 0
+        }
+      ],
+      "daily_close": {
+        "day": "2027-02-09",
+        "failed": 0,
+        "returned": 0,
+        "delivered": 44,
+        "outbox_due": 83,
+        "reconciled": true,
+        "outbox_dead": 0,
+        "revenue_cents": 80349,
+        "open_in_flight": 0,
+        "orders_created": 60,
+        "returns_closed": 0,
+        "open_exceptions": 0,
+        "unbalanced_entries": 0,
+        "trial_balance_cents": 0,
+        "settled_without_revenue": 0
+      },
+      "notes": [
+        "carried 46f5f589 re-quoted and readied",
+        "carried bc9242b8 re-quoted and readied",
+        "carried 6a8c365c re-quoted and readied",
+        "carried 3f767e68 re-quoted and readied",
+        "carried 618a092c re-quoted and readied",
+        "carried 56563d74 re-quoted and readied",
+        "carried c9421f4c re-quoted and readied",
+        "carried ecbbf560 re-quoted and readied",
+        "carried fe7a8e9e re-quoted and readied",
+        "carried 7722a513 re-quoted and readied",
+        "carried d0ab2a06 re-quoted and readied",
+        "carried ca0552c0 re-quoted and readied",
+        "carried 484bd171 re-quoted and readied",
+        "carried 1f8b8dfa re-quoted and readied",
+        "08:30: route 3e3315e8 no eligible courier now → released",
+        "09:30: route 3eba836f no eligible courier now → released",
+        "09:30: route 8b15935e no eligible courier now → released",
+        "10:30: route e2376915 no eligible courier now → released",
+        "10:30: route 94150ee3 no eligible courier now → released",
+        "10:30: route fa4d408c no eligible courier now → released",
+        "10:30: route 58ecb658 no eligible courier now → released",
+        "10:30: route f1cacca0 not accepted → released for the next wave",
+        "17:52Z on-completion: route 1dc94aeb not accepted → released for the next wave",
+        "17:59Z on-completion: route 24bc5adb not accepted → released for the next wave",
+        "12:30: route a94ddab9 not accepted → released for the next wave",
+        "18:31Z on-completion: route 09b9500a not accepted → released for the next wave",
+        "19:26Z on-completion: route 3333d1af no eligible courier now → released",
+        "19:29Z on-completion: route 4e5c0784 no eligible courier now → released",
+        "13:30: route bfd6205a no eligible courier now → released"
+      ],
+      "errors": []
+    },
+    {
+      "day": 3,
+      "date": "2027-02-10",
+      "scenario": "capacity_shortage",
+      "metrics": {
+        "requested": 52,
+        "recurring": 4,
+        "accepted": 52,
+        "rejected": 0,
+        "deferred": 37,
+        "completed": 43,
+        "on_time_pct": 86,
+        "failed": 0,
+        "return_rate_pct": 0,
+        "routes": 10,
+        "engaged_hours": 17.07,
+        "deliveries_per_engaged_hour": 2.52,
+        "loaded_miles_estimated": 173.8,
+        "empty_miles_estimated": 66.7,
+        "empty_miles_pct": 27.7,
+        "route_compensation_cents": 43688,
+        "courier_gross_cents": 43688,
+        "courier_net_est_cents": 36475,
+        "revenue_cents": 77261,
+        "variable_expense_cents": 0,
+        "platform_contribution_cents": 33573,
+        "fixed_allocation_cents": 2000,
+        "operating_profit_cents": 31573,
+        "cash_collected_cents": 0,
+        "captured_processor_cents": 80349,
+        "receivables_cents": 77261,
+        "founder_earnings_cents": 31573,
+        "founder_driving_pay_cents": 0,
+        "founder_workload_minutes_modelled": 334,
+        "manual_actions": {
+          "quote_recurring": 4,
+          "requote_carried": 28,
+          "planning_run": 8,
+          "replan_unaccepted": 54,
+          "offer_rejected_by_courier": 46,
+          "merchant_delay_wait": 9,
+          "planning_run_on_completion": 9,
+          "settlement_review": 2,
+          "intervention_escalated_again": 4,
+          "intervention_worked": 9,
+          "daily_close": 1
+        },
+        "interventions_opened": 26,
+        "interventions_by_source": {
+          "workflow": 24,
+          "outbox": 2
+        },
+        "interventions_by_title": {
+          "workflow: WF10 stuck at completion": 16,
+          "workflow: WF02 stuck at booking": 4,
+          "workflow: WF21 stuck at escalated": 4,
+          "outbox: Outbox events are waiting longer than the threshold": 2
+        },
+        "interventions_resolved": 22,
+        "automation_success_pct": 100,
+        "recovery_success": 0,
+        "outstanding": {
+          "open_interventions": 12,
+          "open_exceptions": 0,
+          "disputes": 0,
+          "return_holds": 0
+        }
+      },
+      "checks": [
+        {
+          "name": "orders_reconcile",
+          "ok": true,
+          "failures": 0,
+          "detail": {
+            "draft": 37,
+            "settled": 129
+          }
+        },
+        {
+          "name": "capacity_reservations_reconcile",
+          "ok": true,
+          "failures": 0
+        },
+        {
+          "name": "custody_reconcile",
+          "ok": true,
+          "failures": 0,
+          "detail": {
+            "delivered_without_proof": 0,
+            "returned_without_handback": 0
+          }
+        },
+        {
+          "name": "journal_balanced",
+          "ok": true,
+          "failures": 0
+        },
+        {
+          "name": "trial_balance_zero",
+          "ok": true,
+          "failures": 0
+        },
+        {
+          "name": "duplicate_financial_effects",
+          "ok": true,
+          "failures": 0
+        },
+        {
+          "name": "due_jobs_processed_or_escalated",
+          "ok": true,
+          "failures": 0,
+          "detail": {
+            "pending": 0,
+            "dead_unqueued": 0,
+            "due_topics": []
+          }
+        },
+        {
+          "name": "future_jobs_scheduled",
+          "ok": true,
+          "failures": 0,
+          "detail": {
+            "schedules_due_tomorrow": 2,
+            "generated": 2
+          }
+        },
+        {
+          "name": "cases_carry_forward",
+          "ok": true,
+          "failures": 0
+        },
+        {
+          "name": "rescheduled_orders_carried",
+          "ok": true,
+          "failures": 0
+        }
+      ],
+      "daily_close": {
+        "day": "2027-02-10",
+        "failed": 0,
+        "returned": 0,
+        "delivered": 43,
+        "outbox_due": 95,
+        "reconciled": true,
+        "outbox_dead": 0,
+        "revenue_cents": 77261,
+        "open_in_flight": 0,
+        "orders_created": 50,
+        "returns_closed": 0,
+        "open_exceptions": 0,
+        "unbalanced_entries": 0,
+        "trial_balance_cents": 0,
+        "settled_without_revenue": 0
+      },
+      "notes": [
+        "carried 6b435549 re-quoted and readied",
+        "carried 41bf6a51 re-quoted and readied",
+        "carried 087a589b re-quoted and readied",
+        "carried 6a8c365c re-quoted and readied",
+        "carried 78815b47 re-quoted and readied",
+        "carried 88554c41 re-quoted and readied",
+        "carried 669a2c8d re-quoted and readied",
+        "carried c069cfd0 re-quoted and readied",
+        "carried 56563d74 re-quoted and readied",
+        "carried c9421f4c re-quoted and readied",
+        "carried ecbbf560 re-quoted and readied",
+        "carried fe51f551 re-quoted and readied",
+        "carried c7d3ce0f re-quoted and readied",
+        "carried 484bd171 re-quoted and readied",
+        "carried 7722a513 re-quoted and readied",
+        "carried d0ab2a06 re-quoted and readied",
+        "carried f14f4983 re-quoted and readied",
+        "carried 6c74431d re-quoted and readied",
+        "carried b19c405a re-quoted and readied",
+        "carried 536661b7 re-quoted and readied",
+        "carried 555651e1 re-quoted and readied",
+        "carried bc99ecbe re-quoted and readied",
+        "carried 01158044 re-quoted and readied",
+        "carried 72010967 re-quoted and readied",
+        "carried bdea975c re-quoted and readied",
+        "carried d1d840ac re-quoted and readied",
+        "carried a4c987be re-quoted and readied",
+        "carried f768fcaf re-quoted and readied",
+        "courier flex2 absent",
+        "08:30: route 7cd4e27d no eligible courier now → released",
+        "08:30: route 0ab5c79f no eligible courier now → released",
+        "08:30: route c9d50bf0 not accepted → released for the next wave",
+        "08:30: route 804d9c47 not accepted → released for the next wave",
+        "08:30: route 2775ea25 no eligible courier now → released",
+        "09:30: route 73029e7e no eligible courier now → released",
+        "09:30: route ec657f3d no eligible courier now → released",
+        "09:30: route 45bdfd24 no eligible courier now → released",
+        "09:30: route 12e03b10 not accepted → released for the next wave",
+        "09:30: route a2dfbed2 not accepted → released for the next wave",
+        "09:30: route 897b8ed2 not accepted → released for the next wave",
+        "10:30: route 535b70df no eligible courier now → released",
+        "10:30: route fd69b820 no eligible courier now → released",
+        "10:30: route 8741a3ca no eligible courier now → released",
+        "10:30: route 7450f4ee no eligible courier now → released",
+        "10:30: route 8a40defe no eligible courier now → released",
+        "10:30: route 4c86168d no eligible courier now → released",
+        "10:30: route cfe0c433 not accepted → released for the next wave",
+        "10:30: route 11d591b7 no eligible courier now → released",
+        "11:30: route 0cb1b464 not accepted → released for the next wave",
+        "11:30: route 8904df5e not accepted → released for the next wave",
+        "11:30: route 65a4fb9f not accepted → released for the next wave",
+        "11:30: route 530f4862 not accepted → released for the next wave",
+        "17:44Z on-completion: route 4b54d7eb not accepted → released for the next wave",
+        "17:44Z on-completion: route 7ca094ef not accepted → released for the next wave",
+        "17:44Z on-completion: route 42a62452 not accepted → released for the next wave",
+        "17:44Z on-completion: route 056ebd9a not accepted → released for the next wave",
+        "17:44Z on-completion: route 7425cd83 not accepted → released for the next wave",
+        "17:50Z on-completion: route 1acb4a91 not accepted → released for the next wave",
+        "17:50Z on-completion: route 5c0b8cb4 not accepted → released for the next wave",
+        "17:50Z on-completion: route 1cc526e6 not accepted → released for the next wave",
+        "17:50Z on-completion: route e0448e46 not accepted → released for the next wave",
+        "17:50Z on-completion: route 989d40aa no eligible courier now → released",
+        "12:30: route e769c49f not accepted → released for the next wave",
+        "12:30: route f4b9fd55 not accepted → released for the next wave",
+        "12:30: route 868dc073 not accepted → released for the next wave",
+        "12:30: route d52462ab not accepted → released for the next wave",
+        "18:53Z on-completion: route 849e5560 not accepted → released for the next wave",
+        "18:53Z on-completion: route cd6c6db1 not accepted → released for the next wave",
+        "18:53Z on-completion: route eaba991f not accepted → released for the next wave",
+        "18:53Z on-completion: route 86ac53ad not accepted → released for the next wave",
+        "18:53Z on-completion: route f345c34b no eligible courier now → released",
+        "18:58Z on-completion: route 44f31d6e not accepted → released for the next wave",
+        "18:58Z on-completion: route f286a967 not accepted → released for the next wave",
+        "18:58Z on-completion: route 91aee8f8 not accepted → released for the next wave",
+        "18:58Z on-completion: route d8e2a551 not accepted → released for the next wave",
+        "18:58Z on-completion: route 3db15b7e not accepted → released for the next wave",
+        "13:30: route e1a48e7b not accepted → released for the next wave",
+        "19:47Z on-completion: route f86e9c44 not accepted → released for the next wave",
+        "19:56Z on-completion: route e2530ef7 not accepted → released for the next wave",
+        "20:29Z on-completion: route 76d70558 not accepted → released for the next wave",
+        "20:29Z on-completion: route a3bcb825 not accepted → released for the next wave",
+        "14:30: route ee1c3658 not accepted → released for the next wave",
+        "14:30: route 82a0abf6 not accepted → released for the next wave"
+      ],
+      "errors": []
+    },
+    {
+      "day": 4,
+      "date": "2027-02-11",
+      "scenario": "delivery_exceptions",
+      "metrics": {
+        "requested": 58,
+        "recurring": 2,
+        "accepted": 58,
+        "rejected": 0,
+        "deferred": 35,
+        "completed": 54,
+        "on_time_pct": 92.6,
+        "failed": 14,
+        "return_rate_pct": 10,
+        "routes": 13,
+        "engaged_hours": 27.68,
+        "deliveries_per_engaged_hour": 1.95,
+        "loaded_miles_estimated": 289,
+        "empty_miles_estimated": 88.5,
+        "empty_miles_pct": 23.4,
+        "route_compensation_cents": 68199,
+        "courier_gross_cents": 68199,
+        "courier_net_est_cents": 56876,
+        "revenue_cents": 106769,
+        "variable_expense_cents": 0,
+        "platform_contribution_cents": 38570,
+        "fixed_allocation_cents": 2000,
+        "operating_profit_cents": 36570,
+        "cash_collected_cents": 0,
+        "captured_processor_cents": 77261,
+        "receivables_cents": 106769,
+        "founder_earnings_cents": 36570,
+        "founder_driving_pay_cents": 0,
+        "founder_workload_minutes_modelled": 704,
+        "manual_actions": {
+          "quote_recurring": 2,
+          "requote_carried": 37,
+          "planning_run": 8,
+          "replan_unaccepted": 45,
+          "merchant_delay_wait": 4,
+          "delivery_exception": 14,
+          "planning_run_on_completion": 10,
+          "recovery": 14,
+          "return_assessment": 6,
+          "return_billing": 8,
+          "settlement_review": 2,
+          "intervention_escalated_again": 4,
+          "intervention_worked": 37,
+          "daily_close": 1
+        },
+        "interventions_opened": 51,
+        "interventions_by_source": {
+          "workflow": 50,
+          "outbox": 1
+        },
+        "interventions_by_title": {
+          "workflow: WF10 stuck at completion": 21,
+          "workflow: WF19 stuck at exception": 14,
+          "workflow: WF10 stuck at arrival": 12,
+          "workflow: WF02 stuck at booking": 2,
+          "outbox: Outbox events are waiting longer than the threshold": 1,
+          "workflow: WF21 stuck at escalated": 1
+        },
+        "interventions_resolved": 24,
+        "automation_success_pct": 100,
+        "recovery_success": 14,
+        "outstanding": {
+          "open_interventions": 39,
+          "open_exceptions": 14,
+          "disputes": 0,
+          "return_holds": 6
+        }
+      },
+      "checks": [
+        {
+          "name": "orders_reconcile",
+          "ok": true,
+          "failures": 0,
+          "detail": {
+            "draft": 35,
+            "closed": 6,
+            "settled": 183
+          }
+        },
+        {
+          "name": "capacity_reservations_reconcile",
+          "ok": true,
+          "failures": 0
+        },
+        {
+          "name": "custody_reconcile",
+          "ok": true,
+          "failures": 0,
+          "detail": {
+            "delivered_without_proof": 0,
+            "returned_without_handback": 0
+          }
+        },
+        {
+          "name": "journal_balanced",
+          "ok": true,
+          "failures": 0
+        },
+        {
+          "name": "trial_balance_zero",
+          "ok": true,
+          "failures": 0
+        },
+        {
+          "name": "duplicate_financial_effects",
+          "ok": true,
+          "failures": 0
+        },
+        {
+          "name": "due_jobs_processed_or_escalated",
+          "ok": true,
+          "failures": 0,
+          "detail": {
+            "pending": 0,
+            "dead_unqueued": 0,
+            "due_topics": []
+          }
+        },
+        {
+          "name": "future_jobs_scheduled",
+          "ok": true,
+          "failures": 0,
+          "detail": {
+            "schedules_due_tomorrow": 4,
+            "generated": 4
+          }
+        },
+        {
+          "name": "cases_carry_forward",
+          "ok": true,
+          "failures": 0
+        },
+        {
+          "name": "rescheduled_orders_carried",
+          "ok": true,
+          "failures": 0
+        }
+      ],
+      "daily_close": {
+        "day": "2027-02-11",
+        "failed": 14,
+        "returned": 6,
+        "delivered": 54,
+        "outbox_due": 117,
+        "reconciled": true,
+        "outbox_dead": 0,
+        "revenue_cents": 106769,
+        "open_in_flight": 0,
+        "orders_created": 60,
+        "returns_closed": 6,
+        "open_exceptions": 14,
+        "unbalanced_entries": 0,
+        "trial_balance_cents": 0,
+        "settled_without_revenue": 0
+      },
+      "notes": [
+        "carried 13c152b5 re-quoted and readied",
+        "carried e073756e re-quoted and readied",
+        "carried 087a589b re-quoted and readied",
+        "carried 6a8c365c re-quoted and readied",
+        "carried ecbbf560 re-quoted and readied",
+        "carried 01158044 re-quoted and readied",
+        "carried 555651e1 re-quoted and readied",
+        "carried 68e8736d re-quoted and readied",
+        "carried 2039abda re-quoted and readied",
+        "carried 484bd171 re-quoted and readied",
+        "carried 7722a513 re-quoted and readied",
+        "carried e9a53fcb re-quoted and readied",
+        "carried 2b90e01d re-quoted and readied",
+        "carried b4ce77df re-quoted and readied",
+        "carried 56563d74 re-quoted and readied",
+        "carried a3360ae0 re-quoted and readied",
+        "carried c9421f4c re-quoted and readied",
+        "carried d0ab2a06 re-quoted and readied",
+        "carried bc99ecbe re-quoted and readied",
+        "carried 78815b47 re-quoted and readied",
+        "carried 5c48d0cf re-quoted and readied",
+        "carried 9cdf7d14 re-quoted and readied",
+        "carried b63a442c re-quoted and readied",
+        "carried 669a2c8d re-quoted and readied",
+        "carried 163d6643 re-quoted and readied",
+        "carried f86e454c re-quoted and readied",
+        "carried 4010278d re-quoted and readied",
+        "carried e419c174 re-quoted and readied",
+        "carried 02ad21a1 re-quoted and readied",
+        "carried 01242992 re-quoted and readied",
+        "carried d09bd386 re-quoted and readied",
+        "carried 93691858 re-quoted and readied",
+        "carried b229eea4 re-quoted and readied",
+        "carried f848f0ac re-quoted and readied",
+        "carried d79d981f re-quoted and readied",
+        "carried 4bd99d38 re-quoted and readied",
+        "carried f62fd742 re-quoted and readied",
+        "08:30: route 9fb5cc55 no eligible courier now → released",
+        "08:30: route b4349943 no eligible courier now → released",
+        "08:30: route 420e29b4 not accepted → released for the next wave",
+        "09:30: route aa229f45 no eligible courier now → released",
+        "09:30: route 9eb2bfad no eligible courier now → released",
+        "09:30: route 77d7991a no eligible courier now → released",
+        "09:30: route 97a1d8ca not accepted → released for the next wave",
+        "09:30: route b52525c1 not accepted → released for the next wave",
+        "09:30: route 1e4fdb33 no eligible courier now → released",
+        "10:30: route e136c4ae no eligible courier now → released",
+        "10:30: route 85b2fe6e no eligible courier now → released",
+        "10:30: route 0e619134 no eligible courier now → released",
+        "10:30: route 7c3861cd no eligible courier now → released",
+        "10:30: route c8ae8f65 no eligible courier now → released",
+        "10:30: route ddb45af4 no eligible courier now → released",
+        "10:30: route 748c91f2 not accepted → released for the next wave",
+        "10:30: route c533ddbe no eligible courier now → released",
+        "10:30: route cf9a5363 no eligible courier now → released",
+        "10:30: route 5a0b45dd not accepted → released for the next wave",
+        "10:30: route f6f47929 no eligible courier now → released",
+        "10:30: route 6558f235 not accepted → released for the next wave",
+        "11:30: route d6b0faba no eligible courier now → released",
+        "17:37Z on-completion: route 5d58c635 no eligible courier now → released",
+        "18:00Z on-completion: route 3242eabf no eligible courier now → released",
+        "18:00Z on-completion: route e9b9961b not accepted → released for the next wave",
+        "18:04Z on-completion: route 6e34c167 no eligible courier now → released",
+        "18:04Z on-completion: route 4515cf48 not accepted → released for the next wave",
+        "18:04Z on-completion: route 5dcf4427 no eligible courier now → released",
+        "18:04Z on-completion: route 4c870621 not accepted → released for the next wave",
+        "12:30: route 230f7654 no eligible courier now → released",
+        "12:30: route e473fd3c not accepted → released for the next wave",
+        "13:30: route b0d88a13 not accepted → released for the next wave",
+        "13:30: route e45381d3 not accepted → released for the next wave",
+        "19:48Z on-completion: route 3c2eac49 not accepted → released for the next wave",
+        "19:48Z on-completion: route 4e3b59f5 not accepted → released for the next wave",
+        "14:30: route e6d14806 no eligible courier now → released",
+        "14:30: route 6f65bd38 not accepted → released for the next wave",
+        "21:04Z on-completion: route 577ad0c0 not accepted → released for the next wave",
+        "21:05Z on-completion: route 795968b6 not accepted → released for the next wave",
+        "21:07Z on-completion: route 20055d3a not accepted → released for the next wave",
+        "21:25Z on-completion: route fdf02b14 not accepted → released for the next wave",
+        "21:25Z on-completion: route 23d2ad77 no eligible courier now → released",
+        "15:30: route 9e7c8fee not accepted → released for the next wave",
+        "15:30: route 8c0ae701 no eligible courier now → released",
+        "22:15Z on-completion: route 31848027 not accepted → released for the next wave"
+      ],
+      "errors": []
+    },
+    {
+      "day": 5,
+      "date": "2027-02-12",
+      "scenario": "technology_interruption",
+      "metrics": {
+        "requested": 64,
+        "recurring": 4,
+        "accepted": 64,
+        "rejected": 0,
+        "deferred": 37,
+        "completed": 60,
+        "on_time_pct": 96.7,
+        "failed": 5,
+        "return_rate_pct": 3.2,
+        "routes": 10,
+        "engaged_hours": 26.4,
+        "deliveries_per_engaged_hour": 2.27,
+        "loaded_miles_estimated": 276.2,
+        "empty_miles_estimated": 71.7,
+        "empty_miles_pct": 20.6,
+        "route_compensation_cents": 64598,
+        "courier_gross_cents": 64598,
+        "courier_net_est_cents": 54162,
+        "revenue_cents": 114831,
+        "variable_expense_cents": 0,
+        "platform_contribution_cents": 50233,
+        "fixed_allocation_cents": 2000,
+        "operating_profit_cents": 48233,
+        "cash_collected_cents": 0,
+        "captured_processor_cents": 98777,
+        "receivables_cents": 122823,
+        "founder_earnings_cents": 48233,
+        "founder_driving_pay_cents": 0,
+        "founder_workload_minutes_modelled": 502,
+        "manual_actions": {
+          "quote_recurring": 4,
+          "requote_carried": 35,
+          "planning_run": 8,
+          "replan_unaccepted": 36,
+          "delivery_exception": 5,
+          "recovery": 5,
+          "return_assessment": 2,
+          "intervention_worked": 25,
+          "return_billing": 3,
+          "planning_run_on_completion": 8,
+          "settlement_review": 2,
+          "intervention_escalated_again": 43,
+          "daily_close": 1
+        },
+        "interventions_opened": 66,
+        "interventions_by_source": {
+          "workflow": 48,
+          "exception": 14,
+          "outbox": 3,
+          "worker": 1
+        },
+        "interventions_by_title": {
+          "workflow: WF10 stuck at completion": 26,
+          "exception: sev3 exception incorrect_address": 8,
+          "workflow: WF02 stuck at failed": 6,
+          "exception: sev3 exception recipient_unavailable": 6,
+          "workflow: WF10 stuck at arrival": 5,
+          "workflow: WF19 stuck at exception": 5,
+          "workflow: WF02 stuck at booking": 4,
+          "outbox: Outbox events are waiting longer than the threshold": 3,
+          "workflow: WF21 stuck at escalated": 2,
+          "worker: No worker heartbeat within the threshold": 1
+        },
+        "interventions_resolved": 41,
+        "automation_success_pct": 100,
+        "recovery_success": 5,
+        "outstanding": {
+          "open_interventions": 64,
+          "open_exceptions": 19,
+          "disputes": 0,
+          "return_holds": 8
+        }
+      },
+      "checks": [
+        {
+          "name": "orders_reconcile",
+          "ok": true,
+          "failures": 0,
+          "detail": {
+            "draft": 37,
+            "closed": 8,
+            "settled": 243
+          }
+        },
+        {
+          "name": "capacity_reservations_reconcile",
+          "ok": true,
+          "failures": 0
+        },
+        {
+          "name": "custody_reconcile",
+          "ok": true,
+          "failures": 0,
+          "detail": {
+            "delivered_without_proof": 0,
+            "returned_without_handback": 0
+          }
+        },
+        {
+          "name": "journal_balanced",
+          "ok": true,
+          "failures": 0
+        },
+        {
+          "name": "trial_balance_zero",
+          "ok": true,
+          "failures": 0
+        },
+        {
+          "name": "duplicate_financial_effects",
+          "ok": true,
+          "failures": 0
+        },
+        {
+          "name": "due_jobs_processed_or_escalated",
+          "ok": true,
+          "failures": 0,
+          "detail": {
+            "pending": 0,
+            "dead_unqueued": 0,
+            "due_topics": []
+          }
+        },
+        {
+          "name": "future_jobs_scheduled",
+          "ok": true,
+          "failures": 0,
+          "detail": {
+            "schedules_due_tomorrow": 2,
+            "generated": 2
+          }
+        },
+        {
+          "name": "cases_carry_forward",
+          "ok": true,
+          "failures": 0
+        },
+        {
+          "name": "rescheduled_orders_carried",
+          "ok": true,
+          "failures": 0
+        }
+      ],
+      "daily_close": {
+        "day": "2027-02-12",
+        "failed": 5,
+        "returned": 2,
+        "delivered": 60,
+        "outbox_due": 125,
+        "reconciled": true,
+        "outbox_dead": 0,
+        "revenue_cents": 114831,
+        "open_in_flight": 0,
+        "orders_created": 62,
+        "returns_closed": 8,
+        "open_exceptions": 19,
+        "unbalanced_entries": 0,
+        "trial_balance_cents": 0,
+        "settled_without_revenue": 0
+      },
+      "notes": [
+        "carried 1d7dd640 re-quoted and readied",
+        "carried 087a589b re-quoted and readied",
+        "carried ecbbf560 re-quoted and readied",
+        "carried 68e8736d re-quoted and readied",
+        "carried 13d407ba re-quoted and readied",
+        "carried 484bd171 re-quoted and readied",
+        "carried 7722a513 re-quoted and readied",
+        "carried 13c152b5 re-quoted and readied",
+        "carried 0c463617 re-quoted and readied",
+        "carried 56563d74 re-quoted and readied",
+        "carried 70378f2a re-quoted and readied",
+        "carried c9421f4c re-quoted and readied",
+        "carried bf37ab44 re-quoted and readied",
+        "carried bf41533b re-quoted and readied",
+        "carried 02ad21a1 re-quoted and readied",
+        "carried 163d6643 re-quoted and readied",
+        "carried afd7abc6 re-quoted and readied",
+        "carried 2f552893 re-quoted and readied",
+        "carried e073756e re-quoted and readied",
+        "carried e419c174 re-quoted and readied",
+        "carried 4f4b32a8 re-quoted and readied",
+        "carried 65b57faa re-quoted and readied",
+        "carried b46e90e9 re-quoted and readied",
+        "carried 78815b47 re-quoted and readied",
+        "carried 6a8c365c re-quoted and readied",
+        "carried a3360ae0 re-quoted and readied",
+        "carried 9bfddf02 re-quoted and readied",
+        "carried 9002ca37 re-quoted and readied",
+        "carried b5822d41 re-quoted and readied",
+        "carried e96da577 re-quoted and readied",
+        "carried a63a64d1 re-quoted and readied",
+        "carried ef1283f7 re-quoted and readied",
+        "carried 4dbe8686 re-quoted and readied",
+        "carried 08b7a58f re-quoted and readied",
+        "carried 65eb7167 re-quoted and readied",
+        "08:30: route 7981e129 no eligible courier now → released",
+        "08:30: route 351b2a47 no eligible courier now → released",
+        "08:30: route 03335c6d no eligible courier now → released",
+        "08:30: route de628544 no eligible courier now → released",
+        "09:30: route 758765be no eligible courier now → released",
+        "09:30: route 94e416a5 no eligible courier now → released",
+        "09:30: route 1d685008 no eligible courier now → released",
+        "09:30: route d8de685f no eligible courier now → released",
+        "09:30: route d011c68b not accepted → released for the next wave",
+        "09:30: route cc560a0d no eligible courier now → released",
+        "courier 0401 offline from 15:34Z",
+        "worker stopped 10:00",
+        "offline sync 38d321f7 arrived_dropoff→delivered: applied",
+        "offline sync 13d407ba arrived_dropoff→delivered: applied",
+        "offline sync 5e0178d8 arrived_dropoff→delivered: applied",
+        "10:30: routing engine down → 12 route(s) planned APPROXIMATE with the outage disclosed",
+        "10:30: route 2398be99 no eligible courier now → released",
+        "10:30: route d492c610 no eligible courier now → released",
+        "10:30: route f533c912 no eligible courier now → released",
+        "10:30: route c235800a no eligible courier now → released",
+        "10:30: route 95743073 no eligible courier now → released",
+        "10:30: route 537f0c3f no eligible courier now → released",
+        "10:30: route 0ae6b3ff no eligible courier now → released",
+        "10:30: route d027ceda no eligible courier now → released",
+        "10:30: route 7ee2ac11 no eligible courier now → released",
+        "10:30: route 967488bc no eligible courier now → released",
+        "10:30: route 30b376be no eligible courier now → released",
+        "10:30: route db8d15ba not accepted → released for the next wave",
+        "11:00 HQ refresh while the worker is down: 2 item(s) opened",
+        "11:30: route c3932b92 no eligible courier now → released",
+        "17:42Z on-completion: route e4a70197 not accepted → released for the next wave",
+        "17:42Z on-completion: route 339d48fa not accepted → released for the next wave",
+        "18:00Z on-completion: route 28e5815f not accepted → released for the next wave",
+        "18:00Z on-completion: route c8256f9c no eligible courier now → released",
+        "18:00Z on-completion: route c2b4f30e not accepted → released for the next wave",
+        "18:00Z on-completion: route f0aab467 no eligible courier now → released",
+        "12:30: route 26afb518 not accepted → released for the next wave",
+        "12:30: route 30a0fc4a no eligible courier now → released",
+        "worker restarted 13:00; backlog drained",
+        "19:04Z on-completion: route 49d4bca1 not accepted → released for the next wave",
+        "19:04Z on-completion: route fed8f502 not accepted → released for the next wave",
+        "19:04Z on-completion: route 0dd9be0d no eligible courier now → released",
+        "13:30: route 86e3b473 not accepted → released for the next wave",
+        "13:30: route 6d1aabcf no eligible courier now → released"
+      ],
+      "errors": []
+    },
+    {
+      "day": 6,
+      "date": "2027-02-13",
+      "scenario": "financial_exceptions",
+      "metrics": {
+        "requested": 58,
+        "recurring": 2,
+        "accepted": 58,
+        "rejected": 0,
+        "deferred": 41,
+        "completed": 54,
+        "on_time_pct": 96.3,
+        "failed": 0,
+        "return_rate_pct": 0,
+        "routes": 10,
+        "engaged_hours": 22.17,
+        "deliveries_per_engaged_hour": 2.44,
+        "loaded_miles_estimated": 241.8,
+        "empty_miles_estimated": 57.6,
+        "empty_miles_pct": 19.2,
+        "route_compensation_cents": 54485,
+        "courier_gross_cents": 53704,
+        "courier_net_est_cents": 44722,
+        "revenue_cents": 93781,
+        "variable_expense_cents": 0,
+        "platform_contribution_cents": 40077,
+        "fixed_allocation_cents": 2000,
+        "operating_profit_cents": 38077,
+        "cash_collected_cents": 0,
+        "captured_processor_cents": 99223,
+        "receivables_cents": 117381,
+        "founder_earnings_cents": 38077,
+        "founder_driving_pay_cents": 0,
+        "founder_workload_minutes_modelled": 400,
+        "manual_actions": {
+          "quote_recurring": 2,
+          "requote_carried": 37,
+          "planning_run": 8,
+          "replan_unaccepted": 55,
+          "refund_decision": 1,
+          "dispute_case": 1,
+          "planning_run_on_completion": 9,
+          "settlement_review": 2,
+          "intervention_escalated_again": 29,
+          "provider_case": 1,
+          "intervention_worked": 20,
+          "daily_close": 1
+        },
+        "interventions_opened": 52,
+        "interventions_by_source": {
+          "workflow": 45,
+          "exception": 5,
+          "outbox": 1,
+          "provider": 1
+        },
+        "interventions_by_title": {
+          "workflow: WF10 stuck at completion": 24,
+          "workflow: WF21 stuck at escalated": 11,
+          "workflow: WF13 stuck at assessment": 6,
+          "exception: sev3 exception incorrect_address": 3,
+          "workflow: WF02 stuck at booking": 2,
+          "workflow: WF02 stuck at failed": 2,
+          "exception: sev3 exception recipient_unavailable": 2,
+          "provider: open dispute: DISPUTED": 1,
+          "outbox: Outbox events are waiting longer than the threshold": 1
+        },
+        "interventions_resolved": 28,
+        "automation_success_pct": 100,
+        "recovery_success": 0,
+        "outstanding": {
+          "open_interventions": 88,
+          "open_exceptions": 19,
+          "disputes": 1,
+          "return_holds": 8
+        }
+      },
+      "checks": [
+        {
+          "name": "orders_reconcile",
+          "ok": true,
+          "failures": 0,
+          "detail": {
+            "draft": 41,
+            "closed": 8,
+            "delivered": 1,
+            "settled": 296
+          }
+        },
+        {
+          "name": "capacity_reservations_reconcile",
+          "ok": true,
+          "failures": 0
+        },
+        {
+          "name": "custody_reconcile",
+          "ok": true,
+          "failures": 0,
+          "detail": {
+            "delivered_without_proof": 0,
+            "returned_without_handback": 0
+          }
+        },
+        {
+          "name": "journal_balanced",
+          "ok": true,
+          "failures": 0
+        },
+        {
+          "name": "trial_balance_zero",
+          "ok": true,
+          "failures": 0
+        },
+        {
+          "name": "duplicate_financial_effects",
+          "ok": true,
+          "failures": 0
+        },
+        {
+          "name": "due_jobs_processed_or_escalated",
+          "ok": true,
+          "failures": 0,
+          "detail": {
+            "pending": 0,
+            "dead_unqueued": 0,
+            "due_topics": []
+          }
+        },
+        {
+          "name": "future_jobs_scheduled",
+          "ok": true,
+          "failures": 0,
+          "detail": {
+            "schedules_due_tomorrow": 0,
+            "generated": 0
+          }
+        },
+        {
+          "name": "cases_carry_forward",
+          "ok": true,
+          "failures": 0
+        },
+        {
+          "name": "rescheduled_orders_carried",
+          "ok": true,
+          "failures": 0
+        }
+      ],
+      "daily_close": {
+        "day": "2027-02-13",
+        "failed": 0,
+        "returned": 0,
+        "delivered": 54,
+        "outbox_due": 118,
+        "reconciled": true,
+        "outbox_dead": 0,
+        "revenue_cents": 93781,
+        "open_in_flight": 0,
+        "orders_created": 56,
+        "returns_closed": 8,
+        "open_exceptions": 19,
+        "unbalanced_entries": 0,
+        "trial_balance_cents": 0,
+        "settled_without_revenue": 0
+      },
+      "notes": [
+        "carried 9822d802 re-quoted and readied",
+        "carried 1d7dd640 re-quoted and readied",
+        "carried 68e8736d re-quoted and readied",
+        "carried ecbbf560 re-quoted and readied",
+        "carried 484bd171 re-quoted and readied",
+        "carried 7722a513 re-quoted and readied",
+        "carried 13c152b5 re-quoted and readied",
+        "carried 56563d74 re-quoted and readied",
+        "carried 087a589b re-quoted and readied",
+        "carried 02ad21a1 re-quoted and readied",
+        "carried 9bfddf02 re-quoted and readied",
+        "carried 163d6643 re-quoted and readied",
+        "carried 385e5579 re-quoted and readied",
+        "carried 219c6dd4 re-quoted and readied",
+        "carried 4f4b32a8 re-quoted and readied",
+        "carried 2b83bbd8 re-quoted and readied",
+        "carried c9421f4c re-quoted and readied",
+        "carried e073756e re-quoted and readied",
+        "carried e419c174 re-quoted and readied",
+        "carried 78815b47 re-quoted and readied",
+        "carried 6a8c365c re-quoted and readied",
+        "carried a3360ae0 re-quoted and readied",
+        "carried afd7abc6 re-quoted and readied",
+        "carried 9002ca37 re-quoted and readied",
+        "carried 08b7a58f re-quoted and readied",
+        "carried bf37ab44 re-quoted and readied",
+        "carried e96da577 re-quoted and readied",
+        "carried a597450b re-quoted and readied",
+        "carried e0279542 re-quoted and readied",
+        "carried 22aeae23 re-quoted and readied",
+        "carried 7ff5027d re-quoted and readied",
+        "carried cad369b4 re-quoted and readied",
+        "carried 10354fe9 re-quoted and readied",
+        "carried 69da3c73 re-quoted and readied",
+        "carried 44769f66 re-quoted and readied",
+        "carried e8907c1b re-quoted and readied",
+        "carried 9846ef8a re-quoted and readied",
+        "delayed payment: intent a5df0d5c left authorized-only (provider delay)",
+        "callbacks out of order then duplicated: first parked, replay duplicate",
+        "08:30: route e1d1131d no eligible courier now → released",
+        "08:30: route b9b87e44 no eligible courier now → released",
+        "08:30: route 8505748f no eligible courier now → released",
+        "08:30: route 49fbd704 no eligible courier now → released",
+        "08:30: route ea4507bc no eligible courier now → released",
+        "refund 500¢ (sent twice, applied once); dispute opened on 1c85702c",
+        "09:30: route 0f2fa439 no eligible courier now → released",
+        "09:30: route 19a23ab6 no eligible courier now → released",
+        "09:30: route 7acaf284 no eligible courier now → released",
+        "09:30: route 1619b2c8 no eligible courier now → released",
+        "09:30: route 4f40bd66 no eligible courier now → released",
+        "09:30: route 6695b2af no eligible courier now → released",
+        "10:30: route c5422466 no eligible courier now → released",
+        "10:30: route 212a24d6 no eligible courier now → released",
+        "10:30: route b556592d no eligible courier now → released",
+        "10:30: route 05f03bd6 no eligible courier now → released",
+        "10:30: route 14a5288a no eligible courier now → released",
+        "10:30: route dd66eebb no eligible courier now → released",
+        "10:30: route 22a8da43 no eligible courier now → released",
+        "10:30: route 05035760 no eligible courier now → released",
+        "10:30: route 12d9841d no eligible courier now → released",
+        "10:30: route a80489fa no eligible courier now → released",
+        "10:30: route 7824d7f4 no eligible courier now → released",
+        "10:30: route 57939c9c no eligible courier now → released",
+        "10:30: route 283be750 no eligible courier now → released",
+        "10:30: route 66aa7c73 no eligible courier now → released",
+        "10:30: route 50b43c22 no eligible courier now → released",
+        "10:30: route 1734ee80 no eligible courier now → released",
+        "10:30: route 7f4f4083 not accepted → released for the next wave",
+        "16:39Z on-completion: route 83af68db no eligible courier now → released",
+        "16:39Z on-completion: route fa00da29 no eligible courier now → released",
+        "16:39Z on-completion: route aeffda99 no eligible courier now → released",
+        "16:39Z on-completion: route 7afd4f89 no eligible courier now → released",
+        "16:39Z on-completion: route 0d344096 no eligible courier now → released",
+        "16:39Z on-completion: route 9aba8afd no eligible courier now → released",
+        "16:39Z on-completion: route f4c5f5cd no eligible courier now → released",
+        "16:39Z on-completion: route 07d277d8 no eligible courier now → released",
+        "16:39Z on-completion: route a27ab950 no eligible courier now → released",
+        "16:39Z on-completion: route 41bb2c9a no eligible courier now → released",
+        "16:39Z on-completion: route 7eaf2030 no eligible courier now → released",
+        "16:39Z on-completion: route a723ba03 no eligible courier now → released",
+        "16:39Z on-completion: route e1009b1f no eligible courier now → released",
+        "16:39Z on-completion: route e50b9f36 no eligible courier now → released",
+        "16:39Z on-completion: route 6c51334b no eligible courier now → released",
+        "16:39Z on-completion: route 51094b4f no eligible courier now → released",
+        "16:39Z on-completion: route 65030a15 no eligible courier now → released",
+        "16:39Z on-completion: route 1a8aa5ac no eligible courier now → released",
+        "16:39Z on-completion: route 65ad8277 no eligible courier now → released",
+        "16:39Z on-completion: route a4942a2d no eligible courier now → released",
+        "11:30: route a8964556 no eligible courier now → released",
+        "11:30: route 64ebd865 not accepted → released for the next wave",
+        "17:43Z on-completion: route b17d79f1 not accepted → released for the next wave",
+        "17:48Z on-completion: route 1b43be8e not accepted → released for the next wave",
+        "12:30: route f67ee38d no eligible courier now → released",
+        "19:01Z on-completion: route aff749f4 no eligible courier now → released",
+        "settlement missed for 22aeae23 (recovered from the queue)",
+        "13:30: route da37a585 no eligible courier now → released"
+      ],
+      "errors": []
+    },
+    {
+      "day": 7,
+      "date": "2027-02-14",
+      "scenario": "peak_and_weekly_close",
+      "metrics": {
+        "requested": 68,
+        "recurring": 0,
+        "accepted": 68,
+        "rejected": 0,
+        "deferred": 0,
+        "completed": 54,
+        "on_time_pct": 94.4,
+        "failed": 0,
+        "return_rate_pct": 0,
+        "routes": 9,
+        "engaged_hours": 23.33,
+        "deliveries_per_engaged_hour": 2.31,
+        "loaded_miles_estimated": 238.7,
+        "empty_miles_estimated": 62.7,
+        "empty_miles_pct": 20.8,
+        "route_compensation_cents": 56830,
+        "courier_gross_cents": 57611,
+        "courier_net_est_cents": 48569,
+        "revenue_cents": 100378,
+        "variable_expense_cents": 0,
+        "platform_contribution_cents": 42767,
+        "fixed_allocation_cents": 2000,
+        "operating_profit_cents": 40767,
+        "cash_collected_cents": 163713,
+        "captured_processor_cents": 0,
+        "receivables_cents": 111867,
+        "founder_earnings_cents": 40767,
+        "founder_driving_pay_cents": 0,
+        "founder_workload_minutes_modelled": 482,
+        "manual_actions": {
+          "requote_carried": 41,
+          "planning_run": 8,
+          "replan_unaccepted": 67,
+          "planning_run_on_completion": 9,
+          "settlement_review": 2,
+          "provider_case": 1,
+          "intervention_escalated_again": 7,
+          "recovery": 1,
+          "intervention_worked": 17,
+          "dispute_case": 1,
+          "weekly_reconciliation": 1,
+          "daily_close": 1,
+          "payout_approval": 33
+        },
+        "interventions_opened": 32,
+        "interventions_by_source": {
+          "workflow": 27,
+          "outbox": 4,
+          "settlement": 1
+        },
+        "interventions_by_title": {
+          "workflow: WF10 stuck at completion": 22,
+          "outbox: Outbox events are waiting longer than the threshold": 4,
+          "workflow: WF13 stuck at assessment": 2,
+          "workflow: WF21 stuck at escalated": 2,
+          "settlement: Delivered order not settled": 1,
+          "workflow: WF02 stuck at delivery": 1
+        },
+        "interventions_resolved": 30,
+        "automation_success_pct": 100,
+        "recovery_success": 1,
+        "outstanding": {
+          "open_interventions": 90,
+          "open_exceptions": 74,
+          "disputes": 0,
+          "return_holds": 8
+        }
+      },
+      "checks": [
+        {
+          "name": "orders_reconcile",
+          "ok": true,
+          "failures": 0,
+          "detail": {
+            "closed": 8,
+            "ready_for_pickup": 55,
+            "settled": 351
+          }
+        },
+        {
+          "name": "capacity_reservations_reconcile",
+          "ok": true,
+          "failures": 0
+        },
+        {
+          "name": "custody_reconcile",
+          "ok": true,
+          "failures": 0,
+          "detail": {
+            "delivered_without_proof": 0,
+            "returned_without_handback": 0
+          }
+        },
+        {
+          "name": "journal_balanced",
+          "ok": true,
+          "failures": 0
+        },
+        {
+          "name": "trial_balance_zero",
+          "ok": true,
+          "failures": 0
+        },
+        {
+          "name": "duplicate_financial_effects",
+          "ok": true,
+          "failures": 0
+        },
+        {
+          "name": "due_jobs_processed_or_escalated",
+          "ok": true,
+          "failures": 0,
+          "detail": {
+            "pending": 0,
+            "dead_unqueued": 0,
+            "due_topics": []
+          }
+        },
+        {
+          "name": "cases_carry_forward",
+          "ok": true,
+          "failures": 0
+        },
+        {
+          "name": "rescheduled_orders_carried",
+          "ok": true,
+          "failures": 0
+        }
+      ],
+      "daily_close": {
+        "day": "2027-02-14",
+        "failed": 0,
+        "returned": 0,
+        "delivered": 54,
+        "outbox_due": 130,
+        "reconciled": true,
+        "outbox_dead": 0,
+        "revenue_cents": 100378,
+        "open_in_flight": 0,
+        "orders_created": 72,
+        "returns_closed": 8,
+        "open_exceptions": 74,
+        "unbalanced_entries": 0,
+        "trial_balance_cents": 0,
+        "settled_without_revenue": 0
+      },
+      "notes": [
+        "carried e96da577 re-quoted and readied",
+        "carried 3195267c re-quoted and readied",
+        "carried cefe58ee re-quoted and readied",
+        "carried e419c174 re-quoted and readied",
+        "carried 5025d9b8 re-quoted and readied",
+        "carried ecbbf560 re-quoted and readied",
+        "carried afd7abc6 re-quoted and readied",
+        "carried 0730e60a re-quoted and readied",
+        "carried d285b6ac re-quoted and readied",
+        "carried 9822d802 re-quoted and readied",
+        "carried 1d7dd640 re-quoted and readied",
+        "carried 3cabc48a re-quoted and readied",
+        "carried 68e8736d re-quoted and readied",
+        "carried 78815b47 re-quoted and readied",
+        "carried 484bd171 re-quoted and readied",
+        "carried 7722a513 re-quoted and readied",
+        "carried a16c3083 re-quoted and readied",
+        "carried 13c152b5 re-quoted and readied",
+        "carried 34a4792b re-quoted and readied",
+        "carried 9002ca37 re-quoted and readied",
+        "carried 56563d74 re-quoted and readied",
+        "carried 087a589b re-quoted and readied",
+        "carried bf37ab44 re-quoted and readied",
+        "carried 9ae67e98 re-quoted and readied",
+        "carried 54b1e55f re-quoted and readied",
+        "carried 02ad21a1 re-quoted and readied",
+        "carried 219c6dd4 re-quoted and readied",
+        "carried fd574803 re-quoted and readied",
+        "carried 163d6643 re-quoted and readied",
+        "carried c9421f4c re-quoted and readied",
+        "carried 385e5579 re-quoted and readied",
+        "carried 5f076025 re-quoted and readied",
+        "carried 2b83bbd8 re-quoted and readied",
+        "carried a3360ae0 re-quoted and readied",
+        "carried 4f4b32a8 re-quoted and readied",
+        "carried e073756e re-quoted and readied",
+        "carried a597450b re-quoted and readied",
+        "carried 6a8c365c re-quoted and readied",
+        "carried 7ff5027d re-quoted and readied",
+        "carried 0e4e7698 re-quoted and readied",
+        "carried e17bc641 re-quoted and readied",
+        "08:30: route cf0afebc no eligible courier now → released",
+        "08:30: route b744cf01 no eligible courier now → released",
+        "08:30: route bb86ef98 no eligible courier now → released",
+        "08:30: route 87f52d89 no eligible courier now → released",
+        "08:30: route 5ddcb4d9 no eligible courier now → released",
+        "08:30: route eebe6f04 no eligible courier now → released",
+        "09:30: route 63963f4b no eligible courier now → released",
+        "09:30: route 3a0a2216 no eligible courier now → released",
+        "09:30: route 0c30350d no eligible courier now → released",
+        "09:30: route 2c075428 no eligible courier now → released",
+        "09:30: route 0f1264a5 no eligible courier now → released",
+        "09:30: route 5f0ac60e no eligible courier now → released",
+        "09:30: route 6f1b4320 not accepted → released for the next wave",
+        "09:30: route 7177430b no eligible courier now → released",
+        "10:30: route 8aa8fc6d no eligible courier now → released",
+        "10:30: route b01016e8 no eligible courier now → released",
+        "10:30: route 02f4d837 no eligible courier now → released",
+        "10:30: route 08afb886 no eligible courier now → released",
+        "10:30: route f31b6ffc not accepted → released for the next wave",
+        "10:30: route c8302750 no eligible courier now → released",
+        "10:30: route 524078d8 no eligible courier now → released",
+        "10:30: route 7730ebef no eligible courier now → released",
+        "10:30: route f001d48a no eligible courier now → released",
+        "10:30: route 5902cf17 no eligible courier now → released",
+        "10:30: route d5bde0de no eligible courier now → released",
+        "10:30: route 39126b7e no eligible courier now → released",
+        "10:30: route 6efce4ce no eligible courier now → released",
+        "10:30: route e6551d6b no eligible courier now → released",
+        "10:30: route 3b9042aa no eligible courier now → released",
+        "10:30: route 4b5035e3 no eligible courier now → released",
+        "10:30: route 62326c6c no eligible courier now → released",
+        "10:30: route fceed66f no eligible courier now → released",
+        "11:30: route d14be0e0 not accepted → released for the next wave",
+        "11:30: route 8442c8f5 not accepted → released for the next wave",
+        "11:30: route 87781028 no eligible courier now → released",
+        "18:02Z on-completion: route f67d1d54 not accepted → released for the next wave",
+        "18:02Z on-completion: route d94eba71 not accepted → released for the next wave",
+        "18:02Z on-completion: route 343fecf1 no eligible courier now → released",
+        "18:03Z on-completion: route 6ebe84c5 not accepted → released for the next wave",
+        "18:03Z on-completion: route 147f5c31 not accepted → released for the next wave",
+        "18:03Z on-completion: route d5b51d27 not accepted → released for the next wave",
+        "18:04Z on-completion: route c625b0a8 not accepted → released for the next wave",
+        "18:04Z on-completion: route 3fea9dab not accepted → released for the next wave",
+        "18:04Z on-completion: route 8f2744cc no eligible courier now → released",
+        "18:04Z on-completion: route 9e402bee no eligible courier now → released",
+        "12:30: route 7e8b49e5 not accepted → released for the next wave",
+        "12:30: route f1326cc1 not accepted → released for the next wave",
+        "18:54Z on-completion: route 2547ed6c not accepted → released for the next wave",
+        "18:54Z on-completion: route e7af3b72 not accepted → released for the next wave",
+        "18:54Z on-completion: route 5568913d not accepted → released for the next wave",
+        "13:30: route 5539758b no eligible courier now → released",
+        "20:04Z on-completion: route 8d53eff5 no eligible courier now → released",
+        "20:04Z on-completion: route d9b0e9e4 no eligible courier now → released",
+        "14:30: route 8a6d34cd no eligible courier now → released",
+        "14:30: route 1a966524 no eligible courier now → released",
+        "20:44Z on-completion: route 7cca5713 no eligible courier now → released",
+        "20:44Z on-completion: route 170a9b54 no eligible courier now → released",
+        "20:58Z on-completion: route 2dd22976 no eligible courier now → released",
+        "20:58Z on-completion: route 3d8292d0 no eligible courier now → released",
+        "21:00Z on-completion: route 5ad46c36 no eligible courier now → released",
+        "21:00Z on-completion: route 103880c6 no eligible courier now → released",
+        "15:30: route d1b86899 no eligible courier now → released",
+        "15:30: route eefbb3cf no eligible courier now → released",
+        "15:30: route 0ebe9345 no eligible courier now → released",
+        "21:32Z on-completion: route 6b7389c7 no eligible courier now → released",
+        "21:32Z on-completion: route b931440b no eligible courier now → released",
+        "21:32Z on-completion: route 66ce0f2e no eligible courier now → released",
+        "weekly payouts: 33 approved and settled through simulated provider callbacks"
+      ],
+      "errors": []
+    }
+  ],
+  "weekly_close": {
+    "founder_briefing": {
+      "day": "2027-02-14",
+      "agents": {
+        "killed": 0,
+        "escalations_pending": 29
+      },
+      "orders": {
+        "on_hold": 0,
+        "in_flight": 0,
+        "created_today": 68,
+        "delivered_today": 54,
+        "awaiting_planning": 55,
+        "held_for_economics": 0
+      },
+      "targets": {
+        "min_cash_reserve_cents": 500000,
+        "monthly_income_target_cents": 650000
+      },
+      "couriers": {
+        "eligible": 6,
+        "available_today": 5
+      },
+      "dispatch": {
+        "offers_open": 0,
+        "routes_unassigned": 0,
+        "offers_expiring_30m": 0
+      },
+      "pipeline": {},
+      "readiness": {
+        "NOT_TESTED": 50
+      },
+      "data_label": "simulated_ledger",
+      "exceptions": {
+        "breaching_sla": 19,
+        "open_by_severity": {
+          "sev3": 74
+        }
+      },
+      "methodology": {
+        "source": "live database records only; no demonstration fallback",
+        "revenue": "credits to 4000 less debits to 4100 posted in the America/Chicago day/month",
+        "contribution": "revenue - courier_comp - processing_and_insurance; computed client-side from these fields",
+        "courier_comp": "debits to 5000 (accrued at settlement); tips excluded (2300)",
+        "operating_profit_mtd": "MTD contribution - active fixed costs (full month, not prorated)"
+      },
+      "finance_mtd_cents": {
+        "revenue": 652345,
+        "courier_comp": 376765,
+        "fixed_costs_monthly": 56000,
+        "processing_and_insurance": 0,
+        "courier_payable_outstanding": 0
+      },
+      "finance_today_cents": {
+        "revenue": 100378,
+        "courier_comp": 57611,
+        "processing_and_insurance": 0
+      }
+    },
+    "next_week_recurring": [
+      {
+        "on_date": "2027-02-15",
+        "n": 4
+      }
+    ],
+    "payout_instructions": [
+      {
+        "status": "PAID",
+        "n": 33
+      }
+    ]
+  }
+}

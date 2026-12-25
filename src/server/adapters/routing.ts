@@ -21,6 +21,8 @@ export interface RouteEstimate {
   uncertaintyPct: number; // +/- expected error band of the distance figure
   fallbackReason?: string;
   period: "peak" | "off_peak";
+  /** Road-network adapters: the largest distance (m) any input point had to move to reach the network. */
+  maxSnapMeters?: number;
 }
 
 export interface RoutingProvider { readonly id: string; route(points: LatLng[], departAt?: Date): Promise<RouteEstimate> }
@@ -63,7 +65,7 @@ type Fetch = typeof fetch;
 export class OsrmRouting implements RoutingProvider {
   readonly id: string;
   private failures = 0; private openUntil = 0;
-  constructor(private baseUrl: string, private opts: { timeoutMs?: number; fetchImpl?: Fetch; breakerThreshold?: number; breakerMs?: number } = {}) {
+  constructor(private baseUrl: string, private opts: { timeoutMs?: number; fetchImpl?: Fetch; breakerThreshold?: number; breakerMs?: number; maxSnapMeters?: number } = {}) {
     this.id = `osrm:${baseUrl.replace(/\/+$/, "")}`;
   }
   async route(points: LatLng[], departAt = new Date()): Promise<RouteEstimate> {
@@ -76,16 +78,23 @@ export class OsrmRouting implements RoutingProvider {
     try {
       const res = await (this.opts.fetchImpl ?? fetch)(url, { signal: ctl.signal, headers: { accept: "application/json" } });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const body = (await res.json()) as { code?: string; routes?: { distance: number; duration: number }[]; message?: string };
+      const body = (await res.json()) as { code?: string; routes?: { distance: number; duration: number }[]; waypoints?: { distance?: number }[]; message?: string };
       if (body.code !== "Ok" || !body.routes?.length) throw new Error(`OSRM ${body.code ?? "error"}${body.message ? `: ${body.message}` : ""}`);
       const r = body.routes[0]!;
       if (!(r.distance >= 0) || !(r.duration >= 0)) throw new Error("OSRM returned invalid distance/duration");
       this.failures = 0;
+      // B60: OSRM snaps every point to the nearest road, however far. A point off the loaded network (outside the
+      // extract, or a bad geocode) still returns "Ok" with a confident distance, so a far snap is not a road measurement.
+      const snaps = (body.waypoints ?? []).map((w) => w.distance ?? Number.NaN);
+      const maxSnap = Math.max(...snaps);
+      const limit = this.opts.maxSnapMeters ?? 250;
+      if (snaps.length !== points.length || !(maxSnap >= 0)) return unavailable(this.id, "OSRM response has no snap distances", period);
+      if (maxSnap > limit) return { ...unavailable(this.id, `a point is ${Math.round(maxSnap)} m from the road network (limit ${limit} m)`, period), maxSnapMeters: Math.round(maxSnap) };
       const freeFlow = r.duration / 60;
       const congestion = period === "peak" ? SPEED_PROFILE_MPH.off_peak / SPEED_PROFILE_MPH.peak : 1;
       return { distanceMiles: Math.round((r.distance / 1609.344) * 100) / 100, durationMinutes: Math.ceil(freeFlow * congestion), source: this.id,
         computedAt: new Date().toISOString(), distanceQuality: "ROAD_NETWORK_LOCAL", durationQuality: "APPROXIMATE", providerStatus: "ok",
-        uncertaintyPct: 5, period, ...(congestion !== 1 ? { fallbackReason: `free-flow duration x${congestion.toFixed(2)} peak assumption (no live traffic)` } : {}) };
+        uncertaintyPct: 5, period, maxSnapMeters: Math.round(maxSnap), ...(congestion !== 1 ? { fallbackReason: `free-flow duration x${congestion.toFixed(2)} peak assumption (no live traffic)` } : {}) };
     } catch (e) {
       if (++this.failures >= (this.opts.breakerThreshold ?? 3)) this.openUntil = Date.now() + (this.opts.breakerMs ?? 60_000);
       const timedOut = (e as Error).name === "AbortError";
@@ -109,7 +118,7 @@ export class FallbackRouting implements RoutingProvider {
 export function routingFromEnv(env: Record<string, string | undefined> = process.env, detourBps = 13000, fetchImpl?: Fetch): RoutingProvider {
   const approx = new ApproximateRouting(detourBps);
   if (!env.OSRM_URL) return approx;
-  return new FallbackRouting(new OsrmRouting(env.OSRM_URL, { fetchImpl, timeoutMs: Number(env.OSRM_TIMEOUT_MS ?? 2500) }), approx);
+  return new FallbackRouting(new OsrmRouting(env.OSRM_URL, { fetchImpl, timeoutMs: Number(env.OSRM_TIMEOUT_MS ?? 2500), maxSnapMeters: Number(env.OSRM_MAX_SNAP_METERS ?? 250) }), approx);
 }
 
 // ------------------------------------------------------------------------------------------------ geocoding

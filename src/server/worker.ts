@@ -1,6 +1,8 @@
 import { closePool, withService, type Q } from "./db";
 import { withCorrelation } from "./context";
 import { runGovernedAgent } from "./services/agents";
+import { loadPolicies, rankRoute } from "./services/operations";
+import { assessProspectPricing, followupDraft } from "@/domains/commercial/pipeline";
 import { deliverPending } from "./services/notifications";
 import { hostname } from "node:os";
 import { log } from "./log";
@@ -23,8 +25,16 @@ const STATUS_COPY: Record<string, string> = {
 export const handlers: Record<string, (q: Q, e: OutboxEvent) => Promise<string>> = {
   async "order.status_changed"(q, e) {
     const to = String(e.payload.to_status ?? e.payload.to ?? "");
+    let atlas = "";
+    if (to === "ready_for_pickup" && e.aggregate_id) {
+      // B64 ATLAS (ORDER_CREATED): an order became plannable -> propose a planning run for the ready backlog
+      const [b] = await q<{ ready: number; unplanned: number }>(
+        "select count(*)::int ready, count(*) filter (where route_id is null)::int unplanned from public.delivery_orders where status = 'ready_for_pickup' and organization_id = $1", [e.organization_id]);
+      const run = await runGovernedAgent(q, "ATLAS", { organizationId: e.organization_id, trigger: e.topic, input: { readyOrders: b!.unplanned, readyTotal: b!.ready, order: e.aggregate_id } }, { eventType: "ORDER_CREATED" });
+      atlas = ` · ATLAS ${run.status}`;
+    }
     const body = STATUS_COPY[to];
-    if (!body || !e.aggregate_id) return "no notification for status";
+    if (!body || !e.aggregate_id) return `no notification for status${atlas}`;
     const [o] = await q<{ requested_by: string; customer_user_id: string | null; organization_id: string }>(
       "select requested_by, customer_user_id, organization_id from public.delivery_orders where id = $1", [e.aggregate_id]);
     if (!o) return "order gone";
@@ -32,23 +42,89 @@ export const handlers: Record<string, (q: Q, e: OutboxEvent) => Promise<string>>
     await q("select public.capture_notification($1)", [JSON.stringify({ organization_id: o.organization_id, recipient_user_id: recipient, category: "transactional",
       channel: "in_app", template: `order.${to}`, subject: `Order ${e.aggregate_id.slice(0, 8)}: ${to.replace("_", " ")}`, body, order_id: e.aggregate_id,
       source_topic: e.topic, dedupe_key: `outbox:${e.id}:in_app` })]);
-    return `captured ${to}`;
+    return `captured ${to}${atlas}`;
   },
   async "exception.opened"(q, e) {
-    const run = await runGovernedAgent(q, "CLARA", { organizationId: e.organization_id, trigger: "exception.opened", input: { kind: e.payload.kind, orderRef: e.aggregate_id?.slice(0, 8) } });
+    const run = await runGovernedAgent(q, "CLARA", { organizationId: e.organization_id, trigger: "exception.opened", input: { kind: e.payload.kind, orderRef: e.aggregate_id?.slice(0, 8) } }, { eventType: "CUSTOMER_ISSUE" });
     return `CLARA ${run.status}`;
   },
   async "prospect.created"(q, e) {
     const run = await runGovernedAgent(q, "NEXUS", { organizationId: e.organization_id, trigger: "prospect.created",
-      input: { prospects: [{ id: e.aggregate_id, stage: "lead", daysSinceTouch: 5 }] } });
+      input: { prospects: [{ id: e.aggregate_id, stage: "lead", daysSinceTouch: 5 }] } }, { eventType: "MERCHANT_INTEREST_RECEIVED" });
     return `NEXUS ${run.status}`;
+  },
+  // B67 merchant pipeline: the DB derives the stage and creates the work items; this subscriber adds what needs the TS engines
+  async "prospect.pipeline_changed"(q, e) {
+    const to = String(e.payload.to ?? "");
+    if (!e.aggregate_id || !["INTEREST_RECEIVED", "QUALIFIED", "AT_RISK"].includes(to)) return `no automation for ${to}`;
+    const [p] = await q<{ business_name: string; consent_to_contact: boolean; est_daily_orders: number | null; category: string | null; pipeline_stage: string }>(
+      "select business_name, consent_to_contact, est_daily_orders, category, pipeline_stage from public.merchant_prospects where id = $1", [e.aggregate_id]);
+    if (!p) return "prospect gone";
+    if (to === "QUALIFIED") {
+      const { pricing, compensation } = await loadPolicies(q);
+      const a = assessProspectPricing({ estDailyOrders: p.est_daily_orders, category: p.category }, pricing, compensation);
+      const [r] = await q<{ r: string }>("select public.record_pricing_assessment($1, $2) r", [e.aggregate_id, JSON.stringify(a)]);
+      return `pricing assessment ${r!.r} (${a.recommendation})`;
+    }
+    const d = followupDraft({ businessName: p.business_name, consent: p.consent_to_contact, reason: to === "AT_RISK" ? "at_risk" : "interest" });
+    const [r] = await q<{ r: string }>("select public.record_followup_draft($1, $2, $3, $4) r", [e.aggregate_id, to === "AT_RISK" ? "at_risk" : "interest", d.subject, d.body]);
+    return `follow-up draft ${r!.r}`;
+  },
+  // B64 RELAY (DISPATCH_TIMEOUT): an offer was rejected or expired -> re-rank with the dispatch engine and recommend
+  async "offer.rejected"(q, e) { return relay(q, e); },
+  async "offer.expired"(q, e) { return relay(q, e); },
+  // B64 PULSE (CAPACITY_SHORTAGE): nobody eligible for a route -> forecast demand from the last 28 days of orders
+  async "capacity.shortage"(q, e) {
+    const history = await q<{ date: string; zone: string; orders: number }>(
+      `select (created_at at time zone 'America/Chicago')::date::text date, dropoff_postal_code zone, count(*)::int orders
+         from public.delivery_orders where created_at > now() - interval '28 days' group by 1, 2 order by 1`);
+    const run = await runGovernedAgent(q, "PULSE", { organizationId: e.organization_id, trigger: e.topic, input: { history, route: e.aggregate_id, shortage: e.payload } }, { eventType: "CAPACITY_SHORTAGE" });
+    return `PULSE ${run.status}`;
+  },
+  // B64 GUARDIAN (POLICY_EXCEPTION): route economics refused or deferred dispatch -> policy review
+  async "route.economics_rejected"(q, e) { return guardian(q, e); },
+  async "route.economics_deferred"(q, e) { return guardian(q, e); },
+  // B61: an order cancelled on a committed route left contribution below minimum; courier pay stays guaranteed
+  async "route.contribution_shortfall"(q, e) { return guardian(q, e); },
+  // B64 FINN (RECONCILIATION_DIFFERENCE)
+  async "finance.reconciliation_difference"(q, e) {
+    const p = e.payload as { trial_balance_cents?: number; unbalanced_entries?: number; settled_without_revenue?: number };
+    const run = await runGovernedAgent(q, "FINN", { organizationId: e.organization_id, trigger: e.topic,
+      input: { trialBalanceCents: Number(p.trial_balance_cents ?? 0), unbalancedEntries: Number(p.unbalanced_entries ?? 0), settledWithoutRevenue: Number(p.settled_without_revenue ?? 0), source: e.aggregate_id } },
+      { eventType: "RECONCILIATION_DIFFERENCE" });
+    return `FINN ${run.status}`;
+  },
+  // B64 SAGE (DAILY_OPERATIONS_CLOSED): the founder briefing is built from the recorded close metrics only
+  async "operations.day_closed"(q, e) {
+    const run = await runGovernedAgent(q, "SAGE", { organizationId: e.organization_id, trigger: e.topic, input: e.payload }, { eventType: "DAILY_OPERATIONS_CLOSED" });
+    return `SAGE ${run.status}`;
   },
   async "feedback.negative"(q, e) {
     if (!e.aggregate_id) return "no order";
-    await q("select public.open_exception('late_delivery', $1, $2, 'sev3')", [e.aggregate_id, `negative customer feedback (rating ${e.payload.rating})`]).catch(() => {});
-    return "exception requested";
+    // B57: idempotent by an explicit check (one active exception per order and kind); any other failure propagates, so the
+    // event retries and dead-letters visibly instead of completing with no exception (it used to swallow every error).
+    const open = await q<{ id: string }>("select id::text from public.exceptions where order_id = $1 and kind = 'late_delivery' and status in ('open','acknowledged')", [e.aggregate_id]);
+    if (open[0]) return `exception already open ${open[0].id}`;
+    const [{ id }] = await q<{ id: string }>("select public.open_exception('late_delivery', $1, $2, 'sev3')::text id", [e.aggregate_id, `negative customer feedback (rating ${e.payload.rating})`]) as [{ id: string }];
+    return `exception opened ${id}`;
   },
 };
+
+async function relay(q: Q, e: OutboxEvent) {
+  if (!e.aggregate_id) return "no route";
+  const [r] = await q<{ status: string }>("select status from public.routes where id = $1", [e.aggregate_id]);
+  if (!r || !["planned", "offered"].includes(r.status)) return `route ${r?.status ?? "gone"}: nothing to re-rank`;
+  const ranked = await rankRoute(q, e.aggregate_id);
+  const run = await runGovernedAgent(q, "RELAY", { organizationId: e.organization_id, trigger: e.topic,
+    input: { route: e.aggregate_id, ranked: ranked.map((x) => ({ userId: x.userId, eligible: x.eligible, score: x.score })) } }, { eventType: "DISPATCH_TIMEOUT" });
+  return `RELAY ${run.status}`;
+}
+
+async function guardian(q: Q, e: OutboxEvent) {
+  const run = await runGovernedAgent(q, "GUARDIAN", { organizationId: e.organization_id, trigger: e.topic,
+    input: { proposedAction: `policy.${e.topic.replace("route.", "")}`, route: e.aggregate_id, detail: e.payload } }, { eventType: "POLICY_EXCEPTION" });
+  return `GUARDIAN ${run.status}`;
+}
 
 function handlerFor(topic: string) {
   if (handlers[topic]) return handlers[topic];
@@ -98,6 +174,12 @@ export async function handleClaimed(events: OutboxEvent[], workerId: string | nu
 /** One worker tick: process the outbox, deliver captured notifications, report a heartbeat, evaluate alerts. */
 export async function tick(workerId: string, opts: { evaluate?: boolean } = {}) {
   const r = await processBatch(20, workerId).catch((e: unknown) => { log.error("outbox batch failed", { worker: workerId, error: (e as Error).message }); return { done: 0, failed: 0, skipped: 0, released: 0 }; });
+  // B64/B65 timer: offers past their expiry are expired every tick (was only an ops button), emitting offer.expired -> RELAY
+  await withService(null, (q) => q("select public.expire_offers()")).catch((e: unknown) => log.error("offer expiry failed", { worker: workerId, error: (e as Error).message }));
+  // B67 timer: recurring schedules generate the next local day(s); idempotent per schedule and date, so every tick is safe
+  await withService(null, (q) => q("select public.generate_due_recurring_orders()")).catch((e: unknown) => log.error("recurring generation failed", { worker: workerId, error: (e as Error).message }));
+  // B67 timer: lifecycle stages that depend on time or on facts outside the prospect row (AT_RISK, INACTIVE, activation)
+  await withService(null, (q) => q("select public.pipeline_sweep()")).catch((e: unknown) => log.error("pipeline sweep failed", { worker: workerId, error: (e as Error).message }));
   await withService(null, (q) => deliverPending(q)).catch((e: unknown) => log.error("notification delivery failed", { worker: workerId, error: (e as Error).message }));
   await withService(null, (q) => q("select public.worker_heartbeat($1, $2, $3, $4)", [workerId, r.done, r.failed, appVersion()]));
   type Alerts = { raised: number; resolved: number; active: string[] };
@@ -114,10 +196,17 @@ export async function tick(workerId: string, opts: { evaluate?: boolean } = {}) 
     ? await withService(null, (q) => q<{ p: { outbox_done: number; rate_limit_buckets: number; worker_heartbeats: number } }>("select app_private.prune_operational() p")).then((x) => x[0]!.p).catch((e: unknown) => {
         log.error("operational pruning failed", { worker: workerId, error: (e as Error).message }); return null; })
     : null;
+  // B68: the intervention queue (staff can also refresh it from the founder page, so a stopped worker is still noticed)
+  type Iv = { opened: number; auto_resolved: number; escalated: number; active: number };
+  const interventions: Iv | null = opts.evaluate
+    ? await withService(null, (q) => q<{ r: Iv }>("select public.refresh_interventions() r")).then((x) => x[0]!.r).catch((e: unknown) => {
+        log.error("intervention refresh failed", { worker: workerId, error: (e as Error).message }); return null; })
+    : null;
+  if (interventions && interventions.opened + interventions.escalated > 0) log.warn("interventions", { worker: workerId, ...interventions });
   if (pruned && pruned.outbox_done + pruned.rate_limit_buckets + pruned.worker_heartbeats > 0) log.info("operational pruning", { worker: workerId, ...pruned });
   if (retention?.runId) log.info("retention sweep", { worker: workerId, candidates: retention.candidates, purged: retention.purged.length, failed: retention.failures.length });
   if (r.done + r.failed > 0 || (alerts && alerts.raised + alerts.resolved > 0)) log.info("worker tick", { worker: workerId, ...r, alerts });
-  return { ...r, alerts, retention, pruned };
+  return { ...r, alerts, retention, pruned, interventions };
 }
 
 /**

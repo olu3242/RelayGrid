@@ -1,0 +1,76 @@
+{
+  "generated_by": "tests/integration/wave-g-provider-callbacks.test.ts",
+  "provider": "simulated (no live payment or payout)",
+  "environment": "local disposable database",
+  "cases": {
+    "duplicate": {
+      "first": "applied",
+      "second": "duplicate",
+      "processor_receivable_cents": 2000
+    },
+    "out_of_order": {
+      "early": "parked",
+      "after_predecessor": {
+        "received": true,
+        "state": "CAPTURED",
+        "status": "applied",
+        "replayed": 1
+      }
+    },
+    "delayed": {
+      "stale_signature": 400,
+      "after_reconciliation": "mismatch"
+    },
+    "failed_payment": {
+      "state": "FAILED",
+      "later_capture": "mismatch",
+      "journal_entries": 0
+    },
+    "unknown_state": {
+      "received": true,
+      "state": "AUTHORIZED",
+      "reason": "unknown provider state SETTLING",
+      "status": "rejected"
+    },
+    "refunds": {
+      "partials": [
+        500,
+        700
+      ],
+      "over_refund": "rejected",
+      "reversal": "PARTIALLY_REFUNDED",
+      "final": "REFUNDED",
+      "processor_receivable_cents": 0
+    },
+    "dispute": {
+      "held_postings": 0,
+      "outcome": "won -> CAPTURED"
+    },
+    "reconciliation": {
+      "mismatch": {
+        "captured_cents": [
+          2000,
+          1900
+        ]
+      },
+      "match": "RECONCILED",
+      "cash_cents": 2000
+    },
+    "payouts": {
+      "pending_queued": true,
+      "early_reconciled": "parked",
+      "failed_keeps_owed_cents": 1283,
+      "duplicate_batch_same_id": true
+    },
+    "statements": {
+      "merchant_statement_receipt_simulated": true,
+      "export_rows_simulated": true,
+      "fleet_statement": "NOT_IMPLEMENTED (L24)"
+    },
+    "invariants": {
+      "unbalanced_entries": 0,
+      "immutable_lines": true,
+      "trial_balance_cents": 0
+    }
+  }
+}

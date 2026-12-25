@@ -76,6 +76,21 @@ async function main() {
   for (const sql of schemaLists) { const [x, y] = await both<{ k: string }>(sql); sizes.push(y.length); if (!same(x, y)) schemaSame = false; }
   check("migration_consistency", schemaSame, { functions: sizes[0], policies: sizes[1], relations: sizes[2], triggers: sizes[3] });
 
+  // B68: work in flight survives the restore exactly (workflows, pending jobs, open interventions) and roles are unchanged
+  const [ws, wd] = await both("select definition_code, status, count(*)::int n from public.workflow_instances group by 1, 2 order by 1, 2");
+  check("active_workflows", same(ws, wd), { groups: wd.length, running: wd.filter((r) => ["running", "waiting"].includes(String((r as { status: string }).status))).length });
+  const [js, jd] = await both("select topic, status, count(*)::int n, coalesce(sum(attempts), 0)::int attempts from app_private.outbox group by 1, 2 order by 1, 2");
+  check("pending_jobs", same(js, jd), { groups: jd.length, pending: jd.filter((r) => (r as { status: string }).status === "pending").reduce((a, r) => a + (r as { n: number }).n, 0) });
+  const [rs, rd] = await both(`select o.kind, m.role, m.status, count(*)::int n from public.organization_memberships m join public.organizations o on o.id = m.organization_id
+    where o.kind = 'platform' group by 1, 2, 3 order by 1, 2, 3`);
+  check("role_assignments", same(rs, rd) && rd.length > 0, { platform_role_groups: rd.length });
+  const [is, id] = await both("select (select count(*) from public.interventions)::int items, (select count(*) from public.intervention_events)::int events, (select max(id) from public.intervention_events)::text last");
+  check("intervention_history", same(is, id), { source: is[0], restored: id[0] });
+
+  // the restored copy is operational, not just readable: a trial balance and an intervention refresh run on it
+  const live = await query<{ tb: string; r: { active: number } }>(dst, "select (select coalesce(sum(balance_cents), 0) from public.trial_balance())::text tb, public.refresh_interventions() r");
+  check("restored_operational", live[0]!.tb === "0", { trial_balance_cents: live[0]!.tb, interventions_active: live[0]!.r.active });
+
   const ok = checks.every((c) => c.ok);
   console.log(JSON.stringify({ ok, checks }, null, 2));
   process.exit(ok ? 0 : 1);

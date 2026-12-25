@@ -34,3 +34,22 @@ create function t.order_payload(ref text default null) returns jsonb language sq
     'package_count',1,'weight_grams',2500,'merchant_reference',ref,'service_category','flowers')
 $$;
 grant execute on function t.order_payload(text) to public;
+
+-- B61: record_quote re-checks courier floors from the quote's metrics, as the pricing engine produces them. Fixtures build
+-- the same metrics from the order's coordinates (2 mi expected repositioning, the engine default) and never quote courier
+-- pay below the floors; the asserted behaviour of each test is unchanged.
+create function t.quote_metrics(o uuid) returns jsonb language sql stable as $$
+  select jsonb_build_object('loaded_miles', l, 'repositioning_miles', 2, 'total_miles', l + 2,
+           'est_minutes', ceil((l + 2) / (pr->>'avg_speed_mph')::numeric * 60 + 2 * (pr->>'service_minutes_per_stop')::numeric + (pr->>'included_wait_minutes')::int)::int,
+           'vehicle_cost_cents_per_mile', (c->>'default_vehicle_cost_cents_per_mile')::int)
+    from public.delivery_orders d,
+         lateral (select app_private.road_miles(d.pickup_lat, d.pickup_lng, d.dropoff_lat, d.dropoff_lng) l) m,
+         lateral (select (public.active_policy('merchant_pricing')).params pr, (public.active_policy('courier_compensation')).params c) p
+   where d.id = o
+$$;
+create function t.floor_pay(o uuid, stated int) returns int language sql stable as $$
+  select greatest(stated, (c->>'min_guaranteed_cents')::int, ceil((m->>'total_miles')::numeric * (c->>'min_cents_per_total_mile')::int)::int,
+                  ceil((c->>'min_est_net_hourly_cents')::int * (m->>'est_minutes')::int / 60.0 + (m->>'total_miles')::numeric * (m->>'vehicle_cost_cents_per_mile')::int)::int + 1)
+    from (select t.quote_metrics(o) m, (public.active_policy('courier_compensation')).params c) x
+$$;
+grant execute on function t.quote_metrics(uuid), t.floor_pay(uuid, int) to public;

@@ -71,7 +71,9 @@ insert into ids select 'p1', id from public.merchant_prospects;
 select public.advance_prospect(t.id('p1'), 'contacted', 'called');
 select t.throws(format($$select public.advance_prospect(%L, 'won')$$, t.id('p1')), 'converted merchant', 'won requires converted org');
 select public.advance_prospect(t.id('p1'), 'won', 'signed pilot', '10000000-0000-0000-0000-00000000000a');
-select t.ok((select count(*) from public.prospect_activities where prospect_id = t.id('p1')) = 3, 'prospect activity trail');
+select t.ok((select count(*) from public.prospect_activities where prospect_id = t.id('p1') and kind <> 'pipeline_changed') = 3, 'prospect activity trail');
+select t.ok((select array_agg(to_stage order by id) from public.prospect_activities where prospect_id = t.id('p1') and kind = 'pipeline_changed') = array['INTEREST_RECEIVED','ONBOARDING'],
+  'B67: the derived pipeline trail sits beside the CRM trail (won with an organization but no evidence gates is ONBOARDING, not ACTIVE)');
 select t.throws(format($$select public.advance_prospect(%L, 'lead')$$, t.id('p1')), 'closed', 'closed prospect cannot be reopened silently');
 select t.as_user('00000000-0000-0000-0000-0000000000a1');
 select t.ok((select count(*) from public.merchant_prospects) = 0, 'merchants cannot read the CRM');

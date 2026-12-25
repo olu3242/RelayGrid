@@ -50,7 +50,7 @@ afterAll(closePool);
 describe("G24 San Antonio routing quality (B23)", () => {
   it("a road-network estimate is disclosed and can only raise the pay basis; provider outage falls back with a reason", async () => {
     // OSRM contract fixture: 9.4 road miles for Downtown -> Medical Center (synthetic; not a verified measurement).
-    const osrm = new OsrmRouting("http://osrm.test", { fetchImpl: (async () => new Response(JSON.stringify({ code: "Ok", routes: [{ distance: 15128, duration: 1260 }] }))) as typeof fetch });
+    const osrm = new OsrmRouting("http://osrm.test", { fetchImpl: (async () => new Response(JSON.stringify({ code: "Ok", routes: [{ distance: 15128, duration: 1260 }], waypoints: [{ distance: 12 }, { distance: 18 }] }))) as typeof fetch });
     const o1 = await readyOrder("G24-ROAD");
     const r1 = await withService(U.ops, (q) => planTerritory(q, TERRITORY, new Date(Date.now() + 3600e3), { routing: osrm }));
     expect(r1.created).toHaveLength(1);
@@ -129,7 +129,9 @@ describe("G29 + G36-G38: evidence, payments, payouts, screening", () => {
     const forged = sim.refund(ctx.intent!, price, 1, true);
     expect((await webhook({ ...forged, intent_id: ctx.intent }, "not-the-secret-not-the-secret")).status).toBe(400);
     expect((await (await send(sim.refund(ctx.intent!, 300, 1, false))).json()).state).toBe("PARTIALLY_REFUNDED");
-    expect((await send(sim.refund(ctx.intent!, price, 2, false))).status).toBe(422);                       // over-refund refused
+    const over = await send(sim.refund(ctx.intent!, price, 2, false));                                    // over-refund refused:
+    expect([over.status, (await over.json()).status]).toEqual([202, "rejected"]);                         // B66: recorded for reconciliation
+    expect((await one(withService(null, (q) => q<{ r: number }>("select refunded_cents r from public.payment_intents where id = $1", [ctx.intent])))).r).toBe(300);
     delete process.env.PAYMENTS_WEBHOOK_SECRET;
     expect((await webhook({ id: "evt_x", type: "x", intent_id: ctx.intent, to: "RECONCILED" })).status).toBe(503);
   });

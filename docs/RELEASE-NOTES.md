@@ -1,5 +1,16 @@
 # Release notes
 
+## B56–B70 (PR olu3242/RelayGrid#4, draft; local/CI scope)
+
+- **Automation:** all 8 agents subscribed to real business events (B64); Workflow OS WF01–WF25 with monitor/requeue (B65); recurring orders and the merchant pipeline on worker timers (B67); generated automation inventory and coverage report (B56, B70).
+- **Money (simulated only):** settlement → screened, human-approved payouts (B66); provider callback inbox with parking, replay and refund reversal (B66); database-authoritative courier floors (B61).
+- **Reliability:** per-file integration databases and a silent event-loss fix (B57); interventions, failure injection, backup drill, local load/soak (B68).
+- **Logistics:** OSRM adapter verified on a synthetic graph; far snaps never count as road measurements (B60); density before/after (B62); founder scenario grid (B63).
+- **Rehearsal:** seven-day models A/B/C × 3 runs; three defects fixed (capacity overrun, returns flagged unreconciled, re-escalation) (B69).
+- **Personas (B70):** invitations through acceptance, recurring schedules, disputes, customer cancel and preferences, courier screening and payouts, finance payouts, disputes and provider review, ops route cancel/reassign and day close; `finance_payout_queue()`.
+- **Readiness:** R51–R70 (all NOT_TESTED), G51–G80 (27 passed, 3 partial); hosted read-only verifier prepared (BLK-001 still blocked).
+- **Not done:** see KNOWN-LIMITATIONS L19–L33 and FINAL-REPORT-B56-B70 §36.
+
 ## B21–B35 (PR olu3242/RelayGrid#3, draft; local/CI scope)
 
 ### Database

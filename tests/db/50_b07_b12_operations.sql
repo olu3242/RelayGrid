@@ -15,8 +15,8 @@ begin
   v := public.create_order('10000000-0000-0000-0000-00000000000a', t.order_payload(ref) || extra, 'idem-' || ref);
   perform t.as_service('00000000-0000-0000-0000-0000000000f2');
   perform public.record_quote(v, (select version from public.delivery_orders where id = v), jsonb_build_object(
-    'pricing_version',(public.active_policy('merchant_pricing')).version,'compensation_version',(public.active_policy('courier_compensation')).version,'inputs','{}'::jsonb,'breakdown','{}'::jsonb,
-    'price_cents',1899,'courier_pay_cents',1300,'variable_costs_cents',0,'contribution_cents',599,'distance_source','approximate','economically_viable',true));
+    'pricing_version',(public.active_policy('merchant_pricing')).version,'compensation_version',(public.active_policy('courier_compensation')).version,'inputs','{}'::jsonb,'breakdown',jsonb_build_object('metrics',t.quote_metrics(v)),
+    'price_cents',1899,'courier_pay_cents',t.floor_pay(v,1300),'variable_costs_cents',0,'contribution_cents',599,'distance_source','approximate','economically_viable',true));
   perform t.as_user('00000000-0000-0000-0000-0000000000a2');
   perform public.transition_order(v, 'confirmed'); perform public.transition_order(v, 'ready_for_pickup');
   perform t.as_service('00000000-0000-0000-0000-0000000000f2');
@@ -228,9 +228,29 @@ select t.as_user('00000000-0000-0000-0000-0000000000f3');
 insert into ids select 'batch', public.run_settlement_batch(current_date - 1, current_date + 1);
 select t.ok(public.run_settlement_batch(current_date - 1, current_date + 1) = t.id('batch'), 'settlement batch idempotent per period');
 select t.ok((select status from public.delivery_orders where id=t.id('o1'))='settled', 'order settled in batch');
+-- B66: the batch creates payout instructions; nothing is paid until screening, finance approval and provider events
+select t.ok((select count(*) from public.payout_instructions where settlement_batch_id = t.id('batch')) = 2
+  and (select bool_and(status = 'HELD') from public.payout_instructions where settlement_batch_id = t.id('batch')), 'B66: batch creates held instructions (pay + tips; no screening yet)');
+select t.ok((select balance_cents from public.trial_balance() where account_code='2000')=-1300
+  and (select balance_cents from public.trial_balance() where account_code='2300')=-300, 'B66: the batch itself pays nothing');
+select t.ok(public.run_settlement_batch(current_date - 1, current_date + 1) = t.id('batch')
+  and (select count(*) from public.payout_instructions where settlement_batch_id = t.id('batch')) = 2, 'B66: re-running the batch creates no second instruction');
+select t.throws($$select public.approve_payout((select id from public.payout_instructions where settlement_batch_id = t.id('batch') limit 1))$$, 'illegal payout transition',
+  'B66: a held instruction cannot be approved');
+select t.as_user('00000000-0000-0000-0000-0000000000e1');
+insert into ids select 'scr', public.request_screening(true, 'consent-v1');
+select t.as_service();
+select public.record_screening_result(t.id('scr'), 'SIMULATED_CLEAR', current_date + 365, 'synthetic');
+select t.as_user('00000000-0000-0000-0000-0000000000f3');
+select public.release_payout_hold(id), public.approve_payout(id) from public.payout_instructions where settlement_batch_id = t.id('batch') order by id;
+select t.as_service();
+select public.apply_payout_event(id, 'SUBMITTED', 'sim_sub_' || id), public.apply_payout_event(id, 'PAID', 'sim_paid_' || id)
+  from public.payout_instructions where settlement_batch_id = t.id('batch') order by id;
+select t.as_user('00000000-0000-0000-0000-0000000000f3');
 select t.ok((public.reconcile_settlement_batch(t.id('batch')))->>'status'='reconciled', 'batch reconciles (balanced, payables cleared)');
 select t.ok((select balance_cents from public.trial_balance() where account_code='2000')=0
-  and (select balance_cents from public.trial_balance() where account_code='2300')=0, 'courier pay and tips paid out (simulated)');
+  and (select balance_cents from public.trial_balance() where account_code='2300')=0, 'courier pay and tips paid out (simulated) after approval');
+select t.ok((select bool_and(status = 'RECONCILED') from public.payout_instructions where settlement_batch_id = t.id('batch')), 'B66: paid instructions reconcile with their batch');
 select t.as_user('00000000-0000-0000-0000-0000000000e1');
 select t.ok((select -sum(amount_cents) from public.journal_lines where account_code in ('2000','2300') and amount_cents < 0)=1600, 'courier sees own earnings ledger');
 select t.as_user('00000000-0000-0000-0000-0000000000b1');

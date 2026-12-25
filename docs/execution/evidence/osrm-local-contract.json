@@ -1,0 +1,77 @@
+{
+  "generated_by": "tests/unit/osrm-live.test.ts via scripts/osrm/verify-local.sh",
+  "engine": "osrm-routed v5.26.0 (MLD, car.lua v5.26.0)",
+  "graph": "SYNTHETIC 6x6 grid at Null Island, 0.01 deg blocks — not a real place, not a San Antonio measurement",
+  "results": {
+    "corner_to_corner": {
+      "distanceMiles": 6.91,
+      "durationMinutes": 27,
+      "source": "osrm:http://127.0.0.1:5055",
+      "distanceQuality": "ROAD_NETWORK_LOCAL",
+      "durationQuality": "APPROXIMATE",
+      "providerStatus": "ok",
+      "uncertaintyPct": 5,
+      "period": "off_peak",
+      "maxSnapMeters": 0,
+      "expectedMiles": 6.91
+    },
+    "multi_stop": {
+      "distanceMiles": 2.76,
+      "durationMinutes": 11,
+      "source": "osrm:http://127.0.0.1:5055",
+      "distanceQuality": "ROAD_NETWORK_LOCAL",
+      "durationQuality": "APPROXIMATE",
+      "providerStatus": "ok",
+      "uncertaintyPct": 5,
+      "period": "off_peak",
+      "maxSnapMeters": 0,
+      "expectedMiles": 2.76
+    },
+    "mid_block_snap": {
+      "distanceMiles": 2.42,
+      "durationMinutes": 10,
+      "source": "osrm:http://127.0.0.1:5055",
+      "distanceQuality": "ROAD_NETWORK_LOCAL",
+      "durationQuality": "APPROXIMATE",
+      "providerStatus": "ok",
+      "uncertaintyPct": 5,
+      "period": "off_peak",
+      "maxSnapMeters": 33
+    },
+    "off_network": {
+      "distanceMiles": null,
+      "durationMinutes": null,
+      "source": "osrm:http://127.0.0.1:5055",
+      "distanceQuality": "UNAVAILABLE",
+      "durationQuality": "UNAVAILABLE",
+      "providerStatus": "error",
+      "uncertaintyPct": 100,
+      "fallbackReason": "a point is 149051 m from the road network (limit 250 m)",
+      "period": "off_peak",
+      "maxSnapMeters": 149051
+    },
+    "peak": {
+      "distanceMiles": 2.07,
+      "durationMinutes": 13,
+      "source": "osrm:http://127.0.0.1:5055",
+      "distanceQuality": "ROAD_NETWORK_LOCAL",
+      "durationQuality": "APPROXIMATE",
+      "providerStatus": "ok",
+      "uncertaintyPct": 5,
+      "period": "peak",
+      "maxSnapMeters": 0,
+      "fallbackReason": "free-flow duration x1.50 peak assumption (no live traffic)"
+    },
+    "engine_down": {
+      "distanceMiles": 0.9,
+      "durationMinutes": 3,
+      "source": "approximate:haversine-x1.30",
+      "distanceQuality": "APPROXIMATE",
+      "durationQuality": "APPROXIMATE",
+      "providerStatus": "error",
+      "uncertaintyPct": 25,
+      "period": "off_peak",
+      "fallbackReason": "osrm:http://127.0.0.1:9 error: fetch failed; used approximate:haversine-x1.30"
+    }
+  }
+}

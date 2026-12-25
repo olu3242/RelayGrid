@@ -92,7 +92,8 @@ export interface RouteEconomicDecision {
   pay_basis_cents: number; pay_basis: "target" | "best_candidate"; contribution_cents: number; min_contribution_cents: number;
 }
 
-export async function dispatchRoute(q: Q, routeId: string, topN = 2, expiresMinutes = 10) {
+/** Rank couriers for a route with the active policies (the single ranking engine; RELAY re-ranks with it too). */
+export async function rankRoute(q: Q, routeId: string) {
   const { pricing, compensation } = await loadPolicies(q);
   const [r] = await q<{ total_miles: string; est_minutes: number; revenue_cents: number; variable_costs_cents: number; first_lat: string; first_lng: string; parcels: number; weight: number }>(
     `select r.total_miles, r.est_minutes, r.variable_costs_cents,
@@ -113,10 +114,18 @@ export async function dispatchRoute(q: Q, routeId: string, topN = 2, expiresMinu
   const ranked = rankCouriers({ id: routeId, firstStop: { lat: Number(r.first_lat), lng: Number(r.first_lng) }, routeMiles: Number(r.total_miles),
     routeMinutes: r.est_minutes, revenueCents: r.revenue_cents, variableCostsCents: r.variable_costs_cents, parcels: r.parcels, weightGrams: r.weight },
     couriers, compensation.params, pricing.params.avg_speed_mph, pricing.params.detour_factor_bps);
+  return ranked;
+}
+
+export async function dispatchRoute(q: Q, routeId: string, topN = 2, expiresMinutes = 10) {
+  const ranked = await rankRoute(q, routeId);
   const offers: { courier: string; offerId: string; payCents: number }[] = [];
   // B24: revalidate on live revenue at the lowest floor-safe pay before any offer; deferred/rejected routes are not offered.
   const eligible = ranked.filter((x) => x.eligible);
   const bestPay = eligible.length ? Math.min(...eligible.map((x) => x.payCents!)) : null;
+  // B64: nobody eligible is a capacity shortage (PULSE); reported once per route per hour, the route stays unoffered
+  if (!eligible.length) await q("select public.report_capacity_shortage($1, $2)", [routeId, JSON.stringify({ candidates: ranked.length,
+    reasons: [...new Set(ranked.flatMap((x) => x.exclusions))].slice(0, 10) })]);
   const [{ economics } = { economics: null }] = await q<{ economics: RouteEconomicDecision }>(
     "select public.revalidate_route_economics($1, $2) economics", [routeId, bestPay]);
   if (!economics || economics.status !== "approved") return { ranked, offers, economics };

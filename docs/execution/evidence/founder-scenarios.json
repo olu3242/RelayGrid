@@ -1,0 +1,2106 @@
+{
+  "scope": "SIMULATED (deterministic seed 42); assumptions are estimates, not invoices or results",
+  "fa-planning-conservative-v1": {
+    "grid": [
+      {
+        "daily": 5,
+        "model": "A",
+        "revenueCents": 221132,
+        "routeContributionCents": 61795,
+        "operatingProfitCents": -58205,
+        "founderEconomicIncomeCents": 111129,
+        "founderWorkingHours": 87.7,
+        "effectiveFounderHourlyCents": 1267,
+        "workingCapitalCents": 70312,
+        "unfulfilledShare": 0,
+        "contributionPerDeliveryCents": 524,
+        "fixedCostPerDeliveryCents": 1017,
+        "breakEvenPriceCents": 2368,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": false,
+          "500000": false,
+          "650000": false,
+          "800000": false,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 5,
+        "model": "B",
+        "revenueCents": 209888,
+        "routeContributionCents": 58274,
+        "operatingProfitCents": -61726,
+        "founderEconomicIncomeCents": 2892,
+        "founderWorkingHours": 49.4,
+        "effectiveFounderHourlyCents": 59,
+        "workingCapitalCents": 66685,
+        "unfulfilledShare": 0,
+        "contributionPerDeliveryCents": 520,
+        "fixedCostPerDeliveryCents": 1072,
+        "breakEvenPriceCents": 2426,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": false,
+          "500000": false,
+          "650000": false,
+          "800000": false,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 5,
+        "model": "C",
+        "revenueCents": 149920,
+        "routeContributionCents": 38461,
+        "operatingProfitCents": -81539,
+        "founderEconomicIncomeCents": 0,
+        "founderWorkingHours": 110,
+        "effectiveFounderHourlyCents": 0,
+        "workingCapitalCents": 46904,
+        "unfulfilledShare": 0.012,
+        "contributionPerDeliveryCents": 481,
+        "fixedCostPerDeliveryCents": 1500,
+        "breakEvenPriceCents": 2894,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": false,
+          "500000": false,
+          "650000": false,
+          "800000": false,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 10,
+        "model": "A",
+        "revenueCents": 386044,
+        "routeContributionCents": 107454,
+        "operatingProfitCents": -12546,
+        "founderEconomicIncomeCents": 200710,
+        "founderWorkingHours": 128.3,
+        "effectiveFounderHourlyCents": 1564,
+        "workingCapitalCents": 122794,
+        "unfulfilledShare": 0,
+        "contributionPerDeliveryCents": 522,
+        "fixedCostPerDeliveryCents": 583,
+        "breakEvenPriceCents": 1935,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": false,
+          "500000": false,
+          "650000": false,
+          "800000": false,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 10,
+        "model": "B",
+        "revenueCents": 363556,
+        "routeContributionCents": 104794,
+        "operatingProfitCents": -15206,
+        "founderEconomicIncomeCents": 17567,
+        "founderWorkingHours": 56.1,
+        "effectiveFounderHourlyCents": 313,
+        "workingCapitalCents": 116343,
+        "unfulfilledShare": 0,
+        "contributionPerDeliveryCents": 540,
+        "fixedCostPerDeliveryCents": 619,
+        "breakEvenPriceCents": 1953,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": false,
+          "500000": false,
+          "650000": false,
+          "800000": false,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 10,
+        "model": "C",
+        "revenueCents": 401036,
+        "routeContributionCents": 113743,
+        "operatingProfitCents": -6257,
+        "founderEconomicIncomeCents": 0,
+        "founderWorkingHours": 110,
+        "effectiveFounderHourlyCents": 0,
+        "workingCapitalCents": 128014,
+        "unfulfilledShare": 0.014,
+        "contributionPerDeliveryCents": 532,
+        "fixedCostPerDeliveryCents": 561,
+        "breakEvenPriceCents": 1904,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": false,
+          "500000": false,
+          "650000": false,
+          "800000": false,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 15,
+        "model": "A",
+        "revenueCents": 595932,
+        "routeContributionCents": 168406,
+        "operatingProfitCents": 48406,
+        "founderEconomicIncomeCents": 312926,
+        "founderWorkingHours": 179.6,
+        "effectiveFounderHourlyCents": 1742,
+        "workingCapitalCents": 190140,
+        "unfulfilledShare": 0.012,
+        "contributionPerDeliveryCents": 530,
+        "fixedCostPerDeliveryCents": 378,
+        "breakEvenPriceCents": 1722,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": true,
+          "500000": false,
+          "650000": false,
+          "800000": false,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 15,
+        "model": "B",
+        "revenueCents": 550956,
+        "routeContributionCents": 160493,
+        "operatingProfitCents": 40493,
+        "founderEconomicIncomeCents": 43236,
+        "founderWorkingHours": 67.8,
+        "effectiveFounderHourlyCents": 638,
+        "workingCapitalCents": 176779,
+        "unfulfilledShare": 0.007,
+        "contributionPerDeliveryCents": 546,
+        "fixedCostPerDeliveryCents": 409,
+        "breakEvenPriceCents": 1737,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": false,
+          "500000": false,
+          "650000": false,
+          "800000": false,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 15,
+        "model": "C",
+        "revenueCents": 545334,
+        "routeContributionCents": 152183,
+        "operatingProfitCents": 32183,
+        "founderEconomicIncomeCents": 0,
+        "founderWorkingHours": 110,
+        "effectiveFounderHourlyCents": 0,
+        "workingCapitalCents": 173528,
+        "unfulfilledShare": 0.048,
+        "contributionPerDeliveryCents": 523,
+        "fixedCostPerDeliveryCents": 413,
+        "breakEvenPriceCents": 1764,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": false,
+          "500000": false,
+          "650000": false,
+          "800000": false,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 20,
+        "model": "A",
+        "revenueCents": 745852,
+        "routeContributionCents": 223436,
+        "operatingProfitCents": 103436,
+        "founderEconomicIncomeCents": 418851,
+        "founderWorkingHours": 211.6,
+        "effectiveFounderHourlyCents": 1979,
+        "workingCapitalCents": 240873,
+        "unfulfilledShare": 0.069,
+        "contributionPerDeliveryCents": 561,
+        "fixedCostPerDeliveryCents": 302,
+        "breakEvenPriceCents": 1615,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": true,
+          "500000": false,
+          "650000": false,
+          "800000": false,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 20,
+        "model": "B",
+        "revenueCents": 813316,
+        "routeContributionCents": 231508,
+        "operatingProfitCents": 111508,
+        "founderEconomicIncomeCents": 117898,
+        "founderWorkingHours": 83.1,
+        "effectiveFounderHourlyCents": 1419,
+        "workingCapitalCents": 259699,
+        "unfulfilledShare": 0.035,
+        "contributionPerDeliveryCents": 533,
+        "fixedCostPerDeliveryCents": 277,
+        "breakEvenPriceCents": 1618,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": false,
+          "500000": false,
+          "650000": false,
+          "800000": false,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 20,
+        "model": "C",
+        "revenueCents": 858292,
+        "routeContributionCents": 248264,
+        "operatingProfitCents": 128264,
+        "founderEconomicIncomeCents": 53337,
+        "founderWorkingHours": 110,
+        "effectiveFounderHourlyCents": 485,
+        "workingCapitalCents": 275013,
+        "unfulfilledShare": 0.025,
+        "contributionPerDeliveryCents": 542,
+        "fixedCostPerDeliveryCents": 263,
+        "breakEvenPriceCents": 1594,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": false,
+          "500000": false,
+          "650000": false,
+          "800000": false,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 25,
+        "model": "A",
+        "revenueCents": 837678,
+        "routeContributionCents": 277217,
+        "operatingProfitCents": 157217,
+        "founderEconomicIncomeCents": 486894,
+        "founderWorkingHours": 225.2,
+        "effectiveFounderHourlyCents": 2162,
+        "workingCapitalCents": 276595,
+        "unfulfilledShare": 0.175,
+        "contributionPerDeliveryCents": 620,
+        "fixedCostPerDeliveryCents": 269,
+        "breakEvenPriceCents": 1523,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": true,
+          "500000": false,
+          "650000": false,
+          "800000": false,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 25,
+        "model": "B",
+        "revenueCents": 976354,
+        "routeContributionCents": 278484,
+        "operatingProfitCents": 158484,
+        "founderEconomicIncomeCents": 133586,
+        "founderWorkingHours": 74.4,
+        "effectiveFounderHourlyCents": 1796,
+        "workingCapitalCents": 312051,
+        "unfulfilledShare": 0.026,
+        "contributionPerDeliveryCents": 535,
+        "fixedCostPerDeliveryCents": 231,
+        "breakEvenPriceCents": 1570,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": false,
+          "500000": false,
+          "650000": false,
+          "800000": false,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 25,
+        "model": "C",
+        "revenueCents": 946370,
+        "routeContributionCents": 276519,
+        "operatingProfitCents": 156519,
+        "founderEconomicIncomeCents": 74234,
+        "founderWorkingHours": 110,
+        "effectiveFounderHourlyCents": 675,
+        "workingCapitalCents": 303904,
+        "unfulfilledShare": 0.008,
+        "contributionPerDeliveryCents": 548,
+        "fixedCostPerDeliveryCents": 238,
+        "breakEvenPriceCents": 1565,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": false,
+          "500000": false,
+          "650000": false,
+          "800000": false,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 30,
+        "model": "A",
+        "revenueCents": 862040,
+        "routeContributionCents": 305385,
+        "operatingProfitCents": 185385,
+        "founderEconomicIncomeCents": 504580,
+        "founderWorkingHours": 224.6,
+        "effectiveFounderHourlyCents": 2247,
+        "workingCapitalCents": 289361,
+        "unfulfilledShare": 0.274,
+        "contributionPerDeliveryCents": 664,
+        "fixedCostPerDeliveryCents": 261,
+        "breakEvenPriceCents": 1471,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": true,
+          "500000": true,
+          "650000": false,
+          "800000": false,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 30,
+        "model": "B",
+        "revenueCents": 1218100,
+        "routeContributionCents": 357215,
+        "operatingProfitCents": 237215,
+        "founderEconomicIncomeCents": 232470,
+        "founderWorkingHours": 93,
+        "effectiveFounderHourlyCents": 2500,
+        "workingCapitalCents": 391379,
+        "unfulfilledShare": 0.021,
+        "contributionPerDeliveryCents": 550,
+        "fixedCostPerDeliveryCents": 185,
+        "breakEvenPriceCents": 1510,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": false,
+          "500000": false,
+          "650000": false,
+          "800000": false,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 30,
+        "model": "C",
+        "revenueCents": 1229344,
+        "routeContributionCents": 353099,
+        "operatingProfitCents": 233099,
+        "founderEconomicIncomeCents": 130726,
+        "founderWorkingHours": 110,
+        "effectiveFounderHourlyCents": 1188,
+        "workingCapitalCents": 393406,
+        "unfulfilledShare": 0.033,
+        "contributionPerDeliveryCents": 538,
+        "fixedCostPerDeliveryCents": 183,
+        "breakEvenPriceCents": 1519,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": false,
+          "500000": false,
+          "650000": false,
+          "800000": false,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 40,
+        "model": "A",
+        "revenueCents": 888276,
+        "routeContributionCents": 330550,
+        "operatingProfitCents": 210550,
+        "founderEconomicIncomeCents": 523465,
+        "founderWorkingHours": 224.9,
+        "effectiveFounderHourlyCents": 2328,
+        "workingCapitalCents": 301901,
+        "unfulfilledShare": 0.437,
+        "contributionPerDeliveryCents": 697,
+        "fixedCostPerDeliveryCents": 254,
+        "breakEvenPriceCents": 1430,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": true,
+          "500000": true,
+          "650000": false,
+          "800000": false,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 40,
+        "model": "B",
+        "revenueCents": 1540428,
+        "routeContributionCents": 452192,
+        "operatingProfitCents": 332192,
+        "founderEconomicIncomeCents": 332380,
+        "founderWorkingHours": 106.7,
+        "effectiveFounderHourlyCents": 3115,
+        "workingCapitalCents": 495083,
+        "unfulfilledShare": 0.013,
+        "contributionPerDeliveryCents": 550,
+        "fixedCostPerDeliveryCents": 146,
+        "breakEvenPriceCents": 1470,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": true,
+          "500000": false,
+          "650000": false,
+          "800000": false,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 40,
+        "model": "C",
+        "revenueCents": 1480460,
+        "routeContributionCents": 428999,
+        "operatingProfitCents": 308999,
+        "founderEconomicIncomeCents": 186814,
+        "founderWorkingHours": 110,
+        "effectiveFounderHourlyCents": 1698,
+        "workingCapitalCents": 474587,
+        "unfulfilledShare": 0.027,
+        "contributionPerDeliveryCents": 543,
+        "fixedCostPerDeliveryCents": 152,
+        "breakEvenPriceCents": 1483,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": false,
+          "500000": false,
+          "650000": false,
+          "800000": false,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 45,
+        "model": "A",
+        "revenueCents": 893898,
+        "routeContributionCents": 333794,
+        "operatingProfitCents": 213794,
+        "founderEconomicIncomeCents": 527769,
+        "founderWorkingHours": 226,
+        "effectiveFounderHourlyCents": 2335,
+        "workingCapitalCents": 304042,
+        "unfulfilledShare": 0.482,
+        "contributionPerDeliveryCents": 700,
+        "fixedCostPerDeliveryCents": 252,
+        "breakEvenPriceCents": 1426,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": true,
+          "500000": true,
+          "650000": false,
+          "800000": false,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 45,
+        "model": "B",
+        "revenueCents": 1727828,
+        "routeContributionCents": 501993,
+        "operatingProfitCents": 381993,
+        "founderEconomicIncomeCents": 395766,
+        "founderWorkingHours": 119.1,
+        "effectiveFounderHourlyCents": 3323,
+        "workingCapitalCents": 554180,
+        "unfulfilledShare": 0.025,
+        "contributionPerDeliveryCents": 544,
+        "fixedCostPerDeliveryCents": 131,
+        "breakEvenPriceCents": 1460,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": true,
+          "500000": false,
+          "650000": false,
+          "800000": false,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 45,
+        "model": "C",
+        "revenueCents": 1688474,
+        "routeContributionCents": 480782,
+        "operatingProfitCents": 360782,
+        "founderEconomicIncomeCents": 224958,
+        "founderWorkingHours": 110,
+        "effectiveFounderHourlyCents": 2045,
+        "workingCapitalCents": 539575,
+        "unfulfilledShare": 0.014,
+        "contributionPerDeliveryCents": 534,
+        "fixedCostPerDeliveryCents": 134,
+        "breakEvenPriceCents": 1474,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": false,
+          "500000": false,
+          "650000": false,
+          "800000": false,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 50,
+        "model": "A",
+        "revenueCents": 890150,
+        "routeContributionCents": 334972,
+        "operatingProfitCents": 214972,
+        "founderEconomicIncomeCents": 525112,
+        "founderWorkingHours": 224.3,
+        "effectiveFounderHourlyCents": 2341,
+        "workingCapitalCents": 303188,
+        "unfulfilledShare": 0.558,
+        "contributionPerDeliveryCents": 705,
+        "fixedCostPerDeliveryCents": 253,
+        "breakEvenPriceCents": 1422,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": true,
+          "500000": true,
+          "650000": false,
+          "800000": false,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 50,
+        "model": "B",
+        "revenueCents": 1969574,
+        "routeContributionCents": 573963,
+        "operatingProfitCents": 453963,
+        "founderEconomicIncomeCents": 466734,
+        "founderWorkingHours": 127.1,
+        "effectiveFounderHourlyCents": 3672,
+        "workingCapitalCents": 632186,
+        "unfulfilledShare": 0.028,
+        "contributionPerDeliveryCents": 546,
+        "fixedCostPerDeliveryCents": 115,
+        "breakEvenPriceCents": 1443,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": true,
+          "500000": false,
+          "650000": false,
+          "800000": false,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 50,
+        "model": "C",
+        "revenueCents": 1907732,
+        "routeContributionCents": 557087,
+        "operatingProfitCents": 437087,
+        "founderEconomicIncomeCents": 281456,
+        "founderWorkingHours": 110,
+        "effectiveFounderHourlyCents": 2559,
+        "workingCapitalCents": 612544,
+        "unfulfilledShare": 0.028,
+        "contributionPerDeliveryCents": 547,
+        "fixedCostPerDeliveryCents": 118,
+        "breakEvenPriceCents": 1445,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": false,
+          "500000": false,
+          "650000": false,
+          "800000": false,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 60,
+        "model": "A",
+        "revenueCents": 903268,
+        "routeContributionCents": 340976,
+        "operatingProfitCents": 220976,
+        "founderEconomicIncomeCents": 534565,
+        "founderWorkingHours": 226.2,
+        "effectiveFounderHourlyCents": 2363,
+        "workingCapitalCents": 307941,
+        "unfulfilledShare": 0.625,
+        "contributionPerDeliveryCents": 707,
+        "fixedCostPerDeliveryCents": 249,
+        "breakEvenPriceCents": 1416,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": true,
+          "500000": true,
+          "650000": false,
+          "800000": false,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 60,
+        "model": "B",
+        "revenueCents": 2381854,
+        "routeContributionCents": 693126,
+        "operatingProfitCents": 573126,
+        "founderEconomicIncomeCents": 541114,
+        "founderWorkingHours": 120.4,
+        "effectiveFounderHourlyCents": 4494,
+        "workingCapitalCents": 764233,
+        "unfulfilledShare": 0.027,
+        "contributionPerDeliveryCents": 545,
+        "fixedCostPerDeliveryCents": 95,
+        "breakEvenPriceCents": 1424,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": true,
+          "500000": true,
+          "650000": false,
+          "800000": false,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 60,
+        "model": "C",
+        "revenueCents": 2498042,
+        "routeContributionCents": 731531,
+        "operatingProfitCents": 611531,
+        "founderEconomicIncomeCents": 410321,
+        "founderWorkingHours": 110,
+        "effectiveFounderHourlyCents": 3730,
+        "workingCapitalCents": 802598,
+        "unfulfilledShare": 0.02,
+        "contributionPerDeliveryCents": 549,
+        "fixedCostPerDeliveryCents": 91,
+        "breakEvenPriceCents": 1416,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": true,
+          "500000": false,
+          "650000": false,
+          "800000": false,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 70,
+        "model": "A",
+        "revenueCents": 899520,
+        "routeContributionCents": 338093,
+        "operatingProfitCents": 218093,
+        "founderEconomicIncomeCents": 531719,
+        "founderWorkingHours": 225.8,
+        "effectiveFounderHourlyCents": 2355,
+        "workingCapitalCents": 306394,
+        "unfulfilledShare": 0.673,
+        "contributionPerDeliveryCents": 704,
+        "fixedCostPerDeliveryCents": 250,
+        "breakEvenPriceCents": 1420,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": true,
+          "500000": true,
+          "650000": false,
+          "800000": false,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 70,
+        "model": "B",
+        "revenueCents": 2728544,
+        "routeContributionCents": 794175,
+        "operatingProfitCents": 674175,
+        "founderEconomicIncomeCents": 650996,
+        "founderWorkingHours": 136.3,
+        "effectiveFounderHourlyCents": 4776,
+        "workingCapitalCents": 875658,
+        "unfulfilledShare": 0.017,
+        "contributionPerDeliveryCents": 545,
+        "fixedCostPerDeliveryCents": 83,
+        "breakEvenPriceCents": 1411,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": true,
+          "500000": true,
+          "650000": true,
+          "800000": false,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 70,
+        "model": "C",
+        "revenueCents": 2854102,
+        "routeContributionCents": 821384,
+        "operatingProfitCents": 701384,
+        "founderEconomicIncomeCents": 476524,
+        "founderWorkingHours": 110,
+        "effectiveFounderHourlyCents": 4332,
+        "workingCapitalCents": 913888,
+        "unfulfilledShare": 0.028,
+        "contributionPerDeliveryCents": 539,
+        "fixedCostPerDeliveryCents": 79,
+        "breakEvenPriceCents": 1414,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": true,
+          "500000": false,
+          "650000": false,
+          "800000": false,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 100,
+        "model": "A",
+        "revenueCents": 895772,
+        "routeContributionCents": 334536,
+        "operatingProfitCents": 214536,
+        "founderEconomicIncomeCents": 529192,
+        "founderWorkingHours": 226.2,
+        "effectiveFounderHourlyCents": 2339,
+        "workingCapitalCents": 304617,
+        "unfulfilledShare": 0.773,
+        "contributionPerDeliveryCents": 700,
+        "fixedCostPerDeliveryCents": 252,
+        "breakEvenPriceCents": 1426,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": true,
+          "500000": true,
+          "650000": false,
+          "800000": false,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 100,
+        "model": "B",
+        "revenueCents": 3957888,
+        "routeContributionCents": 1147193,
+        "operatingProfitCents": 1027193,
+        "founderEconomicIncomeCents": 959285,
+        "founderWorkingHours": 158.5,
+        "effectiveFounderHourlyCents": 6052,
+        "workingCapitalCents": 1269263,
+        "unfulfilledShare": 0.027,
+        "contributionPerDeliveryCents": 543,
+        "fixedCostPerDeliveryCents": 57,
+        "breakEvenPriceCents": 1388,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": true,
+          "500000": true,
+          "650000": true,
+          "800000": true,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 100,
+        "model": "C",
+        "revenueCents": 3826708,
+        "routeContributionCents": 1108387,
+        "operatingProfitCents": 988387,
+        "founderEconomicIncomeCents": 688534,
+        "founderWorkingHours": 110,
+        "effectiveFounderHourlyCents": 6259,
+        "workingCapitalCents": 1226943,
+        "unfulfilledShare": 0.028,
+        "contributionPerDeliveryCents": 543,
+        "fixedCostPerDeliveryCents": 59,
+        "breakEvenPriceCents": 1390,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": true,
+          "500000": true,
+          "650000": true,
+          "800000": false,
+          "1000000": false
+        }
+      }
+    ]
+  },
+  "fa-historical-synthetic-seed-560": {
+    "grid": [
+      {
+        "daily": 5,
+        "model": "A",
+        "revenueCents": 221132,
+        "routeContributionCents": 61795,
+        "operatingProfitCents": 5795,
+        "founderEconomicIncomeCents": 120129,
+        "founderWorkingHours": 87.7,
+        "effectiveFounderHourlyCents": 1370,
+        "workingCapitalCents": 70312,
+        "unfulfilledShare": 0,
+        "contributionPerDeliveryCents": 524,
+        "fixedCostPerDeliveryCents": 475,
+        "breakEvenPriceCents": 1825,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": false,
+          "500000": false,
+          "650000": false,
+          "800000": false,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 5,
+        "model": "B",
+        "revenueCents": 209888,
+        "routeContributionCents": 58274,
+        "operatingProfitCents": 2274,
+        "founderEconomicIncomeCents": 11892,
+        "founderWorkingHours": 49.4,
+        "effectiveFounderHourlyCents": 241,
+        "workingCapitalCents": 66685,
+        "unfulfilledShare": 0,
+        "contributionPerDeliveryCents": 520,
+        "fixedCostPerDeliveryCents": 500,
+        "breakEvenPriceCents": 1854,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": false,
+          "500000": false,
+          "650000": false,
+          "800000": false,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 5,
+        "model": "C",
+        "revenueCents": 149920,
+        "routeContributionCents": 38461,
+        "operatingProfitCents": -17539,
+        "founderEconomicIncomeCents": 0,
+        "founderWorkingHours": 110,
+        "effectiveFounderHourlyCents": 0,
+        "workingCapitalCents": 46904,
+        "unfulfilledShare": 0.012,
+        "contributionPerDeliveryCents": 481,
+        "fixedCostPerDeliveryCents": 700,
+        "breakEvenPriceCents": 2094,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": false,
+          "500000": false,
+          "650000": false,
+          "800000": false,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 10,
+        "model": "A",
+        "revenueCents": 386044,
+        "routeContributionCents": 107454,
+        "operatingProfitCents": 51454,
+        "founderEconomicIncomeCents": 228346,
+        "founderWorkingHours": 128.3,
+        "effectiveFounderHourlyCents": 1780,
+        "workingCapitalCents": 122794,
+        "unfulfilledShare": 0,
+        "contributionPerDeliveryCents": 522,
+        "fixedCostPerDeliveryCents": 272,
+        "breakEvenPriceCents": 1625,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": false,
+          "500000": false,
+          "650000": false,
+          "800000": false,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 10,
+        "model": "B",
+        "revenueCents": 363556,
+        "routeContributionCents": 104794,
+        "operatingProfitCents": 48794,
+        "founderEconomicIncomeCents": 43283,
+        "founderWorkingHours": 56.1,
+        "effectiveFounderHourlyCents": 772,
+        "workingCapitalCents": 116343,
+        "unfulfilledShare": 0,
+        "contributionPerDeliveryCents": 540,
+        "fixedCostPerDeliveryCents": 289,
+        "breakEvenPriceCents": 1623,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": false,
+          "500000": false,
+          "650000": false,
+          "800000": false,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 10,
+        "model": "C",
+        "revenueCents": 401036,
+        "routeContributionCents": 113743,
+        "operatingProfitCents": 57743,
+        "founderEconomicIncomeCents": 23303,
+        "founderWorkingHours": 110,
+        "effectiveFounderHourlyCents": 212,
+        "workingCapitalCents": 128014,
+        "unfulfilledShare": 0.014,
+        "contributionPerDeliveryCents": 532,
+        "fixedCostPerDeliveryCents": 262,
+        "breakEvenPriceCents": 1605,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": false,
+          "500000": false,
+          "650000": false,
+          "800000": false,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 15,
+        "model": "A",
+        "revenueCents": 595932,
+        "routeContributionCents": 168406,
+        "operatingProfitCents": 112406,
+        "founderEconomicIncomeCents": 385577,
+        "founderWorkingHours": 179.6,
+        "effectiveFounderHourlyCents": 2147,
+        "workingCapitalCents": 190140,
+        "unfulfilledShare": 0.012,
+        "contributionPerDeliveryCents": 530,
+        "fixedCostPerDeliveryCents": 177,
+        "breakEvenPriceCents": 1521,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": true,
+          "500000": false,
+          "650000": false,
+          "800000": false,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 15,
+        "model": "B",
+        "revenueCents": 550956,
+        "routeContributionCents": 160493,
+        "operatingProfitCents": 104493,
+        "founderEconomicIncomeCents": 110103,
+        "founderWorkingHours": 67.8,
+        "effectiveFounderHourlyCents": 1624,
+        "workingCapitalCents": 176779,
+        "unfulfilledShare": 0.007,
+        "contributionPerDeliveryCents": 546,
+        "fixedCostPerDeliveryCents": 191,
+        "breakEvenPriceCents": 1519,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": false,
+          "500000": false,
+          "650000": false,
+          "800000": false,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 15,
+        "model": "C",
+        "revenueCents": 545334,
+        "routeContributionCents": 152183,
+        "operatingProfitCents": 96183,
+        "founderEconomicIncomeCents": 51652,
+        "founderWorkingHours": 110,
+        "effectiveFounderHourlyCents": 470,
+        "workingCapitalCents": 173528,
+        "unfulfilledShare": 0.048,
+        "contributionPerDeliveryCents": 523,
+        "fixedCostPerDeliveryCents": 193,
+        "breakEvenPriceCents": 1544,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": false,
+          "500000": false,
+          "650000": false,
+          "800000": false,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 20,
+        "model": "A",
+        "revenueCents": 745852,
+        "routeContributionCents": 223436,
+        "operatingProfitCents": 167436,
+        "founderEconomicIncomeCents": 497184,
+        "founderWorkingHours": 211.6,
+        "effectiveFounderHourlyCents": 2350,
+        "workingCapitalCents": 240873,
+        "unfulfilledShare": 0.069,
+        "contributionPerDeliveryCents": 561,
+        "fixedCostPerDeliveryCents": 141,
+        "breakEvenPriceCents": 1454,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": true,
+          "500000": false,
+          "650000": false,
+          "800000": false,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 20,
+        "model": "B",
+        "revenueCents": 813316,
+        "routeContributionCents": 231508,
+        "operatingProfitCents": 175508,
+        "founderEconomicIncomeCents": 196231,
+        "founderWorkingHours": 83.1,
+        "effectiveFounderHourlyCents": 2361,
+        "workingCapitalCents": 259699,
+        "unfulfilledShare": 0.035,
+        "contributionPerDeliveryCents": 533,
+        "fixedCostPerDeliveryCents": 130,
+        "breakEvenPriceCents": 1470,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": false,
+          "500000": false,
+          "650000": false,
+          "800000": false,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 20,
+        "model": "C",
+        "revenueCents": 858292,
+        "routeContributionCents": 248264,
+        "operatingProfitCents": 192264,
+        "founderEconomicIncomeCents": 122670,
+        "founderWorkingHours": 110,
+        "effectiveFounderHourlyCents": 1115,
+        "workingCapitalCents": 275013,
+        "unfulfilledShare": 0.025,
+        "contributionPerDeliveryCents": 542,
+        "fixedCostPerDeliveryCents": 123,
+        "breakEvenPriceCents": 1455,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": false,
+          "500000": false,
+          "650000": false,
+          "800000": false,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 25,
+        "model": "A",
+        "revenueCents": 837678,
+        "routeContributionCents": 277217,
+        "operatingProfitCents": 221217,
+        "founderEconomicIncomeCents": 565227,
+        "founderWorkingHours": 225.2,
+        "effectiveFounderHourlyCents": 2510,
+        "workingCapitalCents": 276595,
+        "unfulfilledShare": 0.175,
+        "contributionPerDeliveryCents": 620,
+        "fixedCostPerDeliveryCents": 126,
+        "breakEvenPriceCents": 1380,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": true,
+          "500000": true,
+          "650000": false,
+          "800000": false,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 25,
+        "model": "B",
+        "revenueCents": 976354,
+        "routeContributionCents": 278484,
+        "operatingProfitCents": 222484,
+        "founderEconomicIncomeCents": 211920,
+        "founderWorkingHours": 74.4,
+        "effectiveFounderHourlyCents": 2848,
+        "workingCapitalCents": 312051,
+        "unfulfilledShare": 0.026,
+        "contributionPerDeliveryCents": 535,
+        "fixedCostPerDeliveryCents": 108,
+        "breakEvenPriceCents": 1447,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": false,
+          "500000": false,
+          "650000": false,
+          "800000": false,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 25,
+        "model": "C",
+        "revenueCents": 946370,
+        "routeContributionCents": 276519,
+        "operatingProfitCents": 220519,
+        "founderEconomicIncomeCents": 143568,
+        "founderWorkingHours": 110,
+        "effectiveFounderHourlyCents": 1305,
+        "workingCapitalCents": 303904,
+        "unfulfilledShare": 0.008,
+        "contributionPerDeliveryCents": 548,
+        "fixedCostPerDeliveryCents": 111,
+        "breakEvenPriceCents": 1438,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": false,
+          "500000": false,
+          "650000": false,
+          "800000": false,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 30,
+        "model": "A",
+        "revenueCents": 862040,
+        "routeContributionCents": 305385,
+        "operatingProfitCents": 249385,
+        "founderEconomicIncomeCents": 582914,
+        "founderWorkingHours": 224.6,
+        "effectiveFounderHourlyCents": 2595,
+        "workingCapitalCents": 289361,
+        "unfulfilledShare": 0.274,
+        "contributionPerDeliveryCents": 664,
+        "fixedCostPerDeliveryCents": 122,
+        "breakEvenPriceCents": 1332,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": true,
+          "500000": true,
+          "650000": false,
+          "800000": false,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 30,
+        "model": "B",
+        "revenueCents": 1218100,
+        "routeContributionCents": 357215,
+        "operatingProfitCents": 301215,
+        "founderEconomicIncomeCents": 310803,
+        "founderWorkingHours": 93,
+        "effectiveFounderHourlyCents": 3342,
+        "workingCapitalCents": 391379,
+        "unfulfilledShare": 0.021,
+        "contributionPerDeliveryCents": 550,
+        "fixedCostPerDeliveryCents": 87,
+        "breakEvenPriceCents": 1411,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": true,
+          "500000": false,
+          "650000": false,
+          "800000": false,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 30,
+        "model": "C",
+        "revenueCents": 1229344,
+        "routeContributionCents": 353099,
+        "operatingProfitCents": 297099,
+        "founderEconomicIncomeCents": 200059,
+        "founderWorkingHours": 110,
+        "effectiveFounderHourlyCents": 1819,
+        "workingCapitalCents": 393406,
+        "unfulfilledShare": 0.033,
+        "contributionPerDeliveryCents": 538,
+        "fixedCostPerDeliveryCents": 86,
+        "breakEvenPriceCents": 1422,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": false,
+          "500000": false,
+          "650000": false,
+          "800000": false,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 40,
+        "model": "A",
+        "revenueCents": 888276,
+        "routeContributionCents": 330550,
+        "operatingProfitCents": 274550,
+        "founderEconomicIncomeCents": 601798,
+        "founderWorkingHours": 224.9,
+        "effectiveFounderHourlyCents": 2676,
+        "workingCapitalCents": 301901,
+        "unfulfilledShare": 0.437,
+        "contributionPerDeliveryCents": 697,
+        "fixedCostPerDeliveryCents": 119,
+        "breakEvenPriceCents": 1295,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": true,
+          "500000": true,
+          "650000": false,
+          "800000": false,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 40,
+        "model": "B",
+        "revenueCents": 1540428,
+        "routeContributionCents": 452192,
+        "operatingProfitCents": 396192,
+        "founderEconomicIncomeCents": 410713,
+        "founderWorkingHours": 106.7,
+        "effectiveFounderHourlyCents": 3849,
+        "workingCapitalCents": 495083,
+        "unfulfilledShare": 0.013,
+        "contributionPerDeliveryCents": 550,
+        "fixedCostPerDeliveryCents": 69,
+        "breakEvenPriceCents": 1393,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": true,
+          "500000": false,
+          "650000": false,
+          "800000": false,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 40,
+        "model": "C",
+        "revenueCents": 1480460,
+        "routeContributionCents": 428999,
+        "operatingProfitCents": 372999,
+        "founderEconomicIncomeCents": 256147,
+        "founderWorkingHours": 110,
+        "effectiveFounderHourlyCents": 2329,
+        "workingCapitalCents": 474587,
+        "unfulfilledShare": 0.027,
+        "contributionPerDeliveryCents": 543,
+        "fixedCostPerDeliveryCents": 71,
+        "breakEvenPriceCents": 1402,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": false,
+          "500000": false,
+          "650000": false,
+          "800000": false,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 45,
+        "model": "A",
+        "revenueCents": 893898,
+        "routeContributionCents": 333794,
+        "operatingProfitCents": 277794,
+        "founderEconomicIncomeCents": 606103,
+        "founderWorkingHours": 226,
+        "effectiveFounderHourlyCents": 2682,
+        "workingCapitalCents": 304042,
+        "unfulfilledShare": 0.482,
+        "contributionPerDeliveryCents": 700,
+        "fixedCostPerDeliveryCents": 118,
+        "breakEvenPriceCents": 1292,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": true,
+          "500000": true,
+          "650000": false,
+          "800000": false,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 45,
+        "model": "B",
+        "revenueCents": 1727828,
+        "routeContributionCents": 501993,
+        "operatingProfitCents": 445993,
+        "founderEconomicIncomeCents": 474100,
+        "founderWorkingHours": 119.1,
+        "effectiveFounderHourlyCents": 3981,
+        "workingCapitalCents": 554180,
+        "unfulfilledShare": 0.025,
+        "contributionPerDeliveryCents": 544,
+        "fixedCostPerDeliveryCents": 61,
+        "breakEvenPriceCents": 1391,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": true,
+          "500000": false,
+          "650000": false,
+          "800000": false,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 45,
+        "model": "C",
+        "revenueCents": 1688474,
+        "routeContributionCents": 480782,
+        "operatingProfitCents": 424782,
+        "founderEconomicIncomeCents": 294291,
+        "founderWorkingHours": 110,
+        "effectiveFounderHourlyCents": 2675,
+        "workingCapitalCents": 539575,
+        "unfulfilledShare": 0.014,
+        "contributionPerDeliveryCents": 534,
+        "fixedCostPerDeliveryCents": 63,
+        "breakEvenPriceCents": 1403,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": false,
+          "500000": false,
+          "650000": false,
+          "800000": false,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 50,
+        "model": "A",
+        "revenueCents": 890150,
+        "routeContributionCents": 334972,
+        "operatingProfitCents": 278972,
+        "founderEconomicIncomeCents": 603445,
+        "founderWorkingHours": 224.3,
+        "effectiveFounderHourlyCents": 2690,
+        "workingCapitalCents": 303188,
+        "unfulfilledShare": 0.558,
+        "contributionPerDeliveryCents": 705,
+        "fixedCostPerDeliveryCents": 118,
+        "breakEvenPriceCents": 1287,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": true,
+          "500000": true,
+          "650000": false,
+          "800000": false,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 50,
+        "model": "B",
+        "revenueCents": 1969574,
+        "routeContributionCents": 573963,
+        "operatingProfitCents": 517963,
+        "founderEconomicIncomeCents": 545067,
+        "founderWorkingHours": 127.1,
+        "effectiveFounderHourlyCents": 4288,
+        "workingCapitalCents": 632186,
+        "unfulfilledShare": 0.028,
+        "contributionPerDeliveryCents": 546,
+        "fixedCostPerDeliveryCents": 54,
+        "breakEvenPriceCents": 1382,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": true,
+          "500000": true,
+          "650000": false,
+          "800000": false,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 50,
+        "model": "C",
+        "revenueCents": 1907732,
+        "routeContributionCents": 557087,
+        "operatingProfitCents": 501087,
+        "founderEconomicIncomeCents": 350789,
+        "founderWorkingHours": 110,
+        "effectiveFounderHourlyCents": 3189,
+        "workingCapitalCents": 612544,
+        "unfulfilledShare": 0.028,
+        "contributionPerDeliveryCents": 547,
+        "fixedCostPerDeliveryCents": 56,
+        "breakEvenPriceCents": 1382,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": true,
+          "500000": false,
+          "650000": false,
+          "800000": false,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 60,
+        "model": "A",
+        "revenueCents": 903268,
+        "routeContributionCents": 340976,
+        "operatingProfitCents": 284976,
+        "founderEconomicIncomeCents": 612898,
+        "founderWorkingHours": 226.2,
+        "effectiveFounderHourlyCents": 2710,
+        "workingCapitalCents": 307941,
+        "unfulfilledShare": 0.625,
+        "contributionPerDeliveryCents": 707,
+        "fixedCostPerDeliveryCents": 117,
+        "breakEvenPriceCents": 1283,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": true,
+          "500000": true,
+          "650000": false,
+          "800000": false,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 60,
+        "model": "B",
+        "revenueCents": 2381854,
+        "routeContributionCents": 693126,
+        "operatingProfitCents": 637126,
+        "founderEconomicIncomeCents": 619448,
+        "founderWorkingHours": 120.4,
+        "effectiveFounderHourlyCents": 5145,
+        "workingCapitalCents": 764233,
+        "unfulfilledShare": 0.027,
+        "contributionPerDeliveryCents": 545,
+        "fixedCostPerDeliveryCents": 45,
+        "breakEvenPriceCents": 1373,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": true,
+          "500000": true,
+          "650000": false,
+          "800000": false,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 60,
+        "model": "C",
+        "revenueCents": 2498042,
+        "routeContributionCents": 731531,
+        "operatingProfitCents": 675531,
+        "founderEconomicIncomeCents": 479654,
+        "founderWorkingHours": 110,
+        "effectiveFounderHourlyCents": 4360,
+        "workingCapitalCents": 802598,
+        "unfulfilledShare": 0.02,
+        "contributionPerDeliveryCents": 549,
+        "fixedCostPerDeliveryCents": 43,
+        "breakEvenPriceCents": 1368,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": true,
+          "500000": false,
+          "650000": false,
+          "800000": false,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 70,
+        "model": "A",
+        "revenueCents": 899520,
+        "routeContributionCents": 338093,
+        "operatingProfitCents": 282093,
+        "founderEconomicIncomeCents": 610052,
+        "founderWorkingHours": 225.8,
+        "effectiveFounderHourlyCents": 2702,
+        "workingCapitalCents": 306394,
+        "unfulfilledShare": 0.673,
+        "contributionPerDeliveryCents": 704,
+        "fixedCostPerDeliveryCents": 117,
+        "breakEvenPriceCents": 1287,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": true,
+          "500000": true,
+          "650000": false,
+          "800000": false,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 70,
+        "model": "B",
+        "revenueCents": 2728544,
+        "routeContributionCents": 794175,
+        "operatingProfitCents": 738175,
+        "founderEconomicIncomeCents": 729329,
+        "founderWorkingHours": 136.3,
+        "effectiveFounderHourlyCents": 5351,
+        "workingCapitalCents": 875658,
+        "unfulfilledShare": 0.017,
+        "contributionPerDeliveryCents": 545,
+        "fixedCostPerDeliveryCents": 39,
+        "breakEvenPriceCents": 1368,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": true,
+          "500000": true,
+          "650000": true,
+          "800000": false,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 70,
+        "model": "C",
+        "revenueCents": 2854102,
+        "routeContributionCents": 821384,
+        "operatingProfitCents": 765384,
+        "founderEconomicIncomeCents": 545858,
+        "founderWorkingHours": 110,
+        "effectiveFounderHourlyCents": 4962,
+        "workingCapitalCents": 913888,
+        "unfulfilledShare": 0.028,
+        "contributionPerDeliveryCents": 539,
+        "fixedCostPerDeliveryCents": 37,
+        "breakEvenPriceCents": 1372,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": true,
+          "500000": true,
+          "650000": false,
+          "800000": false,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 100,
+        "model": "A",
+        "revenueCents": 895772,
+        "routeContributionCents": 334536,
+        "operatingProfitCents": 278536,
+        "founderEconomicIncomeCents": 607525,
+        "founderWorkingHours": 226.2,
+        "effectiveFounderHourlyCents": 2686,
+        "workingCapitalCents": 304617,
+        "unfulfilledShare": 0.773,
+        "contributionPerDeliveryCents": 700,
+        "fixedCostPerDeliveryCents": 118,
+        "breakEvenPriceCents": 1292,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": true,
+          "500000": true,
+          "650000": false,
+          "800000": false,
+          "1000000": false
+        }
+      },
+      {
+        "daily": 100,
+        "model": "B",
+        "revenueCents": 3957888,
+        "routeContributionCents": 1147193,
+        "operatingProfitCents": 1091193,
+        "founderEconomicIncomeCents": 1037618,
+        "founderWorkingHours": 158.5,
+        "effectiveFounderHourlyCents": 6546,
+        "workingCapitalCents": 1269263,
+        "unfulfilledShare": 0.027,
+        "contributionPerDeliveryCents": 543,
+        "fixedCostPerDeliveryCents": 27,
+        "breakEvenPriceCents": 1358,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": true,
+          "500000": true,
+          "650000": true,
+          "800000": true,
+          "1000000": true
+        }
+      },
+      {
+        "daily": 100,
+        "model": "C",
+        "revenueCents": 3826708,
+        "routeContributionCents": 1108387,
+        "operatingProfitCents": 1052387,
+        "founderEconomicIncomeCents": 757868,
+        "founderWorkingHours": 110,
+        "effectiveFounderHourlyCents": 6890,
+        "workingCapitalCents": 1226943,
+        "unfulfilledShare": 0.028,
+        "contributionPerDeliveryCents": 543,
+        "fixedCostPerDeliveryCents": 28,
+        "breakEvenPriceCents": 1359,
+        "avgPriceCents": 1874,
+        "meetsTarget": {
+          "300000": true,
+          "500000": true,
+          "650000": true,
+          "800000": false,
+          "1000000": false
+        }
+      }
+    ]
+  },
+  "targetRequirements": [
+    {
+      "model": "A",
+      "breakEvenDaily": 11,
+      "targets": [
+        {
+          "targetCents": 300000,
+          "daily": 15,
+          "reachable": true,
+          "merchantsNeeded": 3,
+          "ordersPerMerchantPerDayAssumed": 5.6,
+          "monthlyCommittedDeliveries": 330,
+          "founderHoursPerMonth": 179.6,
+          "courierHoursPerDay": 6.7,
+          "workingCapitalCents": 190140,
+          "operatingProfitCents": 48406,
+          "unfulfilledShare": 0.012
+        },
+        {
+          "targetCents": 500000,
+          "daily": 30,
+          "reachable": true,
+          "merchantsNeeded": 6,
+          "ordersPerMerchantPerDayAssumed": 5.6,
+          "monthlyCommittedDeliveries": 660,
+          "founderHoursPerMonth": 224.6,
+          "courierHoursPerDay": 8.7,
+          "workingCapitalCents": 289361,
+          "operatingProfitCents": 185385,
+          "unfulfilledShare": 0.274
+        },
+        {
+          "targetCents": 650000,
+          "daily": null,
+          "reachable": false
+        },
+        {
+          "targetCents": 800000,
+          "daily": null,
+          "reachable": false
+        },
+        {
+          "targetCents": 1000000,
+          "daily": null,
+          "reachable": false
+        }
+      ]
+    },
+    {
+      "model": "B",
+      "breakEvenDaily": 12,
+      "targets": [
+        {
+          "targetCents": 300000,
+          "daily": 40,
+          "reachable": true,
+          "merchantsNeeded": 8,
+          "ordersPerMerchantPerDayAssumed": 5.6,
+          "monthlyCommittedDeliveries": 880,
+          "founderHoursPerMonth": 106.7,
+          "courierHoursPerDay": 16.9,
+          "workingCapitalCents": 495083,
+          "operatingProfitCents": 332192,
+          "unfulfilledShare": 0.013
+        },
+        {
+          "targetCents": 500000,
+          "daily": 60,
+          "reachable": true,
+          "merchantsNeeded": 11,
+          "ordersPerMerchantPerDayAssumed": 5.6,
+          "monthlyCommittedDeliveries": 1320,
+          "founderHoursPerMonth": 120.4,
+          "courierHoursPerDay": 26.3,
+          "workingCapitalCents": 764233,
+          "operatingProfitCents": 573126,
+          "unfulfilledShare": 0.027
+        },
+        {
+          "targetCents": 650000,
+          "daily": 70,
+          "reachable": true,
+          "merchantsNeeded": 13,
+          "ordersPerMerchantPerDayAssumed": 5.6,
+          "monthlyCommittedDeliveries": 1540,
+          "founderHoursPerMonth": 136.3,
+          "courierHoursPerDay": 30,
+          "workingCapitalCents": 875658,
+          "operatingProfitCents": 674175,
+          "unfulfilledShare": 0.017
+        },
+        {
+          "targetCents": 800000,
+          "daily": 90,
+          "reachable": true,
+          "merchantsNeeded": 16,
+          "ordersPerMerchantPerDayAssumed": 5.6,
+          "monthlyCommittedDeliveries": 1980,
+          "founderHoursPerMonth": 144.8,
+          "courierHoursPerDay": 39.2,
+          "workingCapitalCents": 1136096,
+          "operatingProfitCents": 905258,
+          "unfulfilledShare": 0.017
+        },
+        {
+          "targetCents": 1000000,
+          "daily": 110,
+          "reachable": true,
+          "merchantsNeeded": 20,
+          "ordersPerMerchantPerDayAssumed": 5.6,
+          "monthlyCommittedDeliveries": 2420,
+          "founderHoursPerMonth": 163.6,
+          "courierHoursPerDay": 48.5,
+          "workingCapitalCents": 1409394,
+          "operatingProfitCents": 1154603,
+          "unfulfilledShare": 0.014
+        }
+      ]
+    },
+    {
+      "model": "C",
+      "breakEvenDaily": 12,
+      "targets": [
+        {
+          "targetCents": 300000,
+          "daily": 55,
+          "reachable": true,
+          "merchantsNeeded": 10,
+          "ordersPerMerchantPerDayAssumed": 5.6,
+          "monthlyCommittedDeliveries": 1210,
+          "founderHoursPerMonth": 110,
+          "courierHoursPerDay": 22.7,
+          "workingCapitalCents": 658233,
+          "operatingProfitCents": 476434,
+          "unfulfilledShare": 0.032
+        },
+        {
+          "targetCents": 500000,
+          "daily": 80,
+          "reachable": true,
+          "merchantsNeeded": 15,
+          "ordersPerMerchantPerDayAssumed": 5.6,
+          "monthlyCommittedDeliveries": 1760,
+          "founderHoursPerMonth": 110,
+          "courierHoursPerDay": 34.4,
+          "workingCapitalCents": 1005926,
+          "operatingProfitCents": 795394,
+          "unfulfilledShare": 0.022
+        },
+        {
+          "targetCents": 650000,
+          "daily": 95,
+          "reachable": true,
+          "merchantsNeeded": 17,
+          "ordersPerMerchantPerDayAssumed": 5.6,
+          "monthlyCommittedDeliveries": 2090,
+          "founderHoursPerMonth": 110,
+          "courierHoursPerDay": 41.4,
+          "workingCapitalCents": 1204559,
+          "operatingProfitCents": 972096,
+          "unfulfilledShare": 0.018
+        },
+        {
+          "targetCents": 800000,
+          "daily": 110,
+          "reachable": true,
+          "merchantsNeeded": 20,
+          "ordersPerMerchantPerDayAssumed": 5.6,
+          "monthlyCommittedDeliveries": 2420,
+          "founderHoursPerMonth": 110,
+          "courierHoursPerDay": 48.7,
+          "workingCapitalCents": 1410290,
+          "operatingProfitCents": 1154543,
+          "unfulfilledShare": 0.017
+        },
+        {
+          "targetCents": 1000000,
+          "daily": 140,
+          "reachable": true,
+          "merchantsNeeded": 25,
+          "ordersPerMerchantPerDayAssumed": 5.6,
+          "monthlyCommittedDeliveries": 3080,
+          "founderHoursPerMonth": 110,
+          "courierHoursPerDay": 61,
+          "workingCapitalCents": 1764203,
+          "operatingProfitCents": 1466124,
+          "unfulfilledShare": 0.023
+        }
+      ]
+    }
+  ],
+  "bridges": [
+    {
+      "daily": 10,
+      "assumptions": "fa-planning-conservative-v1",
+      "steps": [
+        {
+          "step": "Legacy founder total income (driving pay + operating profit, $1,200 overhead)",
+          "cents": 16081
+        },
+        {
+          "step": "Overhead and model configuration difference vs legacy",
+          "cents": 0
+        },
+        {
+          "step": "Per-order direct expenses not in the legacy model",
+          "cents": 0
+        },
+        {
+          "step": "Cost of financing receivables (working capital)",
+          "cents": 0
+        },
+        {
+          "step": "Founder-borne vehicle expenses (fuel, wear, insurance rider)",
+          "cents": -13720
+        },
+        {
+          "step": "Tax set-aside (25% of positive operating profit)",
+          "cents": 0
+        },
+        {
+          "step": "Operating reserve build (2 months of overhead + 2% revenue over 6 months)",
+          "cents": -41212
+        },
+        {
+          "step": "Distribution cannot be negative (floor at zero)",
+          "cents": 56418
+        }
+      ],
+      "founderEconomicIncomeCents": 17567,
+      "residualCents": 0
+    },
+    {
+      "daily": 15,
+      "assumptions": "fa-planning-conservative-v1",
+      "steps": [
+        {
+          "step": "Legacy founder total income (driving pay + operating profit, $1,200 overhead)",
+          "cents": 101513
+        },
+        {
+          "step": "Overhead and model configuration difference vs legacy",
+          "cents": 0
+        },
+        {
+          "step": "Per-order direct expenses not in the legacy model",
+          "cents": 0
+        },
+        {
+          "step": "Cost of financing receivables (working capital)",
+          "cents": 0
+        },
+        {
+          "step": "Founder-borne vehicle expenses (fuel, wear, insurance rider)",
+          "cents": -17784
+        },
+        {
+          "step": "Tax set-aside (25% of positive operating profit)",
+          "cents": -10123
+        },
+        {
+          "step": "Operating reserve build (2 months of overhead + 2% revenue over 6 months)",
+          "cents": -41837
+        },
+        {
+          "step": "Distribution cannot be negative (floor at zero)",
+          "cents": 11467
+        }
+      ],
+      "founderEconomicIncomeCents": 43236,
+      "residualCents": 0
+    },
+    {
+      "daily": 45,
+      "assumptions": "fa-planning-conservative-v1",
+      "steps": [
+        {
+          "step": "Legacy founder total income (driving pay + operating profit, $1,200 overhead)",
+          "cents": 573016
+        },
+        {
+          "step": "Overhead and model configuration difference vs legacy",
+          "cents": 0
+        },
+        {
+          "step": "Per-order direct expenses not in the legacy model",
+          "cents": 0
+        },
+        {
+          "step": "Cost of financing receivables (working capital)",
+          "cents": 0
+        },
+        {
+          "step": "Founder-borne vehicle expenses (fuel, wear, insurance rider)",
+          "cents": -35992
+        },
+        {
+          "step": "Tax set-aside (25% of positive operating profit)",
+          "cents": -95498
+        },
+        {
+          "step": "Operating reserve build (2 months of overhead + 2% revenue over 6 months)",
+          "cents": -45760
+        },
+        {
+          "step": "Distribution cannot be negative (floor at zero)",
+          "cents": 0
+        }
+      ],
+      "founderEconomicIncomeCents": 395766,
+      "residualCents": 0
+    },
+    {
+      "daily": 50,
+      "assumptions": "fa-planning-conservative-v1",
+      "steps": [
+        {
+          "step": "Legacy founder total income (driving pay + operating profit, $1,200 overhead)",
+          "cents": 665878
+        },
+        {
+          "step": "Overhead and model configuration difference vs legacy",
+          "cents": 0
+        },
+        {
+          "step": "Per-order direct expenses not in the legacy model",
+          "cents": 0
+        },
+        {
+          "step": "Cost of financing receivables (working capital)",
+          "cents": 0
+        },
+        {
+          "step": "Founder-borne vehicle expenses (fuel, wear, insurance rider)",
+          "cents": -39088
+        },
+        {
+          "step": "Tax set-aside (25% of positive operating profit)",
+          "cents": -113491
+        },
+        {
+          "step": "Operating reserve build (2 months of overhead + 2% revenue over 6 months)",
+          "cents": -46565
+        },
+        {
+          "step": "Distribution cannot be negative (floor at zero)",
+          "cents": 0
+        }
+      ],
+      "founderEconomicIncomeCents": 466734,
+      "residualCents": 0
+    },
+    {
+      "daily": 70,
+      "assumptions": "fa-planning-conservative-v1",
+      "steps": [
+        {
+          "step": "Legacy founder total income (driving pay + operating profit, $1,200 overhead)",
+          "cents": 912483
+        },
+        {
+          "step": "Overhead and model configuration difference vs legacy",
+          "cents": 0
+        },
+        {
+          "step": "Per-order direct expenses not in the legacy model",
+          "cents": 0
+        },
+        {
+          "step": "Cost of financing receivables (working capital)",
+          "cents": 0
+        },
+        {
+          "step": "Founder-borne vehicle expenses (fuel, wear, insurance rider)",
+          "cents": -43848
+        },
+        {
+          "step": "Tax set-aside (25% of positive operating profit)",
+          "cents": -168544
+        },
+        {
+          "step": "Operating reserve build (2 months of overhead + 2% revenue over 6 months)",
+          "cents": -49095
+        },
+        {
+          "step": "Distribution cannot be negative (floor at zero)",
+          "cents": 0
+        }
+      ],
+      "founderEconomicIncomeCents": 650996,
+      "residualCents": 0
+    }
+  ],
+  "historicalReconciliation": {
+    "basis": "pilot-pricing-v2, pilot-courier-comp-v2, seed 42, 22 operating days, mixed model, $1,200/mo overhead (conservative planning scenario)",
+    "rows": [
+      {
+        "daily": 10,
+        "reportedCents": -15200,
+        "reproducedCents": -15206,
+        "withinOneDollar": true,
+        "legacyFounderTotalIncomeCents": 31287,
+        "founderEconomicIncomeCents": 17567
+      },
+      {
+        "daily": 15,
+        "reportedCents": 40500,
+        "reproducedCents": 40493,
+        "withinOneDollar": true,
+        "legacyFounderTotalIncomeCents": 101513,
+        "founderEconomicIncomeCents": 43236
+      },
+      {
+        "daily": 45,
+        "reportedCents": 382000,
+        "reproducedCents": 381993,
+        "withinOneDollar": true,
+        "legacyFounderTotalIncomeCents": 573016,
+        "founderEconomicIncomeCents": 395766
+      },
+      {
+        "daily": 70,
+        "reportedCents": 674200,
+        "reproducedCents": 674175,
+        "withinOneDollar": true,
+        "legacyFounderTotalIncomeCents": 912483,
+        "founderEconomicIncomeCents": 650996
+      }
+    ],
+    "claim50": {
+      "claim": "50 deliveries/day yields $6,500/month",
+      "operatingProfitCents": 453963,
+      "founderDrivingCents": 211915,
+      "legacyFounderTotalIncomeCents": 665878,
+      "founderEconomicIncomeCents": 466734,
+      "explanation": "At 50/day operating profit is $4,539.63, not $6,500. The $6,500 figure is the legacy \"founder total income\" = founder driving pay $2,119.15 + all operating profit, which ignores founder vehicle costs, reserves and tax. Under the B32 definition founder economic income is $4,667.34.",
+      "holds": false
+    }
+  }
+}

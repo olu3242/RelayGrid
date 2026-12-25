@@ -15,8 +15,8 @@ begin
   v := public.create_order(org, t.order_payload(ref), 'idem-' || ref);
   perform t.as_service('00000000-0000-0000-0000-0000000000f2');
   perform public.record_quote(v, (select version from public.delivery_orders where id = v), jsonb_build_object(
-    'pricing_version',(public.active_policy('merchant_pricing')).version,'compensation_version',(public.active_policy('courier_compensation')).version,'inputs','{}'::jsonb,'breakdown','{}'::jsonb,
-    'price_cents',1899,'courier_pay_cents',1300,'variable_costs_cents',0,'contribution_cents',599,'distance_source','approximate','economically_viable',true));
+    'pricing_version',(public.active_policy('merchant_pricing')).version,'compensation_version',(public.active_policy('courier_compensation')).version,'inputs','{}'::jsonb,'breakdown',jsonb_build_object('metrics',t.quote_metrics(v)),
+    'price_cents',1899,'courier_pay_cents',t.floor_pay(v,1300),'variable_costs_cents',0,'contribution_cents',599,'distance_source','approximate','economically_viable',true));
   perform t.as_user(who);
   perform public.transition_order(v, 'confirmed'); perform public.transition_order(v, 'ready_for_pickup');
   perform t.as_service('00000000-0000-0000-0000-0000000000f2');
@@ -52,7 +52,7 @@ select t.as_service('00000000-0000-0000-0000-0000000000f2');
 insert into ids values ('o1', t.ready_order('REC-1')), ('o2', t.ready_order('REC-2'));
 insert into ids values ('r1', t.plan2(t.id('o1'), t.id('o2'), '5 minutes'));
 select t.ok((select economic_status from public.routes where id = t.id('r1')) = 'unchecked', 'new route starts unchecked');
-select t.ok((public.revalidate_route_economics(t.id('r1'), 1400))->>'status' = 'approved', 'B24: two-order route approved at floor-safe pay');
+select t.ok((public.revalidate_route_economics(t.id('r1'), 1700))->>'status' = 'approved', 'B24: two-order route approved at floor-safe pay');
 select t.ok((select economic_status = 'approved' and revenue_cents = 3798 from public.routes where id = t.id('r1')), 'decision + live revenue persisted');
 select t.as_user('00000000-0000-0000-0000-0000000000a2');
 select t.throws(format($$select public.revalidate_route_economics(%L)$$, t.id('r1')), 'operations only', 'merchant cannot revalidate routes');
@@ -71,13 +71,13 @@ select public.transition_order(t.id('o11'), 'cancelled', 'merchant cancelled bef
 select t.ok((select revenue_cents = 1899 and economic_status = 'unchecked' from public.routes where id = t.id('r10')),
   'B24: cancellation on an open route updates live revenue and forces re-validation');
 select t.ok((public.revalidate_route_economics(t.id('r10'), 1750))->>'status' = 'rejected', 'B24: unprofitable route with no time left is rejected');
-select t.throws(format($$select public.create_route_offer(%L, '00000000-0000-0000-0000-0000000000e1', 1300)$$, t.id('r10')),
+select t.throws(format($$select public.create_route_offer(%L, '00000000-0000-0000-0000-0000000000e1', 1690)$$, t.id('r10')),
   'route economics rejected', 'B24: rejected route blocked from dispatch');
 select t.throws(format($$select public.create_route_offer(%L, '00000000-0000-0000-0000-0000000000e1', 200)$$, t.id('r1')),
   'guaranteed pay 200 below minimum', 'G06 regression: $2 offer still refused on an approved route');
 
 -- ===== B27 failure on a shared route, custody-gated detach, attempt pay once
-insert into ids values ('off1', public.create_route_offer(t.id('r1'), '00000000-0000-0000-0000-0000000000e1', 1400));
+insert into ids values ('off1', public.create_route_offer(t.id('r1'), '00000000-0000-0000-0000-0000000000e1', 1700));
 select t.as_user('00000000-0000-0000-0000-0000000000e1');
 select public.accept_offer(t.id('off1'));
 select public.transition_order(o, 'arrived_pickup') from unnest(array[t.id('o1'), t.id('o2')]) o;
@@ -109,7 +109,7 @@ select t.ok((select status = 'ready_for_pickup' and route_id is null and dropoff
   'G30: order detached, corrected and ready for re-planning');
 select t.ok((select count(*) = 2 from public.route_stops where route_id = t.id('r1') and order_id = t.id('o1')), 'G30: original route stops kept as history');
 select t.ok((select count(*) = 3 from public.custody_events where order_id = t.id('o1')), 'G30: custody evidence preserved');
-select t.ok((select attempt_pay_cents = 700 and from_route_id = t.id('r1') from public.order_recoveries where id = t.id('rec1')), 'G30: attempt pay share recorded');
+select t.ok((select attempt_pay_cents = 850 and from_route_id = t.id('r1') from public.order_recoveries where id = t.id('rec1')), 'G30: attempt pay share recorded');
 select t.ok(public.recover_failed_order(t.id('o1'), 'address_correction', 'duplicate click', '{}', 'rec-key-0001') = t.id('rec1'),
   'G31: duplicate recovery request returns the original recovery');
 select t.throws(format($$select public.recover_failed_order(%L, 'redeliver', 'second attempt', '{}', 'rec-key-0003')$$, t.id('o1')),
@@ -129,7 +129,7 @@ select t.ok(not exists (select 1 from public.capacity_reservations where route_i
   'courier capacity released at completion');
 select t.as_user('00000000-0000-0000-0000-0000000000f3');
 select public.settle_order(t.id('o2'));
-select t.ok((select sum(-l.amount_cents) = 1400 from public.journal_lines l join public.journal_entries e on e.id = l.entry_id
+select t.ok((select sum(-l.amount_cents) = 1700 from public.journal_lines l join public.journal_entries e on e.id = l.entry_id
   where l.account_code = '2000' and e.order_id in (t.id('o1'), t.id('o2'))), 'route pay paid exactly once across detached + delivered orders');
 select t.ok((select sum(balance_cents) = 0 from public.trial_balance()), 'ledger balanced');
 

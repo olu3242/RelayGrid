@@ -1,14 +1,24 @@
 import { asUser } from "@/server/auth";
 import { myWorkspaces } from "@/server/workspaces";
-import { Badge, Card, PageHeader } from "../../_ui/ui";
+import { Badge, Button, Card, Flash, PageHeader } from "../../_ui/ui";
+import { acceptInvitation } from "../../actions";
 
 // Accounts whose only workspaces are disabled (e.g. territory operators while D-003 keeps territory commercialization off).
-export default async function Disabled() {
+export default async function Disabled({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const sp = await searchParams;
   const ws = await asUser((q) => myWorkspaces(q));
   const off = ws.filter((w) => !w.enabled);
   return (
     <>
       <PageHeader title="Workspace not available" subtitle="Your account is signed in, but none of your workspaces are enabled in this pilot."><Badge tone="warn">disabled</Badge></PageHeader>
+      <Flash sp={sp} />
+      <Card title="Accept an invitation" label="recorded">
+        <form action={acceptInvitation} className="flex flex-wrap items-end gap-2">
+          <label>Invitation code<input name="code" required minLength={16} autoComplete="off" /></label>
+          <Button>Join organization</Button>
+        </form>
+        <p className="mt-2 text-xs text-cloud/50">The code works once, only for the email address it was issued to, and only before it expires or is revoked.</p>
+      </Card>
       <Card title="Your memberships" label="recorded">
         <ul className="space-y-2 text-sm">
           {off.length === 0 ? <li className="text-cloud/60">No organization memberships yet. Ask RelayGrid operations for an invitation.</li> :

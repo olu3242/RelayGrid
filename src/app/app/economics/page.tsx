@@ -3,7 +3,7 @@ import { asUser } from "@/server/auth";
 import { economicsInputs } from "@/server/services/economics";
 import { requirePlatformRole } from "@/server/guards";
 import {
-  calculators, compareModels, densityBenchmark, METRIC_LABELS, OPERATING_MODELS, reconcileReported, sensitivity, SENSITIVITY_AXES, stressTest, validateAssumptions,
+  calculationBridge, calculators, compareModels, densityBenchmark, scenarioGrid, targetRequirements, INCOME_TARGETS_CENTS, METRIC_LABELS, OPERATING_MODELS, reconcileReported, sensitivity, SENSITIVITY_AXES, stressTest, validateAssumptions,
   fixedOverheadCents, type FounderMetrics,
 } from "@/domains/economics/founder";
 import { DENSITY_POLICY_V1, simulate } from "@/domains/simulation/sim";
@@ -20,6 +20,9 @@ export default async function Economics({ searchParams }: { searchParams: Promis
   const models = compareModels(base, assumptions);
   const calc = calculators(base, assumptions, model);
   const recon = reconcileReported();
+  const targets = targetRequirements(base, assumptions);
+  const scen = scenarioGrid(base, assumptions);
+  const bridge = calculationBridge(base, assumptions, 50);
   const stress = stressTest(base, assumptions, model);
   const days = Number(sp.days_axis ?? base.operatingDaysPerMonth), density = Number(sp.density_axis ?? base.scheduledRouteDensity);
   const grid = sensitivity({ ...base, operatingDaysPerMonth: days }, assumptions, model, { merchants: SENSITIVITY_AXES.merchants, density: [density] });
@@ -116,6 +119,19 @@ export default async function Economics({ searchParams }: { searchParams: Promis
           </form>
           <Table head={["Orders", "Zone", "Mi", "Min", "Pay", "Floor", "Contribution", "Decision"]} empty="No routes." rows={drill.slice(0, 40).map((r) => [r.orders, r.zone ?? "—", r.loadedMiles + r.repositionMiles,
             r.minutes, usd(r.payCents), usd(r.floorPayCents), usd(r.contributionCents), r.unfulfilled ? "unfulfilled" : r.decision])} />
+        </Card>
+        <Card title="Founder income targets by operating model (B63)" className="xl:col-span-3" label="simulated">
+          <Table label="Income targets by model" head={["Model", "Break-even", ...INCOME_TARGETS_CENTS.map((t) => `${usd(t)}/mo`)]}
+            rows={targets.map((m) => [m.model, m.breakEvenDaily === null ? "not reached" : `${m.breakEvenDaily}/day`,
+              ...m.targets.map((t) => t.reachable ? <span key={t.targetCents} className="text-xs">{t.daily}/day · {t.merchantsNeeded} merchants · {t.founderHoursPerMonth} h/mo · WC {usd(t.workingCapitalCents)}</span>
+                : <Badge key={t.targetCents} tone="bad">not reachable</Badge>)])} />
+          <p className="mt-2 text-xs text-cloud/50">Merchants assume {Math.round((base.dailyDeliveries / Math.max(base.merchants, 1)) * 10) / 10} orders per merchant per day (current inputs). No volume guarantees personal income: these are simulated thresholds under the assumptions below.</p>
+          <div className="mt-4"><Table label="Scenario comparison" head={["Daily", "Model", "Revenue", "Contribution / delivery", "Fixed cost / delivery", "Break-even price", "Operating profit", "Founder income", "Founder h/mo", "Unserved"]}
+            rows={scen.filter((r) => r.model === model).map((r) => [r.daily, r.model, usd(r.revenueCents), usd(r.contributionPerDeliveryCents), usd(r.fixedCostPerDeliveryCents),
+              r.breakEvenPriceCents === null ? "—" : usd(r.breakEvenPriceCents), usd(r.operatingProfitCents), usd(r.founderEconomicIncomeCents), r.founderWorkingHours,
+              r.unfulfilledShare > 0.05 ? <Badge key="u" tone="warn">{pct(r.unfulfilledShare)}</Badge> : pct(r.unfulfilledShare)])} /></div>
+          <div className="mt-4"><Table label="Bridge from the legacy 50/day estimate" head={["Bridge step (model B, 50/day)", "Amount"]}
+            rows={[...bridge.steps.map((b) => [b.step, usd(b.cents)]), [<strong key="t">Founder economic income</strong>, <strong key="v">{usd(bridge.founderEconomicIncomeCents)}</strong>]]} /></div>
         </Card>
         <Card title="Assumptions registry" className="xl:col-span-3" label="assumption">
           <p className="mb-2 text-xs text-cloud/60">{assumptions.label} · <code>{assumptions.version}</code> · {issues.length === 0 ? <Badge tone="good">no double counting</Badge> : issues.map((i) => <Badge key={i.message} tone={i.severity === "error" ? "bad" : "warn"}>{i.message}</Badge>)}</p>
