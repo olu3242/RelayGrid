@@ -7,6 +7,10 @@ export const dynamic = "force-dynamic";
 
 export default async function SignIn({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
+  if(process.env.VERCEL_ENV==="preview" && !process.env.DATABASE_URL) return <main className="grid-bg grid min-h-dvh place-items-center p-6"><section className="glass max-w-md rounded-2xl p-8">
+  <a className="text-signal" href="/">← Ziplogistics</a><h1 className="text-3xl my-5 font-semibold">Pilot workspace sign in</h1>
+  <p>Workspace sign-in is unavailable on this preview. You can still check coverage or request a merchant pilot conversation. Registration does not create a workspace account.</p>
+  <a className="block text-signal mt-6" href="/#interest">Join the merchant pilot →</a><a className="block mt-4" href="/#coverage">Check your ZIP →</a></section></main>;
   const local = env().AUTH_MODE === "local";
   return (
     <main className="grid-bg grid min-h-dvh place-items-center px-6">

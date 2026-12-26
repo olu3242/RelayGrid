@@ -1,3 +1,4 @@
+import PilotMenu from "./PilotMenu";
 import { Flash, Button } from "./_ui/ui";
 import { checkCoverage, submitInterest } from "./actions";
 import Gallery from "./ZipGallery";
@@ -7,10 +8,11 @@ function Links(){return <><a href="#how">How it works</a><a href="#business">For
 
 export default async function Landing({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
+  const access = process.env.VERCEL_ENV==="preview"&&!process.env.DATABASE_URL?"Pilot access ↗":"Sign in ↗";
   return (
     <main className="zip" id="top">
-    <header><nav className="zw"><Logo/><div className="zlinks"><Links/></div><a href="/signin" className="zsignin">Sign in ↗</a>
-    <details className="zmenu"><summary>Menu</summary><div><Links/><a href="/signin">Sign in ↗</a></div></details></nav></header>
+    <header><nav className="zw"><Logo/><div className="zlinks"><Links/></div><a href="/signin" className="zsignin">{access}</a>
+    <PilotMenu><Links/><a href="/signin">{access}</a></PilotMenu></nav></header>
     <div className="zw zhero"><div className="rise">
     <div className="zk"><i/> San Antonio, TX · Merchant pilot</div>
     <h1>Local delivery,<br/><em>on your terms.</em></h1>
@@ -30,7 +32,7 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
           <p className="mt-1 text-sm text-cloud/60">Enter a five-digit ZIP code to check the pilot area.</p>
           {(sp.zip !== undefined) && <div className="mt-4"><Flash sp={sp} /></div>}
           <form action={checkCoverage} className="mt-4 flex gap-2">
-            <input name="postal_code" required inputMode="numeric" pattern="\d{5}" placeholder="78210" aria-label="ZIP code" defaultValue={typeof sp.zip === "string" ? sp.zip : ""} />
+            <input name="postal_code" required maxLength={5} inputMode="numeric" pattern="\d{5}" placeholder="78210" aria-label="ZIP code" defaultValue={typeof sp.zip === "string" ? sp.zip : ""} />
             <Button type="submit">Check</Button>
           </form>
         </div>
@@ -58,7 +60,7 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
     ["How much does delivery cost?","Pricing depends on distance, timing and stop count. Share your typical delivery volume so we can review your route and quote it before you commit."],
     ["Can I schedule recurring pickups?","Yes. Include your preferred days and pickup windows in the merchant interest form."],
     ["Does joining the pilot book a delivery?","No. The form requests a conversation about your business. We confirm coverage and timing with you before scheduling."]].map(([q,a])=><details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div></div></section>
-    <footer className="zw"><Logo/><Links/><a href="/signin">Sign in ↗</a><small>© 2026 Ziplogistics · San Antonio, Texas · Pilot service</small></footer>
+    <footer className="zw"><Logo/><Links/><a href="/signin">{access}</a><small>© 2026 Ziplogistics · San Antonio, Texas · Pilot service</small></footer>
     </main>
   );
 }
