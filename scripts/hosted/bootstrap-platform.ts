@@ -8,8 +8,7 @@
  * Optional: --org "RelayGrid HQ" --territory "San Antonio Central"
  */
 import { parseArgs } from "node:util";
-import pg from "pg";
-import { databaseConfig, isLoopbackDatabase } from "../../src/server/db-config";
+import { targetClient } from "./target";
 
 const { values: a } = parseArgs({ options: { email: { type: "string" }, zips: { type: "string" }, reason: { type: "string" },
   org: { type: "string", default: "RelayGrid HQ" }, territory: { type: "string", default: "San Antonio Central" }, apply: { type: "boolean", default: false } } });
@@ -18,14 +17,7 @@ async function main() {
   const url = process.env.BOOTSTRAP_DATABASE_URL;
   if (!url) throw new Error("BOOTSTRAP_DATABASE_URL is required (deliberately not DATABASE_URL, so the app's settings are never used by accident)");
   if (!a.email || !a.zips || !a.reason) throw new Error("--email, --zips and --reason are required");
-  const client = new pg.Client(databaseConfig(url, process.env.DATABASE_CA_CERT));
-  if (!isLoopbackDatabase(url)) {
-    // direct host: db.<ref>.supabase.co; pooler: user is <role>.<ref>
-    const ref = process.env.SUPABASE_EXPECTED_REF;
-    if (!ref) throw new Error("SUPABASE_EXPECTED_REF is required, so the wrong project cannot be bootstrapped");
-    if (client.host !== `db.${ref}.supabase.co` && !(client.host.endsWith(".pooler.supabase.com") && client.user?.endsWith(`.${ref}`)))
-      throw new Error(`the database URL is not project ${ref}`);
-  }
+  const client = targetClient(url);
   await client.connect();
   try {
     await client.query("begin");
