@@ -106,8 +106,8 @@ select public.upsert_my_courier_profile('{"vehicle_type":"car","home_lat":29.412
 select t.as_user('00000000-0000-0000-0000-0000000000e2');
 select public.upsert_my_courier_profile('{"vehicle_type":"car","home_lat":29.4300,"home_lng":-98.4900}');
 select t.as_claims('00000000-0000-0000-0000-0000000000f1', '{"aal":"aal2"}');
-select public.set_courier_verification('00000000-0000-0000-0000-0000000000e1', 'verified', 'verified', current_date + 10, 'synthetic');
-select public.set_courier_verification('00000000-0000-0000-0000-0000000000e2', 'verified', 'verified', current_date + 20, 'synthetic');
+select public.set_courier_verification('00000000-0000-0000-0000-0000000000e1', 'verified', 'verified', (now() at time zone 'America/Chicago')::date + 10, 'synthetic');
+select public.set_courier_verification('00000000-0000-0000-0000-0000000000e2', 'verified', 'verified', (now() at time zone 'America/Chicago')::date + 20, 'synthetic');
 select public.set_courier_status('00000000-0000-0000-0000-0000000000e2', 'active', 'B82 fixture: active courier');
 select t.as_user('00000000-0000-0000-0000-0000000000e1');
 select t.throws($$select public.document_expiry_sweep()$$, '', 'B82: couriers cannot run the expiry sweep');
@@ -136,11 +136,11 @@ select t.ok((select status = 'captured' from public.notifications where dedupe_k
 select public.document_expiry_sweep(now() + interval '12 days');
 select t.ok((select count(*) = 1 from public.document_expiry_events where courier_user_id = '00000000-0000-0000-0000-0000000000e1' and kind = 'restricted'), 'B82: an expired courier is not restricted twice');
 select t.as_claims('00000000-0000-0000-0000-0000000000f1', '{"aal":"aal2"}');
-select public.set_courier_verification('00000000-0000-0000-0000-0000000000e1', 'verified', 'verified', current_date + 365, 'synthetic');
+select public.set_courier_verification('00000000-0000-0000-0000-0000000000e1', 'verified', 'verified', (now() at time zone 'America/Chicago')::date + 365, 'synthetic');
 select t.as_service();
 select t.ok(t.wf22_status('00000000-0000-0000-0000-0000000000e1') = 'reinstated', 'B82: verified renewal after expiry reinstates (WF22 terminal)');
 -- renewal before the date closes WF22 as renewed
-select public.set_courier_verification('00000000-0000-0000-0000-0000000000e2', 'verified', 'verified', current_date + 400, 'synthetic');
+select public.set_courier_verification('00000000-0000-0000-0000-0000000000e2', 'verified', 'verified', (now() at time zone 'America/Chicago')::date + 400, 'synthetic');
 select t.ok(t.wf22_status('00000000-0000-0000-0000-0000000000e2') = 'renewed', 'B82: a verified renewal before expiry closes WF22 as renewed');
 select t.as_service();
 select t.ok((select count(*) = 1 from public.document_expiry_events where courier_user_id = '00000000-0000-0000-0000-0000000000e2' and kind = 'renewed'), 'B82: the renewal is recorded');
@@ -150,7 +150,7 @@ select t.ok((select count(*) = 0 from public.workflow_steps st join public.workf
   where d.code = 'WF22' and d.status = 'active' and st.automation = 'NOT_IMPLEMENTED'), 'B82: WF22 has no NOT_IMPLEMENTED step');
 -- review intervention: a courier expiring within 7 days, not yet renewed
 select t.as_claims('00000000-0000-0000-0000-0000000000f1', '{"aal":"aal2"}');
-select public.set_courier_verification('00000000-0000-0000-0000-0000000000e2', 'verified', 'verified', current_date + 3, 'synthetic');
+select public.set_courier_verification('00000000-0000-0000-0000-0000000000e2', 'verified', 'verified', (now() at time zone 'America/Chicago')::date + 3, 'synthetic');
 select t.as_service();
 select t.ok((select count(*) = 1 from app_private.intervention_candidates() where source = 'courier_documents' and entity_id = '00000000-0000-0000-0000-0000000000e2'),
   'B82: documents expiring within 7 days are an ops intervention');
