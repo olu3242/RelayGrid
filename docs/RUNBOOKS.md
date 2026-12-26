@@ -9,6 +9,10 @@
 1. **Preconditions:** BLK-001 cleared; R06/R25/R27 resolved; founder approval recorded.
 2. **Reconcile the hosted schema.** Dump the hosted schema, diff it against `supabase/migrations`, and resolve the drift on a Supabase branch. Never resolve drift directly on production.
 3. **Apply migrations** to a staging branch in timestamp order, then run `scripts/db-test.sh`-equivalent checks plus G01–G20 against staging (R09).
+   - Staging uses the manual GitHub workflow **staging-database** (`scripts/hosted/migrate.ts`): *rehearse* always rolls back; *apply* rehearses, then commits every pending migration in one transaction.
+   - It needs, on the GitHub environment `staging`, the secret `STAGING_DATABASE_URL` (Supabase: Connect → Session pooler, with the password filled in and URL-encoded) and the variable `STAGING_DATABASE_CA` (the project's CA certificate text).
+   - The repository is public, so its logs are too. The script prints counts and migration names only.
+   - The December 12 pilot (branch `staging/relay-flow`) used the same table names. Its tables, with their rows, are moved to the locked schema `legacy_pilot`; nothing is deleted.
 4. **Configure the app runtime** (Vercel or Railway, free/low tier):
    - set the `.env.example` variables, with secrets held in the platform secret store;
    - `AUTH_MODE` must be the hosted adapter, never `local`;

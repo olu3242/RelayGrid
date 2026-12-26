@@ -1,0 +1,41 @@
+# Applies supabase/migrations to the staging Supabase project. Started by hand only (docs/RUNBOOKS.md §1).
+# Needs, on the GitHub environment "staging": secret STAGING_DATABASE_URL (session pooler) and variable STAGING_DATABASE_CA (PEM text).
+name: staging-database
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: rehearse rolls everything back; apply keeps it
+        type: choice
+        options: [rehearse, apply]
+        default: rehearse
+permissions:
+  contents: read
+concurrency:
+  group: staging-database
+  cancel-in-progress: false
+jobs:
+  migrate:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts
+      - name: Rehearse (always rolled back)
+        env:
+          MIGRATE_DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
+          DATABASE_CA_CERT: ${{ vars.STAGING_DATABASE_CA }}
+          SUPABASE_EXPECTED_REF: npyzastyanbwxptoutek
+        run: npx tsx scripts/hosted/migrate.ts --archive-legacy
+      - name: Apply
+        if: inputs.mode == 'apply'
+        env:
+          MIGRATE_DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
+          DATABASE_CA_CERT: ${{ vars.STAGING_DATABASE_CA }}
+          SUPABASE_EXPECTED_REF: npyzastyanbwxptoutek
+        run: npx tsx scripts/hosted/migrate.ts --archive-legacy --apply
