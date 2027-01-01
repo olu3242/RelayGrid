@@ -146,7 +146,7 @@ export default async function Courier({ searchParams }: { searchParams: Promise<
                     <form action={captureEvidence} className="flex gap-1">{hidden("order", s.order_id)}{hidden("kind", "failed_attempt_photo")}<PhotoInput label="Attempt photo" /><Button variant="ghost">Attempt photo</Button></form>
                     {s.proof_policy?.pin && <form action={verifyPin} className="flex gap-1">{hidden("order", s.order_id)}<input name="pin" inputMode="numeric" placeholder="recipient PIN" required /><Button variant="ghost">Verify</Button></form>}
                     <form action={reportFailure} className="flex gap-1">{hidden("order", s.order_id)}
-                      <select name="kind">{["recipient_unavailable", "incorrect_address", "damaged_package", "missing_package", "vehicle_breakdown", "failed_proof"].map((k) => <option key={k} value={k}>{k.replaceAll("_", " ")}</option>)}</select>
+                      <select name="kind" aria-label="What went wrong">{["recipient_unavailable", "incorrect_address", "damaged_package", "missing_package", "vehicle_breakdown", "failed_proof"].map((k) => <option key={k} value={k}>{k.replaceAll("_", " ")}</option>)}</select>
                       <input name="description" placeholder="what happened" required /><Button variant="danger">Fail</Button></form>
                   </>}
                   {s.kind === "dropoff" && ["failed", "return_required"].includes(s.status) && <>

@@ -1,3 +1,4 @@
+import pg from "pg";
 import { execFile, spawn, type ChildProcess } from "node:child_process";
 import { promisify } from "node:util";
 import AxeBuilder from "@axe-core/playwright";
@@ -45,6 +46,41 @@ const localTime = (h: number) => new Date(Date.now() + h * 3600e3).toLocaleStrin
 test.describe.configure({ mode: "serial" });
 let hq: Page, merchant: Page, courier: Page, stranger: Page, worker: ChildProcess | undefined;
 test.afterAll(() => { worker?.kill("SIGTERM"); });
+
+/** Invited by HQ, saves a profile from a street address, sets hours, is reviewed and activated: every step on a screen. */
+async function onboardCourier(browser: Browser, email: string, name: string) {
+  await hq.goto("/app/hq");
+  const team = section(hq, "Invite couriers & staff");
+  await team.getByLabel("Invitee email").fill(email);
+  await team.getByRole("button", { name: "Create invitation" }).click();
+  await expect(flash(hq)).toContainText("Invitation created");
+  const courier = await person(browser, email, await linkIn(hq));
+  await join(courier);
+  await expect(courier).toHaveURL(/\/app\/courier/);
+  await courier.getByRole("link", { name: "Account" }).click();                                          // so HQ sees who they are
+  await courier.getByLabel("Name").fill(name); await courier.getByLabel("Phone").fill("+1 210 555 0160"); await courier.getByRole("button", { name: "Save profile" }).click(); await expect(flash(courier)).toContainText("Profile saved");
+  await courier.goto("/app/courier");
+  await courier.getByLabel(/^Start address/).fill("300 Alamo Plaza");
+  await courier.getByLabel("Start ZIP").fill("78205");
+  await courier.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(flash(courier)).toContainText("Profile saved");
+  await expect(courier.getByLabel("Home lat")).toHaveValue(/^29\.4252/);
+  await courier.getByLabel("Start", { exact: true }).fill(localTime(-1));
+  await courier.getByLabel("End", { exact: true }).fill(localTime(9));
+  await courier.getByRole("button", { name: "Add window" }).click();
+  await expect(flash(courier)).toContainText("Availability added");
+  await hq.goto("/app/hq");
+  const cq = () => section(hq, "Verification queue").locator("tr", { hasText: name }).filter({ has: hq.getByRole("button", { name: "Record review" }) });
+  await cq().getByLabel(/^Verification expires/).fill(new Date(Date.now() + 200 * 86400e3).toISOString().slice(0, 10));
+  await cq().getByRole("button", { name: "Record review" }).click();
+  await expect(flash(hq)).toContainText("Verification recorded");
+  await cq().getByLabel(/^Status reason/).fill("reviewed for launch");
+  await cq().getByRole("button", { name: "Set", exact: true }).click();
+  await expect(flash(hq)).toContainText("Courier activated");
+  await courier.reload();
+  await expect(courier.getByText("eligible for offers")).toBeVisible();
+  return courier;
+}
 
 test("an empty database becomes a working delivery business: HQ, merchant and courier onboard, deliver and get settled", async ({ browser }) => {
   // founder signs up; the one-time command makes them HQ
@@ -98,32 +134,7 @@ test("an empty database becomes a working delivery business: HQ, merchant and co
 
   // courier: invited by HQ, saves a profile from a street address, is reviewed and activated, sets hours
   if (process.env.LAUNCH_SHOTS) await section(hq, "Invite couriers & staff").screenshot({ path: `${process.env.LAUNCH_SHOTS}/invite.png` });
-  const team = section(hq, "Invite couriers & staff");
-  await team.getByLabel("Invitee email").fill("cora@couriers.test");
-  await team.getByRole("button", { name: "Create invitation" }).click();
-  await expect(flash(hq)).toContainText("Invitation created");
-  courier = await person(browser, "cora@couriers.test", await linkIn(hq));
-  await join(courier);
-  await expect(courier).toHaveURL(/\/app\/courier/);
-  await courier.getByLabel(/^Start address/).fill("300 Alamo Plaza");
-  await courier.getByLabel("Start ZIP").fill("78205");
-  await courier.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(flash(courier)).toContainText("Profile saved");
-  await expect(courier.getByLabel("Home lat")).toHaveValue(/^29\.4252/);
-  await courier.getByLabel("Start", { exact: true }).fill(localTime(-1));
-  await courier.getByLabel("End", { exact: true }).fill(localTime(9));
-  await courier.getByRole("button", { name: "Add window" }).click();
-  await expect(flash(courier)).toContainText("Availability added");
-  await hq.goto("/app/hq");
-  const cq = () => section(hq, "Verification queue").locator("tr", { has: hq.getByRole("button", { name: "Record review" }) });
-  await cq().getByLabel(/^Verification expires/).fill(new Date(Date.now() + 200 * 86400e3).toISOString().slice(0, 10));
-  await cq().getByRole("button", { name: "Record review" }).click();
-  await expect(flash(hq)).toContainText("Verification recorded");
-  await cq().getByLabel(/^Status reason/).fill("reviewed for launch");
-  await cq().getByRole("button", { name: "Set", exact: true }).click();
-  await expect(flash(hq)).toContainText("Courier activated");
-  await courier.reload();
-  await expect(courier.getByText("eligible for offers")).toBeVisible();
+  courier = await onboardCourier(browser, "cora@couriers.test", "Cora Diaz");
 
   // an hour later the session has lapsed: it is renewed without signing in again
   await courier.context().clearCookies({ name: /^rg_(session|sb_at)$/ });
@@ -315,6 +326,55 @@ test("day two: a corrected order, a recipient's note, a failed attempt, a redeli
   await ask().getByRole("button", { name: "Confirm" }).click(); await expect(flash(hq)).toContainText("confirmed");
   await ask().getByRole("button", { name: "Mark ready" }).click(); await expect(flash(hq)).toContainText("it can be planned now");
   await stranger.reload(); await expect(stranger.locator("tr", { hasText: "6000 Broadway" })).toContainText("ready for pickup");
+});
+
+test("that evening: the system suggests, a person decides, and a declined route reaches the next courier", async ({ browser }) => {
+  test.setTimeout(220_000);
+  const ideas = section(hq, "Suggestions");
+  const seen = (text: string | RegExp) => expect(async () => { await hq.goto("/app/ops"); await expect(ideas).toContainText(text, { timeout: 1000 }); }).toPass({ timeout: 40_000 });
+  // the order that became ready is suggested for planning; one click plans it
+  await seen(/Plan 1 waiting order/);
+  await usable(hq, "suggestions-phone");
+  await ideas.getByRole("button", { name: "Plan now" }).click(); await expect(flash(hq)).toContainText("Planned 1 route(s) covering 1 order(s)");
+  await expect(hq.getByRole("heading", { name: "Suggestions" })).toHaveCount(0);
+  await hq.getByRole("button", { name: /^Offer$/ }).first().click(); await expect(flash(hq)).toContainText("Offered to 1 courier(s)");
+
+  // the only courier declines: nobody is asked twice, and the screen says so
+  await courier.goto("/app/courier");
+  await courier.getByPlaceholder("reason (optional)").fill("done for today"); await courier.getByRole("button", { name: "Decline" }).click();
+  await seen("1 courier(s) declined it"); await expect(ideas).toContainText("still needs a courier");
+  await ideas.getByRole("button", { name: "Try again" }).click(); await expect(flash(hq)).toContainText(/Nobody can take this route right now \(.*already asked for this route/);
+  await expect(ideas).toContainText("still needs a courier");
+
+  // a second courier joins; the same suggestion now reaches them and they take it
+  const second = await onboardCourier(browser, "dee@couriers.test", "Dee Park");
+  await hq.goto("/app/ops"); await ideas.getByRole("button", { name: "Try again" }).click(); await expect(flash(hq)).toContainText("Offered to 1 courier(s)");
+  await courier.goto("/app/courier"); await expect(courier.getByRole("button", { name: "Accept" })).toHaveCount(0);
+  await second.goto("/app/courier"); await second.getByRole("button", { name: "Accept" }).click(); await expect(flash(second)).toContainText("Route accepted");
+  await hq.goto("/app/ops"); await expect(hq.getByRole("heading", { name: "Suggestions" })).toHaveCount(0);
+  await hq.goto("/app/agents"); await expect(hq.getByRole("row").filter({ hasText: "dispatch.recommend" }).first()).toContainText("succeeded");
+
+  // the founder can see that every background job works
+  await hq.goto("/app/health"); await expect(section(hq, "Background jobs")).toContainText(/All \d+ jobs are working/);
+  await usable(hq, "health-phone");
+  // when a second worker's job breaks and the service was down for a while, the same page says so in words
+  const db = new pg.Client({ connectionString: process.env.DATABASE_URL }); await db.connect();
+  try {
+    const report = (error: string | null) => db.query("select public.record_worker_timers('worker.standby', $1)", [JSON.stringify([{ timer: "expire_offers", error }])]);
+    for (let i = 0; i < 3; i++) await report("canceling statement due to lock timeout");
+    await db.query("update app_private.worker_timers set failing_since = now() - interval '5 minutes' where worker_id = 'worker.standby'");
+    await db.query("insert into app_private.worker_outages (started_at, ended_at, worker_id) values (now() - interval '5 hours', now() - interval '1 minute', 'worker.standby')");
+    await hq.reload();
+    const jobs = section(hq, "Background jobs");
+    await expect(jobs.getByRole("row").filter({ hasText: "expire offers" })).toContainText("lock timeout");
+    await expect(jobs).toContainText("5.0 h");
+    await usable(hq, "health-failing-phone");
+    await jobs.screenshot({ path: `${process.env.LAUNCH_SHOTS ?? "test-results"}/health-jobs.png` });
+    await expect(async () => { await hq.goto("/app/hq"); await expect(hq.getByText("Background job expire offers keeps failing").first()).toBeVisible({ timeout: 1000 }); }).toPass({ timeout: 75_000 });
+    await report(null);
+    await hq.goto("/app/health"); await expect(jobs).toContainText(/All \d+ jobs are working/);
+  } finally { await db.end(); }
+  await second.context().close();
 });
 
 test("day three: a prospect becomes a merchant, orders are found with their proof, and access is managed", async ({ browser }) => {

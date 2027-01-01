@@ -169,11 +169,15 @@ export async function ensureRoutingConfidence(q: Q, routeId: string, routing?: R
   return c;
 }
 
-export async function dispatchRoute(q: Q, routeId: string, topN = 2, expiresMinutes = 10, opts: { routing?: RoutingProvider } = {}) {
+/** Couriers who declined this route or still have an open offer for it. An expired offer is not a no. */
+export const alreadyAsked = async (q: Q, routeId: string) =>
+  (await q<{ u: string }>("select distinct courier_user_id::text u from public.route_offers where route_id = $1 and status in ('open','rejected')", [routeId])).map((x) => x.u);
+
+export async function dispatchRoute(q: Q, routeId: string, topN = 2, expiresMinutes = 10, opts: { routing?: RoutingProvider; skip?: string[] } = {}) {
   const offers: { courier: string; offerId: string; payCents: number }[] = [];
   const routingConfidence = await ensureRoutingConfidence(q, routeId, opts.routing);
   if (routingConfidence.status === "hold") return { ranked: [], offers, economics: null, routingConfidence };
-  const ranked = await rankRoute(q, routeId);
+  const ranked = (await rankRoute(q, routeId)).map((x) => (opts.skip?.includes(x.userId) ? { ...x, eligible: false, exclusions: [...x.exclusions, "already asked for this route"] } : x));
   // B24: revalidate on live revenue at the lowest floor-safe pay before any offer; deferred/rejected routes are not offered.
   const eligible = ranked.filter((x) => x.eligible);
   const bestPay = eligible.length ? Math.min(...eligible.map((x) => x.payCents!)) : null;

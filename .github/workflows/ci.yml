@@ -131,3 +131,13 @@ jobs:
           name: e2e-persona-evidence
           path: docs/execution/evidence/e2e-personas-*.json
           if-no-files-found: warn
+      - name: Keep what the page showed when a browser test failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-failures
+          path: test-results/
+          if-no-files-found: ignore
+      - name: Print the failed page as text
+        if: failure()
+        run: find test-results -name error-context.md -exec sed -n '1,140p' {} + || true   # synthetic data only

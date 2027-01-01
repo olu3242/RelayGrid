@@ -250,3 +250,9 @@ The founder works `/app/hq` → Interventions, ordered by severity, then deadlin
 - **Backup**: on `/app/ops`, *Founder handover*, mark the four checklist items done, then *Acknowledge handover* within 60 minutes. Work the items assigned to you. For a hard stop (money, pricing, payouts, permissions, outreach, hosted changes), call the founder; the database refuses these anyway.
 - **Not acknowledged / expired** (`continuity` intervention, critical or high): intake is paused. The founder restores on return; the backup cannot.
 - **Return**: press *Restore operations* with a note. Read the summary: what the backup did, items opened and resolved, and pending work before and after.
+
+### 6.19 Background jobs and outages (B103–B104) {#background-jobs}
+- **A job keeps failing** (`scheduler` intervention, `timer_failing`): open `/app/health`, *Background jobs*, and read the error. Fix the cause (a missing key, a changed function, a lock). The job runs again on the next tick and the item closes by itself.
+- **"lock timeout" or "statement timeout"**: something else holds the table, usually a manual session or a long migration. End that session; do not raise the limits first.
+- **Outage recorded** (`worker` intervention, `worker_outage`): processing has already resumed. Check what waited (offers that expired, notifications, the day close), then resolve the item with what happened. It does not reopen.
+- **Workflow tracking behind** (`workflow` / `tracking`): deliveries are not affected. Read the error on `/app/health`; once the cause is fixed the worker replays the missing steps in order.

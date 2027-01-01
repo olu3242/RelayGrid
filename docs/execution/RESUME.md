@@ -1,6 +1,6 @@
 # Resume point
 
-**Latest:** PRs #1–#11 are merged into `main` (B01–B95, hosted staging tooling). B96–B102 are summarised in `docs/RELEASE-NOTES.md`. Everything below the staging section is history.
+**Latest:** PRs #1–#12 are merged into `main` (B01–B102, hosted staging tooling). B103–B105 (runtime, workflow tracking, suggestions) are summarised in `docs/RELEASE-NOTES.md`. Everything below the staging section is history.
 
 ## Hosted staging: parked on 2027-01-01 (founder's decision)
 

@@ -109,6 +109,7 @@ describe("B68 failure injection", () => {
   it("a failed notification intent retries, dead-letters into the queue, and is recovered by an authorized requeue", async () => {
     await park();
     const order = await bookReady(ORG.alamo, U.alamo, uniq("B68-N"));
+    for (let i = 0; i < 5; i++) await processBatch(50, "worker.b68");   // B103: an event waits for earlier unfinished ones of its order
     await sql("update app_private.settings set value = '\"live\"' where key = 'notifications_mode'");           // misconfiguration
     await sql("select app_private.emit('order.status_changed', $1, $2, '{\"to_status\":\"confirmed\"}')", [ORG.alamo, order]);
     const ev = (await sql<{ id: string }>("select id::text from app_private.outbox where topic = 'order.status_changed' and aggregate_id = $1 order by id desc limit 1", [order]))[0]!.id;
@@ -128,7 +129,7 @@ describe("B68 failure injection", () => {
     await as(U.hq)((q) => q("select public.requeue_dead_letter($1, 'notifications_mode restored to capture')", [ev]));
     await processBatch(10, "worker.b68");
     expect((await ev1()).status).toBe("done");
-    expect((await sql("select 1 from public.notifications where source_topic = 'order.status_changed' and order_id = $1", [order])).length).toBe(1);
+    expect((await sql("select 1 from public.notifications where order_id = $1 and dedupe_key = $2", [order, `outbox:${ev}:in_app`])).length).toBe(1);
     await refresh();
     expect(await active("dead_letter", ev)).toEqual([]);
     await unpark();

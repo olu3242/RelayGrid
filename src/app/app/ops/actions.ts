@@ -4,6 +4,7 @@ import { asUser } from "@/server/auth";
 import { withService } from "@/server/db";
 import { requirePlatformRole } from "@/server/guards";
 import { dispatchRoute, planTerritory } from "@/server/services/operations";
+import { describeDispatch, describePlan, executeSuggestion } from "@/server/services/agent-execution";
 import { processBatch } from "@/server/worker";
 import { confirmAtSeenPrice, locateAddress, locateAndQuote } from "@/server/services/locate";
 import { geocoderFromEnv } from "@/server/adapters/routing";
@@ -19,7 +20,7 @@ export async function planRoutes(f: FormData) {
     const actor = await requirePlatformRole(OPS);
     const startIn = Math.min(Math.max(Number(str(f, "start_in") || 60), 15), 24 * 60);
     const r = await withService(actor, (q) => planTerritory(q, str(f, "territory"), new Date(Date.now() + startIn * 60000)));
-    return `Planned ${r.created.length} route(s) covering ${r.created.reduce((s, x) => s + x.orders, 0)} order(s).${r.unroutable.length ? ` ${r.unroutable.length} order(s) could not be routed under hard constraints.` : ""}`;
+    return describePlan(r);
   });
 }
 
@@ -37,12 +38,19 @@ export async function dispatch(f: FormData) {
   return act(P, async () => {
     const actor = await requirePlatformRole(OPS);
     const r = await withService(actor, (q) => dispatchRoute(q, str(f, "route"), 2));
-    if (r.routingConfidence.status === "hold")
-      return `Held — routing confidence: ${r.routingConfidence.reasons.join("; ")}${r.routingConfidence.refreshed ? " (re-measured, still held)" : ""}. Pay basis is never lowered; re-measure or replan before offering.`;
-    if (r.economics && r.economics.status !== "approved")
-      return `Not offered — route economics ${r.economics.status}: ${r.economics.reasons.join("; ")}. ${r.economics.status === "deferred" ? "Consolidate more orders or re-plan before the start." : "Re-plan or cancel the route."}`;
-    if (!r.offers.length) return `No eligible courier: ${r.ranked.map((c) => `${c.userId.slice(0, 8)} — ${c.exclusions.join(", ")}`).join(" | ") || "no couriers"}`;
-    return `Offered to ${r.offers.length} courier(s) at ${r.offers.map((o) => `$${(o.payCents / 100).toFixed(2)}`).join(", ")} guaranteed (simulation dispatch).`;
+    return describeDispatch(r);
+  });
+}
+
+/** B105: a person accepts a suggestion and it runs at once through the normal service, or turns it down. */
+export async function decideSuggestion(f: FormData) {
+  return act(P, async () => {
+    const actor = await requirePlatformRole(OPS);
+    if (str(f, "decision") === "no") {
+      await asUser((q) => q("select public.review_agent_run($1, 'rejected')", [str(f, "run")]));
+      return "Suggestion turned down.";
+    }
+    return withService(actor, (q) => executeSuggestion(q, str(f, "run")));
   });
 }
 

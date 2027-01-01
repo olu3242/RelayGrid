@@ -3,6 +3,7 @@ import { MAX_PHOTO_BYTES } from "@/domains/evidence/photo";
 import { closePool, withService } from "@/server/db";
 import { as, assignedOrder, U } from "./_orders";
 import { largePng } from "./_photo";
+import { settled } from "./_settled";
 
 // Shrinking uses browser image decoding and file APIs, so it is checked in Firefox and WebKit (iPhone) as well. Chromium covers
 // the same form in pilot.spec.ts, and the offline path in wave-d-offline.spec.ts.
@@ -19,12 +20,14 @@ test("courier: an oversized photo is shrunk in the page and accepted as evidence
   });
   await page.goto("/signin");
   await page.getByLabel("Email").fill(email);
+  await settled(page);
   await page.getByRole("button", { name: "Continue" }).click();
   await page.waitForURL(/\/app\//);
   await page.goto("/app/courier");
   const form = page.locator("form", { has: page.getByRole("button", { name: "Photo", exact: true }) }).first();
   await form.getByLabel("Delivery photo").setInputFiles({ name: "door.png", mimeType: "image/png", buffer: largePng() });
   await expect(form.getByRole("status")).toHaveText("Photo reduced for upload.", { timeout: 15_000 });
+  await settled(page);
   await form.getByRole("button", { name: "Photo", exact: true }).click();
   await expect(page.locator('[data-flash="ok"][role="status"]')).toContainText("delivery photo recorded (sha256");
   const [e] = await withService(null, (q) => q<{ t: string; n: number }>("select content_type t, size_bytes::int n from public.evidence_objects where order_id = $1", [o]));

@@ -21,3 +21,8 @@ Flows are choreographed rather than centrally orchestrated:
 Agent triggers are granted in `agent_definitions.triggers` (migration `20261223000000`, audited `agent.subscriptions_granted`).
 The runtime **denies** a run whose trigger is not granted, and a disabled agent's run is recorded as `killed`. Every agent
 proposal is a recommendation. Execution remains a deterministic RPC by an authorized human; see [AGENT-GOVERNANCE.md](AGENT-GOVERNANCE.md).
+
+## B103–B105: order, and acting on a suggestion
+- Events of one record are handled in order, also across a retry. Handlers must still be idempotent.
+- RELAY no longer suggests a courier who declined the route or is still deciding. An expired offer is not a refusal.
+- Suggestions appear on `/app/ops`. A person presses *Plan now* or *Offer now*; `executeSuggestion` then runs the normal planning or dispatch service as that person. Nothing is dispatched without that press unless `capacity_dispatch_mode` is switched to `auto`.
