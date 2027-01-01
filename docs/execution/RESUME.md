@@ -1,6 +1,19 @@
 # Resume point
 
-**Latest:** PRs #1–#8 are merged into `main` (B01–B85, sign-in defaults, first end-to-end launch flow). B86–B95 are summarised in `docs/RELEASE-NOTES.md`. Everything below is history.
+**Latest:** PRs #1–#11 are merged into `main` (B01–B95, hosted staging tooling). B96–B102 are summarised in `docs/RELEASE-NOTES.md`. Everything below the staging section is history.
+
+## Hosted staging: parked on 2027-01-01 (founder's decision)
+
+Done:
+- Database: 60 migrations applied (up to `20261231050000`), row-level security on all 94 public tables, private `evidence` bucket. The old pilot app's tables were moved to the private schema `legacy_pilot` with their data.
+- Site: deploys from `main` and opens behind the hosting login. `/api/health` is 200; `/api/ready` is 503.
+
+To resume, in this order:
+1. Add `DATABASE_URL` (transaction pooler, port 6543), `DATABASE_CA_CERT`, `SUPABASE_SERVICE_ROLE_KEY`, `SESSION_SECRET` and `RATE_LIMIT_SALT` to the hosting project's Production settings. The host's own list shows none of the five has arrived.
+2. Apply the migrations after `20261231050000`, rehearsed with a rollback first. Code newer than the database reports not ready.
+3. Redeploy and check that `/api/ready` is 200.
+4. Set the sign-in site address and email sender; the owner signs in, is made HQ by the bootstrap command, and turns on two-factor verification.
+5. Decide the worker host, and when to lift the hosting login: it blocks merchants, couriers and tracking links.
 
 **Branches:**
 - B02: `claude/compassionate-planck-v9ou2b`, PR olu3242/RelayGrid#1 (draft).

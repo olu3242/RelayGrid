@@ -3,6 +3,8 @@ import { asUser } from "@/server/auth";
 import { Badge, Button, Card, Flash, PageHeader, StatusBadge, Table, usd, short, when } from "../../_ui/ui";
 import { adjudicateReturn, adjustment, billReturn, issueInvoice, payoutControl, reconcileProviderNow, resolveProviderFinding, voidInvoice, reverseEntry, reconcile, recordTip, resolveDispute, resolveProviderEvent, runBatch, saveFixedCost, settle, settleReturn } from "./actions";
 
+const orderLink = (o: { id: string; merchant_reference: string | null }) => <a key="order" className="text-signal underline-offset-4 hover:underline" href={`/app/orders/${o.id}`}>{o.merchant_reference ?? short(o.id)}</a>;
+
 export default async function Finance({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
   const d = await asUser(async (q) => ({
@@ -55,13 +57,13 @@ export default async function Finance({ searchParams }: { searchParams: Promise<
         </Card>
         <Card title="Delivered, awaiting settlement" className="xl:col-span-2" label="recorded">
           <Table head={["Order", "Price", "Delivered", "", "Tip"]} empty="Nothing to settle." rows={d.delivered.map((o) => [
-            o.merchant_reference ?? short(o.id), usd(o.quoted_price_cents), when(o.updated_at),
+            orderLink(o), usd(o.quoted_price_cents), when(o.updated_at),
             <form key="s" action={settle}>{hidden("order", o.id)}<Button>Settle</Button></form>,
             <form key="t" action={recordTip} className="flex gap-1">{hidden("order", o.id)}{hidden("nonce", randomUUID().slice(0, 8))}<input name="amount" type="number" min="0.01" step="0.01" placeholder="$" className="w-20!" required /><Button variant="ghost">Add</Button></form>,
           ])} />
         </Card>
         {d.returned.length > 0 && <Card title="Returned to merchant" className="xl:col-span-3" label="recorded">
-          <Table head={["Order", "Returned", ""]} rows={d.returned.map((o) => [o.merchant_reference ?? short(o.id), when(o.updated_at),
+          <Table head={["Order", "Returned", ""]} rows={d.returned.map((o) => [orderLink(o), when(o.updated_at),
             <form key="r" action={settleReturn}>{hidden("order", o.id)}<Button>Settle return</Button></form>])} />
           <p className="mt-2 text-xs text-cloud/45">Courier route pay accrues for the attempt and return. Merchant billing is decided separately by responsibility (D-020) and never changes courier pay.</p>
         </Card>}

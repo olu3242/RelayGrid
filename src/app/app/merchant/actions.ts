@@ -194,6 +194,12 @@ export async function memberControl(f: FormData) {
       await asUser((q) => q("select public.remove_member($1, $2)", [org, user]));
       return "Member removed.";
     }
+    if (str(f, "op") === "status") {
+      const status = str(f, "status");
+      if (!["active", "suspended"].includes(status)) throw new Error("Choose suspend or restore.");
+      await asUser((q) => q("select public.set_member_status($1, $2, $3, $4)", [org, user, status, str(f, "reason")]));
+      return status === "active" ? "Access restored." : "Access suspended.";
+    }
     const role = str(f, "role");
     if (!["owner", "admin", "dispatcher", "finance", "viewer"].includes(role)) throw new Error("Choose a role.");
     await asUser((q) => q("select public.set_member_role($1, $2, $3)", [org, user, role]));

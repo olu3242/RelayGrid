@@ -24,7 +24,7 @@ export default async function Customer({ searchParams }: { searchParams: Promise
       <Flash sp={sp} />
       <div className="grid gap-4 xl:grid-cols-3">
         <Card title="Orders" className="xl:col-span-2" label="recorded">
-          <Table head={["Order", "Status", "Price", "To", "Created", ""]} empty="No deliveries yet." rows={d.orders.map((o) => [short(o.id), <StatusBadge key="s" s={o.status} />, usd(o.quoted_price_cents), o.dropoff_address, when(o.created_at),
+          <Table head={["Order", "Status", "Price", "To", "Created", ""]} empty="No deliveries yet." rows={d.orders.map((o) => [<a key="o" className="text-signal underline-offset-4 hover:underline" href={`/app/customer/orders/${o.id}`}>{short(o.id)}</a>, <StatusBadge key="s" s={o.status} />, usd(o.quoted_price_cents), o.dropoff_address, when(o.created_at),
             ["draft", "quoted", "confirmed"].includes(o.status)
               ? <form key="c" action={customerTransition}><input type="hidden" name="order" value={o.id} /><input type="hidden" name="to" value="cancelled" /><Button variant="danger">Cancel</Button></form>
               : ["delivered", "settlement_pending", "settled"].includes(o.status)

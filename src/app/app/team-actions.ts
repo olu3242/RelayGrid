@@ -11,6 +11,16 @@ const team = (f: FormData) => {
 };
 const back = (f: FormData) => (str(f, "team") === "fleet" ? "/app/fleet" : "/app/hq");
 
+/** B98: switch a member's access off or on. Not your own, never the last owner; needs a reason and a privileged session (enforced in SQL). */
+export async function memberStatus(f: FormData) {
+  return act(str(f, "team") === "fleet" ? "/app/fleet" : "/app/settings", async () => {
+    const status = str(f, "status");
+    if (!["active", "suspended"].includes(status)) throw new Error("Choose suspend or restore.");
+    await asUser((q) => q("select public.set_member_status($1, $2, $3, $4)", [str(f, "org"), str(f, "user"), status, str(f, "reason")]));
+    return status === "active" ? "Access restored." : "Access suspended.";
+  });
+}
+
 /** Couriers and staff join by invitation. The database requires an owner/admin of the organization and a privileged session. */
 export async function inviteMember(f: FormData) {
   return act(back(f), async () => {

@@ -1,6 +1,9 @@
 "use server";
 import { act, str, num } from "@/server/action";
 import { asUser } from "@/server/auth";
+import { inviteLink } from "@/server/invite";
+import { EVIDENCE, mergeTerms, TERMS } from "@/domains/commercial/evidence";
+import { UUID } from "@/domains/orders/search";
 
 const P = "/app/crm";
 
@@ -49,4 +52,45 @@ export async function recordLegacyEvidence(f: FormData) {
     await asUser((q) => q("select public.record_legacy_merchant_evidence($1, $2, $3)", [str(f, "id"), stage, JSON.stringify(ev)]));
     return `${stage.replaceAll("_", " ").toLowerCase()} evidence recorded (legacy, audited).`;
   });
+}
+
+const at = (f: FormData) => { const id = str(f, "id"); return UUID.test(id) ? `${P}?prospect=${id}#prospect` : P; };
+
+/** B99: what actually happened with a prospect, recorded by a person one step at a time. Order and content are enforced in the database. */
+export async function recordEvidence(f: FormData) {
+  return act(at(f), async () => {
+    const stage = str(f, "stage"), ev: Record<string, unknown> = {};
+    if (stage === "DECLINED") ev.reason = str(f, "reason");
+    else {
+      const step = Object.hasOwn(EVIDENCE, stage) ? EVIDENCE[stage]! : null;
+      if (!step) throw new Error("Unknown step.");
+      for (const x of step.fields) {
+        const v = str(f, x.name);
+        if (!v || v.length < (x.min ?? 1)) throw new Error(`Fill in "${x.label}".`);
+        if (x.name === "price") ev.price_cents = Math.round(Number(v) * 100); else ev[x.name] = v;
+      }
+    }
+    await asUser((q) => q("select public.record_validation_step($1, $2, $3)", [str(f, "id"), stage, JSON.stringify(ev)]));
+    return stage === "DECLINED" ? "Recorded as declined." : `${EVIDENCE[stage]!.title}: recorded.`;
+  });
+}
+
+/** B99: the prospect's own merchant account, linked to it, so activation can be judged from one record. */
+export async function openMerchantAccount(f: FormData) {
+  return act(at(f), async () => {
+    const [r] = await asUser((q) => q<{ r: { invitation_token: string } }>("select public.create_partner_organization($1, 'merchant', $2, $3) r", [str(f, "name"), str(f, "email"), str(f, "id")]));
+    return `Merchant account created (unverified). No email is sent; give the owner this one-time link: ${inviteLink(r!.r.invitation_token)}`;
+  });
+}
+
+/** B99: a new version of the merchant's agreed charges. Earlier versions and charges already assessed under them stay as they were. */
+export async function saveAgreement(f: FormData) {
+  const org = str(f, "org");
+  return act(UUID.test(org) ? `${P}?merchant=${org}#agreement` : P, async () => asUser(async (q) => {
+    const [a] = await q<{ terms: Record<string, number>; version: number }>("select terms, version from public.merchant_agreements where organization_id = $1 and status = 'active'", [org]);
+    if (String(a?.version ?? 0) !== str(f, "version")) throw new Error("Someone saved newer terms while you were editing. Check them and try again.");
+    const terms = mergeTerms(a?.terms ?? {}, Object.fromEntries(TERMS.map((t) => [t.key, str(f, t.key)])));
+    await q("select public.set_merchant_agreement($1, $2, $3)", [org, JSON.stringify(terms), str(f, "notes") || null]);
+    return `Agreement version ${(a?.version ?? 0) + 1} is in force.`;
+  }));
 }

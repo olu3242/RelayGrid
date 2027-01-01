@@ -7,6 +7,8 @@ import { assessReturn, customerRequest, handoverControl, closeDay, dispatch, exc
 
 type Rec = { action: string; requiresHuman: boolean };
 
+const orderLink = (id: string | null, ref?: string | null) => (id ? <a key="order" className="text-signal underline-offset-4 hover:underline" href={`/app/orders/${id}`}>{ref ?? short(id)}</a> : "—");
+
 export default async function Ops({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
   const d = await asUser(async (q) => ({
@@ -89,14 +91,14 @@ export default async function Ops({ searchParams }: { searchParams: Promise<Reco
           ])} />
         </Card>
         {d.requests.length > 0 && <Card title="Customer requests" className="xl:col-span-3" label="recorded">
-          <Table label="Customer requests" head={["Request", "Status", "From", "To", "Price", "Asked", ""]} rows={d.requests.map((o) => [short(o.id), <StatusBadge key="s" s={o.status} />, o.pickup_address, `${o.dropoff_address} (${o.recipient_name ?? "no name"})`, usd(o.quoted_price_cents), when(o.created_at),
+          <Table label="Customer requests" head={["Request", "Status", "From", "To", "Price", "Asked", ""]} rows={d.requests.map((o) => [orderLink(o.id), <StatusBadge key="s" s={o.status} />, o.pickup_address, `${o.dropoff_address} (${o.recipient_name ?? "no name"})`, usd(o.quoted_price_cents), when(o.created_at),
             <form key="f" action={customerRequest} className="flex min-w-72 flex-wrap gap-1">{hidden("order", o.id)}
               {o.status === "draft" ? <Button name="op" value="quote" formNoValidate>Quote</Button> : o.status === "quoted" ? <Button name="op" value="confirm" formNoValidate>Confirm</Button> : <Button name="op" value="ready" formNoValidate>Mark ready</Button>}
               <input name="reason" placeholder="why decline" required minLength={3} aria-label="Decline reason" className="w-32" /><Button name="op" value="decline" variant="danger">Decline</Button></form>])} />
           <p className="mt-2 text-xs text-cloud/45">Agree the price with the customer before you confirm: online payment is not enabled in the pilot.</p>
         </Card>}
         {d.failed.length > 0 && <Card title="Failed deliveries — recovery & return billing" className="xl:col-span-3" label="recorded">
-          <Table head={["Order", "Status", "Since", "Recovery", "Responsibility (D-020)"]} rows={d.failed.map((o) => [o.merchant_reference ?? short(o.id), <StatusBadge key="s" s={o.status} />, when(o.updated_at),
+          <Table head={["Order", "Status", "Since", "Recovery", "Responsibility (D-020)"]} rows={d.failed.map((o) => [orderLink(o.id, o.merchant_reference), <StatusBadge key="s" s={o.status} />, when(o.updated_at),
             o.status === "failed" ? <form key="r" action={recoverFailed} className="grid min-w-72 gap-1">{hidden("order", o.id)}{hidden("nonce", randomUUID().slice(0, 8))}
               <select name="action" aria-label="Recovery action" defaultValue="return">
                 <option value="return">Return to merchant</option><option value="retry_same_route">Retry on same route</option>
@@ -146,22 +148,22 @@ export default async function Ops({ searchParams }: { searchParams: Promise<Reco
               <p role="alert" className="mt-2 text-sm text-amber-300">Intake status unknown: it could not be loaded. You can still pause new intake; reload before reopening it.</p>)}
             {d.delegations.includes("intake_control") && (
               <form action={handoverControl} className="mt-2 flex flex-wrap items-end gap-2"><input type="hidden" name="op" value="intake" /><input type="hidden" name="pause" value={d.intakePaused ? "0" : "1"} />
-                <label className="min-w-60 flex-1">Intake reason<input name="reason" required minLength={5} /></label><Button variant="ghost">{d.intakePaused ? "Reopen intake" : "Pause new intake"}</Button></form>)}
+                <label className="min-w-60! flex-1">Intake reason<input name="reason" required minLength={5} /></label><Button variant="ghost">{d.intakePaused ? "Reopen intake" : "Pause new intake"}</Button></form>)}
           </Card>
         )}
         <Card title="Support requests" className="xl:col-span-3" label="recorded">
           <Table label="Support requests" head={["Asked", "Topic", "Priority", "Order", "Due", "Message", "Reply"]} empty="No open support requests." rows={d.support.map((r) => [when(r.created_at), r.category.replaceAll("_", " "),
-            <StatusBadge key="p" s={r.priority === "urgent" ? "urgent" : "normal"} />, short(r.order_id), <span key="d" className={r.due_at < new Date() ? "text-red-300" : ""}>{when(r.due_at)}</span>,
+            <StatusBadge key="p" s={r.priority === "urgent" ? "urgent" : "normal"} />, orderLink(r.order_id), <span key="d" className={r.due_at < new Date() ? "text-red-300" : ""}>{when(r.due_at)}</span>,
             <span key="m" className="text-cloud/70">{r.message}</span>,
             <form key="r" action={respondSupport} className="flex min-w-72 flex-wrap items-end gap-1">{hidden("id", r.id)}
-              <label className="flex-1">Reply<input name="response" required minLength={5} maxLength={2000} /></label>
+              <label className="min-w-48! flex-1">Reply<input name="response" required minLength={5} maxLength={2000} /></label>
               <label className="flex-row! items-center gap-1 text-xs"><input type="checkbox" name="close" className="w-auto!" /> close</label>
               <Button variant="ghost">Send reply</Button></form>])} />
           <p className="mt-2 text-xs text-cloud/45">Replies are delivered in the requester&apos;s app only. A request past its deadline (24 h, or 2 h for damaged or missing items) opens a support intervention.</p>
         </Card>
         <Card title="Exceptions" className="xl:col-span-3" label="recorded">
           <Table head={["Kind", "Sev", "Status", "Order", "Due", "Description", "Recommended (human approves)", "Actions"]} empty="No open exceptions." rows={d.exceptions.map((x) => [
-            x.kind.replaceAll("_", " "), <StatusBadge key="sv" s={x.severity} />, <StatusBadge key="st" s={x.status} />, short(x.order_id), when(x.due_at),
+            x.kind.replaceAll("_", " "), <StatusBadge key="sv" s={x.severity} />, <StatusBadge key="st" s={x.status} />, orderLink(x.order_id), when(x.due_at),
             <span key="de" className="text-cloud/70">{x.description}</span>,
             <ul key="rec" className="text-xs text-cloud/70">{(x.recommended_actions ?? []).map((a, i) => <li key={i}>• {a.action}{a.requiresHuman ? " (human)" : ""}</li>)}</ul>,
             <div key="a" className="flex min-w-64 flex-col gap-1">

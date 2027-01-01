@@ -46,7 +46,7 @@ export default async function Privacy({ searchParams }: { searchParams: Promise<
               r.status === "received" && r.kind === "erasure" ? (
                 <form key="d" action={decideErasure} className="flex min-w-[22rem] flex-wrap items-end gap-2">
                   <input type="hidden" name="id" value={r.id} />
-                  <label className="min-w-40 flex-1">Decision note<input name="note" required minLength={10} /></label>
+                  <label className="min-w-40! flex-1">Decision note<input name="note" required minLength={10} /></label>
                   <Button name="decision" value="approve" disabled={r.blockers.length > 0}>Erase</Button>
                   <Button name="decision" value="refuse" variant="ghost">Refuse</Button>
                 </form>) : "—"])} />
@@ -60,7 +60,7 @@ export default async function Privacy({ searchParams }: { searchParams: Promise<
                 t.status === "dead" ? (
                   <form key="r" action={retryErasureTask} className="flex min-w-[16rem] items-end gap-2">
                     <input type="hidden" name="id" value={t.id} />
-                    <label className="flex-1">Note<input name="note" required minLength={10} /></label>
+                    <label className="min-w-40! flex-1">Note<input name="note" required minLength={10} /></label>
                     <Button variant="ghost">Retry</Button>
                   </form>) : "—"])} />
             <p className="mt-2 text-xs text-cloud/50">The worker runs these: evidence under legal hold, on an open order or case, or inside its retention window is held and resumes when the hold ends. Failed tasks retry with backoff and, after 5 attempts, open a privacy intervention.</p>

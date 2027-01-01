@@ -137,21 +137,21 @@ export default async function HQ({ searchParams }: { searchParams: Promise<Recor
               <form action={continuityControl} className="mt-3 flex flex-wrap items-end gap-2">
                 <input type="hidden" name="op" value="restore" /><input type="hidden" name="id" value={cont.handover.id} />
                 <p className="w-full text-xs text-cloud/60">Absent until {when(new Date(cont.handover.unavailable_until))}{cont.handover.drill ? " (drill)" : ""}. Pending at start: {Object.entries(cont.handover.pending_snapshot).filter(([k]) => k !== "taken_at").map(([k, v]) => `${k.replaceAll("_", " ")} ${v}`).join(" · ")}</p>
-                <label className="min-w-60 flex-1">Restoration note<input name="note" required minLength={5} /></label>
+                <label className="min-w-60! flex-1">Restoration note<input name="note" required minLength={5} /></label>
                 <Button>Restore operations</Button>
               </form>
             ) : (
               <form action={continuityControl} className="mt-3 flex flex-wrap items-end gap-2">
                 <input type="hidden" name="op" value="declare" />
                 <label>Absent for (hours)<input name="hours" type="number" min={1} max={336} defaultValue={24} /></label>
-                <label className="min-w-60 flex-1">Absence reason<input name="reason" required minLength={5} /></label>
+                <label className="min-w-60! flex-1">Absence reason<input name="reason" required minLength={5} /></label>
                 <label className="flex-row! items-center gap-1 text-xs"><input type="checkbox" name="drill" className="w-auto!" /> drill</label>
                 <Button variant="ghost">Declare unavailable</Button>
               </form>
             )}
             <form action={continuityControl} className="mt-2 flex flex-wrap items-end gap-2">
               <input type="hidden" name="op" value="intake" /><input type="hidden" name="pause" value={cont.intake.active ? "0" : "1"} />
-              <label className="min-w-60 flex-1">Intake reason<input name="reason" required minLength={5} /></label>
+              <label className="min-w-60! flex-1">Intake reason<input name="reason" required minLength={5} /></label>
               <Button variant="ghost">{cont.intake.active ? "Reopen intake" : "Pause new intake"}</Button>
             </form>
             <details className="mt-3"><summary className="cursor-pointer text-sm font-semibold text-signal">{cont.designation ? "Change or revoke the backup operator" : "Designate a backup operator"}</summary>
@@ -159,7 +159,7 @@ export default async function HQ({ searchParams }: { searchParams: Promise<Recor
                 <form action={continuityControl} className="mt-2 flex flex-wrap items-end gap-2">
                   <input type="hidden" name="op" value="revoke" /><input type="hidden" name="id" value={cont.designation.id} />
                   <p className="w-full text-xs text-cloud/60">Responsibilities: {cont.designation.responsibilities.join(", ").replaceAll("_", " ")} · until {when(new Date(cont.designation.valid_until))}</p>
-                  <label className="min-w-60 flex-1">Revocation reason<input name="reason" required minLength={5} /></label>
+                  <label className="min-w-60! flex-1">Revocation reason<input name="reason" required minLength={5} /></label>
                   <Button variant="ghost">Revoke</Button>
                 </form>
               )}
