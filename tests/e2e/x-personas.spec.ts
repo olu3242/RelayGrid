@@ -2,6 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { settled } from "./_settled";
 
 /**
  * B34 persona certification (automated): every persona signs in and reaches its primary authorized workspace at
@@ -45,6 +46,7 @@ async function signIn(page: Page, email: string) {
   await page.context().clearCookies();
   await page.goto("/signin");
   await page.getByLabel("Email").fill(email);
+  await settled(page);
   await page.getByRole("button", { name: "Continue" }).click();
   // The sign-in action redirects to /app, which redirects again to the persona's workspace. Wait for that final page so a
   // following page.goto is not interrupted by the in-flight client navigation (seen in Firefox and WebKit).
