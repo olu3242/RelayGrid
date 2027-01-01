@@ -10,6 +10,7 @@ jobs:
       fail-fast: false
       matrix:
         ref: [head, main]
+        shard: [1, 2, 3, 4]
     env:
       NEXT_TELEMETRY_DISABLED: "1"
       PGBIN: /usr/lib/postgresql/16/bin
