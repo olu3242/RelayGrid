@@ -4,7 +4,8 @@ import { directionsLink, geocoderFromEnv } from "@/server/adapters/routing";
 import { CopyButton } from "../../_ui/share";
 import { Badge, Button, Card, Flash, PageHeader, Stat, StatusBadge, Table, usd, short, when } from "../../_ui/ui";
 import { OfflineSync } from "./offline-sync";
-import { addAvailability, advance, captureEvidence, clearAvailability, releaseRoute, reportFailure, respondOffer, saveProfile, screening, verifyPin } from "./actions";
+import type { Features } from "@/server/connection-settings";
+import { addAvailability, advance, captureEvidence, clearAvailability, openProvider, releaseRoute, reportFailure, respondOffer, saveProfile, screening, verifyPin } from "./actions";
 
 const NEXT: Record<string, string> = { assigned: "arrived_pickup", arrived_pickup: "picked_up", picked_up: "in_transit", in_transit: "arrived_dropoff", arrived_dropoff: "delivered" };
 type Econ = { measures?: { binding?: string; est_net_per_engaged_hour_cents?: number; est_net_per_working_hour_incl_attributable_return_cents?: number };
@@ -23,7 +24,7 @@ export default async function Courier({ searchParams }: { searchParams: Promise<
       "select status, vehicle_type, capacity_parcels, max_weight_grams, service_radius_miles, home_lat, home_lng, vehicle_cost_cents_per_mile, document_status, insurance_status, verification_source from public.courier_profiles where user_id = $1", [s.sub]))[0],
     eligibility: (await q<{ e: string[] }>("select public.my_courier_eligibility() e"))[0]?.e ?? [],
     availability: await q<{ id: string; starts: Date; ends: Date }>("select id::text, lower(during) starts, upper(during) ends from public.courier_availability where courier_user_id = $1 and upper(during) > now() order by lower(during)", [s.sub]),
-    offers: await q<{ id: string; route_id: string; disclosure: Disclosure; economics: Econ; expires_at: Date }>("select id::text, route_id::text, disclosure, economics, expires_at from public.route_offers where courier_user_id = $1 and status = 'open' and expires_at > now() order by expires_at", [s.sub]),
+    offers: await q<{ id: string; route_id: string; disclosure: Disclosure; economics: Econ; expires_at: Date }>("select o.id::text, o.route_id::text, o.disclosure, b.economics, o.expires_at from public.route_offers o join public.my_offer_breakdowns() b on b.offer_id = o.id where o.courier_user_id = $1 and o.status = 'open' and o.expires_at > now() order by o.expires_at", [s.sub]),
     stops: await q<{ route_id: string; seq: number; kind: string; order_id: string; address: string; planned_eta: Date; status: string; proof_policy: { photo?: boolean; pin?: boolean }; zip: string | null; contact: string | null; phone: string | null; instructions: string | null; recipient_note: string | null; package_count: number; reference: string | null }>(
       `select s.route_id::text, s.seq, s.kind, s.order_id::text, s.address, s.planned_eta, o.status, o.proof_policy, o.package_count, o.merchant_reference reference,
               case s.kind when 'pickup' then o.pickup_postal_code else o.dropoff_postal_code end zip,
@@ -35,6 +36,8 @@ export default async function Courier({ searchParams }: { searchParams: Promise<
         where r.courier_user_id = $1 and r.status in ('assigned','in_progress') order by s.route_id, s.seq`, [s.sub]),
     payouts: await q<{ id: string; amount_cents: number; status: string; hold_reason: string | null; created_at: Date }>(
       "select id::text, amount_cents, status, hold_reason, created_at from public.payout_instructions where courier_user_id = $1 order by created_at desc limit 10", [s.sub]),
+    on: (await q<{ f: Features }>("select public.features_on() f"))[0]!.f,
+    account: (await q<{ ready: boolean }>("select ready from public.courier_payout_accounts where courier_user_id = $1", [s.sub]))[0] ?? null,
     checks: await q<{ id: string; status: string; expires_on: string | null; consented_at: Date }>(
       "select id::text, status, expires_on::text, consented_at from public.screening_checks where courier_user_id = $1 order by created_at desc limit 3", [s.sub]),
     trueEarnings: (await q<{ e: TrueEarnings }>("select public.courier_true_earnings($1, now() - interval '7 days', now()) e", [s.sub]))[0]?.e ?? null,
@@ -77,17 +80,20 @@ export default async function Courier({ searchParams }: { searchParams: Promise<
             <span key="s"><StatusBadge s={x.status.toLowerCase()} />{x.hold_reason && <div className="text-[11px] text-amber-200/70">{x.hold_reason}</div>}</span>, when(x.created_at)])} />
           <p className="mt-3 text-sm text-cloud/70" aria-label="Payable statement">Last 30 days: route pay {usd(d.statement.route_pay_cents)} · tips {usd(d.statement.tips_cents)} · paid {usd(d.statement.paid_cents)}
             {d.statement.owed_to_fleet_cents > 0 && <> · paid to your fleet {usd(d.statement.owed_to_fleet_cents)}</>} · owed to you {usd(d.statement.balance_owed_cents)}</p>
+          {d.on.payouts_test && (d.account?.ready ? <p className="mt-3 text-sm">Your payout account is ready (test mode).</p>
+            : <form action={openProvider} className="mt-3">{hidden("to", "payouts")}<Button>{d.account ? "Finish payout set-up (test)" : "Set up payouts (test)"}</Button><p className="mt-2 text-xs text-cloud/60">Opens the payment provider&apos;s test page. Use made-up details there, never your real bank account.</p></form>)}
           {d.statement.note && <p className="text-xs text-cloud/50">{d.statement.note}</p>}
-          <p className="mt-2 text-xs text-cloud/45">A held payout is never cancelled: pay you earned stays owed. Payouts are simulated in the pilot (no money moves).</p>
+          <p className="mt-2 text-xs text-cloud/45">A held payout is never cancelled: pay you earned stays owed. Payouts are simulated or in test mode for now (no real money moves).</p>
         </Card>
         <Card title="Screening" label="simulated">
           <Table head={["Status", "Valid until", "Consented"]} empty="No screening on file." rows={d.checks.map((c) => [<StatusBadge key="s" s={c.status.toLowerCase()} />, c.expires_on ?? "—", when(c.consented_at)])} />
-          {d.checks[0]?.status === "REQUESTED" || d.checks[0]?.status?.startsWith("SIMULATED")
-            ? <form action={screening} className="mt-3">{hidden("op", "withdraw")}{hidden("id", d.checks[0].id)}<Button variant="ghost">Withdraw consent</Button></form>
+          {d.checks[0]?.status === "REQUESTED" || /^(SIMULATED|TEST)/.test(d.checks[0]?.status ?? "")
+            ? <div className="mt-3 flex flex-wrap gap-2">{d.on.screening_test && d.checks[0]!.status === "REQUESTED" && <form action={openProvider}>{hidden("to", "screening")}{hidden("id", d.checks[0]!.id)}<Button>Continue screening (test)</Button></form>}
+                <form action={screening}>{hidden("op", "withdraw")}{hidden("id", d.checks[0]!.id)}<Button variant="ghost">Withdraw consent</Button></form></div>
             : <form action={screening} className="mt-3 grid gap-2">{hidden("op", "request")}
                 <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="consent" required className="mt-1 w-auto!" /> I consent to a background screening for courier eligibility (consent text v1).</label>
                 <Button>Request screening</Button></form>}
-          <p className="mt-2 text-xs text-cloud/45">No screening provider is contracted (BLK-004). Results in the pilot are simulated and never count on a hosted deployment.</p>
+          <p className="mt-2 text-xs text-cloud/45">{d.on.screening_test ? "This is the provider's test page: use made-up details, never your own. A test result is not a background check." : "No screening provider is contracted (BLK-004). Results in the pilot are simulated and never count on a hosted deployment."}</p>
         </Card>
         <Card title="Open offers" className="xl:col-span-2" label="recorded">
           {d.offers.length === 0 && <p className="text-sm text-cloud/50">No open offers. Keep availability current to receive routes.</p>}

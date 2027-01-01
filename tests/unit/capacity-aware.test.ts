@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ApproximateTravel } from "@/domains/geo";
-import { CAPACITY_DEFAULT, planCapacityAware, type CourierState, type PendingOrder } from "@/domains/dispatch/capacity-aware";
+import { CAPACITY_DEFAULT, DENSITY_DEFAULT, planCapacityAware, type CourierState, type PendingOrder } from "@/domains/dispatch/capacity-aware";
 import { compareDispatch, BENCHMARK_DEFAULT } from "@/domains/simulation/dispatch-benchmark";
 
 const travel = new ApproximateTravel(13000, 22);
@@ -109,4 +109,27 @@ describe("B73 benchmark (identical demand, both engines)", () => {
     }
     expect(r.distanceQuality).toBe("APPROXIMATE");
   }, 60000);
+});
+
+describe("B109 fuller routes", () => {
+  const dense = { ...cfg, density: DENSITY_DEFAULT };
+  it("lets a lone order wait while it can still arrive on time, and sends it when it no longer can", () => {
+    const wait = planCapacityAware([order("o1")], [courier("k1")], [], dense, travel);
+    expect(wait.routes).toHaveLength(0); expect(wait.carried).toEqual([{ orderId: "o1", reason: "waiting_to_combine" }]);
+    const off = planCapacityAware([order("o1")], [courier("k1")], [], cfg, travel);                            // off: as before
+    expect(off.routes).toHaveLength(1);
+    const arrives = off.routes[0]!.plan.stops.at(-1)!.eta.getTime();
+    const end = (slack: number) => order("o1", { windowEnd: new Date(arrives + slack * 60000) });
+    expect(planCapacityAware([end(DENSITY_DEFAULT.slackMinutes + 5)], [courier("k1")], [], dense, travel).routes).toHaveLength(0);
+    expect(planCapacityAware([end(DENSITY_DEFAULT.slackMinutes - 5)], [courier("k1")], [], dense, travel).routes).toHaveLength(1);
+  });
+  it("sends two orders that go the same way together, each inside its window", () => {
+    const p = planCapacityAware([order("o1"), order("o2", { dropoff: near(0.032, 0.022) })], [courier("k1"), courier("k2")], [], dense, travel);
+    expect(p.routes).toHaveLength(1); expect([...p.routes[0]!.orderIds].sort()).toEqual(["o1", "o2"]); expect(p.routes[0]!.plan.feasible).toBe(true);
+  });
+  it("keeps every order in exactly one place", () => {
+    const orders = Array.from({ length: 10 }, (_, i) => order(`o${i}`, { dropoff: near(0.05 * ((i % 4) + 1), (i % 3) * 0.04 - 0.04), windowEnd: min(40 + i * 15) }));
+    const p = planCapacityAware(orders, [courier("k1"), courier("k2"), courier("k3")], [], dense, travel);
+    expect([...p.routes.flatMap((r) => r.orderIds), ...p.carried.map((c) => c.orderId)].sort()).toEqual(orders.map((o) => o.id).sort());
+  });
 });

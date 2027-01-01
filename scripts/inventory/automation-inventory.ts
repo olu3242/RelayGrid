@@ -55,6 +55,16 @@ const TIMER_PURPOSE: Record<string, string> = {
   evaluate_alerts: "Raise and clear operational alerts against thresholds",
   runRetention: "Evidence retention sweep (at most one per day; off by default)",
   prune_operational: "Bounded growth: prune finished outbox rows, closed rate windows, silent workers",
+  submitTestPayouts: "B112: sends approved payouts to the payment provider's test mode (switch, off by default); same key on a repeat",
+  sendOutbound: "B107/B108: sends queued emails and texts (two switches, off by default); retries emails, never repeats a text that may have gone",
+  queue_alert_messages: "B108: queues each critical alert once for the on-call contact, and once more after an hour (switch, off by default)",
+  replan_waiting_orders: "B110: asks for a new plan for orders that wait, every ten minutes (only while automatic dispatch is on)",
+  expire_dispatch_holds: "Frees couriers and routes whose hold ran out",
+  run_scheduled_day_close: "Closes the operating day at its scheduled time",
+  setting: "Reads whether automatic dispatch is on before looking for work",
+  auto_dispatch_check: "B110: asks whether an automatic offer is allowed now (hours, limits, open critical alert)",
+  claim_replan_request: "Takes one waiting plan request, one worker at a time",
+  complete_replan_request: "Records what the plan produced, or returns it for another try",
   refresh_interventions: "Recompute the founder intervention queue; escalate overdue items once",
 };
 
@@ -87,7 +97,7 @@ async function main() {
 
   // ------------------------------------------------------------------ timers (tick steps, in order)
   const tickSrc = worker.slice(worker.indexOf("export async function tick("), worker.indexOf("export async function runWorker("));
-  const timerNames = [...tickSrc.matchAll(/(?:public|app_private)\.([a-z_]+)\(|\b(processBatch|deliverPending|runRetention|runScheduledProviderReconciliation|processErasureTasks)\(/g)]
+  const timerNames = [...tickSrc.matchAll(/(?:public|app_private)\.([a-z_]+)\(|\b(processBatch|deliverPending|runRetention|runScheduledProviderReconciliation|processErasureTasks|submitTestPayouts|sendOutbound)\b/g)]
     .map((m) => m[1] ?? m[2]!).filter((v, i, a) => a.indexOf(v) === i);
   const timers = timerNames.map((t, k) => ({ id: `AUT-T${String(k + 1).padStart(2, "0")}`, step: t, purpose: TIMER_PURPOSE[t] ?? "(purpose not recorded)",
     evaluating_only: new RegExp(`opts\\.evaluate[\\s\\S]{0,200}${t}`).test(tickSrc), tests: testsFor(t).sort() }));

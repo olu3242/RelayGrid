@@ -11,7 +11,7 @@ export default async function Network() {
       count(*) filter (where status in ('delivered','settlement_pending','settled','closed'))::int deliveries, (count(*) * 35)::int demand_minutes
       from public.delivery_orders where created_at > now() - interval '7 days' and dropoff_postal_code is not null group by 1 order by 2 desc`),
     capacityMinutes: Number((await q<{ m: string | null }>("select sum(extract(epoch from (upper(during) - lower(during))) / 60) m from public.courier_availability where upper(during) > now() - interval '7 days'"))[0]?.m ?? 0),
-    contribution: Number((await q<{ c: string | null }>("select avg(revenue_cents - coalesce(courier_pay_cents, target_courier_pay_cents) - variable_costs_cents) c from public.routes where status = 'completed'"))[0]?.c ?? 0),
+    contribution: Number((await q<{ c: string | null }>("select avg(m.contribution_cents) c from public.route_margins() m join public.routes r on r.id = m.route_id where r.status = 'completed'"))[0]?.c ?? 0),
   }));
   const forecast = forecastDemand(d.history, 7);
   const totalDemand = d.zones.reduce((s, z) => s + z.demand_minutes, 0) || 1;

@@ -16,6 +16,8 @@ import { runRetention } from "./services/evidence";
 import { storeFromEnv } from "./adapters/storage";
 import { identityAdminFromEnv } from "./adapters/identity-admin";
 import { processErasureTasks } from "./services/erasure";
+import { sendOutbound } from "./services/outbound";
+import { submitTestPayouts } from "./services/connections";
 
 /**
  * Transactional-outbox worker. Each event is claimed (SKIP LOCKED), handled in its own transaction and completed,
@@ -40,6 +42,8 @@ export const handlers: Record<string, (q: Q, e: OutboxEvent) => Promise<string>>
       const run = await runGovernedAgent(q, "ATLAS", { organizationId: e.organization_id, trigger: e.topic, input: { readyOrders: b!.unplanned, readyTotal: b!.ready, order: e.aggregate_id } }, { eventType: "ORDER_CREATED" });
       atlas = ` · ATLAS ${run.status}`;
     }
+    // B107: the recipient hears about it too, if the merchant recorded that they agreed and the switch is on
+    if (e.aggregate_id) await q("select public.queue_recipient_updates($1, $2, $3)", [e.aggregate_id, to, String(e.id)]);
     const body = STATUS_COPY[to];
     if (!body || !e.aggregate_id) return `no notification for status${atlas}`;
     const [o] = await q<{ requested_by: string; customer_user_id: string | null; organization_id: string }>(
@@ -261,11 +265,22 @@ export async function tick(workerId: string, opts: { evaluate?: boolean } = {}) 
   const tracking = await step("workflow_replay", "workflow replay failed", () => withService(null, (q) => q<{ r: { replayed: number; failed: number } }>("select public.replay_workflow_signals() r")).then((x) => x[0]!.r));
   if (tracking && tracking.replayed + tracking.failed > 0) log.warn("workflow tracking replay", { worker: workerId, ...tracking });
   await step("notification_delivery", "notification delivery failed", () => withService(null, (q) => deliverPending(q)));
+  // B112: payouts a person approved go to the provider's test mode, for couriers who set up an account there
+  const payouts = await step("test_payouts", "test payouts failed", () => submitTestPayouts());
+  if (payouts && payouts.sent + payouts.failed > 0) log.info("test payouts", { worker: workerId, ...payouts });
+  // B107/B108: messages that leave the app; nothing is queued while the switches are off
+  const messages = await step("outbound_messages", "sending messages failed", () => sendOutbound());
+  if (messages && messages.sent + messages.failed > 0) log.info("messages sent", { worker: workerId, ...messages });
   await withService(null, (q) => q("select public.worker_heartbeat($1, $2, $3, $4)", [workerId, r.done, r.failed, appVersion()]));
   await report();   // before the alerts below are evaluated
   type Alerts = { raised: number; resolved: number; active: string[] };
   const alerts: Alerts | null = opts.evaluate
     ? await step("alerts", "alert evaluation failed", () => withService(null, (q) => q<{ a: Alerts }>("select public.evaluate_alerts() a")).then((x) => x[0]!.a)) : null;
+  // B108: critical alerts leave the app; B110: orders left waiting are planned again
+  if (opts.evaluate) {
+    await step("alert_messages", "queueing alert messages failed", () => withService(null, (q) => q("select public.queue_alert_messages()")));
+    await step("replan_waiting", "replanning waiting orders failed", () => withService(null, (q) => q("select public.replan_waiting_orders()")));
+  }
   // B36: the retention sweep is attempted with each alert evaluation; the database grants at most one real sweep per day,
   // and none while `evidence_retention_sweep_enabled` is off (the default).
   const retention = opts.evaluate
@@ -292,10 +307,13 @@ export async function tick(workerId: string, opts: { evaluate?: boolean } = {}) 
 export async function drainReplan(workerId: string) {
   const [{ m } = { m: null }] = await withService(null, (q) => q<{ m: string | null }>("select app_private.setting('capacity_dispatch_mode') #>> '{}' m"));
   if (m !== "auto") return null;
+  // B110: outside its limits nothing is claimed, so the request waits and runs once the limits allow it
+  const [{ b } = { b: null }] = await withService(null, (q) => q<{ b: string | null }>("select public.auto_dispatch_check() b"));
+  if (b) return null;
   const [{ r } = { r: null }] = await withService(null, (q) => q<{ r: { id: string; territory_id: string; reasons: string[] } | null }>("select public.claim_replan_request($1) r", [workerId]));
   if (!r) return null;
   try {
-    const res = await withService(null, (q) => planCapacityAwareTerritory(q, r.territory_id));
+    const res = await withService(null, (q) => planCapacityAwareTerritory(q, r.territory_id, new Date(), { automatic: true }));
     await withService(null, (q) => q("select public.complete_replan_request($1, true, $2)", [r.id, JSON.stringify({ reasons: r.reasons, ...res })]));
     return { request: r.id, reasons: r.reasons, created: res.created, offered: res.offered, refused: res.refused.length };
   } catch (e) {

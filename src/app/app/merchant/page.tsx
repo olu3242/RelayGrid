@@ -5,7 +5,8 @@ import { geocoderFromEnv } from "@/server/adapters/routing";
 import { myWorkspaces } from "@/server/workspaces";
 import { Button, Card, Flash, PageHeader, StatusBadge, Table, usd, short, when, Badge } from "../../_ui/ui";
 import { toChicagoLocal } from "@/lib/time";
-import { askSupport, closeSupport, contractPause, correctOrder, createOrder, forgetLocation, importCsv, invite, memberControl, newPin, pauseRecurring, requote, revokeInvite, saveRecurring, skipDate, stopTracking, trackingLink, transition } from "./actions";
+import { channelsReady, type Features } from "@/server/connection-settings";
+import { askSupport, closeSupport, contractPause, correctOrder, createOrder, forgetLocation, importCsv, invite, memberControl, newPin, pauseRecurring, payInvoice, recipientUpdates, requote, revokeInvite, saveRecurring, skipDate, stopTracking, trackingLink, transition } from "./actions";
 
 const NEXT: Record<string, { to: string; label: string }[]> = {
   quoted: [{ to: "confirmed", label: "Confirm" }, { to: "cancelled", label: "Cancel" }],
@@ -16,6 +17,16 @@ const CORRECTABLE = ["draft", "quoted", "confirmed", "ready_for_pickup"];
 type Location = { id: string; label: string; address: string; postal_code: string; lat: string | null; lng: string | null; contact_name: string | null; contact_phone: string | null; instructions: string | null };
 type Editable = { id: string; version: number; status: string; pickup_address: string; pickup_postal_code: string; dropoff_address: string; dropoff_postal_code: string; recipient_name: string | null; recipient_phone: string | null;
   pickup_instructions: string | null; dropoff_instructions: string | null; package_count: number; weight_grams: number | null; window_start: Date | null; window_end: Date | null };
+
+/** B107: who hears about the delivery. The merchant records the recipient's agreement; the recipient can stop it from the tracking page. */
+function UpdateFields({ email, sms }: { email?: string | null; sms?: boolean }) {
+  const ready = channelsReady();
+  return <fieldset className="contents"><legend className="sr-only">Updates for the recipient</legend>
+    {ready.email && <label className="md:col-span-2">Recipient email for updates (optional)<input name="updates_email" type="email" autoComplete="off" defaultValue={email ?? ""} /></label>}
+    <div className="flex flex-wrap items-center gap-4 md:col-span-2">
+      {ready.sms && <label className="flex-row! items-center gap-2"><input type="checkbox" name="updates_sms" defaultChecked={sms} className="w-auto!" />Text updates to their phone</label>}
+      <label className="flex-row! items-center gap-2"><input type="checkbox" name="updates_agreed" className="w-auto!" />The recipient agreed to get updates</label></div></fieldset>;
+}
 
 export default async function Merchant({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
@@ -48,10 +59,12 @@ export default async function Merchant({ searchParams }: { searchParams: Promise
     const updates = await q<{ subject: string | null; body: string; created_at: Date }>("select subject, body, created_at from public.notifications where recipient_user_id = $1 and channel = 'in_app' order by created_at desc limit 8", [s.sub]);
     const support = await q<{ id: string; category: string; status: string; response: string | null; created_at: Date }>(
       "select id::text, category, status, response, created_at from public.support_requests where requester_user_id = $1 order by created_at desc limit 10", [s.sub]);
-    return { locations, edit, skips, updates, support, org, orders, onboarding, feedback, schedules, invitations, members, invoices, isAdmin, pauses, canWrite, me: s.sub };
+    const on = (await q<{ f: Features }>("select public.features_on() f"))[0]!.f;
+    const contact = edit && on.customer_updates ? (await q<{ email: string | null; sms: boolean }>("select email, sms from public.recipient_contacts where order_id = $1 and stopped_at is null", [edit.id]))[0] ?? null : null;
+    return { on, contact, locations, edit, skips, updates, support, org, orders, onboarding, feedback, schedules, invitations, members, invoices, isAdmin, pauses, canWrite, me: s.sub };
   });
   if (!data) return <PageHeader title="Deliveries" subtitle="You are not a member of a merchant organization." />;
-  const { org, orders, onboarding, feedback, schedules, invitations, members, invoices, isAdmin, canWrite, pauses, locations, edit, skips, updates, support, me } = data;
+  const { on, contact, org, orders, onboarding, feedback, schedules, invitations, members, invoices, isAdmin, canWrite, pauses, locations, edit, skips, updates, support, me } = data;
   const from = locations.find((l) => l.id === sp.pickup), to = locations.find((l) => l.id === sp.dropoff);
   const use = (side: "pickup" | "dropoff", id: string) => `/app/merchant?${new URLSearchParams({ org: org.organization_id!, ...(from ? { pickup: from.id } : {}), ...(to ? { dropoff: to.id } : {}), [side]: id })}#new-delivery`;
   const a = "text-sm font-semibold text-signal underline-offset-4 hover:underline";
@@ -77,7 +90,7 @@ export default async function Merchant({ searchParams }: { searchParams: Promise
             </div> : null,
           ])} />
         </Card>
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           <Card title="Updates" label="recorded">
             <ul className="space-y-2 text-sm">{updates.map((n, i) => <li key={i}>{n.subject ?? n.body}<div className="text-xs text-cloud/50">{when(n.created_at)}</div></li>)}</ul>
             {!updates.length && <p className="text-sm text-cloud/50">Nothing yet. Order progress and support replies appear here.</p>}
@@ -89,7 +102,9 @@ export default async function Merchant({ searchParams }: { searchParams: Promise
             <p className="text-sm text-cloud/70">Charges, credits and running balance for this month (CSV). Money is simulated until a processor is certified.</p>
             <a className="mt-2 inline-block text-sm font-semibold text-signal underline-offset-4 hover:underline" href={`/app/merchant/statement?org=${org.organization_id}`}>Download this month&apos;s statement</a>
             <Table label="Invoices" head={["Invoice", "Total", "Outstanding", "Due", "Status"]} empty="No invoices issued yet." rows={invoices.map((i) => [
-              <a key="n" className="text-signal underline-offset-4 hover:underline" href={`/app/invoices/${i.invoice_id}`}>{i.invoice_number}</a>, usd(i.total_cents), usd(i.outstanding_cents), i.due_on, <StatusBadge key="s" s={i.aging_bucket} />])} />
+              <a key="n" className="text-signal underline-offset-4 hover:underline" href={`/app/invoices/${i.invoice_id}`}>{i.invoice_number}</a>, usd(i.total_cents), <div key="o">{usd(i.outstanding_cents)}{on.card_payments_test && Number(i.outstanding_cents) >= 50 && i.aging_bucket !== "void" && <form action={payInvoice} className="mt-1"><input type="hidden" name="invoice" value={i.invoice_id} /><Button aria-label={`Pay ${i.invoice_number} by card (test)`}>Pay by card (test)</Button></form>}</div>,
+              i.due_on, <StatusBadge key="s" s={i.aging_bucket} />])} />
+            {on.card_payments_test && <p className="mt-2 text-xs text-cloud/60">Test payments: use the provider&apos;s test card. No real money moves. The invoice shows as paid once the provider confirms it.</p>}
           </Card>}
           <Card title="Recent feedback" label="recorded">
             <Table head={["Order", "Rating", "Comment"]} empty="No feedback yet." rows={feedback.map((f) => [short(f.order_id), "★".repeat(f.rating), f.comment ?? ""])} />
@@ -115,6 +130,8 @@ export default async function Merchant({ searchParams }: { searchParams: Promise
               <div className="flex items-center gap-3 md:col-span-4"><Button>Save correction</Button><a className={a} href={`/app/merchant?org=${org.organization_id}`}>Keep as it was</a></div>
             </form>
             <p className="mt-3 text-xs text-cloud/50">Names, phone and instructions change at once. Changing an address, window, package count or weight prices the order again, and you confirm the new price.</p>
+            {on.customer_updates && <form key={`u-${edit.id}`} action={recipientUpdates} className="mt-4 grid gap-3 border-t border-cloud/10 pt-4 md:grid-cols-4"><input type="hidden" name="order" value={edit.id} />
+              <UpdateFields email={contact?.email} sms={contact?.sms} /><div className="flex items-end"><Button variant="ghost">Save updates</Button></div></form>}
           </Card></div>
         )}
         {canWrite && (
@@ -142,6 +159,7 @@ export default async function Merchant({ searchParams }: { searchParams: Promise
                 <label className="flex-row! items-center gap-2"><input type="checkbox" name="remember_pickup" className="w-auto!" />Remember pickup</label>
                 <label className="flex-row! items-center gap-2"><input type="checkbox" name="remember_dropoff" className="w-auto!" />Remember drop-off</label>
               </div>
+              {on.customer_updates && <UpdateFields />}
               <div className="flex items-end"><Button type="submit">Create & quote</Button></div>
             </form>
             <p className="mt-3 text-xs text-cloud/50">{geocoderFromEnv() ? "Coordinates are optional: we look the address up. An address we cannot find in its ZIP code stays a draft (no distance guessing)." : "Coordinates are required for pricing until a geocoding provider is connected; orders without them stay in draft (no distance guessing)."}</p>

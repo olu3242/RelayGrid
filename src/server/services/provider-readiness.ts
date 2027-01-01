@@ -1,6 +1,8 @@
 import { supabaseAuthConfig } from "@/server/adapters/supabase-auth";
 import { inferenceFromEnv } from "@/server/adapters/inference";
 import { proxyTrust } from "@/server/client-address";
+import { switchMissing } from "@/server/connection-settings";
+import { messagingMissing } from "@/server/adapters/messaging";
 
 /**
  * B81 provider readiness, one row per adapter, computed from configuration NAMES only (values are never read out or
@@ -52,11 +54,24 @@ export function providerReadiness(env: Env = process.env): ProviderReadiness[] {
     missing: geo === "nominatim" ? missing(env, ["GEOCODER_URL"]) : [], blocker: geo === "off" ? "geocoder choice (founder)" : null, local_evidence: "locate.test.ts, launch.spec.ts" });
 
   const hook = env.PAYMENTS_WEBHOOK_SECRET ? [] : ["PAYMENTS_WEBHOOK_SECRET"];
-  add({ adapter: "payments", mode: "simulated", status: "SIMULATED", detail: "simulated provider only; webhook endpoint refuses events without a secret", missing: hook, blocker: "BLK-003", local_evidence: "wave-g callbacks, wave-h-finance" });
-  add({ adapter: "payouts", mode: "simulated", status: "SIMULATED", detail: "courier and fleet payout lifecycle on the simulated provider; no funds move", missing: hook, blocker: "BLK-003", local_evidence: "wave-f WF17, 99_b80_finance.sql" });
-  add({ adapter: "screening", mode: "simulated", status: "SIMULATED", detail: "simulated screening; never shown as a completed check", missing: [], blocker: "BLK-004", local_evidence: "courier eligibility tests" });
-  add({ adapter: "email", mode: "capture", status: "CAPTURE_ONLY", detail: "notifications captured from templates; no provider, nothing is sent", missing: [], blocker: "external communications NO-GO", local_evidence: "notification capture tests" });
-  add({ adapter: "sms", mode: "capture", status: "CAPTURE_ONLY", detail: "recorded as blocked_external_disabled (D-017/D-018)", missing: [], blocker: "external communications NO-GO; 10DLC", local_evidence: "notification capture tests" });
+  // B111/B112: test-mode connections replace the simulated row once any of their settings is present
+  const test = (adapter: "payments" | "payouts" | "screening", key: "card_payments_test" | "payouts_test" | "screening_test", mode: string, started: boolean, blocker: string) => {
+    if (!started) return false;
+    const m = switchMissing(key, env);
+    add({ adapter, mode, status: m.length ? "MISSING_CONFIG" : "CONFIGURED_UNVERIFIED", detail: "provider test mode only; live keys and live events are refused; also needs its switch in Settings", missing: m, blocker, local_evidence: "wave-k-connections.test.ts, launch.spec.ts (stand-ins, not the provider)" });
+    return true;
+  };
+  if (!test("payments", "card_payments_test", "stripe_test", !!env.STRIPE_TEST_SECRET_KEY, "BLK-003")) add({ adapter: "payments", mode: "simulated", status: "SIMULATED", detail: "simulated provider only; webhook endpoint refuses events without a secret", missing: hook, blocker: "BLK-003", local_evidence: "wave-g callbacks, wave-h-finance" });
+  if (!test("payouts", "payouts_test", "stripe_test", !!env.STRIPE_TEST_SECRET_KEY, "BLK-003")) add({ adapter: "payouts", mode: "simulated", status: "SIMULATED", detail: "courier and fleet payout lifecycle on the simulated provider; no funds move", missing: hook, blocker: "BLK-003", local_evidence: "wave-f WF17, 99_b80_finance.sql" });
+  if (!test("screening", "screening_test", "checkr_test", !!env.CHECKR_TEST_API_KEY, "BLK-004")) add({ adapter: "screening", mode: "simulated", status: "SIMULATED", detail: "simulated screening; never shown as a completed check", missing: [], blocker: "BLK-004", local_evidence: "courier eligibility tests" });
+  const message = (channel: "email" | "sms") => {
+    let m: string[] | null; try { m = messagingMissing(env, channel); } catch (e) { m = [(e as Error).message]; }
+    if (m) add({ adapter: channel, mode: channel === "email" ? "resend" : "twilio", status: m.length ? "MISSING_CONFIG" : "CONFIGURED_UNVERIFIED", detail: "sends only while a switch in Settings is on", missing: m,
+      blocker: channel === "email" ? "sender domain" : "sender number; 10DLC registration", local_evidence: "wave-k-connections.test.ts, launch.spec.ts (stand-ins, not the provider)" });
+    return !!m;
+  };
+  if (!message("email")) add({ adapter: "email", mode: "capture", status: "CAPTURE_ONLY", detail: "notifications captured from templates; no provider, nothing is sent", missing: [], blocker: "external communications NO-GO", local_evidence: "notification capture tests" });
+  if (!message("sms")) add({ adapter: "sms", mode: "capture", status: "CAPTURE_ONLY", detail: "recorded as blocked_external_disabled (D-017/D-018)", missing: [], blocker: "external communications NO-GO; 10DLC", local_evidence: "notification capture tests" });
 
   const inf = inferenceFromEnv(env);
   add(inf.provider

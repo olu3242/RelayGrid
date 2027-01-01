@@ -5,6 +5,7 @@
  */
 import { writeFileSync } from "node:fs";
 import { compareDispatch, BENCHMARK_DEFAULT, type EngineResult } from "../../src/domains/simulation/dispatch-benchmark";
+import { DENSITY_DEFAULT } from "../../src/domains/dispatch/capacity-aware";
 import { PILOT_COMPENSATION_V3 } from "../../src/domains/pricing/policy";
 
 const runs = [];
@@ -19,6 +20,17 @@ for (const seed of [7, 11, 19]) for (const couriers of [4, 6]) {
   v3.push({ seed, couriers, capacity: r.capacity, wave: r.wave });
 }
 const usd = (c: number) => `$${(c / 100).toFixed(2)}`;
+// B109: fuller routes on identical demand. The setting was chosen on seeds 7/11/19 and is judged on seeds it has not seen.
+const fuller = [];
+for (const [set, seeds] of [["chosen on", [7, 11, 19]], ["held out", [23, 31, 43, 59]]] as const) for (const seed of seeds) for (const couriers of [4, 6]) {
+  const cfg = { ...BENCHMARK_DEFAULT, seed, couriers };
+  fuller.push({ set, seed, couriers, before: compareDispatch(cfg).capacity, after: compareDispatch({ ...cfg, density: DENSITY_DEFAULT }).capacity });
+}
+const avg = (xs: number[]) => xs.reduce((a, x) => a + x, 0) / xs.length;
+const fullerRows = (["chosen on", "held out"] as const).flatMap((set) => [4, 6].flatMap((k) => (["before", "after"] as const).map((w) => {
+  const e = fuller.filter((f) => f.set === set && f.couriers === k).map((f) => f[w]);
+  return `| ${set} | ${k} | ${w} | ${avg(e.map((x) => x.deliveriesPerEngagedHour)).toFixed(2)} | ${avg(e.map((x) => x.ordersPerRoute)).toFixed(2)} | ${avg(e.map((x) => x.orders.completed)).toFixed(1)} | ${avg(e.map((x) => x.orders.delayed)).toFixed(1)} | ${avg(e.map((x) => x.orders.unserved)).toFixed(1)} | ${usd(avg(e.map((x) => x.courier.netPerEngagedHourInclReturnCents)))} | ${Math.min(...e.map((x) => x.courier.minPayOverFloorCents))}¢ | ${usd(avg(e.map((x) => x.contributionCents)))} |`;
+})));
 const row = (seed: number, k: number, e: EngineResult) => `| ${seed} | ${k} | ${e.engine} | ${e.orders.completed} | ${e.orders.delayed} | ${e.orders.carried} | ${e.orders.rejected} | ${e.orders.unserved} | ${e.routes} | ${e.ordersPerRoute} | ${e.deliveriesPerEngagedHour} | ${(e.utilization * 100).toFixed(1)}% | ${(e.emptyMileShare * 100).toFixed(1)}% | ${usd(e.courier.netPerEngagedHourInclReturnCents)} | ${usd(e.courier.netPerAvailableHourCents)} | ${e.courier.minPayOverFloorCents}¢ | ${usd(e.contributionCents)} |`;
 const table = [
   "| Seed | Couriers | Engine | Completed | Delayed | Carried | Rejected | Unserved | Routes | Orders/route | Deliveries/engaged h | Utilization | Empty miles | Courier net/engaged h incl. return | Courier net/available h | Min pay over floor | Contribution |",
@@ -57,8 +69,18 @@ const lines = [
   table[0]!, table[1]!,
   ...v3.flatMap((r) => [row(r.seed, r.couriers, r.wave), row(r.seed, r.couriers, r.capacity)]),
   "",
+  "## B109: fuller routes",
+  "",
+  `With the *Fuller routes* switch on, an order that would travel alone waits while it can still arrive at least ${DENSITY_DEFAULT.slackMinutes} minutes before its window ends. Averages per set of seeds; demand, prices and pay floors are identical before and after.`,
+  "",
+  "| Seeds | Couriers | Fuller routes | Deliveries/engaged h | Orders/route | On time | Late | Not served | Courier net/engaged h incl. return | Min pay over floor | Contribution |",
+  "|---|---|---|---|---|---|---|---|---|---|---|",
+  ...fullerRows,
+  "",
+  "**Reading it.** The gain is small, and it is not the way to 3 deliveries an hour. That number needs more orders per day, or several orders from the same pickup; a planner cannot create either.",
+  "",
 ];
 writeFileSync("docs/execution/evidence/dispatch-benchmark.json", JSON.stringify({ generated_by: "scripts/inventory/dispatch-benchmark.ts", distance_quality: "APPROXIMATE",
-  acceptance: "assumed for a free eligible courier (both engines)", config: { ...BENCHMARK_DEFAULT, pricing: undefined, compensation: undefined }, runs, v3_draft_runs: v3 }, null, 2) + "\n");
+  acceptance: "assumed for a free eligible courier (both engines)", config: { ...BENCHMARK_DEFAULT, pricing: undefined, compensation: undefined }, runs, v3_draft_runs: v3, fuller_routes: fuller }, null, 2) + "\n");
 writeFileSync("docs/execution/DISPATCH-BENCHMARK.md", lines.join("\n"));
 console.log([...table, ...runs.map((r) => `${r.seed}/${r.couriers}: ${r.tradeoffs.join("; ")}`)].join("\n"));

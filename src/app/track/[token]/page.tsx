@@ -1,12 +1,12 @@
 import { withAnon } from "@/server/db";
 import { clientAddress, hit, requestHeaders } from "@/server/rate-limit";
 import { Button, Flash, StatusBadge, when } from "../../_ui/ui";
-import { feedback, leaveNote } from "./actions";
+import { feedback, leaveNote, stopUpdates } from "./actions";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Track your delivery", robots: { index: false } };
 
-type T = { reference: string; merchant: string; status: string; window_start: string | null; window_end: string | null; dropoff_area: string; timeline: { status: string; at: string }[]; feedback_open: boolean; note_open: boolean; note_left: boolean };
+type T = { reference: string; merchant: string; status: string; window_start: string | null; window_end: string | null; dropoff_area: string; timeline: { status: string; at: string }[]; feedback_open: boolean; note_open: boolean; note_left: boolean; updates_on: boolean };
 
 export default async function Track({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { token } = await params;
@@ -36,6 +36,8 @@ export default async function Track({ params, searchParams }: { params: Promise<
                 <Button>Send note</Button>
               </form>
             )}
+            {t.updates_on && <form action={stopUpdates} className="mt-4 border-t border-cloud/10 pt-4"><input type="hidden" name="token" value={token} />
+              <p className="mb-2 text-sm text-cloud/70">You get updates about this delivery by email or text.</p><Button variant="ghost">Stop these messages</Button></form>}
             {t.feedback_open && (
               <form action={feedback} className="mt-2 grid gap-2">
                 <input type="hidden" name="token" value={token} />

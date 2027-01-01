@@ -44,7 +44,17 @@ export interface CapacityConfig {
   compatibilityMiles: number;      // geographic compatibility of an order with a route (pickup near a stop)
   maxInsertionMinutes: number;     // a route that has not started may grow by at most this many minutes per insertion
   agingEscalateMinutes: number;    // an unplanned order older than this seeds first and is escalated
+  density?: DensityConfig;         // B109: fuller routes; off unless given
 }
+/**
+ * B109 fuller routes. Three changes, each measured in DISPATCH-BENCHMARK.md on identical demand:
+ *  - a route grows from any of its stops, not only from the first order;
+ *  - among the seeds, the route with the fewest courier minutes per order wins, not the first that fits;
+ *  - a route with fewer than `minOrders` waits while every order in it can still arrive in its window with
+ *    `slackMinutes` to spare. An order that is aging or past its window never waits, so nothing is starved.
+ */
+export interface DensityConfig { minOrders: number; slackMinutes: number }
+export const DENSITY_DEFAULT: DensityConfig = { minOrders: 2, slackMinutes: 15 };
 export const CAPACITY_DEFAULT: Omit<CapacityConfig, "now"> = {
   horizonMinutes: 60, maxWaitMinutes: 15, maxDetourFactor: 1.6, maxStops: 12, serviceMinutes: 6, maxRouteMinutes: 150,
   maxDeadheadMiles: 15, compatibilityMiles: 5, maxInsertionMinutes: 25, agingEscalateMinutes: 120,
@@ -52,7 +62,7 @@ export const CAPACITY_DEFAULT: Omit<CapacityConfig, "now"> = {
 
 export interface NewRoute { courierId: string; plan: RoutePlan; visits: Visit[]; orderIds: string[]; start: Date; explanation: string[] }
 export interface Insertion { routeId: string; orderId: string; addedMinutes: number; plan: RoutePlan; visits: Visit[] }
-export interface Carried { orderId: string; reason: "not_ready_in_window" | "no_free_courier" | "no_compatible_courier" }
+export interface Carried { orderId: string; reason: "not_ready_in_window" | "no_free_courier" | "no_compatible_courier" | "waiting_to_combine" }
 export interface CapacityPlan {
   routes: NewRoute[]; insertions: Insertion[]; carried: Carried[]; escalations: { orderId: string; ageMinutes: number; reason: "aging" | "window_missed" }[];
   freeCouriers: number; explanation: string[];
@@ -116,6 +126,13 @@ export function planCapacityAware(orders: PendingOrder[], couriers: CourierState
   const free = couriers.filter((k) => !k.reserved && k.freeAt <= horizonEnd && k.freeAt < k.shiftEnd)
     .sort((a, b) => a.freeAt.getTime() - b.freeAt.getTime() || a.id.localeCompare(b.id));
   const routes: NewRoute[] = [];
+  const waiting = new Set<string>();
+  /** True while every order in the plan still arrives in its window after leaving `slack` minutes later. */
+  const canWait = (plan: RoutePlan, at: Date, slack: number) => plan.stops.every((s) => {
+    if (s.kind !== "dropoff") return true;
+    const o = pool.get(s.orderId)!;
+    return !aging(o) && !!o.windowEnd && o.windowEnd.getTime() - s.eta.getTime() > slack * 60000 && o.windowEnd > at;
+  });
   for (const k of free) {
     if (!pool.size) break;
     const start = k.freeAt > now ? k.freeAt : now;
@@ -125,8 +142,8 @@ export function planCapacityAware(orders: PendingOrder[], couriers: CourierState
     const score = (o: PendingOrder) => (aging(o) ? -1e6 - ageMin(o, now) : 0) + travel.minutes(k.at, o.pickup)
       + 0.25 * Math.max(0, (urgency(o) - start.getTime()) / 60000);
     const seeds = [...reachable].sort((a, b) => score(a) - score(b) || a.id.localeCompare(b.id)).slice(0, 5);
-    let chosen: { plan: RoutePlan; visits: Visit[]; c: RouteConstraints; why: string[] } | null = null;
-    let refused = 0;
+    let chosen: { plan: RoutePlan; visits: Visit[]; c: RouteConstraints; why: string[]; perOrder: number } | null = null;
+    let refused = 0, waits = 0;
     for (const s of seeds) {
       if (!pool.has(s.id)) continue;
       // depart so as to arrive when the merchant is ready (readiness synchronization), never before the courier is free
@@ -137,18 +154,26 @@ export function planCapacityAware(orders: PendingOrder[], couriers: CourierState
       let visits = b.visits, plan = b.plan;
       const members = new Map<string, RoutableOrder>([[s.id, s]]);
       // grow: compatible orders nearest the route first; each insertion must keep every hard constraint
-      const cands = [...pool.values()].filter((o) => o.id !== s.id && near(o, [s.pickup, s.dropoff]))
+      const cands = [...pool.values()].filter((o) => o.id !== s.id && (cfg.density || near(o, [s.pickup, s.dropoff])))
         .sort((a, b2) => travel.miles(s.pickup, a.pickup) - travel.miles(s.pickup, b2.pickup) || a.id.localeCompare(b2.id));
       for (const o of cands) {
+        if (cfg.density && !near(o, [...members.values()].flatMap((m) => [m.pickup, m.dropoff]))) continue;
         const all = new Map(members); all.set(o.id, o);
         const ins = bestInsertion(visits, o, all, c, travel);
         if (!ins || total(ins.plan, k.at) - total(plan, k.at) > cfg.maxInsertionMinutes) continue;
         visits = ins.seq; plan = ins.plan; members.set(o.id, o);
       }
       if (!viable(plan, k)) { refused++; continue; }
-      chosen = { plan, visits, c, why: b.explanation.slice(0, 2) };
-      break;
+      const perOrder = total(plan, k.at) / plan.orderIds.length;
+      if (cfg.density) {
+        if (plan.orderIds.length < cfg.density.minOrders && canWait(plan, now, cfg.density.slackMinutes)) { waits++; for (const id of plan.orderIds) waiting.add(id); continue; }
+        // an aging order goes first even if another seed would make a fuller route
+        if (chosen && (aging(seeds[0]!) || chosen.perOrder <= perOrder)) continue;
+      }
+      chosen = { plan, visits, c, why: b.explanation.slice(0, 2), perOrder };
+      if (!cfg.density) break;
     }
+    if (!chosen && waits) { explanation.push(`courier ${k.id.slice(0, 8)}: ${waits} route(s) wait to combine with more orders`); continue; }
     if (!chosen) { explanation.push(`courier ${k.id.slice(0, 8)}: no feasible${refused ? " and viable" : ""} seed (windows, readiness, shift end${refused ? ", economics" : ""})`); continue; }
     for (const id of chosen.plan.orderIds) pool.delete(id);
     routes.push({ courierId: k.id, plan: chosen.plan, visits: chosen.visits, orderIds: chosen.plan.orderIds, start: chosen.c.start,
@@ -157,7 +182,7 @@ export function planCapacityAware(orders: PendingOrder[], couriers: CourierState
 
   // 3. everything else is carried with a reason (never dropped silently)
   const exhausted = routes.length >= free.length;
-  for (const o of pool.values()) carried.push({ orderId: o.id, reason: exhausted ? "no_free_courier" : "no_compatible_courier" });
+  for (const o of pool.values()) carried.push({ orderId: o.id, reason: exhausted ? "no_free_courier" : waiting.has(o.id) ? "waiting_to_combine" : "no_compatible_courier" });
   const unplanned = new Set(carried.map((x) => x.orderId));
   const escalations = orders.filter((o) => (aging(o) && unplanned.has(o.id)) || lateRecovery.includes(o.id))
     .map((o) => ({ orderId: o.id, ageMinutes: Math.round(ageMin(o, now)), reason: lateRecovery.includes(o.id) ? "window_missed" as const : "aging" as const }));

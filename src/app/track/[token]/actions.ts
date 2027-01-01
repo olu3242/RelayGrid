@@ -21,3 +21,13 @@ export async function leaveNote(f: FormData) {
     return "Your note was sent to the courier.";
   });
 }
+
+/** B107: also covers later deliveries to the same address or number. */
+export async function stopUpdates(f: FormData) {
+  const token = str(f, "token");
+  return act(`/track/${encodeURIComponent(token)}`, async () => {
+    await enforce(["recipient_note_token", token]);
+    await withAnon((q) => q("select public.stop_recipient_updates($1)", [token]));
+    return "You will not get more messages about deliveries from RelayGrid.";
+  });
+}

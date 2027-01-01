@@ -2,7 +2,7 @@ import { ApproximateTravel, type LatLng } from "../geo";
 import { planRoutes, buildRoute, type RoutePlan } from "../routing/optimizer";
 import { attributableReturnMiles, courierFloorPay, courierFormulaPay, minContribution, quoteOrder, variableCosts } from "../pricing/engine";
 import { PILOT_COMPENSATION, PILOT_PRICING } from "../pricing/policy";
-import { planCapacityAware, CAPACITY_DEFAULT, type CourierState, type PendingOrder } from "../dispatch/capacity-aware";
+import { planCapacityAware, CAPACITY_DEFAULT, type DensityConfig, type CourierState, type PendingOrder } from "../dispatch/capacity-aware";
 import { generateDemand, SA_ZONES, DENSITY_EXPERIMENT_DEFAULT, type DensityExperimentConfig } from "./density-experiment";
 
 /**
@@ -18,6 +18,7 @@ import { generateDemand, SA_ZONES, DENSITY_EXPERIMENT_DEFAULT, type DensityExper
 export interface BenchmarkConfig extends DensityExperimentConfig {
   shiftStartLocal: number; shiftEndLocal: number;  // minutes after local midnight (America/Chicago, CST in January)
   waveMinutes: number[];                            // local wave times (wave engine)
+  density?: DensityConfig;                          // B109 (capacity engine only)
 }
 export const BENCHMARK_DEFAULT: BenchmarkConfig = {
   ...DENSITY_EXPERIMENT_DEFAULT, ordersPerDay: 60, couriers: 4,
@@ -134,8 +135,9 @@ export function runEngine(engine: "wave" | "capacity", cfg: BenchmarkConfig = BE
         const now = new Date(next);
         const states: CourierState[] = couriers.map((k) => ({ id: k.id, at: k.at, freeAt: k.freeAt > now ? k.freeAt : now, shiftEnd, capacityParcels: 12, maxWeightGrams: 40000 }));
         const pool = today().map((o) => ({ ...o, createdAt: o.carriedTimes ? at(d, cfg.shiftStartLocal - 120) : o.createdAt }));
-        const plan = planCapacityAware(pool, states, [], { ...CAPACITY_DEFAULT, now }, travel,
+        const plan = planCapacityAware(pool, states, [], { ...CAPACITY_DEFAULT, now, ...(cfg.density ? { density: cfg.density } : {}) }, travel,
           (rp, k) => economics(rp, rp.deadheadMiles, travel.minutes(k.at, rp.stops[0]!.at), couriers.find((x) => x.id === k.id)!.home).pass);
+        if (plan.carried.some((x) => x.reason === "waiting_to_combine")) events.add(next + 10 * 60000);   // look again in 10 minutes
         for (const r of plan.routes) {
           const k = couriers.find((x) => x.id === r.courierId)!;
           const e = economics(r.plan, r.plan.deadheadMiles, travel.minutes(k.at, r.plan.stops[0]!.at), k.home);

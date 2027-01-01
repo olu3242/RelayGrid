@@ -112,7 +112,7 @@ export default async function CRM({ searchParams }: { searchParams: Promise<Reco
               </form>),
           ])} />
         </Card>
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           <Card title="Add prospect">
             <form action={addProspect} className="grid gap-2">
               <label>Business<input name="business_name" required minLength={2} /></label>

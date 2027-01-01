@@ -58,3 +58,20 @@ Prices are unchanged (pilot-pricing-v2). These rows show what activating v3 woul
 | 19 | 4 | capacity | 83 | 144 | 105 | 0 | 33 | 61 | 3.72 | 2.08 | 57.5% | 44.8% | $22.74 | $14.26 | 0¢ | $919.79 |
 | 19 | 6 | wave | 29 | 62 | 347 | 163 | 6 | 17 | 5.35 | 1.8 | 17.7% | 47.6% | $19.65 | $3.92 | 0¢ | $302.59 |
 | 19 | 6 | capacity | 116 | 128 | 58 | 0 | 16 | 70 | 3.49 | 2.04 | 42.0% | 44.6% | $22.07 | $10.20 | 0¢ | $1012.17 |
+
+## B109: fuller routes
+
+With the *Fuller routes* switch on, an order that would travel alone waits while it can still arrive at least 15 minutes before its window ends. Averages per set of seeds; demand, prices and pay floors are identical before and after.
+
+| Seeds | Couriers | Fuller routes | Deliveries/engaged h | Orders/route | On time | Late | Not served | Courier net/engaged h incl. return | Min pay over floor | Contribution |
+|---|---|---|---|---|---|---|---|---|---|---|
+| chosen on | 4 | before | 1.97 | 2.45 | 142.0 | 106.3 | 10.3 | $19.45 | 16¢ | $1266.34 |
+| chosen on | 4 | after | 2.01 | 2.58 | 145.3 | 106.0 | 7.3 | $19.04 | 8¢ | $1366.15 |
+| chosen on | 6 | before | 1.92 | 2.29 | 177.7 | 76.3 | 4.7 | $18.50 | 0¢ | $1211.37 |
+| chosen on | 6 | after | 1.92 | 2.38 | 192.0 | 63.3 | 3.3 | $18.54 | 20¢ | $1236.17 |
+| held out | 4 | before | 1.95 | 2.38 | 130.8 | 108.3 | 10.5 | $19.25 | 0¢ | $1195.29 |
+| held out | 4 | after | 1.97 | 2.50 | 133.8 | 103.0 | 12.8 | $19.13 | 0¢ | $1229.10 |
+| held out | 6 | before | 1.88 | 2.17 | 182.0 | 62.3 | 5.3 | $18.01 | 0¢ | $1114.17 |
+| held out | 6 | after | 1.90 | 2.33 | 179.3 | 64.5 | 5.8 | $18.06 | 0¢ | $1152.86 |
+
+**Reading it.** The gain is small, and it is not the way to 3 deliveries an hour. That number needs more orders per day, or several orders from the same pickup; a planner cannot create either.
