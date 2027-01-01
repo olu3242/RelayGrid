@@ -3,7 +3,8 @@ import { asUser } from "@/server/auth";
 import { optional } from "@/server/db";
 import type { RoutingConfidence } from "@/server/services/operations";
 import { Button, Card, Flash, PageHeader, StatusBadge, Table, usd, short, when, Stat } from "../../_ui/ui";
-import { assessReturn, customerRequest, handoverControl, closeDay, dispatch, exceptionAction, housekeeping, decideSuggestion, planRoutes, recoverFailed, respondSupport, routeControl, planCapacity } from "./actions";
+import type { Controls } from "../settings/switches";
+import { assessReturn, customerRequest, handoverControl, closeDay, dispatch, exceptionAction, housekeeping, decideSuggestion, planRoutes, recoverFailed, respondSupport, routeControl, planCapacity, stopAutomatic } from "./actions";
 
 type Rec = { action: string; requiresHuman: boolean };
 
@@ -22,11 +23,10 @@ export default async function Ops({ searchParams }: { searchParams: Promise<Reco
     requests: await q<{ id: string; status: string; pickup_address: string; dropoff_address: string; quoted_price_cents: number | null; created_at: Date; recipient_name: string | null }>(
       "select id::text, status, pickup_address, dropoff_address, quoted_price_cents, created_at, recipient_name from public.delivery_orders where customer_user_id is not null and status in ('draft','quoted','confirmed') order by created_at limit 30"),
     routes: await q<{ id: string; status: string; planned_start: Date; total_miles: string; revenue_cents: number; target_courier_pay_cents: number; courier_pay_cents: number | null; orders: number; open_offers: number; economic_status: string; economic_reasons: string[] | null; rc: RoutingConfidence }>(
-      `select r.id::text, public.routing_confidence(r.id) rc, r.status, r.planned_start, r.total_miles, r.revenue_cents, r.target_courier_pay_cents, r.courier_pay_cents, r.economic_status,
-              (select array_agg(x) from jsonb_array_elements_text(r.economic_detail->'reasons') x) economic_reasons,
+      `select r.id::text, public.routing_confidence(r.id) rc, r.status, r.planned_start, r.total_miles, m.revenue_cents, r.target_courier_pay_cents, r.courier_pay_cents, r.economic_status, m.reasons economic_reasons,
               (select count(distinct order_id)::int from public.route_stops s where s.route_id = r.id) orders,
               (select count(*)::int from public.route_offers o where o.route_id = r.id and o.status = 'open') open_offers
-         from public.routes r where r.status <> 'cancelled' and r.planned_start > now() - interval '2 days' order by r.planned_start desc limit 30`),
+         from public.routes r join public.route_margins() m on m.route_id = r.id where r.status <> 'cancelled' and r.planned_start > now() - interval '2 days' order by r.planned_start desc limit 30`),
     failed: await q<{ id: string; merchant_reference: string | null; status: string; updated_at: Date; handed_back: boolean; assessed: string[] | null }>(
       `select o.id::text, o.merchant_reference, o.status, o.updated_at,
               exists (select 1 from public.custody_events e where e.order_id = o.id and e.kind = 'return_handoff' and e.route_id = o.route_id) handed_back,
@@ -42,7 +42,7 @@ export default async function Ops({ searchParams }: { searchParams: Promise<Reco
       "select day::text, closed_at, reconciled, source, metrics from public.operating_day_closes order by day desc limit 7"),
     closeJobs: await q<{ run_key: string; status: string; attempts: number; last_error: string | null }>(
       "select run_key, status, attempts, last_error from public.scheduled_job_runs where job = 'wf20_day_close' and status <> 'succeeded' order by run_key desc limit 5"),
-    replan: await q<{ territory_id: string; reasons: string[]; status: string; last_reason_at: Date; result: { created?: number; offered?: number } | null }>(
+    replan: await q<{ territory_id: string; reasons: string[]; status: string; last_reason_at: Date; result: { created?: number; offered?: number; needsPerson?: { orders: number; reason: string }[] } | null }>(
       "select territory_id::text, reasons, status, last_reason_at, result from public.replan_requests order by last_reason_at desc limit 5"),
     support: await q<{ id: string; category: string; priority: string; status: string; message: string; order_id: string | null; due_at: Date; created_at: Date }>(
       "select id::text, category, priority, status, message, order_id::text, due_at, created_at from public.support_requests where status = 'open' order by due_at limit 30"),
@@ -63,6 +63,7 @@ export default async function Ops({ searchParams }: { searchParams: Promise<Reco
             and not exists (select 1 from public.agent_run_reviews v where v.run_id = a.id and v.decision = 'rejected')
             and not exists (select 1 from public.agent_run_outcomes x where x.run_id = a.id)
           order by t.id, a.created_at desc) plans order by at desc limit 10`),
+    auto: (await q<{ c: Controls }>("select public.control_status() c"))[0]!.c,
     holds: (await q<{ n: number }>("select count(*)::int n from public.dispatch_holds where status = 'active' and expires_at > now()"))[0]!.n,
     today: (await q<{ d: string }>("select (now() at time zone 'America/Chicago')::date::text d"))[0]!.d,
   }));
@@ -83,6 +84,10 @@ export default async function Ops({ searchParams }: { searchParams: Promise<Reco
           <p className="mt-3 text-xs text-cloud/60">You decide; it then runs with the same checks as the buttons below. Payments and prices are never suggested here.</p>
         </Card>}
         <Card title="Plan" label="recorded">
+          {d.auto.on.automatic_dispatch && <div role="status" className="mb-4 rounded-xl border border-signal/30 bg-signal/5 p-3 text-sm">
+            <p className="font-semibold">Automatic dispatch is on</p>
+            <p className="text-cloud/75">{d.auto.dispatch_block ? `Paused: ${d.auto.dispatch_block}.` : `${d.auto.automatic_offers_last_hour} of ${d.auto.limits.max_offers_per_hour} automatic offers used this hour. Routes above ${usd(d.auto.limits.max_pay_cents)} wait for you.`}</p>
+            <form action={stopAutomatic} className="mt-2 flex flex-wrap items-end gap-2"><label className="min-w-40! flex-1">Why stop<input name="reason" required minLength={5} /></label><Button variant="danger">Stop automatic dispatch</Button></form></div>}
           {d.territories.map((t) => (
             <form key={t.id} action={planRoutes} className="mb-3 grid gap-2">
               {hidden("territory", t.id)}
@@ -94,7 +99,7 @@ export default async function Ops({ searchParams }: { searchParams: Promise<Reco
           ))}
           <p className="text-xs text-cloud/45">&ldquo;Plan for free couriers&rdquo; (B73) plans only as many routes as couriers will be free within the hour, holds each route for its courier and offers it to them. {d.holds} courier hold(s) active.</p>
           {d.replan.length > 0 && <div className="mt-2 text-xs text-cloud/60"><div className="font-medium text-cloud/70">Replan requests</div>
-            <ul>{d.replan.map((r, i) => <li key={i}>{r.status} · {r.reasons.join(", ")} · {when(r.last_reason_at)}{r.result?.created !== undefined ? ` · ${r.result.created} route(s), ${r.result.offered ?? 0} offered` : ""}</li>)}</ul></div>}
+            <ul>{d.replan.map((r, i) => <li key={i}>{r.status} · {r.reasons.join(", ")} · {when(r.last_reason_at)}{r.result?.created !== undefined ? ` · ${r.result.created} route(s), ${r.result.offered ?? 0} offered` : ""}{r.result?.needsPerson?.map((x) => ` · ${x.orders} order(s) wait for you: ${x.reason}`)}</li>)}</ul></div>}
           <div className="mt-4 flex flex-wrap gap-2 border-t border-cloud/10 pt-4">
             {[["worker", "Process event queue"], ["expire", "Expire stale offers"], ["late", "Detect late deliveries"], ["recurring", "Generate today's recurring"]].map(([w, l]) => (
               <form key={w} action={housekeeping}>{hidden("what", w!)}<Button variant="ghost">{l}</Button></form>

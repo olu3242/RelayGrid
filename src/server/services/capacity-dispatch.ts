@@ -1,6 +1,6 @@
 import { ApproximateTravel } from "@/domains/geo";
 import { attributableReturnMiles, courierFloorPay, courierFormulaPay, minContribution, offerRemediation, variableCosts, type OfferRemediationStep } from "@/domains/pricing/engine";
-import { CAPACITY_DEFAULT, planCapacityAware, type CourierState, type PendingOrder } from "@/domains/dispatch/capacity-aware";
+import { CAPACITY_DEFAULT, DENSITY_DEFAULT, planCapacityAware, type CourierState, type PendingOrder } from "@/domains/dispatch/capacity-aware";
 import type { RoutePlan } from "@/domains/routing/optimizer";
 import type { Q } from "../db";
 import { routingFromEnv, type RoutingProvider } from "../adapters/routing";
@@ -17,9 +17,10 @@ import { ensureRoutingConfidence, loadPolicies, rankRoute, recordRouteQuality, t
 export interface CapacityRunResult {
   released: number; created: number; offered: number; refused: { route: string; reason: string; remediation: OfferRemediationStep[] }[];
   carried: Record<string, number>; escalations: { orderId: string; reason: string; ageMinutes: number }[]; freeCouriers: number;
+  needsPerson: { orders: number; reason: string }[];               // B110: viable, but outside the automatic limits
 }
 
-export async function planCapacityAwareTerritory(q: Q, territoryId: string, now = new Date(), opts: { routing?: RoutingProvider } = {}): Promise<CapacityRunResult> {
+export async function planCapacityAwareTerritory(q: Q, territoryId: string, now = new Date(), opts: { routing?: RoutingProvider; automatic?: boolean } = {}): Promise<CapacityRunResult> {
   const { pricing, compensation } = await loadPolicies(q);
   const p = pricing.params, c = compensation.params;
   const travel = new ApproximateTravel(p.detour_factor_bps, p.avg_speed_mph);
@@ -59,14 +60,18 @@ export async function planCapacityAwareTerritory(q: Q, territoryId: string, now 
     const variable = prices.reduce((a, x) => a + variableCosts(x, p).total, 0), pay = payFor(plan, k);
     return { pay, variable, ok: revenue - pay - variable >= minContribution(revenue, c) };
   };
-  const plan = planCapacityAware(orders, couriers, [], { ...CAPACITY_DEFAULT, now }, travel, (rp, k) => economics(rp, k).ok);
+  const [{ dense } = { dense: false }] = await q<{ dense: boolean }>("select app_private.switch_on('denser_routes') dense");   // B109
+  const plan = planCapacityAware(orders, couriers, [], { ...CAPACITY_DEFAULT, now, ...(dense ? { density: DENSITY_DEFAULT } : {}) }, travel, (rp, k) => economics(rp, k).ok);
 
   const routing = opts.routing ?? routingFromEnv(process.env, p.detour_factor_bps);
-  const result: CapacityRunResult = { released: stale.length, created: 0, offered: 0, refused: [], carried: {}, escalations: plan.escalations, freeCouriers: plan.freeCouriers };
+  const result: CapacityRunResult = { released: stale.length, created: 0, offered: 0, refused: [], carried: {}, escalations: plan.escalations, freeCouriers: plan.freeCouriers, needsPerson: [] };
+  const blocked = async (pay: number) => (opts.automatic ? (await q<{ b: string | null }>("select public.auto_dispatch_check($1) b", [pay]))[0]!.b : null);
   for (const x of plan.carried) result.carried[x.reason] = (result.carried[x.reason] ?? 0) + 1;
   for (const r of plan.routes) {
     const k = couriers.find((x) => x.id === r.courierId)!;
     const e = economics(r.plan, k);
+    const stop = await blocked(e.pay);
+    if (stop) { result.needsPerson.push({ orders: r.orderIds.length, reason: stop }); continue; }
     const [{ id } = { id: "" }] = await q<{ id: string }>("select public.create_route_plan($1)::text id", [JSON.stringify({
       planned_start: r.start.toISOString(), est_minutes: r.plan.estMinutes, target_courier_pay_cents: e.pay, distance_source: r.plan.distanceSource,
       declared_miles: r.plan.loadedMiles, variable_costs_cents: e.variable,
@@ -88,6 +93,8 @@ export async function planCapacityAwareTerritory(q: Q, territoryId: string, now 
     if (!mine?.eligible || mine.payCents === null) { await refuse(`held courier not eligible: ${mine?.exclusions.join(", ") ?? "not a candidate"}`); continue; }
     const [{ economics: dec } = { economics: null }] = await q<{ economics: RouteEconomicDecision }>("select public.revalidate_route_economics($1, $2) economics", [id, mine.payCents]);
     if (!dec || dec.status !== "approved") { await refuse(`economics ${dec?.status ?? "unknown"}: ${dec?.reasons.join("; ") ?? ""}`); continue; }
+    const late = await blocked(mine.payCents);                      // the final pay can be higher than the plan's
+    if (late) { await refuse(late); result.needsPerson.push({ orders: r.orderIds.length, reason: late }); continue; }
     await q("select public.create_route_offer($1, $2, $3, $4)", [id, r.courierId, mine.payCents, 10]);
     result.offered++;
   }

@@ -42,6 +42,11 @@ export async function dispatch(f: FormData) {
   });
 }
 
+/** B110: anyone who runs operations can stop it at once; only an owner or admin can start it (Settings). */
+export async function stopAutomatic(f: FormData) {
+  return act(P, async () => { await asUser((q) => q("select public.set_switch('automatic_dispatch', false, $1)", [str(f, "reason")])); return "Automatic dispatch stopped. Nothing is offered without a person now."; });
+}
+
 /** B105: a person accepts a suggestion and it runs at once through the normal service, or turns it down. */
 export async function decideSuggestion(f: FormData) {
   return act(P, async () => {

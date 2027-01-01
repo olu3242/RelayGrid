@@ -34,11 +34,14 @@ const PUBLIC: Record<string, string> = {
   "/api/health": "liveness, no data",
   "/api/ready": "readiness, schema sentinels only",
   "/api/webhooks/payments": "HMAC-signed provider events; refuses without a secret",
+  "/api/webhooks/stripe": "HMAC-signed test-mode events; refuses without a secret and refuses live events",
+  "/api/webhooks/checkr": "HMAC-signed test-environment results; refuses without a key",
+  "/api/uptime": "secret key compared in constant time; answers 404 without it; returns check names only",
   "/api/evidence": "signed, expiring link AND authorize_evidence_access (RLS) on every read",
   "/api/courier/sync": "signed-in courier session; every mutation re-authorized in SQL",
 };
 // A handler must show one of these server-side checks in its own source (layouts do not wrap handlers).
-const AUTH_CHECKS = /\b(requirePlatformRole|asUser|getSession|verifyWebhook|verifyEvidenceLink|hostedIdentity)\s*\(/;
+const AUTH_CHECKS = /\b(requirePlatformRole|asUser|getSession|verifyWebhook|verifyStripeSignature|verifyCheckrSignature|verifyUptimeKey|verifyEvidenceLink|hostedIdentity)\s*\(/;
 const UNAUTHENTICATED_HANDLERS = ["/api/health", "/api/ready"];        // return no tenant data
 
 describe("B38 route-guard coverage", () => {

@@ -377,6 +377,115 @@ test("that evening: the system suggests, a person decides, and a declined route 
   await second.context().close();
 });
 
+test("the connected day: updates, automatic dispatch, card payment, screening and payout, each turned on by the owner", async ({ browser }) => {
+  test.setTimeout(240_000);
+  type Message = { channel: string; to: string; text: string };
+  const messages = async (to: string) => ((await (await hq.request.get(`${process.env.LAUNCH_FAKE_URL}/messages`)).json()) as Message[]).filter((m) => m.to === to);
+  const until = (what: () => Promise<void>, timeout = 45_000) => expect(what).toPass({ timeout });
+
+  // nothing has left the app so far, and the merchant was offered nothing that is off
+  expect(await messages("founder@example.test")).toEqual([]);
+  await merchant.goto("/app/merchant"); await expect(merchant.getByLabel("Recipient email for updates (optional)")).toHaveCount(0);
+
+  const turn = async (name: string) => {
+    await hq.goto("/app/settings"); await hq.getByLabel(`Reason for ${name}`).fill("launch rehearsal");
+    await hq.getByRole("button", { name: `Turn on ${name}` }).click(); await expect(flash(hq)).toContainText("turned on");
+  };
+  for (const s of ["Alerts outside the app", "Delivery updates to recipients", "Card payment of invoices (test)", "Courier screening (test)", "Courier payouts (test)"]) await turn(s);
+  const contact = section(hq, "On-call contact");
+  await contact.getByLabel("Email").fill("founder@example.test"); await contact.getByLabel("Mobile number").fill("(210) 555-0150"); await contact.getByRole("button", { name: "Save contact" }).click(); await expect(flash(hq)).toBeVisible();
+  await hq.getByRole("button", { name: "Send a test message" }).click(); await expect(flash(hq)).toBeVisible();
+  await until(async () => { expect(await messages("founder@example.test")).toHaveLength(1); expect(await messages("+12105550150")).toHaveLength(1); });
+  const limits = section(hq, "Limits for automatic dispatch");
+  await limits.getByLabel("From").fill("00:00"); await limits.getByLabel("Until").fill("23:59"); await limits.getByLabel("Reason for the limits").fill("launch rehearsal"); await limits.getByRole("button", { name: "Save limits" }).click(); await expect(flash(hq)).toBeVisible();
+  await usable(hq, "switches-phone");
+  if (process.env.LAUNCH_SHOTS) await section(hq, "Automatic work and connections").screenshot({ path: `${process.env.LAUNCH_SHOTS}/switches.png` });
+
+  // two deliveries to one street; the recipient of the first agreed to hear about it
+  for (const ref of ["L-010", "L-011"]) {
+    await merchant.goto("/app/merchant");
+    const f = merchant.locator("form", { has: merchant.getByRole("button", { name: "Create & quote" }) });
+    await f.getByLabel("Reference").fill(ref); await f.getByLabel("Pickup address").fill("1100 S Alamo St"); await f.getByLabel("Pickup ZIP").fill("78210");
+    await f.getByLabel("Drop-off address").fill("6000 Broadway"); await f.getByLabel("Drop-off ZIP").fill("78209"); await f.getByLabel("Recipient", { exact: true }).fill("Ines R"); await f.getByLabel("Recipient phone").fill("+1 210 555 0166");
+    if (ref === "L-010") {
+      await f.getByLabel("Recipient email for updates (optional)").fill("ines@example.test"); await f.getByLabel("Text updates to their phone").check();
+      await f.getByLabel("The recipient agreed to get updates").check(); await usable(merchant, "merchant-updates-phone");
+      if (process.env.LAUNCH_SHOTS) await f.screenshot({ path: `${process.env.LAUNCH_SHOTS}/new-delivery.png` });
+    }
+    await f.getByRole("button", { name: "Create & quote" }).click(); await expect(flash(merchant)).toContainText(/quoted at/); await expect(flash(merchant)).not.toContainText("were not saved");
+    const row = merchant.locator("tr", { hasText: ref });
+    await row.getByRole("button", { name: "Confirm" }).click(); await expect(flash(merchant)).toContainText("confirmed");
+    await row.getByRole("button", { name: "Mark ready" }).click(); await expect(flash(merchant)).toContainText("ready for pickup");
+  }
+  await until(async () => expect((await messages("ines@example.test")).map((m) => m.text).join()).toContain("is booked"));
+  const link = /http\S+\/track\/[0-9a-f]{48}/.exec((await messages("ines@example.test"))[0]!.text)![0];
+
+  // nobody in operations clicks: the offer reaches a courier by itself
+  await turn("Automatic dispatch");
+  await until(async () => { await courier.goto("/app/courier"); await expect(courier.getByRole("button", { name: "Accept" })).toBeVisible({ timeout: 1000 }); });
+  await hq.goto("/app/ops"); await expect(hq.getByText(/1 of 12 automatic offers used this hour/)).toBeVisible(); await usable(hq, "automatic-phone");
+  await hq.getByLabel("Why stop").fill("rehearsal is over"); await hq.getByRole("button", { name: "Stop automatic dispatch" }).click(); await expect(hq.getByText("Automatic dispatch is on")).toHaveCount(0);
+  await courier.getByRole("button", { name: "Accept" }).click(); await expect(flash(courier)).toContainText("Route accepted");
+  // the route on the courier's screen, one action at a time, until nothing is left
+  const route = section(courier, "Active route");
+  const press = async (name: string) => { const b = route.getByRole("button", { name, exact: true }).first(); if (!(await b.count())) return false; await b.click(); await expect(flash(courier)).toContainText("Marked"); return true; };
+  for (const ref of ["L-010", "L-011"]) {
+    await route.getByRole("row").filter({ hasText: "arrived pickup" }).filter({ hasText: ref }).getByRole("button", { name: "arrived pickup" }).click(); await expect(flash(courier)).toContainText("Marked");
+    await route.getByPlaceholder("scan / reference").first().fill(ref); await route.getByRole("button", { name: "Scan" }).first().click(); await expect(flash(courier)).toContainText("pickup scan recorded");
+    await press("picked up");
+  }
+  for (const ref of ["L-010", "L-011"]) {
+    const stop = () => route.getByRole("row").filter({ hasText: ref }).filter({ hasText: "dropoff" });
+    for (const s of ["in transit", "arrived dropoff"]) { await stop().getByRole("button", { name: s, exact: true }).click(); await expect(flash(courier)).toContainText("Marked"); }
+    const photo = stop().locator("form", { has: courier.getByRole("button", { name: "Photo", exact: true }) });
+    await photo.locator('input[type="file"]').setInputFiles({ name: "door.png", mimeType: "image/png", buffer: PNG }); await photo.getByRole("button", { name: "Photo", exact: true }).click(); await expect(flash(courier)).toContainText("delivery photo recorded");
+    await stop().getByRole("button", { name: "delivered", exact: true }).click(); await expect(flash(courier)).toContainText("Marked");
+  }
+
+  // the recipient follows the link they were sent, and then wants no more
+  await until(async () => expect((await messages("ines@example.test")).map((m) => m.text.split("\n")[0])).toEqual([expect.stringContaining("booked"), expect.stringContaining("on its way"), expect.stringContaining("arrived")]));
+  const ines = await (await browser.newContext()).newPage(); await ines.goto(link);
+  await usable(ines, "track-updates-phone");
+  await ines.getByRole("button", { name: "Stop these messages" }).click(); await expect(flash(ines)).toContainText("will not get more messages"); await expect(ines.getByRole("button", { name: "Stop these messages" })).toHaveCount(0);
+
+  // the courier is screened with made-up details and sets up where pay goes, both on the provider's own pages
+  await courier.goto("/app/courier");
+  const screening = section(courier, "Screening");
+  await screening.getByLabel(/I consent/).check(); await screening.getByRole("button", { name: "Request screening" }).click(); await expect(flash(courier)).toContainText("Consent recorded");
+  await screening.getByRole("button", { name: "Continue screening (test)" }).click();
+  await courier.getByRole("button", { name: "Complete" }).click(); await courier.getByRole("link", { name: "Back to RelayGrid" }).click();
+  await expect(screening).toContainText("test clear"); await expect(screening).toContainText("not a background check");
+  const applicants = (await (await hq.request.get(`${process.env.LAUNCH_FAKE_URL}/applicants`)).json()) as string[]; expect(applicants).toHaveLength(1); expect(applicants[0]).toMatch(/^applicant-/);
+  const payouts = section(courier, "Payouts");
+  await payouts.getByRole("button", { name: "Set up payouts (test)" }).click();
+  await courier.getByRole("button", { name: "Complete" }).click(); await courier.getByRole("link", { name: "Back to RelayGrid" }).click();
+  await expect(payouts).toContainText("Your payout account is ready"); await usable(courier, "courier-connected-phone");
+
+  // finance: settle, invoice, and the merchant pays by card
+  await hq.goto("/app/finance");
+  await hq.getByRole("button", { name: "Run batch" }).click(); await expect(flash(hq)).toContainText("created");
+  await section(hq, "Merchant invoices").locator("select[name=org]").selectOption({ label: "Southtown Books" }); await hq.getByRole("button", { name: "Issue invoice" }).click(); await expect(flash(hq)).toBeVisible();
+  await merchant.goto("/app/merchant"); await usable(merchant, "merchant-invoice-phone");
+  await merchant.getByRole("button", { name: /^Pay INV-.* by card \(test\)$/ }).click();
+  await merchant.getByRole("button", { name: "Complete" }).click(); await merchant.getByRole("link", { name: "Back to RelayGrid" }).click();
+  await expect(merchant).toHaveURL(/\/app\/merchant/); await expect(merchant.locator("tr", { hasText: /INV-/ })).toContainText("paid"); await expect(merchant.getByRole("button", { name: /^Pay INV-/ })).toHaveCount(0);
+  await hq.goto("/app/finance"); await expect(hq.getByText("balanced", { exact: true })).toBeVisible();
+
+  // a person approves the courier's pay; the provider says when it is paid
+  const queue = section(hq, "Courier & fleet payouts").locator("tr", { hasText: "Cora Diaz" });
+  await until(async () => { await hq.goto("/app/finance"); await expect(queue.getByRole("button", { name: /^(Approve|Release hold)$/ }).first()).toBeVisible({ timeout: 1000 }); });
+  if (await queue.getByRole("button", { name: "Release hold" }).count()) { await queue.getByRole("button", { name: "Release hold" }).first().click(); await expect(flash(hq)).toContainText("Hold released"); }
+  await queue.getByRole("button", { name: "Approve" }).first().click(); await expect(flash(hq)).toContainText("approved");
+  await until(async () => { await courier.goto("/app/courier"); await expect(payouts.locator("tr", { hasText: "paid" })).toBeVisible({ timeout: 1000 }); });
+
+  // what supports each readiness item is listed, and the decision stays with a person
+  await hq.goto("/app/readiness"); await hq.getByText("What supports this").first().click(); await expect(hq.getByText("tests/db/20_b02_closure.sql").first()).toBeVisible(); await usable(hq, "readiness-phone");
+  // the outside check: only with its key, and everything is running
+  const up = await hq.request.get("/api/uptime", { headers: { authorization: "Bearer launch-uptime-key-0000000000000000" } });
+  expect([up.status(), await up.json()]).toMatchObject([200, { ok: true }]); expect((await hq.request.get("/api/uptime")).status()).toBe(404);
+  await ines.context().close();
+});
+
 test("day three: a prospect becomes a merchant, orders are found with their proof, and access is managed", async ({ browser }) => {
   test.setTimeout(150_000);
   // the merchant opens a delivered order and sees the photo taken at the door

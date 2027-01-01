@@ -21,7 +21,7 @@ const LEGACY_VERSIONS = ["20261212051254", "20261212052309", "20261212063744", "
 const LEGACY_TABLES = ["organizations", "organization_memberships", "territories", "delivery_orders", "pilot_events", "pilot_journal"];
 const LEGACY_FUNCTIONS = ["accept_pilot_invite", "pilot_available_couriers", "pilot_batch", "pilot_my_orders", "pilot_order_page", "pilot_overview", "pilot_step"];
 // the reviewed anonymous surface (tests/db/20_b02_closure.sql)
-const ANON_FUNCTIONS = ["check_service_availability", "list_service_coverage", "submit_merchant_interest", "get_tracking", "submit_delivery_feedback", "submit_recipient_note"];
+const ANON_FUNCTIONS = ["check_service_availability", "list_service_coverage", "submit_merchant_interest", "get_tracking", "submit_delivery_feedback", "submit_recipient_note", "stop_recipient_updates"];
 
 const rows = async <T>(c: pg.Client, sql: string, p: unknown[] = []) => (await c.query(sql, p)).rows as T[];
 

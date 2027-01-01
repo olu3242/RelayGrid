@@ -1,5 +1,20 @@
 # Release notes
 
+## B106–B115 (connections, automatic dispatch, privacy; local/CI scope)
+
+Everything new is **off** until an owner turns it on in Settings, and no real message, payment or background check has been made.
+
+- **Privacy (B106):** merchants and customers could read, through the data API, what a courier is paid for their order and what RelayGrid keeps; couriers could read the margin on their routes. Now only staff can.
+- **Recipient updates (B107):** email or text when a delivery is booked, on its way, delivered or failed, with a tracking link, for recipients the merchant says agreed. They can stop it from the tracking page, for every merchant. The address is deleted with the order's personal data.
+- **Alerts (B108):** critical alerts reach an on-call contact. An outside monitor can call `GET /api/uptime`, which also reports a stopped worker.
+- **Fuller routes (B109):** a lone order may wait for a companion. Measured gain on unseen demand: 1–2% more deliveries an hour. It does not bring 3 an hour within reach (`docs/execution/DISPATCH-BENCHMARK.md`).
+- **Automatic dispatch (B110):** offers routes without a click, inside hours, hourly, open-offer and pay limits. It pauses while a critical alert is open. Any dispatcher can stop it. Pay floors and checks are unchanged.
+- **Card payment (B111), screening and payouts (B112):** connected to the providers' **test** modes only. Live keys, live events and production addresses are refused in code and in the database. A test screening never makes a courier eligible for work.
+- **Preflight (B113):** `npx tsx scripts/hosted/preflight.ts` lists what a hosted environment still lacks, by name.
+- **Readiness (B114):** each item shows the tests and documents behind it and what a person still has to do. Nothing is marked as passed.
+- **Proof (B115):** `npm run test:launch` adds a day with everything on, through the screens, against stand-ins for the providers. Not proven: that the real providers behave like the stand-ins; a hosted project.
+- **Deployment:** one migration (`20270103000000`); apply it before this code runs. It hides columns that older code reads, so Operations and Network pages of an older version fail after it. New optional variables are in `.env.example`.
+
 ## B103–B105 (runtime, workflow tracking, acting on suggestions; local/CI scope)
 
 - **Order of updates (B103):** a customer's updates arrive in the order things happened, also when one of them has to be retried. They could arrive shuffled before.

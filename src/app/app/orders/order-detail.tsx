@@ -74,7 +74,7 @@ export async function OrderDetail({ id, sp, back }: { id: string; sp: Record<str
           <ol className="space-y-3 text-sm">{history.map((h) => <li key={h.k} className="grid gap-x-4 sm:grid-cols-[10rem_1fr]"><span className="text-xs text-cloud/60 sm:pt-0.5">{when(h.at)}</span><span><span className="first-letter:uppercase inline-block">{h.what}</span>{h.why && <span className="text-cloud/60">: {h.why}</span>}</span></li>)}</ol>
           {!history.length && <p className="text-sm text-cloud/60">Nothing recorded yet.</p>}
         </Card>
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           {d.problems.length > 0 && <Card title="Problems" label="recorded"><ul className="space-y-3 text-sm">{d.problems.map((x) => <li key={x.id}><span className="mr-2">{words(x.kind)}</span><StatusBadge s={x.status} /><div className="text-xs text-cloud/60">{when(x.created_at)}{x.resolution ? `: ${x.resolution}` : ""}</div></li>)}</ul></Card>}
           {d.feedback.length > 0 && <Card title="Recipient feedback" label="recorded"><ul className="space-y-3 text-sm">{d.feedback.map((x, i) => <li key={i}><Badge tone={x.rating >= 4 ? "good" : "warn"}>{x.rating} of 5</Badge> {x.comment}</li>)}</ul></Card>}
         </div>

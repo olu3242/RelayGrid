@@ -256,3 +256,12 @@ The founder works `/app/hq` → Interventions, ordered by severity, then deadlin
 - **"lock timeout" or "statement timeout"**: something else holds the table, usually a manual session or a long migration. End that session; do not raise the limits first.
 - **Outage recorded** (`worker` intervention, `worker_outage`): processing has already resumed. Check what waited (offers that expired, notifications, the day close), then resolve the item with what happened. It does not reopen.
 - **Workflow tracking behind** (`workflow` / `tracking`): deliveries are not affected. Read the error on `/app/health`; once the cause is fixed the worker replays the missing steps in order.
+
+### 6.20 Connections and automatic dispatch (B106–B115) {#connections}
+
+- **Stop something now:** Settings → the switch → *Turn off*. Automatic dispatch also has a stop button at the top of Operations. Offers already sent stay valid until they expire.
+- **Automatic dispatch is on but nothing is offered:** Operations shows the reason (hours, limits, an open critical alert). A route above the pay limit is listed as waiting for you.
+- **A message did not arrive:** Settings → *Latest messages* shows its status and the provider's reason; texts that may have gone out are never repeated.
+- **A provider event does not fit** (amount, currency, dispute, payout taken back): it becomes an intervention for finance and changes nothing. Correct it at the provider, then in Finance.
+- **Replacing a payment webhook secret:** put the new one after the old one, separated by a comma, restart, then remove the old one.
+- **Outside monitor:** call `GET /api/uptime` every five minutes with `Authorization: Bearer <UPTIME_SECRET>`; alarm on anything but 200.

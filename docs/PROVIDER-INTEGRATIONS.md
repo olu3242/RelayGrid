@@ -14,6 +14,20 @@ Every adapter fails closed. Incomplete configuration stops the app or the adapte
 | Notifications | `src/server/services/notifications.ts` | capture only (`notifications_mode='capture'`) | none | NO-GO external comms |
 | Inference | `src/server/adapters/inference.ts` | deterministic fallback · model within budget | `INFERENCE_PROVIDER`, `INFERENCE_MODEL`, `INFERENCE_MAX_TOKENS`, `INFERENCE_TIMEOUT_MS`, `INFERENCE_INPUT_USD_PER_MTOK`, `INFERENCE_OUTPUT_USD_PER_MTOK`, provider key (secret store) | NOT_TESTED (no approved spend) |
 
+## B106–B115: real providers, test mode
+
+All are off until their settings exist **and** an owner turns on the switch in Settings. Each adapter refuses an address override outside local tests, keeps only the provider's short error code, and never holds a database connection while it waits.
+
+| Use | Adapter | Events come to | Switch | What keeps it a test |
+|---|---|---|---|---|
+| Recipient updates, alerts (email) | `messaging.ts` · Resend | none | Delivery updates; Alerts outside the app | sends real email once connected: use your own address first |
+| Recipient updates, alerts (text) | `messaging.ts` · Twilio | none | same | sends real texts once connected; 08:00–21:00 only for recipients |
+| Invoice by card | `stripe-test.ts` · Stripe Checkout | `/api/webhooks/stripe` | Card payment of invoices (test) | live keys, live answers and live events refused; ledger entries are marked simulated |
+| Courier payouts | `stripe-test.ts` · Stripe Connect | `/api/webhooks/stripe` | Courier payouts (test) | same |
+| Screening | `checkr-test.ts` · Checkr | `/api/webhooks/checkr` | Courier screening (test) | fixed to the test address; a made-up applicant is sent; results are `TEST_*` and never count for eligibility |
+
+Stripe events to enable: `checkout.session.completed`, `checkout.session.expired`, `charge.refunded`, `charge.dispute.created`, `transfer.created`, `transfer.reversed`, and `account.updated` for connected accounts. Checkr: `report.completed`. An answer of 409 asks the provider to send the event again.
+
 ## B66 readiness matrix
 
 Status columns:

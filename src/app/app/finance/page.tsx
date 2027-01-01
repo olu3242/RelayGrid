@@ -104,7 +104,7 @@ export default async function Finance({ searchParams }: { searchParams: Promise<
             <a key="n" className="font-semibold text-signal underline-offset-4 hover:underline" href={`/app/invoices/${i.invoice_id}`}>{i.invoice_number}</a>, i.org, `${i.period_start} → ${i.period_end}`,
             usd(i.total_cents), usd(i.collected_cents), usd(i.outstanding_cents), i.due_on, <StatusBadge key="a" s={i.aging_bucket} />,
             i.status === "issued" ? <form key="v" action={voidInvoice} className="flex gap-1">{hidden("id", i.invoice_id)}<input name="reason" required minLength={5} placeholder="void reason" aria-label={`Void reason for ${i.invoice_number}`} className="w-28" /><Button variant="ghost">Void</Button></form> : null])} />
-          <p className="mt-2 text-xs text-cloud/45">Invoices are built from receivable journal lines (each entry is invoiced once), numbered and immutable. Payments are simulated (BLK-003): nothing is charged.</p>
+          <p className="mt-2 text-xs text-cloud/45">Invoices are built from receivable journal lines (each entry is invoiced once), numbered and immutable. A merchant can pay by card only while the test switch in Settings is on; no real money moves (BLK-003).</p>
         </Card>
         <Card title="Provider reconciliation" className="xl:col-span-3" label="simulated">
           <form action={reconcileProviderNow} className="mb-4 flex flex-wrap items-end gap-2">
@@ -124,9 +124,9 @@ export default async function Finance({ searchParams }: { searchParams: Promise<
             short(p.id), p.courier, usd(p.amount_cents), <StatusBadge key="s" s={p.status.toLowerCase()} />, <span key="h" className="text-xs text-amber-200/70">{p.hold_reason ?? ""}</span>, when(p.created_at),
             p.status === "ELIGIBLE" ? <form key="a" action={payoutControl}>{hidden("id", p.id)}{hidden("op", "approve")}<Button>Approve</Button></form>
               : p.status === "HELD" ? <form key="a" action={payoutControl}>{hidden("id", p.id)}{hidden("op", "release")}<Button variant="ghost">Release hold</Button></form>
-              : <span key="a" className="text-xs text-cloud/50">{p.status === "PENDING" ? "awaiting screening check" : p.status === "FAILED" ? "provider failed — see reconciliation" : "with provider (simulated)"}</span>,
+              : <span key="a" className="text-xs text-cloud/50">{p.status === "PENDING" ? "awaiting screening check" : p.status === "FAILED" ? "provider failed — see reconciliation" : "with the provider (no real money)"}</span>,
           ])} />
-          <p className="mt-2 text-xs text-cloud/45">Fleet drivers&apos; route pay is owed to their fleet partner and paid to the fleet (held until the fleet is verified). A human finance approver signs off each payout; agents cannot. Payouts go to the simulated provider only (BLK-003) — no money moves.</p>
+          <p className="mt-2 text-xs text-cloud/45">Fleet drivers&apos; route pay is owed to their fleet partner and paid to the fleet (held until the fleet is verified). A human finance approver signs off each payout; agents cannot. Payouts go to a simulated provider, or to the payment provider in test mode when that switch is on (BLK-003). No real money moves.</p>
         </Card>
         {d.disputed.length > 0 && <Card title="Disputes" className="xl:col-span-3" label="recorded">
           <Table head={["Order", "Price", "Since", "Resolution"]} rows={d.disputed.map((o) => [o.ref, usd(o.quoted_price_cents), when(o.updated_at),

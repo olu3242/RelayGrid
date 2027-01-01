@@ -57,7 +57,7 @@ export async function adjudicateReturn(f: FormData) {
 export async function payoutControl(f: FormData) {
   return act(P, async () => {
     const op = str(f, "op"), id = str(f, "id");
-    if (op === "approve") { await asUser((q) => q("select public.approve_payout($1)", [id])); return "Payout approved by you. The simulated payout provider takes it from here; no money moves."; }
+    if (op === "approve") { await asUser((q) => q("select public.approve_payout($1)", [id])); return "Payout approved by you. The simulated or test provider takes it from here; no real money moves."; }
     if (op === "release") { await asUser((q) => q("select public.release_payout_hold($1)", [id])); return "Hold released; the payout returns to the approval queue."; }
     throw new Error("unknown payout action");
   });

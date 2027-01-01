@@ -5,6 +5,7 @@ import { asUser } from "@/server/auth";
 import { holdsEverySingle, policySamples } from "@/domains/economics/policy-diff";
 import { withFlash } from "@/lib/flash";
 import { dbErrorMessage } from "@/server/db";
+import { SWITCHES, switchMissing, type SwitchKey } from "@/server/connection-settings";
 
 const P = "/app/settings";
 const cents = (f: FormData, k: string) => {
@@ -76,5 +77,36 @@ export async function rateLimit(f: FormData) {
     if (!Number.isInteger(max) || !Number.isInteger(seconds) || max < 1 || seconds < 1) throw new Error("Enter whole numbers above zero.");
     await asUser((q) => q("select public.set_rate_limit($1, $2, $3, $4)", [str(f, "scope"), max, seconds, str(f, "reason")]));
     return "Limit changed.";
+  });
+}
+
+/** B106-B115: a switch whose connection is not set up cannot be turned on; turning off always works. */
+export async function toggle(f: FormData) {
+  return act(P, async () => {
+    const key = str(f, "key") as SwitchKey, on = str(f, "on") === "yes";
+    if (!Object.hasOwn(SWITCHES, key)) throw new Error("Choose a switch.");
+    const missing = on ? switchMissing(key) : [];
+    if (missing.length) throw new Error(`${SWITCHES[key].name} is not connected yet. Missing: ${missing.join(", ")}.`);
+    await asUser((q) => q("select public.set_switch($1, $2, $3)", [key, on, str(f, "reason")]));
+    return `${SWITCHES[key].name} turned ${on ? "on" : "off"}.`;
+  });
+}
+
+export async function dispatchLimits(f: FormData) {
+  return act(P, async () => {
+    await asUser((q) => q("select public.set_dispatch_limits($1, $2)", [JSON.stringify({ from: str(f, "from"), until: str(f, "until"), max_offers_per_hour: num(f, "per_hour"), max_open_offers: num(f, "open"), max_pay_cents: cents(f, "pay") }), str(f, "reason")]));
+    return "Limits saved.";
+  });
+}
+
+export async function alertContact(f: FormData) {
+  return act(P, async () => { await asUser((q) => q("select public.set_alert_contact($1, $2)", [str(f, "email"), str(f, "phone")])); return "On-call contact saved."; });
+}
+
+export async function testMessage() {
+  return act(P, async () => {
+    const n = await asUser(async (q) => (await q<{ n: number }>("select public.queue_test_message() n"))[0]!.n);
+    if (!n) throw new Error("Save an on-call contact first, or wait a minute between tests.");
+    return "Test message queued. It should arrive within a minute.";
   });
 }

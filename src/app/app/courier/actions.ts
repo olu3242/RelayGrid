@@ -1,5 +1,6 @@
 "use server";
 import { randomUUID } from "node:crypto";
+import { redirect } from "next/navigation";
 import { act, str, num } from "@/server/action";
 import { asUser } from "@/server/auth";
 import { geocoderFromEnv } from "@/server/adapters/routing";
@@ -7,7 +8,10 @@ import { locateAddress } from "@/server/services/locate";
 import { storeFromEnv } from "@/server/adapters/storage";
 import { storeEvidence } from "@/server/services/evidence";
 import { chicagoLocalToIso } from "@/lib/time";
-import { withService } from "@/server/db";
+import { dbErrorMessage, withService } from "@/server/db";
+import { withFlash } from "@/lib/flash";
+import type { Features } from "@/server/connection-settings";
+import { startPayoutSetup, startTestScreening } from "@/server/services/connections";
 import { env } from "@/server/env";
 import { SimulatedScreeningProvider } from "@/server/adapters/payments";
 
@@ -108,13 +112,23 @@ export async function releaseRoute(f: FormData) {
   return act(P, async () => { await asUser((q) => q("select public.courier_release_route($1, $2)", [str(f, "route"), str(f, "reason")])); return "Route released back to operations."; });
 }
 
+/** B112: the provider's own test pages. Nothing typed there passes through RelayGrid. */
+export async function openProvider(f: FormData) {
+  let url: string;
+  try { url = str(f, "to") === "payouts" ? await startPayoutSetup(await asUser(async (_q, s) => s.sub)) : await startTestScreening(str(f, "id")); }
+  catch (e) { redirect(withFlash(P, "error", dbErrorMessage(e))); }
+  redirect(url);
+}
+
 /** B58: screening consent (simulated provider in the pilot; no real background check is started, BLK-004). */
 export async function screening(f: FormData) {
   return act(P, async () => {
     if (str(f, "op") === "withdraw") { await asUser((q) => q("select public.withdraw_screening_consent($1)", [str(f, "id")])); return "Consent withdrawn. You stay unable to receive offers until a new screening is valid."; }
     if (f.get("consent") !== "on") throw new Error("Screening needs your explicit consent.");
     const id = await asUser(async (q) => (await q<{ id: string }>("select public.request_screening(true, $1)::text id", [SCREENING_CONSENT_VERSION]))[0]!.id);
-    // Only the simulated provider exists. It answers in local and CI; anywhere else the request waits for a contracted provider (BLK-004).
+    const on = await asUser(async (q) => (await q<{ f: Features }>("select public.features_on() f"))[0]!.f);
+    if (on.screening_test) return "Consent recorded. Continue on the screening provider's test page.";
+    // Otherwise only the simulated provider exists. It answers in local and CI; anywhere else the request waits for a contracted provider (BLK-004).
     if (!["local", "ci"].includes(env().APP_ENV)) return "Consent recorded. No screening provider is connected yet, so the check stays requested (BLK-004).";
     const r = new SimulatedScreeningProvider().result(id);
     await withService(null, (q) => q("select public.record_screening_result($1, $2, $3::date, $4)", [r.checkId, r.result, r.expiresOn, r.note]));

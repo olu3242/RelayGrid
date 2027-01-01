@@ -143,5 +143,5 @@ select t.ok(not exists (
   where n.nspname='public' and has_function_privilege('anon', p.oid, 'execute')
     and not exists (select 1 from pg_depend d where d.objid=p.oid and d.deptype='e')
     -- explicit, reviewed public surface (D-017): coverage (B02/B03), interest capture (B16), token tracking + feedback (B17), recipient note with the same token (B91)
-    and p.proname not in ('check_service_availability','list_service_coverage','submit_merchant_interest','get_tracking','submit_delivery_feedback','submit_recipient_note')),
+    and p.proname not in ('check_service_availability','list_service_coverage','submit_merchant_interest','get_tracking','submit_delivery_feedback','submit_recipient_note','stop_recipient_updates')),
   'anon can execute only the reviewed public functions');

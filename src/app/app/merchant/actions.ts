@@ -1,11 +1,15 @@
 "use server";
 import { createHash } from "node:crypto";
+import { redirect } from "next/navigation";
 import { act, str, num } from "@/server/action";
 import { asUser } from "@/server/auth";
 import { confirmAtSeenPrice, locateAndQuote } from "@/server/services/locate";
 import { inviteLink, trackingUrl } from "@/server/invite";
 import { validateOrderCsv } from "@/domains/orders/csv";
 import { log } from "@/server/log";
+import { dbErrorMessage } from "@/server/db";
+import { withFlash } from "@/lib/flash";
+import { startInvoicePayment } from "@/server/services/connections";
 import { chicagoLocalToIso, toChicagoLocal } from "@/lib/time";
 
 const P = "/app/merchant";
@@ -51,17 +55,32 @@ export async function forgetLocation(f: FormData) {
   return act(P, async () => { await asUser((q) => q("select public.delete_organization_location($1)", [str(f, "id")])); return "Address removed."; });
 }
 
+const saveUpdates = (order: string, f: FormData) => asUser((q) => q("select public.set_recipient_contact($1, $2, $3, $4)", [order, str(f, "updates_email"), f.get("updates_sms") === "on", f.get("updates_agreed") === "on"]));
+
+export async function recipientUpdates(f: FormData) {
+  return act(P, async () => { await saveUpdates(str(f, "order"), f); return str(f, "updates_email") || f.get("updates_sms") === "on" ? "The recipient will get updates for this order." : "The recipient gets no updates for this order."; });
+}
+
+/** B111: on to the provider's page. The invoice changes only when the provider's signed event arrives. */
+export async function payInvoice(f: FormData) {
+  let url: string;
+  try { url = await startInvoicePayment(str(f, "invoice")); } catch (e) { redirect(withFlash(P, "error", dbErrorMessage(e))); }
+  redirect(url);
+}
+
 export async function createOrder(f: FormData) {
   return act(P, async () => {
     const org = str(f, "org"), key = str(f, "idem");
     const id = await asUser(async (q) => (await q<{ id: string }>("select public.create_order($1, $2, $3)::text id", [org, JSON.stringify(orderPayload(f)), key]))[0]!.id);
     await remember(org, f);
+    // the order exists by now: a problem with the updates is said, it does not undo the order
+    const noUpdates = str(f, "updates_email") || f.get("updates_sms") === "on" ? await saveUpdates(id, f).then(() => "", (e: unknown) => ` Updates for the recipient were not saved: ${dbErrorMessage(e)}.`) : "";
     try {
       const qt = await quoteVisible(id);
-      return qt.economically_viable ? `Order ${id.slice(0, 8)} quoted at $${(qt.price_cents / 100).toFixed(2)}. Confirm it to book.`
-        : `Order ${id.slice(0, 8)} quoted but held: ${qt.reasons.join("; ")}`;
+      return (qt.economically_viable ? `Order ${id.slice(0, 8)} quoted at $${(qt.price_cents / 100).toFixed(2)}. Confirm it to book.`
+        : `Order ${id.slice(0, 8)} quoted but held: ${qt.reasons.join("; ")}`) + noUpdates;
     } catch (e) {
-      return `Order ${id.slice(0, 8)} saved as draft — not priced: ${(e as Error).message}`;
+      return `Order ${id.slice(0, 8)} saved as draft — not priced: ${(e as Error).message}${noUpdates}`;
     }
   });
 }

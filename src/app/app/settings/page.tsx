@@ -4,6 +4,7 @@ import { UUID } from "@/domains/orders/search";
 import { holdsEverySingle, policyChanges, policySamples } from "@/domains/economics/policy-diff";
 import { Button, Card, Flash, PageHeader, StatusBadge, Table, usd, when } from "../../_ui/ui";
 import { TeamMembers } from "../team-members";
+import { Switches } from "./switches";
 import { accountStatus, activatePolicy, aiBudget, findAccount, merchantAccess, rateLimit, targets } from "./actions";
 
 type Policy = { id: string; kind: string; version: string; status: string; params: Record<string, never>; notes: string | null; activated_at: Date | null };
@@ -58,6 +59,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
           <ul className="mt-4 space-y-3 text-sm">{d.grants.map((g) => <li key={g.id} className="flex flex-wrap items-center justify-between gap-2"><span>{g.org} · {g.who} until {when(g.expires_at)}<span className="block text-xs text-cloud/60">{g.reason}</span></span>
             <form action={merchantAccess}><input type="hidden" name="op" value="end" /><input type="hidden" name="id" value={g.id} /><Button variant="ghost">End now</Button></form></li>)}</ul>
         </Card>
+        <Switches />
         <Card title="Prices and courier pay" className="xl:col-span-3" label="recorded">
           <div className="grid gap-6 lg:grid-cols-3">{Object.entries(KIND).map(([kind, name]) => {
             const active = d.policies.find((p) => p.kind === kind && p.status === "active"), drafts = d.policies.filter((p) => p.kind === kind && p.status === "draft");

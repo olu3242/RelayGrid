@@ -1,4 +1,5 @@
 import { asUser } from "@/server/auth";
+import { READINESS_EVIDENCE } from "@/domains/readiness/evidence";
 import { Badge, Button, Card, Flash, PageHeader, StatusBadge, Table, when } from "../../_ui/ui";
 import { decideGate, setStatus } from "./actions";
 
@@ -17,9 +18,12 @@ export default async function Readiness({ searchParams }: { searchParams: Promis
     gates: (await q<{ g: Gate[] }>("select public.readiness_gate_status() g"))[0]!.g,
   }));
   const counts = items.reduce<Record<string, number>>((a, i) => ({ ...a, [i.status]: (a[i.status] ?? 0) + 1 }), {});
+  const commit = process.env.GIT_SHA ?? process.env.VERCEL_GIT_COMMIT_SHA ?? "";
+  // only what automated tests can show is filled in; the status itself is never preselected
+  const draft = (i: Item) => (i.required_environment === "ci" && i.status === "NOT_TESTED" ? { evidence: `Automated tests pass in CI: ${READINESS_EVIDENCE[i.code]?.proof.join(", ")}`, ref: "GitHub Actions run of this commit", environment: "ci", commit } : null);
   return (
     <>
-      <PageHeader title="Pilot readiness" subtitle="Evidence-gated register (R01–R50) and GO/NO-GO gates. PASS needs written evidence, the environment and commit it came from, and an expiry. Eligibility is computed; a GO is only ever a recorded human decision." />
+      <PageHeader title="Pilot readiness" subtitle="Evidence-gated register (R01–R70) and GO/NO-GO gates. PASS needs written evidence, the environment and commit it came from, and an expiry. Eligibility is computed; a GO is only ever a recorded human decision." />
       <Flash sp={sp} />
       <Card title="GO / NO-GO gates" label="recorded">
         <Table label="GO / NO-GO gates" head={["Gate", "Evidence", "Missing", "Decision", "Record"]} rows={gates.map((g) => [
@@ -34,7 +38,10 @@ export default async function Readiness({ searchParams }: { searchParams: Promis
       </Card>
       <Card title={Object.entries(counts).map(([k, v]) => `${k} ${v}`).join(" · ")} label="recorded">
         <Table label="Readiness items" head={["Code", "Item", "Needs", "Status", "Evidence", "Update"]} rows={items.map((i) => [
-          i.code, <span key="t"><div>{i.title}</div><div className="text-xs text-cloud/40">{i.category}</div></span>, i.required_environment,
+          i.code, <span key="t"><div>{i.title}</div><div className="text-xs text-cloud/40">{i.category}</div>
+            <details className="mt-1 max-w-sm text-xs text-cloud/70"><summary className="cursor-pointer text-signal">What supports this</summary>
+              {READINESS_EVIDENCE[i.code]?.proof.length ? <ul className="my-1">{READINESS_EVIDENCE[i.code]!.proof.map((p) => <li key={p} className="font-mono break-all">{p}</li>)}</ul> : <p className="my-1">Nothing in the software can show this.</p>}
+              <p>Still to do: {READINESS_EVIDENCE[i.code]?.left}</p></details></span>, i.required_environment,
           <span key="s"><StatusBadge s={i.status} />{i.gap && <div className="text-xs text-amber-300">{i.gap}</div>}</span>,
           <span key="e" className="text-xs text-cloud/60">{i.evidence}{i.evidence_ref && <div className="text-cloud/40">{i.evidence_ref}</div>}
             {i.environment && <div className="text-cloud/40">{i.environment} · {i.commit_sha}</div>}
@@ -42,10 +49,10 @@ export default async function Readiness({ searchParams }: { searchParams: Promis
             {i.corrective_action && <div className="text-amber-300/80">fix: {i.corrective_action}</div>}</span>,
           <form key="u" action={setStatus} className="grid min-w-96 grid-cols-2 gap-1"><input type="hidden" name="code" value={i.code} />
             <select name="status" aria-label={`Status for ${i.code}`} defaultValue={i.status}>{["NOT_TESTED", "PASS", "FAIL", "BLOCKED", "NOT_APPLICABLE"].map((s) => <option key={s}>{s}</option>)}</select>
-            <select name="environment" aria-label={`Evidence environment for ${i.code}`} defaultValue={i.environment ?? ""}><option value="">environment…</option>{["local", "ci", "staging", "production"].map((s) => <option key={s}>{s}</option>)}</select>
-            <input name="evidence" aria-label={`Evidence for ${i.code}`} placeholder="evidence (≥ 20 chars for PASS)" className="col-span-2" />
-            <input name="commit" aria-label={`Commit for ${i.code}`} placeholder="commit SHA" /><input name="expires" type="date" aria-label={`Expiry for ${i.code}`} />
-            <input name="ref" aria-label={`Reference for ${i.code}`} placeholder="link / ref" /><input name="scope" aria-label={`Scope for ${i.code}`} placeholder="scope" />
+            <select name="environment" aria-label={`Evidence environment for ${i.code}`} defaultValue={i.environment ?? draft(i)?.environment ?? ""}><option value="">environment…</option>{["local", "ci", "staging", "production"].map((s) => <option key={s}>{s}</option>)}</select>
+            <input name="evidence" aria-label={`Evidence for ${i.code}`} placeholder="evidence (≥ 20 chars for PASS)" defaultValue={draft(i)?.evidence} className="col-span-2" />
+            <input name="commit" aria-label={`Commit for ${i.code}`} placeholder="commit SHA" defaultValue={draft(i)?.commit} /><input name="expires" type="date" aria-label={`Expiry for ${i.code}`} />
+            <input name="ref" aria-label={`Reference for ${i.code}`} placeholder="link / ref" defaultValue={draft(i)?.ref} /><input name="scope" aria-label={`Scope for ${i.code}`} placeholder="scope" />
             <input name="corrective" aria-label={`Corrective action for ${i.code}`} placeholder="corrective action (FAIL)" className="col-span-2" />
             <Button variant="ghost">Save</Button></form>,
         ])} />
