@@ -9,13 +9,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ref: [head, main]
+        ref: [baseline, prefs, settle]
         shard: [1, 2, 3, 4]
     env:
       NEXT_TELEMETRY_DISABLED: "1"
       PGBIN: /usr/lib/postgresql/16/bin
       APP_ENV: ci
       E2E_BROWSERS: firefox
+      DIAG_VARIANT: ${{ matrix.ref }}
     steps:
       - uses: actions/checkout@v4
         with:

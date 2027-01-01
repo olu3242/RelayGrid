@@ -1,6 +1,8 @@
 import { test, type Page } from "@playwright/test";
 
 // Temporary: where does a repeated sign-in stall in Firefox? Removed once answered.
+const V = process.env.DIAG_VARIANT;
+if (V === "prefs") test.use({ launchOptions: { firefoxUserPrefs: { "dom.input_events.security.minNumTicks": 0, "dom.input_events.security.minTimeElapsedInMS": 0 } } });
 test("diag: repeated sign-in in one tab", async ({ page }) => {
   test.setTimeout(240_000);
   let log: string[] = []; const t0 = Date.now(); const at = () => String(Date.now() - t0).padStart(6);
@@ -25,6 +27,7 @@ test("diag: repeated sign-in in one tab", async ({ page }) => {
     await p.context().clearCookies();
     await p.goto("/signin");
     await p.getByLabel("Email").fill(email);
+    if (V === "settle") await p.evaluate(() => new Promise<void>((r) => { let n = 0; const f = () => (++n > 10 && performance.now() > 300 ? r() : requestAnimationFrame(f)); f(); }));
     log.push(`${at()} click`);
     await p.getByRole("button", { name: "Continue" }).click();
     log.push(`${at()} clicked`);
@@ -44,5 +47,5 @@ test("diag: repeated sign-in in one tab", async ({ page }) => {
     await signIn(page, "operator@territory-partner.test"); await page.goto("/app/merchant");
     await signIn(page, "finance@relaygrid.test"); await page.goto("/app/finance");
   }
-  console.log(`DIAG sign-ins ${n}, stalls ${stalls}`);
+  console.log(`DIAG ${V} sign-ins ${n}, stalls ${stalls}`);
 });
