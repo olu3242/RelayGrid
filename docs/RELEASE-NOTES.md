@@ -1,5 +1,17 @@
 # Release notes
 
+## B96–B102 (order history, merchant sign-up, access and policy; local/CI scope)
+
+- **Proof (B96):** every order has a page with its history and the photos taken at pickup, at the door and on failed attempts. Until now photos were stored but no screen could open them. Businesses, operations and people who sent a package themselves see their own; each opening is authorized and logged.
+- **Orders (B97):** search by reference, recipient or address, filter by status and date, and page through all orders. Lists used to stop at the latest 50.
+- **People (B98):** everyone can set their name and phone. Businesses, fleets and HQ can suspend and restore a member; HQ can find an account by exact email and suspend it everywhere.
+- **Merchant sign-up (B99):** the CRM records each commercial step with its evidence, creates the merchant account from the prospect, shows what is missing before the first delivery, and keeps versions of agreed return and redelivery charges.
+- **Policy (B100):** Settings shows drafts of delivery prices and courier pay with what would change and what typical deliveries would leave, then switches on the typed version. **Finding:** the drafted courier pay (`pilot-courier-comp-v3`, D-047) holds every single delivery at today's prices; the screen says so and asks for a second confirmation. Income target, cash reserve, AI budget and request limits are on the same page.
+- **Support (B101):** time-limited access to one merchant's drafts, legal hold on a photo, and review of late offline courier updates.
+- **Housekeeping (B102):** every command a signed-in role may call now has a screen, a server caller or a written reason; squeezed fields on phones fixed; CRM controls have accessible names.
+- **Proof:** `npm run test:launch` runs a third day through the screens. Not proven: a hosted project.
+- **Deployment:** one additive migration (`20270101000000`), no new variables. Hosted staging needs this migration before this code runs there.
+
 ## B86–B95 (daily operations; local/CI scope)
 
 - **Phones (B86):** sign-out and organization switching work at phone width.

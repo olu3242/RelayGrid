@@ -18,11 +18,11 @@ const read = (f: string) => ({ f, src: readFileSync(f, "utf8") });
 const srcFiles = walk("src").filter((f) => /\.(ts|tsx)$/.test(f)).map(read);
 const scriptFiles = walk("scripts").filter((f) => /\.(ts|sh)$/.test(f) && !f.includes("inventory/")).map(read);
 const tests = walk("tests").filter((f) => /\.(ts|sql)$/.test(f)).map(read);
-const kind = (f: string) => f.startsWith("tests/db/") ? "SQL" : f.startsWith("tests/integration/") ? "INT" : f.startsWith("tests/e2e/") ? "E2E" : "UNIT";
+const kind = (f: string) => f.startsWith("tests/db/") ? "SQL" : f.startsWith("tests/integration/") ? "INT" : f.startsWith("tests/e2e/") || f.startsWith("tests/launch/") ? "E2E" : "UNIT";
 
 const PERSONA_DIR: Record<string, string> = { hq: "HQ", economics: "HQ/finance", simulator: "HQ/finance", network: "HQ", agents: "HQ/ops", crm: "HQ/ops", readiness: "HQ",
   health: "HQ/ops", workflows: "HQ/ops", audit: "HQ", ops: "operations", finance: "finance", merchant: "merchant", courier: "courier", fleet: "fleet", customer: "customer",
-  privacy: "any signed-in", disabled: "invitee" };
+  settings: "HQ", orders: "merchant / operations / finance / customer", account: "any signed-in", join: "invitee", invoices: "merchant / finance", privacy: "any signed-in", disabled: "invitee" };
 function persona(f: string): string {
   const m = /src\/app\/app\/([a-z]+)\//.exec(f);
   if (m) return PERSONA_DIR[m[1]!] ?? m[1]!;
@@ -37,6 +37,14 @@ function persona(f: string): string {
 const DEPENDS: [RegExp, string][] = [[/payment|payout|provider_event|refund|capture/, "BLK-003 provider sandbox"], [/screening/, "BLK-004 screening provider"],
   [/invitation|identity|member|account_status|hq_access/, "BLK-001 hosted identity"], [/evidence|legal_hold|retention/, "BLK-001 hosted storage"],
   [/route|dispatch|offer|plan/, "L28 road network"], [/prospect|merchant_agreement|validation|commercial/, "BLK-006 real merchants"]];
+
+// Commands a signed-in role may call that no screen and no server code of ours calls, each with the reason that is so (B102).
+const NO_SCREEN: Record<string, string> = {
+  create_payment_intent: "payments are simulated until a provider is certified (BLK-003)", reconcile_payment_intent: "payments are simulated until a provider is certified (BLK-003)",
+  create_payout_instruction: "payouts go through screened, approved batches in Finance; a single ad-hoc payout is deliberately not offered",
+  publish_agent_instructions: "agent instructions change with a reviewed release, next to the code that reads their output",
+  save_financial_assumptions: "not offered: the economics pages read the one planning set that ships with the migrations; a new set is a reviewed change",
+  set_readiness_status: "superseded by record_readiness_evidence, which the Readiness page uses" };
 
 async function main() {
   const fns = await sql<{ fn: string; src: string; auth: boolean; anon: boolean; service: boolean }>(`
@@ -59,9 +67,10 @@ async function main() {
     const dep = DEPENDS.find(([re]) => re.test(f.fn))?.[1] ?? "—";
     const grant = [f.anon && "anon", f.auth && "authenticated", f.service && "service_role"].filter(Boolean).join(", ") || "none";
     return { command: f.fn, grant, surface, entry: ui.map((c) => c.replace("src/app", "")), emits, subscribers: subs, tests: tref, test_kinds: [...tk].sort(),
-      classification: cls, dependency: dep, ui_gap: f.auth && !ui.length && !f.fn.startsWith("my_") };
+      classification: cls, dependency: dep, ui_gap: f.auth && !callers.length && !f.fn.startsWith("my_") && !NO_SCREEN[f.fn] };
   });
   const gaps = rows.filter((r) => r.ui_gap);
+  const noScreen = rows.filter((r) => NO_SCREEN[r.command]);
   const untested = rows.filter((r) => !r.tests.length);
   const count = (c: string) => rows.filter((r) => r.classification === c).length;
   writeFileSync("docs/execution/evidence/traceability.json", JSON.stringify({ generated_by: "scripts/inventory/traceability.ts", commands: rows.length, rows }, null, 2) + "\n");
@@ -86,9 +95,13 @@ No command is VERIFIED_SANDBOX or VERIFIED_HOSTED (BLK-001, BLK-003, BLK-004).
 
 ## Commands granted to signed-in users without a UI entry point
 
-These are discrepancies to resolve. Each one needs either a persona control or a documented reason it is API/automation-only.
+Commands that our own server code calls for the signed-in person (worker, dispatch, pricing) are not listed: their surface is shown in the matrix. A command here needs a screen or a documented reason.
 
-${gaps.map((r) => `- \`${r.command}\` (${r.surface}; tests: ${r.test_kinds.join("/") || "none"})`).join("\n")}
+${gaps.length ? "" : "None."}${gaps.map((r) => `- \`${r.command}\` (${r.surface}; tests: ${r.test_kinds.join("/") || "none"})`).join("\n")}
+
+## Deliberately without a screen
+
+${noScreen.map((r) => `- \`${r.command}\`: ${NO_SCREEN[r.command]}`).join("\n")}
 
 ## Untested commands
 

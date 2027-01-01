@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { randomUUID } from "node:crypto";
 import { asUser } from "@/server/auth";
 import { geocoderFromEnv } from "@/server/adapters/routing";
@@ -47,10 +48,10 @@ export default async function Merchant({ searchParams }: { searchParams: Promise
     const updates = await q<{ subject: string | null; body: string; created_at: Date }>("select subject, body, created_at from public.notifications where recipient_user_id = $1 and channel = 'in_app' order by created_at desc limit 8", [s.sub]);
     const support = await q<{ id: string; category: string; status: string; response: string | null; created_at: Date }>(
       "select id::text, category, status, response, created_at from public.support_requests where requester_user_id = $1 order by created_at desc limit 10", [s.sub]);
-    return { locations, edit, skips, updates, support, org, orders, onboarding, feedback, schedules, invitations, members, invoices, isAdmin, pauses, canWrite };
+    return { locations, edit, skips, updates, support, org, orders, onboarding, feedback, schedules, invitations, members, invoices, isAdmin, pauses, canWrite, me: s.sub };
   });
   if (!data) return <PageHeader title="Deliveries" subtitle="You are not a member of a merchant organization." />;
-  const { org, orders, onboarding, feedback, schedules, invitations, members, invoices, isAdmin, canWrite, pauses, locations, edit, skips, updates, support } = data;
+  const { org, orders, onboarding, feedback, schedules, invitations, members, invoices, isAdmin, canWrite, pauses, locations, edit, skips, updates, support, me } = data;
   const from = locations.find((l) => l.id === sp.pickup), to = locations.find((l) => l.id === sp.dropoff);
   const use = (side: "pickup" | "dropoff", id: string) => `/app/merchant?${new URLSearchParams({ org: org.organization_id!, ...(from ? { pickup: from.id } : {}), ...(to ? { dropoff: to.id } : {}), [side]: id })}#new-delivery`;
   const a = "text-sm font-semibold text-signal underline-offset-4 hover:underline";
@@ -60,9 +61,9 @@ export default async function Merchant({ searchParams }: { searchParams: Promise
       <PageHeader title={org.organization_name ?? "Deliveries"} subtitle="Create deliveries, review transparent quotes, and track proof of delivery." />
       <Flash sp={sp} />
       <div className="grid gap-4 xl:grid-cols-3">
-        <Card title="Orders" className="xl:col-span-2" label="recorded">
+        <Card title="Orders" className="xl:col-span-2" label="recorded" actions={<Link className={a} href="/app/orders">Search all orders</Link>}>
           <Table head={["Ref", "Status", "Price", "Drop-off", "Window end", ""]} rows={orders.map((o) => [
-            <span key="r" className="font-mono text-xs">{o.merchant_reference ?? short(o.id)}</span>,
+            <a key="r" className="font-mono text-xs text-signal underline-offset-4 hover:underline" href={`/app/orders/${o.id}`}>{o.merchant_reference ?? short(o.id)}</a>,
             <span key="s" className="space-y-1"><StatusBadge s={o.status} />{o.hold_reason && <div className="text-[11px] text-amber-200/70">{o.hold_reason}</div>}{o.recipient_note && <div className="text-[11px] text-cloud/60">Recipient: {o.recipient_note}</div>}</span>,
             usd(o.quoted_price_cents), <span key="d" className="text-cloud/70">{o.dropoff_address}</span>, when(o.window_end),
             canWrite ? <div key="a" className="flex min-w-64 flex-wrap gap-1">
@@ -225,7 +226,7 @@ export default async function Merchant({ searchParams }: { searchParams: Promise
               <input type="hidden" name="org" value={org.organization_id!} />
               <label>Pause from<input name="from" type="date" required /></label>
               <label>Until (optional)<input name="until" type="date" /></label>
-              <label className="min-w-60 flex-1">Reason<input name="reason" required minLength={5} /></label>
+              <label className="min-w-60! flex-1">Reason<input name="reason" required minLength={5} /></label>
               <Button variant="ghost">Pause contract</Button>
             </form>
             <p className="mt-2 text-xs text-cloud/45">While paused, recurring deliveries are skipped and each skipped date is recorded with your reason. One-off deliveries you create yourself are not blocked.</p>
@@ -238,7 +239,9 @@ export default async function Merchant({ searchParams }: { searchParams: Promise
                 <select name="role" defaultValue={m.role} aria-label={`Role for ${m.email}`}>{["owner", "admin", "dispatcher", "finance", "viewer"].map((r) => <option key={r} value={r}>{r}</option>)}</select>
                 <Button variant="ghost">Save role</Button></form>,
               <StatusBadge key="s" s={m.status} />,
-              <form key="x" action={memberControl}><input type="hidden" name="org" value={org.organization_id!} /><input type="hidden" name="user" value={m.user_id} /><input type="hidden" name="op" value="remove" /><Button variant="ghost">Remove</Button></form>])} />
+              m.user_id === me ? "you" : <div key="x" className="flex min-w-72 flex-wrap items-center gap-2"><form action={memberControl} className="flex items-center gap-2"><input type="hidden" name="org" value={org.organization_id!} /><input type="hidden" name="user" value={m.user_id} /><input type="hidden" name="op" value="status" />
+                <input name="reason" required minLength={5} placeholder="reason" aria-label={`Reason for ${m.email}`} className="w-32" /><Button name="status" value={m.status === "active" ? "suspended" : "active"} variant="ghost">{m.status === "active" ? "Suspend" : "Restore"}</Button></form>
+              <form action={memberControl}><input type="hidden" name="org" value={org.organization_id!} /><input type="hidden" name="user" value={m.user_id} /><input type="hidden" name="op" value="remove" /><Button variant="ghost">Remove</Button></form></div>])} />
             <h3 className="mt-4 text-sm font-medium text-cloud/70">Invitations</h3>
             <Table head={["Email", "Role", "Expires", "State", ""]} empty="No invitations yet." rows={invitations.map((i) => [i.email, i.role, when(i.expires_at),
               <StatusBadge key="s" s={i.accepted_at ? "accepted" : i.revoked_at ? "revoked" : new Date(i.expires_at) < new Date() ? "expired" : "pending"} />,

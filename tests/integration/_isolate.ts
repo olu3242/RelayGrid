@@ -26,6 +26,8 @@ afterAll(async () => {
   await (await import("@/server/db")).closePool();
   const d = admin();
   await d.connect();
+  // pool.end() resolves before its sockets have closed; dropping at once killed a closing connection now and then ("57P01", tests all green)
+  for (let i = 0; i < 40 && (await d.query("select 1 from pg_stat_activity where datname = $1", [name])).rowCount; i++) await new Promise((r) => setTimeout(r, 50));
   await d.query(`drop database if exists ${name} with (force)`);
   await d.end();
 });

@@ -18,7 +18,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <aside className="border-b border-cloud/10 p-4 md:border-b-0 md:border-r">
         <div className="font-display px-3 pb-4 text-lg font-bold">Relay<span className="text-signal">Grid</span></div>
         <nav aria-label="Workspaces" className="flex gap-1 overflow-x-auto md:block md:space-y-1">
-          {[...nav, { href: "/app/privacy", label: "Privacy & data" }].map((n) =>
+          {[...nav, { href: "/app/account", label: "Account" }, { href: "/app/privacy", label: "Privacy & data" }].map((n) =>
             <NavLink key={n.href} href={n.href}>{n.label}</NavLink>)}</nav>
         <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-cloud/10 px-3 pt-3 text-xs text-cloud/60 md:mt-6 md:block md:pt-4">
           <div className="min-w-0 truncate">{email}</div>

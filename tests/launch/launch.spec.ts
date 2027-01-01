@@ -316,3 +316,117 @@ test("day two: a corrected order, a recipient's note, a failed attempt, a redeli
   await ask().getByRole("button", { name: "Mark ready" }).click(); await expect(flash(hq)).toContainText("it can be planned now");
   await stranger.reload(); await expect(stranger.locator("tr", { hasText: "6000 Broadway" })).toContainText("ready for pickup");
 });
+
+test("day three: a prospect becomes a merchant, orders are found with their proof, and access is managed", async ({ browser }) => {
+  test.setTimeout(150_000);
+  // the merchant opens a delivered order and sees the photo taken at the door
+  await merchant.goto("/app/orders");
+  await expect(merchant.getByRole("link", { name: "L-002" })).toBeVisible();
+  await merchant.getByLabel("Reference, recipient or address").fill("l-001"); await merchant.getByLabel("Status").selectOption("delivered");
+  await merchant.getByRole("button", { name: "Search" }).click();
+  await expect(merchant).toHaveURL(/q=l-001/);
+  await expect(merchant.getByRole("region", { name: "Table: Orders" }).getByRole("row")).toHaveCount(2);
+  await usable(merchant, "orders-phone");
+  await merchant.getByRole("link", { name: "L-001" }).click();
+  const photo = merchant.getByRole("img", { name: "Delivery photo for order L-001" });
+  await expect(photo).toBeVisible();
+  await expect.poll(() => photo.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);     // the bytes arrive, not just a frame
+  await expect(section(merchant, "History")).toContainText("delivered");
+  await usable(merchant, "order-phone");
+  const orderUrl = merchant.url(), photoUrl = new URL((await photo.getAttribute("src"))!, orderUrl).href;
+  await merchant.goto("/app/orders?q=zzz"); await expect(merchant.getByText("No orders match.")).toBeVisible();
+
+  // nobody else can: a stranger gets neither the page nor the picture, and the courier's list stays empty
+  await stranger.goto(orderUrl); await expect(stranger.getByText("This workspace is not available to you")).toBeVisible();
+  await stranger.goto(orderUrl.replace("/app/orders/", "/app/customer/orders/")); await expect(stranger.getByRole("heading", { name: "Order not found" })).toBeVisible();
+  expect((await stranger.request.get(photoUrl)).status()).toBe(404);
+  await courier.goto(orderUrl.replace("/app/orders/", "/app/customer/orders/")); await expect(courier.getByRole("heading", { name: "Order not found" })).toBeVisible();
+  // a person who sent a package themselves follows it from their own page
+  await stranger.goto("/app/customer"); await stranger.locator("tr", { hasText: "6000 Broadway" }).getByRole("link").click();
+  await expect(section(stranger, "Details")).toContainText("Grandma"); await expect(section(stranger, "History")).toContainText("confirmed");
+  await usable(stranger, "customer-order-phone");
+
+  // HQ keeps a photo for a claim, and releases it
+  await hq.goto(orderUrl);
+  const proof = section(hq, "Proof");
+  await proof.getByLabel("Why keep it longer").fill("claim opened by merchant"); await proof.getByRole("button", { name: "Place on hold" }).click();
+  await expect(flash(hq)).toContainText("on hold"); await expect(proof).toContainText("claim opened by merchant");
+  await proof.getByLabel("Why release it").fill("claim closed, no dispute"); await proof.getByRole("button", { name: "Release hold" }).click();
+  await expect(flash(hq)).toContainText("Hold released");
+
+  // a prospect, step by step, to a merchant that can be served
+  await hq.goto("/app/crm");
+  await hq.getByLabel("Business", { exact: true }).fill("Pearl Cakes"); await hq.getByLabel("Email", { exact: true }).fill("owner@pearlcakes.test");
+  await hq.getByRole("button", { name: "Add", exact: true }).click(); await expect(flash(hq)).toContainText("Prospect added");
+  await hq.getByRole("link", { name: "Pearl Cakes" }).click();
+  const card = section(hq, "Pearl Cakes");
+  await card.getByLabel("Date").fill(localTime(0).slice(0, 10)); await card.getByLabel(/^What they said/).fill("They deliver 12 cakes a day by themselves");
+  await card.getByRole("button", { name: "Record interview held" }).click(); await expect(flash(hq)).toContainText("Interview held");
+  await card.getByLabel(/^The need/).fill("No time to drive on Saturdays"); await card.getByRole("button", { name: "Record interested" }).click(); await expect(flash(hq)).toContainText("Interested");
+  await card.getByLabel(/^Price per delivery/).fill("12.50"); await card.getByLabel("Accepted by").fill("Ana"); await card.getByLabel("Where the proof is kept").fill("email of today");
+  await card.getByRole("button", { name: "Record price accepted" }).click(); await expect(card).toContainText("price: $12.50");
+  await card.getByLabel("Signed document reference").fill("PC-001"); await card.getByLabel("Signed by").fill("Ana");
+  await card.getByRole("button", { name: "Record commitment signed" }).click(); await expect(flash(hq)).toContainText("Commitment signed");
+  await expect(card.getByRole("button", { name: "Record active merchant" })).toBeDisabled();
+  await usable(hq, "prospect-phone");
+  await card.getByRole("button", { name: "Create merchant account" }).click(); await expect(flash(hq)).toContainText("Merchant account created");
+  const pearl = await person(browser, "owner@pearlcakes.test", await linkIn(hq)); await join(pearl);
+  await card.getByRole("link", { name: "Agreed charges" }).click();
+  const terms = section(hq, "Merchant agreements");
+  await terms.getByLabel("Return they asked for or caused ($)").fill("7.25"); await terms.getByLabel("Where the signed agreement is kept").fill("PC-001");
+  await terms.getByRole("button", { name: "Save agreement" }).click(); await expect(flash(hq)).toContainText("Agreement version 1");
+  await expect(terms.locator("tr", { hasText: "Pearl Cakes" })).toContainText("$7.25");
+  await hq.goto("/app/hq");
+  const unverified = section(hq, "Verification queue").locator("tr", { hasText: "Pearl Cakes" });
+  await unverified.getByLabel("Verification note for Pearl Cakes").fill("registration checked"); await unverified.getByRole("button", { name: "Record" }).click();
+  await hq.goto("/app/crm"); await hq.getByRole("link", { name: "Pearl Cakes" }).first().click();
+  await expect(card).toContainText("Ready. The first delivery is still to come.");
+  await card.getByRole("button", { name: "Record active merchant" }).click(); await expect(card).toContainText("Every step is recorded.");
+
+  // people: a name and number, then access off and on
+  await pearl.getByRole("link", { name: "Account" }).click();
+  await pearl.getByLabel("Name").fill("Ana Pearl"); await pearl.getByLabel("Phone").fill("+1 210 555 0177");
+  await pearl.getByRole("button", { name: "Save profile" }).click(); await expect(flash(pearl)).toContainText("Profile saved");
+  await usable(pearl, "account-phone");
+  await hq.goto("/app/settings");
+  await usable(hq, "settings-phone");
+  await hq.getByLabel("Email address").fill("owner@pearlcakes.test"); await hq.getByRole("button", { name: "Find", exact: true }).click();
+  const found = section(hq, "Find an account");
+  await expect(found).toContainText("Ana Pearl"); await expect(found).toContainText("Pearl Cakes (owner)");
+  await found.getByLabel("Reason").fill("payment dispute"); await found.getByRole("button", { name: "Suspend account" }).click(); await expect(flash(hq)).toContainText("Account suspended");
+  await pearl.goto("/app/merchant"); await expect(pearl.getByText("Pearl Cakes")).toHaveCount(0);
+  await hq.getByLabel("Email address").fill("owner@pearlcakes.test"); await hq.getByRole("button", { name: "Find", exact: true }).click();
+  await found.getByLabel("Reason").fill("dispute settled"); await found.getByRole("button", { name: "Restore account" }).click(); await expect(flash(hq)).toContainText("Account restored");
+
+  const row = section(hq, "Team").locator("tr", { hasText: "cora@couriers.test" });
+  await row.getByLabel("Reason for cora@couriers.test").fill("lost phone"); await row.getByRole("button", { name: "Suspend access" }).click(); await expect(flash(hq)).toContainText("Access suspended");
+  await courier.goto("/app/courier"); await expect(courier.getByText("This workspace is not available to you")).toBeVisible();
+  await row.getByLabel("Reason for cora@couriers.test").fill("new phone set up"); await row.getByRole("button", { name: "Restore access" }).click(); await expect(flash(hq)).toContainText("Access restored");
+  await courier.goto("/app/courier"); await expect(courier.getByText("eligible for offers")).toBeVisible();
+
+  // support access is visible while it lasts; a pricing switch needs the version typed out
+  const support = section(hq, "Merchant support access");
+  await support.locator("select[name=org]").selectOption({ label: "Pearl Cakes" }); await support.getByLabel("Why").fill("help with the first order"); await support.getByRole("button", { name: "Open access" }).click();
+  await expect(support).toContainText("help with the first order"); await support.getByRole("button", { name: "End now" }).click(); await expect(flash(hq)).toContainText("Access ended");
+  const pay = section(hq, "Prices and courier pay");
+  await expect(pay).toContainText("In force: pilot-courier-comp-v2");
+  await pay.getByText("What would change").click(); await expect(pay).toContainText("min est net working hourly cents");
+  await expect(pay).toContainText("Every single delivery would be held");        // the switch shows its cost before it happens
+  await pay.getByLabel("Type the version to switch").fill("yes"); await pay.getByLabel(/I want this/).check(); await pay.getByRole("button", { name: "Put in force" }).click(); await expect(problem(hq)).toContainText("exactly");
+  await pay.getByLabel("Type the version to switch").fill("pilot-courier-comp-v3"); await pay.getByLabel(/I want this/).check(); await pay.getByRole("button", { name: "Put in force" }).click();
+  await expect(pay).toContainText("In force: pilot-courier-comp-v3");
+  const goals = section(hq, "Targets");
+  await goals.getByLabel(/^Monthly income/).fill("7000"); await goals.getByRole("button", { name: "Save targets" }).click(); await expect(flash(hq)).toContainText("Targets saved"); await expect(goals.getByLabel(/^Monthly income/)).toHaveValue("7000");
+  const ai = section(hq, "AI budget this month");
+  await ai.getByLabel(/^Limit/).fill("25"); await ai.getByRole("button", { name: "Save budget" }).click(); await expect(ai).toContainText("of $25.00");
+  await hq.getByText(/^Show \d+ limits/).click();
+  const lim = hq.locator("tr", { hasText: "signin account" });
+  await lim.getByLabel("Requests for signin_account").fill("6"); await lim.getByLabel("Reason for signin_account").fill("tighter at launch"); await lim.getByRole("button", { name: "Save" }).click(); await expect(flash(hq)).toContainText("Limit changed");
+
+  // and the next single order is held, as the screen said
+  await merchant.goto("/app/merchant");
+  const f = merchant.locator("form", { has: merchant.getByRole("button", { name: "Create & quote" }) });
+  await f.getByLabel("Reference").fill("L-003"); await f.getByLabel("Pickup address").fill("1100 S Alamo St"); await f.getByLabel("Pickup ZIP").fill("78210");
+  await f.getByLabel("Drop-off address").fill("6000 Broadway"); await f.getByLabel("Drop-off ZIP").fill("78209"); await f.getByLabel("Recipient", { exact: true }).fill("Rosa M"); await f.getByLabel("Recipient phone").fill("+1 210 555 0142");
+  await f.getByRole("button", { name: "Create & quote" }).click(); await expect(flash(merchant)).toContainText("quoted but held");
+});

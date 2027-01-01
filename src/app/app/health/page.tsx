@@ -87,7 +87,7 @@ export default async function Health({ searchParams }: { searchParams: Promise<R
                 r.failed ? <Badge key="f" tone="bad">{r.failed}</Badge> : (r.failed ?? "—")])} />
             <form action={setRetentionSweep} className="mt-3 flex flex-wrap items-end gap-2">
               <input type="hidden" name="enabled" value={d.retention.enabled ? "false" : "true"} />
-              <label className="min-w-64 flex-1">Reason (20+ characters, audited)<input name="reason" required minLength={20} /></label>
+              <label className="min-w-64! flex-1">Reason (20+ characters, audited)<input name="reason" required minLength={20} /></label>
               <Button variant={d.retention.enabled ? "ghost" : "danger"} disabled={!d.retention.enabled && !d.retention.policy_recorded}>
                 {d.retention.enabled ? "Disable purge" : "Enable purge"}</Button>
             </form>
