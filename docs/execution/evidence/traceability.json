@@ -1,6 +1,6 @@
 {
   "generated_by": "scripts/inventory/traceability.ts",
-  "commands": 280,
+  "commands": 302,
   "rows": [
     {
       "command": "accept_invitation",
@@ -42,6 +42,7 @@
         "SQL 70_b27_b29_b24.sql",
         "SQL 90_wave_c_adapters.sql",
         "SQL 95_wave_d_offline.sql",
+        "SQL 99_b126_b135_pilot_control.sql",
         "SQL 99_b61_courier_economics.sql",
         "SQL 99_b69_reservation_overrun.sql",
         "SQL 99_b73_capacity_dispatch.sql",
@@ -54,6 +55,7 @@
         "INT wave-d-offline.test.ts",
         "INT wave-e-concurrency.test.ts",
         "INT wave-f-workflows.test.ts",
+        "INT wave-m-pilot-control.test.ts",
         "INT z-operating-day.test.ts",
         "INT zz-multi-wave.test.ts"
       ],
@@ -217,6 +219,7 @@
         "SQL 70_b27_b29_b24.sql",
         "SQL 90_wave_c_adapters.sql",
         "SQL 95_wave_d_offline.sql",
+        "SQL 99_b126_b135_pilot_control.sql",
         "SQL 99_b61_courier_economics.sql",
         "SQL 99_b69_reservation_overrun.sql",
         "SQL 99_b71_command_coverage.sql",
@@ -231,6 +234,25 @@
       "test_kinds": [
         "INT",
         "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "addition_stops",
+      "grant": "authenticated, service_role",
+      "surface": "courier",
+      "entry": [
+        "/app/courier/page.tsx"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "INT wave-m-pilot-control.test.ts"
+      ],
+      "test_kinds": [
+        "INT"
       ],
       "classification": "VERIFIED_LOCAL",
       "dependency": "—",
@@ -298,6 +320,29 @@
       ],
       "classification": "VERIFIED_LOCAL",
       "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "answer_route_addition",
+      "grant": "authenticated, service_role",
+      "surface": "courier",
+      "entry": [
+        "/app/courier/actions.ts"
+      ],
+      "emits": [
+        "route.addition_accepted"
+      ],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b126_b135_pilot_control.sql",
+        "INT wave-m-pilot-control.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "L28 road network",
       "ui_gap": false
     },
     {
@@ -585,6 +630,7 @@
       "emits": [],
       "subscribers": [],
       "tests": [
+        "SQL 99_b126_b135_pilot_control.sql",
         "SQL 99_b71_command_coverage.sql",
         "INT wave-h-routing-confidence.test.ts"
       ],
@@ -617,9 +663,10 @@
     {
       "command": "check_service_availability",
       "grant": "anon, authenticated, service_role",
-      "surface": "public / any signed-in",
+      "surface": "public / any signed-in, service",
       "entry": [
-        "/actions.ts"
+        "/actions.ts",
+        "/apply/page.tsx"
       ],
       "emits": [],
       "subscribers": [],
@@ -1191,7 +1238,8 @@
       "subscribers": [],
       "tests": [
         "SQL 99_b116_b125_promises_partners.sql",
-        "INT wave-l-promises-partners.test.ts"
+        "INT wave-l-promises-partners.test.ts",
+        "INT wave-m-pilot-control.test.ts"
       ],
       "test_kinds": [
         "INT",
@@ -1274,6 +1322,7 @@
         "SQL 95_wave_d_offline.sql",
         "SQL 99_b106_b115_connections.sql",
         "SQL 99_b116_b125_promises_partners.sql",
+        "SQL 99_b126_b135_pilot_control.sql",
         "SQL 99_b39_correlation.sql",
         "SQL 99_b61_courier_economics.sql",
         "SQL 99_b65_workflow_os.sql",
@@ -1299,6 +1348,7 @@
         "INT wave-i-daily-operations.test.ts",
         "INT wave-k-connections.test.ts",
         "INT wave-l-promises-partners.test.ts",
+        "INT wave-m-pilot-control.test.ts",
         "INT z-operating-day.test.ts",
         "INT zz-multi-wave.test.ts"
       ],
@@ -1433,6 +1483,7 @@
         "SQL 70_b27_b29_b24.sql",
         "SQL 90_wave_c_adapters.sql",
         "SQL 95_wave_d_offline.sql",
+        "SQL 99_b126_b135_pilot_control.sql",
         "SQL 99_b61_courier_economics.sql",
         "SQL 99_b69_reservation_overrun.sql",
         "SQL 99_b73_capacity_dispatch.sql",
@@ -1462,6 +1513,7 @@
         "SQL 70_b27_b29_b24.sql",
         "SQL 90_wave_c_adapters.sql",
         "SQL 95_wave_d_offline.sql",
+        "SQL 99_b126_b135_pilot_control.sql",
         "SQL 99_b61_courier_economics.sql",
         "SQL 99_b69_reservation_overrun.sql",
         "SQL 99_b71_command_coverage.sql",
@@ -1488,11 +1540,13 @@
       "tests": [
         "SQL 60_b13_b20_platform.sql",
         "SQL 99_b106_b115_connections.sql",
+        "SQL 99_b126_b135_pilot_control.sql",
         "SQL 99_b86_b95_daily_operations.sql",
         "INT golden.test.ts",
         "INT wave-f-event-consumption.test.ts",
         "INT wave-f-workflows.test.ts",
-        "INT wave-h-runtime.test.ts"
+        "INT wave-h-runtime.test.ts",
+        "INT wave-m-pilot-control.test.ts"
       ],
       "test_kinds": [
         "INT",
@@ -1522,6 +1576,27 @@
       "ui_gap": false
     },
     {
+      "command": "decide_application",
+      "grant": "authenticated, service_role",
+      "surface": "HQ/ops",
+      "entry": [
+        "/app/crm/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b126_b135_pilot_control.sql",
+        "INT wave-m-pilot-control.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
       "command": "decide_erasure",
       "grant": "authenticated, service_role",
       "surface": "any signed-in",
@@ -1534,6 +1609,27 @@
         "SQL 99_b43_privacy.sql",
         "SQL 99_b81_erasure.sql",
         "INT wave-h-erasure.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "decide_pilot_day",
+      "grant": "authenticated, service_role",
+      "surface": "pilot",
+      "entry": [
+        "/app/pilot/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b126_b135_pilot_control.sql",
+        "INT wave-m-pilot-control.test.ts"
       ],
       "test_kinds": [
         "INT",
@@ -1594,6 +1690,27 @@
       "subscribers": [],
       "tests": [
         "SQL 99_b86_b95_daily_operations.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "delivery_time_options",
+      "grant": "authenticated, service_role",
+      "surface": "customer, merchant, operations",
+      "entry": [
+        "/app/customer/page.tsx",
+        "/app/merchant/page.tsx",
+        "/app/ops/page.tsx"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b126_b135_pilot_control.sql"
       ],
       "test_kinds": [
         "SQL"
@@ -2097,12 +2214,8 @@
     {
       "command": "free_delivery_times",
       "grant": "authenticated, service_role",
-      "surface": "customer, merchant, operations",
-      "entry": [
-        "/app/customer/page.tsx",
-        "/app/merchant/page.tsx",
-        "/app/ops/page.tsx"
-      ],
+      "surface": "none",
+      "entry": [],
       "emits": [],
       "subscribers": [],
       "tests": [
@@ -2113,7 +2226,7 @@
       ],
       "classification": "VERIFIED_LOCAL",
       "dependency": "—",
-      "ui_gap": false
+      "ui_gap": true
     },
     {
       "command": "generate_due_recurring_orders",
@@ -2172,9 +2285,11 @@
       "tests": [
         "SQL 60_b13_b20_platform.sql",
         "SQL 99_b106_b115_connections.sql",
+        "SQL 99_b126_b135_pilot_control.sql",
         "SQL 99_b86_b95_daily_operations.sql",
         "INT golden.test.ts",
-        "INT wave-k-connections.test.ts"
+        "INT wave-k-connections.test.ts",
+        "INT wave-m-pilot-control.test.ts"
       ],
       "test_kinds": [
         "INT",
@@ -2483,15 +2598,13 @@
     {
       "command": "move_order_time",
       "grant": "authenticated, service_role",
-      "surface": "merchant, operations",
-      "entry": [
-        "/app/merchant/actions.ts",
-        "/app/ops/actions.ts"
-      ],
+      "surface": "server only (service)",
+      "entry": [],
       "emits": [],
       "subscribers": [],
       "tests": [
-        "SQL 99_b116_b125_promises_partners.sql"
+        "SQL 99_b116_b125_promises_partners.sql",
+        "SQL 99_b126_b135_pilot_control.sql"
       ],
       "test_kinds": [
         "SQL"
@@ -2549,9 +2662,31 @@
       "subscribers": [],
       "tests": [
         "SQL 99_b116_b125_promises_partners.sql",
+        "SQL 99_b126_b135_pilot_control.sql",
         "SQL 99_b43_privacy.sql"
       ],
       "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "my_handovers",
+      "grant": "authenticated, service_role",
+      "surface": "courier",
+      "entry": [
+        "/app/courier/page.tsx"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b126_b135_pilot_control.sql",
+        "INT wave-m-pilot-control.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
         "SQL"
       ],
       "classification": "VERIFIED_LOCAL",
@@ -2766,6 +2901,84 @@
       "ui_gap": false
     },
     {
+      "command": "person_name",
+      "grant": "authenticated, service_role",
+      "surface": "operations, pilot",
+      "entry": [
+        "/app/ops/page.tsx",
+        "/app/pilot/page.tsx"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b126_b135_pilot_control.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "pickup_waits",
+      "grant": "authenticated, service_role",
+      "surface": "merchant, operations",
+      "entry": [
+        "/app/merchant/page.tsx",
+        "/app/ops/page.tsx"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b126_b135_pilot_control.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "pilot_status",
+      "grant": "authenticated, service_role",
+      "surface": "pilot",
+      "entry": [
+        "/app/pilot/page.tsx"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b126_b135_pilot_control.sql",
+        "INT wave-m-pilot-control.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "pilot_sweep",
+      "grant": "service_role",
+      "surface": "server only (worker)",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b126_b135_pilot_control.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
       "command": "pipeline_sweep",
       "grant": "service_role",
       "surface": "server only (worker)",
@@ -2780,6 +2993,25 @@
       ],
       "classification": "VERIFIED_LOCAL",
       "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "plan_and_reality",
+      "grant": "authenticated, service_role",
+      "surface": "week",
+      "entry": [
+        "/app/week/page.tsx"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b126_b135_pilot_control.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "L28 road network",
       "ui_gap": false
     },
     {
@@ -2855,6 +3087,25 @@
       ],
       "classification": "VERIFIED_LOCAL",
       "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "propose_route_addition",
+      "grant": "service_role",
+      "surface": "server only (service)",
+      "entry": [],
+      "emits": [
+        "route.addition_proposed"
+      ],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b126_b135_pilot_control.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "L28 road network",
       "ui_gap": false
     },
     {
@@ -3298,6 +3549,7 @@
       "tests": [
         "SQL 50_b07_b12_operations.sql",
         "SQL 70_b27_b29_b24.sql",
+        "SQL 99_b126_b135_pilot_control.sql",
         "SQL 99_b69_reservation_overrun.sql",
         "SQL 99_b74_courier_true_economics.sql",
         "E2E x-photo.spec.ts",
@@ -3307,6 +3559,7 @@
         "INT wave-c.test.ts",
         "INT wave-e-concurrency.test.ts",
         "INT wave-f-workflows.test.ts",
+        "INT wave-m-pilot-control.test.ts",
         "INT z-operating-day.test.ts",
         "INT zz-multi-wave.test.ts"
       ],
@@ -3449,6 +3702,7 @@
         "SQL 70_b27_b29_b24.sql",
         "SQL 90_wave_c_adapters.sql",
         "SQL 95_wave_d_offline.sql",
+        "SQL 99_b126_b135_pilot_control.sql",
         "SQL 99_b61_courier_economics.sql",
         "SQL 99_b69_reservation_overrun.sql",
         "SQL 99_b71_command_coverage.sql",
@@ -4025,6 +4279,31 @@
       "ui_gap": false
     },
     {
+      "command": "rescue_route",
+      "grant": "authenticated, service_role",
+      "surface": "courier, operations",
+      "entry": [
+        "/app/courier/actions.ts",
+        "/app/ops/actions.ts"
+      ],
+      "emits": [
+        "route.planned",
+        "route.rescued"
+      ],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b126_b135_pilot_control.sql",
+        "INT wave-m-pilot-control.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "L28 road network",
+      "ui_gap": false
+    },
+    {
       "command": "reserve_inference_spend",
       "grant": "service_role",
       "surface": "server only (service)",
@@ -4242,6 +4521,7 @@
         "SQL 90_wave_c_adapters.sql",
         "SQL 95_wave_d_offline.sql",
         "SQL 99_b116_b125_promises_partners.sql",
+        "SQL 99_b126_b135_pilot_control.sql",
         "SQL 99_b61_courier_economics.sql",
         "SQL 99_b69_reservation_overrun.sql",
         "SQL 99_b73_capacity_dispatch.sql",
@@ -4984,6 +5264,27 @@
       "ui_gap": false
     },
     {
+      "command": "set_intake_limits",
+      "grant": "authenticated, service_role",
+      "surface": "HQ",
+      "entry": [
+        "/app/settings/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b126_b135_pilot_control.sql",
+        "INT wave-m-pilot-control.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
       "command": "set_intake_paused",
       "grant": "authenticated, service_role",
       "surface": "HQ, operations",
@@ -5102,6 +5403,7 @@
         "SQL 70_b27_b29_b24.sql",
         "SQL 90_wave_c_adapters.sql",
         "SQL 95_wave_d_offline.sql",
+        "SQL 99_b126_b135_pilot_control.sql",
         "SQL 99_b61_courier_economics.sql",
         "SQL 99_b69_reservation_overrun.sql",
         "SQL 99_b71_command_coverage.sql",
@@ -5155,6 +5457,27 @@
       ],
       "test_kinds": [
         "INT"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "set_pickup_ready",
+      "grant": "authenticated, service_role",
+      "surface": "merchant",
+      "entry": [
+        "/app/merchant/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b126_b135_pilot_control.sql",
+        "INT wave-m-pilot-control.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
       ],
       "classification": "VERIFIED_LOCAL",
       "dependency": "—",
@@ -5289,12 +5612,33 @@
       "tests": [
         "SQL 99_b106_b115_connections.sql",
         "SQL 99_b116_b125_promises_partners.sql",
+        "SQL 99_b126_b135_pilot_control.sql",
         "INT wave-k-automatic-dispatch.test.ts",
         "INT wave-k-connections.test.ts",
-        "INT wave-l-promises-partners.test.ts"
+        "INT wave-l-promises-partners.test.ts",
+        "INT wave-m-pilot-control.test.ts"
       ],
       "test_kinds": [
         "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "set_time_prices",
+      "grant": "authenticated, service_role",
+      "surface": "HQ",
+      "entry": [
+        "/app/settings/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b126_b135_pilot_control.sql"
+      ],
+      "test_kinds": [
         "SQL"
       ],
       "classification": "VERIFIED_LOCAL",
@@ -5356,6 +5700,27 @@
       "ui_gap": false
     },
     {
+      "command": "share_position",
+      "grant": "authenticated, service_role",
+      "surface": "courier",
+      "entry": [
+        "/app/courier/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b126_b135_pilot_control.sql",
+        "INT wave-m-pilot-control.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
       "command": "shift_places_left",
       "grant": "authenticated, service_role",
       "surface": "courier",
@@ -5366,6 +5731,26 @@
       "subscribers": [],
       "tests": [
         "SQL 99_b116_b125_promises_partners.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "signup_open",
+      "grant": "anon, authenticated, service_role",
+      "surface": "service, public / any signed-in",
+      "entry": [
+        "/apply/page.tsx",
+        "/page.tsx"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b126_b135_pilot_control.sql"
       ],
       "test_kinds": [
         "SQL"
@@ -5430,6 +5815,25 @@
       "ui_gap": false
     },
     {
+      "command": "stop_sharing",
+      "grant": "authenticated, service_role",
+      "surface": "courier",
+      "entry": [
+        "/app/courier/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b126_b135_pilot_control.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
       "command": "submit_delivery_feedback",
       "grant": "anon, authenticated, service_role",
       "surface": "recipient (anonymous link)",
@@ -5447,6 +5851,27 @@
         "INT wave-f-event-consumption.test.ts",
         "INT wave-f-workflows.test.ts",
         "INT wave-h-runtime.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "submit_merchant_application",
+      "grant": "anon, authenticated, service_role",
+      "surface": "service",
+      "entry": [
+        "/apply/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b126_b135_pilot_control.sql",
+        "INT wave-m-pilot-control.test.ts"
       ],
       "test_kinds": [
         "INT",
@@ -5509,6 +5934,25 @@
       "ui_gap": false
     },
     {
+      "command": "take_suggestion",
+      "grant": "authenticated, service_role",
+      "surface": "week",
+      "entry": [
+        "/app/week/actions.ts"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b126_b135_pilot_control.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
       "command": "test_recon_due",
       "grant": "service_role",
       "surface": "server only (service)",
@@ -5517,6 +5961,23 @@
       "subscribers": [],
       "tests": [
         "SQL 99_b116_b125_promises_partners.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "time_price",
+      "grant": "authenticated, service_role",
+      "surface": "server only (service)",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b126_b135_pilot_control.sql"
       ],
       "test_kinds": [
         "SQL"
@@ -5544,6 +6005,7 @@
         "SQL 90_wave_c_adapters.sql",
         "SQL 95_wave_d_offline.sql",
         "SQL 99_b116_b125_promises_partners.sql",
+        "SQL 99_b126_b135_pilot_control.sql",
         "SQL 99_b43_privacy.sql",
         "SQL 99_b61_courier_economics.sql",
         "SQL 99_b65_workflow_os.sql",
@@ -5570,6 +6032,7 @@
         "INT wave-h-erasure.test.ts",
         "INT wave-k-connections.test.ts",
         "INT wave-l-promises-partners.test.ts",
+        "INT wave-m-pilot-control.test.ts",
         "INT z-operating-day.test.ts",
         "INT zz-multi-wave.test.ts"
       ],
@@ -5685,6 +6148,7 @@
         "SQL 95_wave_d_offline.sql",
         "SQL 99_b106_b115_connections.sql",
         "SQL 99_b116_b125_promises_partners.sql",
+        "SQL 99_b126_b135_pilot_control.sql",
         "SQL 99_b61_courier_economics.sql",
         "SQL 99_b69_reservation_overrun.sql",
         "SQL 99_b71_command_coverage.sql",

@@ -54,6 +54,19 @@ export async function confirmAtSeenPrice(as: <T>(fn: (q: Q) => Promise<T>) => Pr
   return `Order moved to confirmed.${time ? ` Delivery time: ${time}.` : ""}`;
 }
 
+/** Move a priced order to another time and book it. While prices depend on the time (B128) it is priced again first; a new price is shown and needs a Confirm. */
+export async function moveAndConfirm(as: <T>(fn: (q: Q) => Promise<T>) => Promise<T>, actor: string, orderId: string, start: string, end: string, book = true): Promise<string> {
+  const look = () => as(async (q) => (await q<{ status: string; cents: number | null }>("select status, quoted_price_cents cents from public.delivery_orders where id = $1", [orderId]))[0]);
+  const before = await look();
+  await as((q) => q("select public.move_order_time($1, $2, $3)", [orderId, start, end]));
+  if ((await look())?.status === "draft") {
+    const qt = await locateAndQuote(actor, orderId);
+    if (!qt.economically_viable) return `Moved, but held: ${qt.reasons.join("; ")}`;
+    if (qt.price_cents !== before?.cents) return `Moved. At this time the price is $${(qt.price_cents / 100).toFixed(2)} (was $${((before?.cents ?? 0) / 100).toFixed(2)}). Press Confirm to book it.`;
+  }
+  return book ? confirmAtSeenPrice(as, actor, orderId) : "Moved. Press Confirm to book it.";
+}
+
 /** B87 worker step: price the drafts that recurring schedules created. A failure is retried twice, then handed to the merchant. */
 export async function priceRecurring(limit = 5, geocoder: Geocoder | null = geocoderFromEnv()) {
   const due = await withService(null, (q) => q<{ order_id: string; actor: string | null }>("select order_id::text, actor::text from public.claim_recurring_pricing($1)", [limit]));

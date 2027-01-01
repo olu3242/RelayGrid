@@ -36,8 +36,10 @@ export async function quoteDraftOrder(q: Q, orderId: string): Promise<Quote> {
   const hasCoords = [o.pickup_lat, o.pickup_lng, o.dropoff_lat, o.dropoff_lng].every((v) => v !== null);
   if (!hasCoords) throw new Error("order needs pickup and drop-off coordinates to be priced (no distance guessing)");
   const miles = approxRoadMiles({ lat: Number(o.pickup_lat), lng: Number(o.pickup_lng) }, { lat: Number(o.dropoff_lat), lng: Number(o.dropoff_lng) }, pricing.params.detour_factor_bps);
+  const [{ t } = { t: null }] = await q<{ t: { label: string; bps: number } | null }>(   // B128: null while prices do not depend on the time
+    "select public.time_price(window_start, window_end, id) t from public.delivery_orders where id = $1", [orderId]);
   const quote = quoteOrder({ loadedMiles: miles, extraStops: o.extra_stops, packageCount: o.package_count, weightGrams: o.weight_grams,
-    serviceLevel: o.service_level, distanceSource: "approximate" }, pricing, compensation);
+    serviceLevel: o.service_level, distanceSource: "approximate", ...(t ? { time: { label: t.label, bps: t.bps } } : {}) }, pricing, compensation);
   await q("select public.record_quote($1, $2, $3)", [orderId, o.version, JSON.stringify(quote)]);
   return quote;
 }
@@ -52,6 +54,7 @@ export async function planTerritory(q: Q, territoryId: string, start: Date, opts
     `select id, organization_id, territory_id, pickup_lat, pickup_lng, dropoff_lat, dropoff_lng, window_start, window_end, package_count, weight_grams,
             coalesce(quoted_price_cents,0) quoted_price_cents
        from public.delivery_orders where status = 'ready_for_pickup' and territory_id = $1 and route_id is null
+        and not exists (select 1 from public.route_additions a where a.order_id = delivery_orders.id and a.status = 'open')
         and pickup_lat is not null and dropoff_lat is not null order by id`, [territoryId]);
   const orders: RoutableOrder[] = rows.map((r) => ({ id: r.id, merchantId: r.organization_id,
     pickup: { lat: Number(r.pickup_lat), lng: Number(r.pickup_lng) }, dropoff: { lat: Number(r.dropoff_lat), lng: Number(r.dropoff_lng) },
@@ -97,9 +100,9 @@ export interface RouteEconomicDecision {
 /** Rank couriers for a route with the active policies (the single ranking engine; RELAY re-ranks with it too). */
 export async function rankRoute(q: Q, routeId: string) {
   const { pricing, compensation } = await loadPolicies(q);
-  const [r] = await q<{ total_miles: string; est_minutes: number; revenue_cents: number; variable_costs_cents: number; first_lat: string; first_lng: string; parcels: number; weight: number;
+  const [r] = await q<{ rescue: boolean; total_miles: string; est_minutes: number; revenue_cents: number; variable_costs_cents: number; first_lat: string; first_lng: string; parcels: number; weight: number;
     last_lat: string; last_lng: string; pickups: number }>(
-    `select r.total_miles, r.est_minutes, r.variable_costs_cents,
+    `select r.total_miles, r.est_minutes, r.variable_costs_cents, exists (select 1 from public.route_rescues x where x.new_route_id = r.id) rescue,
             (select s.lat from public.route_stops s where s.route_id = r.id order by seq desc limit 1) last_lat,
             (select s.lng from public.route_stops s where s.route_id = r.id order by seq desc limit 1) last_lng,
             (select count(*)::int from public.route_stops s where s.route_id = r.id and s.kind = 'pickup') pickups,
@@ -120,7 +123,7 @@ export async function rankRoute(q: Q, routeId: string) {
   const ranked = rankCouriers({ id: routeId, firstStop: { lat: Number(r.first_lat), lng: Number(r.first_lng) }, routeMiles: Number(r.total_miles),
     routeMinutes: r.est_minutes, revenueCents: r.revenue_cents, variableCostsCents: r.variable_costs_cents, parcels: r.parcels, weightGrams: r.weight,
     lastStop: r.last_lat ? { lat: Number(r.last_lat), lng: Number(r.last_lng) } : undefined, pickups: r.pickups },
-    couriers, compensation.params, pricing.params.avg_speed_mph, pricing.params.detour_factor_bps);
+    couriers, r.rescue ? { ...compensation.params, max_unpaid_repositioning_miles: 2 * compensation.params.max_unpaid_repositioning_miles, min_platform_contribution_cents: -1000000, min_platform_contribution_bps: -1000000 } : compensation.params, pricing.params.avg_speed_mph, pricing.params.detour_factor_bps);
   // B74: the database is the single source of the floors (stop-sequence miles, DB drive-time floor); never offer below its
   // closed-form minimum. Pay can only go up here.
   for (const x of ranked) {

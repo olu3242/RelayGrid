@@ -2,10 +2,10 @@ import { randomUUID } from "node:crypto";
 import { asUser } from "@/server/auth";
 import { optional } from "@/server/db";
 import type { RoutingConfidence } from "@/server/services/operations";
-import { Button, Card, Flash, PageHeader, StatusBadge, Table, usd, short, when, Stat } from "../../_ui/ui";
+import { Badge, Button, Card, Flash, PageHeader, StatusBadge, Table, usd, short, when, Stat } from "../../_ui/ui";
 import { TimeSelect, type FreeTime } from "../../_ui/times";
 import type { Controls } from "../settings/switches";
-import { assessReturn, customerRequest, moveRequest, handoverControl, closeDay, dispatch, exceptionAction, housekeeping, decideSuggestion, planRoutes, recoverFailed, respondSupport, routeControl, planCapacity, stopAutomatic } from "./actions";
+import { assessReturn, customerRequest, moveRequest, handoverControl, closeDay, dispatch, exceptionAction, housekeeping, decideSuggestion, planRoutes, recoverFailed, rescue, respondSupport, routeControl, planCapacity, stopAutomatic } from "./actions";
 
 type Rec = { action: string; requiresHuman: boolean };
 
@@ -65,9 +65,16 @@ export default async function Ops({ searchParams }: { searchParams: Promise<Reco
             and not exists (select 1 from public.agent_run_outcomes x where x.run_id = a.id)
           order by t.id, a.created_at desc) plans order by at desc limit 10`),
     auto: (await q<{ c: Controls }>("select public.control_status() c"))[0]!.c,
-    times: await q<FreeTime>("select starts_at, ends_at from public.free_delivery_times(12)"),
+    times: await q<FreeTime>("select * from public.delivery_time_options(12)"),
     late: await q<{ id: string; ref: string | null; expected_at: Date; promised_at: Date; reason: string; merchant: string; territory: string | null }>(
       "select l.order_id::text id, o.merchant_reference ref, l.expected_at, l.promised_at, l.reason, g.name merchant, o.territory_id::text territory from public.late_risks l join public.delivery_orders o on o.id = l.order_id join public.organizations g on g.id = o.organization_id where l.cleared_at is null order by l.promised_at limit 30"),
+    rescues: await q<{ id: string; route: string; first: string; taker: string | null; reason: string; place: string; held: number; status: string; asked: number; at: Date; paid: number }>(
+      `select x.id::text, x.new_route_id::text route, coalesce(public.person_name(x.from_courier), 'courier') first, public.person_name(r.courier_user_id) taker, x.reason, coalesce(x.place_address, '') || coalesce(', ' || x.place_postal_code, '') place, x.held, x.status, x.created_at at, x.paid_cents paid,
+              (select count(*)::int from public.route_offers o where o.route_id = x.new_route_id and o.status = 'open') asked
+         from public.route_rescues x left join public.routes r on r.id = x.new_route_id
+        where x.status = 'waiting' or x.created_at > now() - interval '12 hours' order by x.status = 'waiting' desc, x.created_at desc limit 10`),
+    waits: await q<{ merchant: string; pickups: number; typical_minutes: number; long_waits: number; repeated: boolean }>("select merchant, pickups, typical_minutes, long_waits, repeated from public.pickup_waits(30) where long_waits > 0 limit 10"),
+    joining: await q<{ route: string; pay: number }>("select route_id::text route, new_pay_cents pay from public.route_additions where status = 'open' and expires_at > now()"),
     holds: (await q<{ n: number }>("select count(*)::int n from public.dispatch_holds where status = 'active' and expires_at > now()"))[0]!.n,
     today: (await q<{ d: string }>("select (now() at time zone 'America/Chicago')::date::text d"))[0]!.d,
   }));
@@ -117,7 +124,7 @@ export default async function Ops({ searchParams }: { searchParams: Promise<Reco
         </Card>
         <Card title="Routes" className="xl:col-span-2" label="recorded">
           <Table head={["Route", "Status", "Economics", "Routing", "Start", "Orders", "Miles", "Revenue", "Courier pay", ""]} empty="No routes planned." rows={d.routes.map((r) => [
-            short(r.id), <StatusBadge key="s" s={r.status} />,
+            short(r.id), <span key="s"><StatusBadge s={r.status} />{d.joining.some((j) => j.route === r.id) && <div className="mt-1 text-xs text-cloud/70">asked to take one more order</div>}</span>,
             <span key="e" title={(r.economic_reasons ?? []).join("; ")}><StatusBadge s={r.economic_status} /></span>,
             <span key="q" className="flex flex-col text-xs" aria-label="Routing confidence" title={r.rc.reasons.join("; ") || r.rc.basis_rule}>
               <span>{r.rc.status === "hold" ? <StatusBadge s="held" /> : null} {r.rc.quality} ±{r.rc.uncertainty_pct}%</span>
@@ -128,9 +135,20 @@ export default async function Ops({ searchParams }: { searchParams: Promise<Reco
               <form action={dispatch}>{hidden("route", r.id)}<Button variant="ghost">{r.open_offers ? `Re-offer (${r.open_offers} open)` : "Offer"}</Button></form>
               <form action={routeControl} className="flex gap-1">{hidden("route", r.id)}{hidden("op", "cancel")}<input name="reason" placeholder="reason" required minLength={3} aria-label="Cancel reason" /><Button variant="danger">Cancel</Button></form>
             </div>
-            : r.status === "assigned" ? <form key="d" action={routeControl} className="flex min-w-56 gap-1">{hidden("route", r.id)}{hidden("op", "reassign")}<input name="reason" placeholder="reason" required minLength={3} aria-label="Reassign reason" /><Button variant="ghost">Reassign</Button></form> : null,
+            : r.status === "assigned" ? <form key="d" action={routeControl} className="flex min-w-56 gap-1">{hidden("route", r.id)}{hidden("op", "reassign")}<input name="reason" placeholder="reason" required minLength={3} aria-label="Reassign reason" /><Button variant="ghost">Reassign</Button></form>
+            : r.status === "in_progress" ? <details key="d" className="min-w-56 text-xs"><summary className="cursor-pointer font-semibold text-signal">Courier cannot go on</summary>
+              <form action={rescue} className="mt-2 grid gap-2">{hidden("route", r.id)}<label>What happened<input name="reason" required minLength={3} maxLength={500} /></label>
+                <label>Meeting place, if not the last stop<input name="address" maxLength={300} placeholder="street address" /></label><label>ZIP<input name="zip" pattern="\d{5}" /></label>
+                <Button variant="danger">Hand over to another courier</Button></form></details> : null,
           ])} />
         </Card>
+        {d.rescues.length > 0 && <Card title="Routes that were stopped" className="xl:col-span-3" label="recorded">
+          <Table label="Routes that were stopped" head={["Stopped", "Courier", "Why", "Parcels", "Meeting place", "Now"]} rows={d.rescues.map((x) => [when(x.at), <span key="c">{x.first}<div className="text-xs text-cloud/60">paid {usd(x.paid)}</div></span>, x.reason, x.held, x.place || "—",
+            x.status === "nothing_held" ? "No parcels on board" : x.status === "handed_over" ? `With ${x.taker ?? "another courier"}` : x.taker ? `${x.taker} is on the way to collect` : x.asked ? `${x.asked} courier(s) asked` : <form key="a" action={dispatch}>{hidden("route", x.route)}<span className="mr-2 text-amber-200/90">Nobody has said yes</span><Button>Ask again</Button></form>])} />
+          <p className="mt-2 text-xs text-cloud/60">We keep asking until somebody collects the parcels. They cannot go back to the shop&apos;s list: a courier is holding them.</p></Card>}
+        {d.waits.length > 0 && <Card title="Long waits at pickup" className="xl:col-span-3" label="recorded">
+          <Table label="Long waits at pickup" head={["Merchant", "Pickups, 30 days", "Typical wait", "Long waits", ""]} rows={d.waits.map((x) => [x.merchant, x.pickups, `${x.typical_minutes} min`, x.long_waits, x.repeated ? <Badge key="b" tone="warn">happens often</Badge> : ""])} />
+          <p className="mt-2 text-xs text-cloud/60">Long means over the waiting time in the courier pay policy. Talk to a merchant where it happens often.</p></Card>}
         {d.requests.length > 0 && <Card title="Customer requests" className="xl:col-span-3" label="recorded">
           <Table label="Customer requests" head={["Request", "Status", "From", "To", "Price", "Asked", ""]} rows={d.requests.map((o) => [orderLink(o.id), <StatusBadge key="s" s={o.status} />, o.pickup_address, `${o.dropoff_address} (${o.recipient_name ?? "no name"})`, usd(o.quoted_price_cents), when(o.created_at),
             <form key="f" action={customerRequest} className="flex min-w-72 flex-wrap gap-1">{hidden("order", o.id)}

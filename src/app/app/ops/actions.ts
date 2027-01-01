@@ -6,9 +6,10 @@ import { requirePlatformRole } from "@/server/guards";
 import { dispatchRoute, planTerritory } from "@/server/services/operations";
 import { describeDispatch, describePlan, executeSuggestion } from "@/server/services/agent-execution";
 import { processBatch } from "@/server/worker";
-import { confirmAtSeenPrice, locateAddress, locateAndQuote } from "@/server/services/locate";
+import { confirmAtSeenPrice, locateAddress, locateAndQuote, moveAndConfirm } from "@/server/services/locate";
 import { geocoderFromEnv } from "@/server/adapters/routing";
 import { chicagoLocalToIso } from "@/lib/time";
+import { offerRescue } from "@/server/services/rescue";
 import { planCapacityAwareTerritory } from "@/server/services/capacity-dispatch";
 import { recommendRecovery, type ExceptionKind } from "@/domains/recovery/recommend";
 
@@ -30,7 +31,7 @@ export async function planCapacity(f: FormData) {
     const actor = await requirePlatformRole(OPS);
     const r = await withService(actor, (q) => planCapacityAwareTerritory(q, str(f, "territory")));
     const carried = Object.entries(r.carried).map(([k, n]) => `${n} ${k.replaceAll("_", " ")}`).join(", ");
-    return `Capacity plan: ${r.created} route(s) for ${r.freeCouriers} free courier(s), ${r.offered} offered and held.${r.refused.length ? ` ${r.refused.length} refused (${r.refused.map((x) => x.reason).join("; ")}).` : ""}${carried ? ` Carried: ${carried}.` : ""}${r.escalations.length ? ` ${r.escalations.length} order(s) escalated.` : ""}`;
+    return `Capacity plan: ${r.created} route(s) for ${r.freeCouriers} free courier(s), ${r.offered} offered and held.${r.asked ? ` ${r.asked} courier(s) asked to take one more order.` : ""}${r.refused.length ? ` ${r.refused.length} refused (${r.refused.map((x) => x.reason).join("; ")}).` : ""}${carried ? ` Carried: ${carried}.` : ""}${r.escalations.length ? ` ${r.escalations.length} order(s) escalated.` : ""}`;
   });
 }
 
@@ -39,6 +40,22 @@ export async function dispatch(f: FormData) {
     const actor = await requirePlatformRole(OPS);
     const r = await withService(actor, (q) => dispatchRoute(q, str(f, "route"), 2));
     return describeDispatch(r);
+  });
+}
+
+/** B132: the courier cannot go on. Their parcels are offered to others at once; where nobody says yes, the worker keeps asking. */
+export async function rescue(f: FormData) {
+  return act(P, async () => {
+    const actor = await requirePlatformRole(OPS), address = str(f, "address"), zip = str(f, "zip");
+    let place: Record<string, unknown> | null = null;
+    if (address) {
+      const geocoder = geocoderFromEnv(), at = str(f, "lat") && str(f, "lng") ? { lat: Number(str(f, "lat")), lng: Number(str(f, "lng")) } : geocoder && await locateAddress(address, zip, geocoder);
+      if (!at) throw new Error("The meeting place could not be found in its ZIP code. Nothing was changed.");
+      place = { address, postal_code: zip, ...at };
+    }
+    const r = await asUser(async (q) => (await q<{ r: { new_route: string | null; held: number; sent_back: number; paid_cents: number } }>("select public.rescue_route($1, $2, $3) r", [str(f, "route"), str(f, "reason"), place && JSON.stringify(place)]))[0]!.r);
+    const n = r.new_route ? await withService(actor, (q) => offerRescue(q, r.new_route!)).catch(() => 0) : 0;
+    return `Route stopped. ${r.held} parcel(s) go to another courier${r.held ? ` (${n} asked)` : ""}, ${r.sent_back} order(s) wait to be planned again. The first courier is paid $${(r.paid_cents / 100).toFixed(2)}.`;
   });
 }
 
@@ -202,12 +219,11 @@ export async function customerRequest(f: FormData) {
     return "Request declined. The customer is told in the app.";
   });
 }
-/** B116: move a customer's request to a time that is still free; the price stays. */
+/** B116: move a customer's request to a time that is still free. */
 export async function moveRequest(f: FormData) {
   return act(P, async () => {
     const [s, e] = str(f, "free_time").split("/");
     if (!s || !e) throw new Error("Choose a free time.");
-    await asUser((q) => q("select public.move_order_time($1, $2, $3)", [str(f, "order"), chicagoLocalToIso(s), chicagoLocalToIso(e)]));
-    return "Moved. Press Confirm to book it.";
+    return moveAndConfirm(asUser, await requirePlatformRole(OPS), str(f, "order"), chicagoLocalToIso(s), chicagoLocalToIso(e), false);
   });
 }

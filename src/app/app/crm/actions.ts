@@ -83,6 +83,15 @@ export async function openMerchantAccount(f: FormData) {
   });
 }
 
+/** B133: a person decides. An approved merchant gets an account, its pickup place and a link for the owner. */
+export async function decideApplication(f: FormData) {
+  return act(P, async () => {
+    const yes = str(f, "decision") === "yes";
+    const r = (await asUser((q) => q<{ r: { invitation_token?: string } }>("select public.decide_application($1, $2, $3) r", [str(f, "id"), yes, str(f, "reason")])))[0]!.r;
+    return yes ? `Approved. Send the owner this one-time link, good for seven days: ${inviteLink(r.invitation_token!)}` : "Declined. Tell them yourself: no message goes out.";
+  });
+}
+
 /** B99: a new version of the merchant's agreed charges. Earlier versions and charges already assessed under them stay as they were. */
 export async function saveAgreement(f: FormData) {
   const org = str(f, "org");

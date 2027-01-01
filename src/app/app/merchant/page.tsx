@@ -7,13 +7,14 @@ import { Button, Card, Flash, PageHeader, StatusBadge, Table, usd, short, when, 
 import { toChicagoLocal } from "@/lib/time";
 import { TimeSelect, type FreeTime } from "../../_ui/times";
 import { channelsReady, type Features } from "@/server/connection-settings";
-import { askSupport, closeSupport, contractPause, correctOrder, createOrder, forgetLocation, importCsv, invite, memberControl, moveTime, newPin, pauseRecurring, payInvoice, recipientUpdates, recurringUpdates, requote, revokeInvite, saveRecurring, skipDate, stopTracking, trackingLink, transition } from "./actions";
+import { askSupport, closeSupport, contractPause, correctOrder, createOrder, forgetLocation, importCsv, invite, memberControl, moveTime, newPin, pauseRecurring, pickupReady, payInvoice, recipientUpdates, recurringUpdates, requote, revokeInvite, saveRecurring, skipDate, stopTracking, trackingLink, transition } from "./actions";
 
 const NEXT: Record<string, { to: string; label: string }[]> = {
   quoted: [{ to: "confirmed", label: "Confirm" }, { to: "cancelled", label: "Cancel" }],
   confirmed: [{ to: "ready_for_pickup", label: "Mark ready" }, { to: "cancelled", label: "Cancel" }],
   draft: [{ to: "cancelled", label: "Cancel" }],
 };
+const WAITING = ["confirmed", "ready_for_pickup", "planned", "offered", "assigned", "arrived_pickup"];
 const CORRECTABLE = ["draft", "quoted", "confirmed", "ready_for_pickup"];
 type Location = { id: string; label: string; address: string; postal_code: string; lat: string | null; lng: string | null; contact_name: string | null; contact_phone: string | null; instructions: string | null };
 type Editable = { id: string; version: number; status: string; pickup_address: string; pickup_postal_code: string; dropoff_address: string; dropoff_postal_code: string; recipient_name: string | null; recipient_phone: string | null;
@@ -62,11 +63,13 @@ export default async function Merchant({ searchParams }: { searchParams: Promise
       "select id::text, category, status, response, created_at from public.support_requests where requester_user_id = $1 order by created_at desc limit 10", [s.sub]);
     const on = (await q<{ f: Features }>("select public.features_on() f"))[0]!.f;
     const contact = edit && on.customer_updates ? (await q<{ email: string | null; sms: boolean }>("select email, sms from public.recipient_contacts where order_id = $1 and stopped_at is null", [edit.id]))[0] ?? null : null;
-    const times = canWrite && on.delivery_promise ? await q<FreeTime>("select starts_at, ends_at from public.free_delivery_times(12)") : [];
-    return { times, on, contact, locations, edit, skips, updates, support, org, orders, onboarding, feedback, schedules, invitations, members, invoices, isAdmin, pauses, canWrite, me: s.sub };
+    const ready = on.pickup_readiness ? await q<{ id: string; at: Date }>("select p.order_id::text id, p.ready_at at from public.pickup_readiness p join public.delivery_orders o on o.id = p.order_id where o.organization_id = $1 and o.status in ('confirmed','ready_for_pickup','planned','offered','assigned','arrived_pickup')", [org.organization_id]) : [];
+    const waits = (await q<{ pickups: number; typical_minutes: number; long_waits: number; repeated: boolean }>("select pickups, typical_minutes, long_waits, repeated from public.pickup_waits(30) where organization_id = $1", [org.organization_id]))[0] ?? null;
+    const times = canWrite && on.delivery_promise ? await q<FreeTime>("select * from public.delivery_time_options(12)") : [];
+    return { ready, waits, times, on, contact, locations, edit, skips, updates, support, org, orders, onboarding, feedback, schedules, invitations, members, invoices, isAdmin, pauses, canWrite, me: s.sub };
   });
   if (!data) return <PageHeader title="Deliveries" subtitle="You are not a member of a merchant organization." />;
-  const { times, on, contact, org, orders, onboarding, feedback, schedules, invitations, members, invoices, isAdmin, canWrite, pauses, locations, edit, skips, updates, support, me } = data;
+  const { ready, waits, times, on, contact, org, orders, onboarding, feedback, schedules, invitations, members, invoices, isAdmin, canWrite, pauses, locations, edit, skips, updates, support, me } = data;
   const from = locations.find((l) => l.id === sp.pickup), to = locations.find((l) => l.id === sp.dropoff);
   const use = (side: "pickup" | "dropoff", id: string) => `/app/merchant?${new URLSearchParams({ org: org.organization_id!, ...(from ? { pickup: from.id } : {}), ...(to ? { dropoff: to.id } : {}), [side]: id })}#new-delivery`;
   const a = "text-sm font-semibold text-signal underline-offset-4 hover:underline";
@@ -85,6 +88,9 @@ export default async function Merchant({ searchParams }: { searchParams: Promise
               {o.status === "draft" && <form action={requote}><input type="hidden" name="order" value={o.id} /><Button variant="ghost">Quote</Button></form>}
               {(NEXT[o.status] ?? []).map((n) => <form key={n.to} action={transition}><input type="hidden" name="order" value={o.id} /><input type="hidden" name="to" value={n.to} /><input type="hidden" name="reason" value={n.to === "cancelled" ? "merchant cancelled" : ""} /><Button variant={n.to === "cancelled" ? "danger" : "primary"}>{n.label}</Button></form>)}
               {o.status === "quoted" && times.length > 0 && <form action={moveTime} className="flex gap-1"><input type="hidden" name="order" value={o.id} /><TimeSelect times={times} label="Another delivery time" empty="another time…" required /><Button variant="ghost">Book this time</Button></form>}
+              {on.pickup_readiness && WAITING.includes(o.status) && <form action={pickupReady} className="flex flex-wrap items-center gap-1"><input type="hidden" name="order" value={o.id} />
+                <select name="minutes" aria-label="When it is ready" defaultValue="0" className="w-auto!"><option value="0">ready now</option>{[10, 20, 30, 45, 60, 90].map((n) => <option key={n} value={n}>ready in {n} min</option>)}</select><Button variant="ghost">Tell the courier</Button>
+                {ready.some((r) => r.id === o.id) && <span className="text-xs text-cloud/70">{ready.find((r) => r.id === o.id)!.at > new Date() ? `you said ${when(ready.find((r) => r.id === o.id)!.at)}` : "you said it is ready"}</span>}</form>}
               {["delivered", "settlement_pending", "settled"].includes(o.status) && <form action={transition} className="flex gap-1"><input type="hidden" name="order" value={o.id} /><input type="hidden" name="to" value="disputed" /><input name="reason" placeholder="dispute reason" required minLength={10} aria-label="Dispute reason" /><Button variant="ghost">Dispute</Button></form>}
               {!["draft", "quoted", "cancelled"].includes(o.status) && <form action={trackingLink}><input type="hidden" name="order" value={o.id} /><Button variant="ghost">Tracking link</Button></form>}
               {!["draft", "quoted", "cancelled"].includes(o.status) && <form action={stopTracking}><input type="hidden" name="order" value={o.id} /><Button variant="ghost">Turn link off</Button></form>}
@@ -98,6 +104,8 @@ export default async function Merchant({ searchParams }: { searchParams: Promise
             <ul className="space-y-2 text-sm">{updates.map((n, i) => <li key={i}>{n.subject ?? n.body}<div className="text-xs text-cloud/50">{when(n.created_at)}</div></li>)}</ul>
             {!updates.length && <p className="text-sm text-cloud/50">Nothing yet. Order progress and support replies appear here.</p>}
           </Card>
+          {waits && waits.long_waits > 0 && <Card title="Waiting at your door" label="recorded"><p className="text-sm">Couriers waited too long at {waits.long_waits} of {waits.pickups} pickups in the last 30 days. A typical wait is {waits.typical_minutes} minutes.</p>
+            {waits.repeated && <p className="mt-2 text-sm text-amber-200/90">This happens often, and it makes deliveries late.{on.pickup_readiness ? " If a parcel needs longer, say so on the order." : " Please mark an order ready only when it is packed."}</p>}</Card>}
           <Card title="Onboarding" label="recorded">
             <ul className="space-y-1 text-sm">{Object.entries(onboarding).map(([k, v]) => <li key={k} className="flex justify-between"><span className="text-cloud/70">{k.replaceAll("_", " ")}</span><Badge tone={v ? "good" : "muted"}>{v ? "done" : "pending"}</Badge></li>)}</ul>
           </Card>

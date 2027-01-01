@@ -1,5 +1,21 @@
 # Release notes
 
+## B126–B135 (break-even map, fuller routes, live times, rescues, sign-up, daily go/no-go; local/CI scope)
+
+Everything that changes how the business works today is **off** until an owner turns it on in Settings. Courier pay floors did not change. No real message, payment or order was used.
+
+- **Break-even map (B126):** 72 simulated settings (`docs/execution/BREAK-EVEN.md`, *Pilot simulator*). Five are on time (5% late or less) and cover the fixed costs: 2-hour times with 30 orders and 10 couriers, and 4-hour times with 30 or 60 orders and 8 or 10 couriers. Today's mix of times never does. Under the draft courier pay (D-047) no setting does. Couriers in those five earn $2.92 to $6.80 for each hour on shift, because most of the shift is waiting.
+- **One more order (B127):** a waiting order can join a route that a courier accepted and has not started. The courier sees the new pay, minutes and miles first. No answer in five minutes means no, and a no changes nothing.
+- **Prices by time (B128):** a wide time costs up to 10% less, a tight or nearly full one 10% more, shown before booking. The discount is limited to what one order can afford, so short trips get 2 to 3%.
+- **Live times (B129):** each scan moves the times after it. Recipients see when, and how many stops come first. Couriers can choose to share their location during a route: operations only, rounded to about 100 metres, newest spot only, deleted when the route ends.
+- **Plan and real days (B130):** *Weekly report* compares planned speed, time at the door and safety time with what happened. After 30 stops it suggests a value. Speed and door time only make a draft price list.
+- **Pickup readiness (B131):** a merchant says "ready in 20 minutes"; the plan, the courier and the recipient's time follow. Repeated long waits are shown to operations and the merchant.
+- **Rescue (B132, always available):** a courier who cannot go on presses one button. Parcels on board are offered to other couriers, who come to them and scan again; orders still at the shop go back to the list. The first courier is paid for what they did, at least the hourly minimum. A rescue may run at a loss.
+- **Merchant sign-up (B133):** `/apply` checks the area, shows sample prices and takes an application. A person approves it on *Merchant CRM* and sends the one-time link.
+- **Today (B134):** `/app/pilot` shows eight checks and keeps the owner's go or no-go. Limits (orders a day, waiting, late, critical alert) can pause new orders by themselves. A price already given stays valid during a pause.
+- **Proof (B135):** `npm run test:launch` adds a pilot week in one evening through the screens: a new shop, a late pickup, an order that joins a route, a breakdown and too many orders. Not proven: real couriers, real distances, phones' location in the background, real merchants' reaction to prices, a hosted project.
+- **Deployment:** one migration (`20270105000000`); apply it before this code runs. No new environment variables. The worker has two new steps (`pilot_sweep`, `rescue_offers`).
+
 ## B116–B125 (times we can keep, safer money, merchants' systems, courier hours; local/CI scope)
 
 Everything that changes how the business works today is **off** until an owner turns it on in Settings. Courier pay floors did not change. No real message, payment or merchant system was used.

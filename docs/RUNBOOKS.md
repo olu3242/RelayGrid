@@ -277,3 +277,14 @@ The founder works `/app/hq` → Interventions, ordered by severity, then deadlin
 - **`WEBHOOK_SIGNING_KEY` is changed:** every merchant's signing secret changes with it. Tell them first; they copy the new one from their page.
 - **A difference with the payment provider:** Finance → *Open provider findings*. *Record it* when the payment is ours and the event was lost; otherwise *Resolve* with what was checked. Never send a payout again by hand while a finding for it is open.
 - **Text replies:** give the text provider the address `/api/webhooks/twilio` for incoming messages.
+
+### 6.22 The pilot day: go or no-go, rescues, sign-up (B126–B135) {#pilot-day}
+
+- **Every morning:** *Today* → read the eight checks → *Go today* or *No-go*. Going against a "stop" needs a full sentence. A no-go pauses new orders; booked ones go on.
+- **New orders are paused and you did not do it:** *Today* names the limit. Limits open again after 15 minutes when everything is fine; *Go today* opens at once. Change the numbers in Settings → *Limits that pause new orders*. A pause set by you is never lifted by the limits.
+- **A courier cannot go on:** they press *I cannot finish this route*. If they cannot, Operations → the route → *Courier cannot go on*, with a meeting place. *Routes that were stopped* shows who was asked. Nobody says yes: call couriers, or collect the parcels yourself as a courier. Never mark them delivered or send them back to the shop without having them.
+- **A courier does not answer about one more order:** it ends after five minutes and the order is planned as usual.
+- **A merchant is often late:** Operations → *Long waits at pickup*. Talk to them before changing their times.
+- **A merchant applied:** *Merchant CRM* → *Applications*. Call first, write what you checked, *Approve*, and send the link yourself. It works for seven days.
+- **Suggestions from real days:** *Weekly report* → *Plan and real days*. Speed and door time make a draft; compare prices and courier pay in Settings before you put it in force.
+- **Before turning on *Prices by delivery time*:** turn on *Delivery times we can keep* first. Tell merchants: their prices change with the time they choose.

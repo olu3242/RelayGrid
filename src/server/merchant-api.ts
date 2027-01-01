@@ -49,7 +49,8 @@ const Order = z.strictObject({
   confirm_up_to_cents: z.int().min(1).max(1_000_000).optional(), ready: z.boolean().default(false),
 });
 export const Command = z.discriminatedUnion("action", [z.strictObject({ action: z.literal("confirm"), up_to_cents: z.int().min(1).max(1_000_000) }), z.strictObject({ action: z.literal("ready") }),
-  z.strictObject({ action: z.literal("cancel"), reason: z.string().trim().min(3).max(300) }), z.strictObject({ action: z.literal("move"), start: time, end: time })]);
+  z.strictObject({ action: z.literal("cancel"), reason: z.string().trim().min(3).max(300) }), z.strictObject({ action: z.literal("move"), start: time, end: time, price_change_percent: z.number().optional() }),
+  z.strictObject({ action: z.literal("pickup"), ready_in_minutes: z.int().min(0).max(240), note: z.string().trim().max(200).optional() })]);
 
 export async function readBody<T>(req: NextRequest, schema: z.ZodType<T>): Promise<T> {
   const text = await req.text();
@@ -122,8 +123,11 @@ export async function createFromApi(c: Caller, req: NextRequest) {
 export async function commandOrder(c: Caller, id: string, cmd: z.infer<typeof Command>) {
   const o = await viewOrder(c, id);
   if (cmd.action === "confirm") await confirm(c, o, cmd.up_to_cents);
-  else if (cmd.action === "move") await c.as((q) => q("select public.move_order_time($1, $2, $3)", [id, cmd.start, cmd.end]));
+  else if (cmd.action === "move") {
+    await c.as((q) => q("select public.move_order_time($1, $2, $3)", [id, cmd.start, cmd.end]));
+    if ((await viewOrder(c, id)).status === "draft") await quote(c, id);   // B128: the time changed the price; it is booked with "confirm", as before
+  } else if (cmd.action === "pickup") await c.as((q) => q("select public.set_pickup_ready($1, $2, $3)", [id, cmd.ready_in_minutes, cmd.note ?? null]));
   else await c.as((q) => q("select public.transition_order($1, $2, $3)", [id, cmd.action === "ready" ? "ready_for_pickup" : "cancelled", cmd.action === "cancel" ? cmd.reason : null]));
   return { body: { order: await viewOrder(c, id) } };
 }
-export const freeTimes = (c: Pick<Caller, "as">) => c.as((q) => q<{ start: Date; end: Date }>('select starts_at start, ends_at "end" from public.free_delivery_times(12)'));
+export const freeTimes = (c: Pick<Caller, "as">) => c.as((q) => q<{ start: Date; end: Date; price_change_percent: number }>('select starts_at start, ends_at "end", bps / 100.0::float8 price_change_percent from public.delivery_time_options(12)'));

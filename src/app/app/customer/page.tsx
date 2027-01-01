@@ -7,7 +7,7 @@ import { closeSupport, createCustomerOrder, customerTransition, deleteAddress, o
 export default async function Customer({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
   const d = await asUser(async (q, s) => ({
-    times: await q<FreeTime>("select starts_at, ends_at from public.free_delivery_times(12)"),
+    times: await q<FreeTime>("select * from public.delivery_time_options(12)"),
     orders: await q<{ id: string; status: string; quoted_price_cents: number | null; dropoff_address: string; created_at: Date }>(
       "select id::text, status, quoted_price_cents, dropoff_address, created_at from public.delivery_orders where customer_user_id = $1 order by created_at desc limit 30", [s.sub]),
     addresses: await q<{ id: string; label: string; address: string; postal_code: string; lat: string | null; lng: string | null }>("select id::text, label, address, postal_code, lat, lng from public.customer_addresses order by created_at"),

@@ -3,6 +3,7 @@ import { loadPolicies } from "@/server/services/operations";
 import { DEFAULT_SCENARIO, assessTargets, breakEven, simulate, sweep, type ScenarioConfig } from "@/domains/simulation/sim";
 import { Badge, Button, Card, Flash, PageHeader, Stat, Table, usd } from "../../_ui/ui";
 import { saveRun } from "./actions";
+import { BreakEvenMap } from "./break-even";
 
 type SP = Record<string, string | string[] | undefined>;
 const FIELDS: { k: keyof ScenarioConfig; label: string; step?: string }[] = [
@@ -83,6 +84,7 @@ export default async function Simulator({ searchParams }: { searchParams: Promis
           <Table head={["Merchants", "Deliveries/day", "Operating profit", "Founder income", "Courier net/h", "Unfulfilled"]} rows={grid.map((g) => [g.merchants, g.dailyDeliveries,
             <span key="p" className={g.monthlyOperatingProfitCents >= 0 ? "text-signal" : "text-rose-300"}>{usd(g.monthlyOperatingProfitCents)}</span>, usd(g.founderIncomeCents), usd(g.courierNetHourlyCents), `${Math.round(g.unfulfilledShare * 100)}%`])} />
         </Card>
+        <BreakEvenMap />
         <Card title="Saved scenarios" className="xl:col-span-3" label="simulated">
           <Table head={["Name", "Saved", "Operating profit", "Courier net/h", "Break-even/day"]} empty="No saved scenarios." rows={runs.map((x) => [x.name, x.created_at.toISOString().slice(0, 16).replace("T", " "), usd(x.summary.operatingProfitCents), usd(x.summary.courierNetHourlyCents), x.summary.breakEvenDaily ?? "—"])} />
         </Card>

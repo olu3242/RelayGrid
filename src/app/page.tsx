@@ -1,9 +1,11 @@
 import { Flash, Button } from "./_ui/ui";
 import { checkCoverage, submitInterest } from "./actions";
 import Link from "next/link";
+import { withAnon } from "@/server/db";
 
 export default async function Landing({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
+  const signup = (await withAnon((q) => q<{ o: boolean }>("select public.signup_open() o")).catch(() => []))[0]?.o ?? false;   // B133
   return (
     <main className="grid-bg min-h-dvh">
       <nav className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6">
@@ -21,7 +23,7 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
           <a href="#coverage" className="glow rounded-xl bg-signal px-5 py-3 font-semibold text-carbon">Check your ZIP</a>
-          <a href="#interest" className="rounded-xl border border-cloud/20 px-5 py-3 font-semibold">Join the merchant pilot</a>
+          <a href={signup ? "/apply" : "#interest"} className="rounded-xl border border-cloud/20 px-5 py-3 font-semibold">{signup ? "Apply as a merchant" : "Join the merchant pilot"}</a>
         </div>
       </section>
       <section className="mx-auto grid max-w-6xl gap-4 px-6 md:grid-cols-3">

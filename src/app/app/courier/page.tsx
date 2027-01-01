@@ -4,9 +4,10 @@ import { directionsLink, geocoderFromEnv } from "@/server/adapters/routing";
 import { CopyButton } from "../../_ui/share";
 import { Badge, Button, Card, Flash, PageHeader, Stat, StatusBadge, Table, usd, short, when } from "../../_ui/ui";
 import { OfflineSync } from "./offline-sync";
+import { CannotGoOn, ShareLocation } from "./live";
 import { timeWords } from "@/lib/time";
 import type { Features } from "@/server/connection-settings";
-import { addAvailability, advance, captureEvidence, clearAvailability, openProvider, releaseRoute, reportFailure, respondOffer, saveProfile, screening, shift, verifyPin } from "./actions";
+import { addAvailability, advance, answerAddition, captureEvidence, clearAvailability, openProvider, releaseRoute, reportFailure, respondOffer, saveProfile, screening, shift, verifyPin } from "./actions";
 
 const NEXT: Record<string, string> = { assigned: "arrived_pickup", arrived_pickup: "picked_up", picked_up: "in_transit", in_transit: "arrived_dropoff", arrived_dropoff: "delivered" };
 type Econ = { measures?: { binding?: string; est_net_per_engaged_hour_cents?: number; est_net_per_working_hour_incl_attributable_return_cents?: number };
@@ -26,14 +27,19 @@ export default async function Courier({ searchParams }: { searchParams: Promise<
     eligibility: (await q<{ e: string[] }>("select public.my_courier_eligibility() e"))[0]?.e ?? [],
     availability: await q<{ id: string; starts: Date; ends: Date }>("select id::text, lower(during) starts, upper(during) ends from public.courier_availability where courier_user_id = $1 and upper(during) > now() order by lower(during)", [s.sub]),
     offers: await q<{ id: string; route_id: string; disclosure: Disclosure; economics: Econ; expires_at: Date }>("select o.id::text, o.route_id::text, o.disclosure, b.economics, o.expires_at from public.route_offers o join public.my_offer_breakdowns() b on b.offer_id = o.id where o.courier_user_id = $1 and o.status = 'open' and o.expires_at > now() order by o.expires_at", [s.sub]),
-    stops: await q<{ route_id: string; seq: number; kind: string; order_id: string; address: string; planned_eta: Date; status: string; proof_policy: { photo?: boolean; pin?: boolean }; zip: string | null; contact: string | null; phone: string | null; instructions: string | null; recipient_note: string | null; package_count: number; reference: string | null }>(
-      `select s.route_id::text, s.seq, s.kind, s.order_id::text, s.address, s.planned_eta, o.status, o.proof_policy, o.package_count, o.merchant_reference reference,
+    additions: await q<{ id: string; old_pay_cents: number; new_pay_cents: number; added_minutes: number; added_miles: string; pickup: string; dropoff: string; expires_at: Date }>(
+      `select a.id::text, a.old_pay_cents, a.new_pay_cents, a.added_minutes, a.added_miles, n->'pickup'->>'address' pickup, n->'dropoff'->>'address' dropoff, a.expires_at from public.route_additions a, lateral public.addition_stops(a.id) n
+        where a.courier_user_id = $1 and a.status = 'open' and a.expires_at > now()`, [s.sub]),
+    handovers: await q<{ rescue_id: string; new_route_id: string; giving: boolean; other_name: string; other_phone: string | null; place: string; parcels: number; paid_cents: number | null; taken: boolean }>("select * from public.my_handovers()"),
+    sharing: (await q<{ r: string }>("select route_id::text r from public.courier_positions where courier_user_id = $1", [s.sub]))[0]?.r ?? null,
+    stops: await q<{ expected_at: Date | null; ready_at: Date | null; ready_note: string | null; running: boolean; route_id: string; seq: number; kind: string; order_id: string; address: string; planned_eta: Date; status: string; proof_policy: { photo?: boolean; pin?: boolean }; zip: string | null; contact: string | null; phone: string | null; instructions: string | null; recipient_note: string | null; package_count: number; reference: string | null }>(
+      `select s.expected_at, y.ready_at, y.note ready_note, r.status = 'in_progress' running, s.route_id::text, s.seq, s.kind, s.order_id::text, s.address, s.planned_eta, o.status, o.proof_policy, o.package_count, o.merchant_reference reference,
               case s.kind when 'pickup' then o.pickup_postal_code else o.dropoff_postal_code end zip,
               case s.kind when 'pickup' then o.pickup_contact_name else o.recipient_name end contact,
               case s.kind when 'pickup' then o.pickup_contact_phone else o.recipient_phone end phone,
               case s.kind when 'pickup' then o.pickup_instructions else o.dropoff_instructions end instructions,
               case s.kind when 'dropoff' then o.recipient_note end recipient_note
-         from public.route_stops s join public.routes r on r.id = s.route_id join public.delivery_orders o on o.id = s.order_id
+         from public.route_stops s join public.routes r on r.id = s.route_id join public.delivery_orders o on o.id = s.order_id and o.route_id = r.id left join public.pickup_readiness y on y.order_id = o.id and s.kind = 'pickup'
         where r.courier_user_id = $1 and r.status in ('assigned','in_progress') order by s.route_id, s.seq`, [s.sub]),
     payouts: await q<{ id: string; amount_cents: number; status: string; hold_reason: string | null; created_at: Date }>(
       "select id::text, amount_cents, status, hold_reason, created_at from public.payout_instructions where courier_user_id = $1 order by created_at desc limit 10", [s.sub]),
@@ -60,6 +66,15 @@ export default async function Courier({ searchParams }: { searchParams: Promise<
       <PageHeader title="Courier" subtitle="Every offer shows guaranteed pay, miles and time before you accept. Tips are always yours and never count toward minimum pay." />
       <Flash sp={sp} />
       <div className="grid gap-4 xl:grid-cols-3">
+        {d.additions.map((x) => <Card key={x.id} title="One more order for your route?" className="xl:col-span-3" label="recorded">
+          <p className="text-sm"><span className="font-display text-3xl font-semibold text-signal">{usd(x.new_pay_cents)}</span> for the whole route, {usd(x.new_pay_cents - x.old_pay_cents)} more than now</p>
+          <p className="mt-2 text-sm text-cloud/80">About {x.added_minutes} more minutes and {Number(x.added_miles) < 0.05 ? "no extra miles" : `${Number(x.added_miles).toFixed(1)} more miles`}. From {x.pickup} to {x.dropoff}.</p>
+          <div className="mt-4 flex flex-wrap gap-2"><form action={answerAddition}>{hidden("id", x.id)}{hidden("answer", "yes")}<Button>Yes, add it</Button></form>
+            <form action={answerAddition}>{hidden("id", x.id)}{hidden("answer", "no")}<Button variant="ghost">No, keep my route</Button></form></div>
+          <p className="mt-2 text-xs text-cloud/60">Answer by {when(x.expires_at)}. No answer means no. Saying no never counts against you.</p></Card>)}
+        {d.handovers.map((h) => <Card key={h.rescue_id} title={h.giving ? "Hand over your parcels" : "Collect parcels from another courier"} className="xl:col-span-3" label="recorded">
+          <p className="text-sm">{h.parcels} parcel(s) at <b>{h.place}</b>. {h.giving && !h.taken ? "We are asking other couriers now. Keep the parcels with you." : <>{h.giving ? "They go to" : "You meet"} {h.other_name}{h.other_phone && <>, <a className="text-signal underline underline-offset-4" href={`tel:${h.other_phone.replace(/[^+\d]/g, "")}`}>{h.other_phone}</a></>}.</>}</p>
+          <p className="mt-2 text-sm text-cloud/75">{h.giving ? <>You are paid {usd(h.paid_cents ?? 0)} for this route. When the other courier has scanned every parcel, you are done.</> : "Scan every parcel when you take it. From then on it is yours."}</p>{!h.giving && <div className="mt-3"><CopyButton text={h.place} label="Copy place" /></div>}</Card>)}
         <Card title="Eligibility" label="recorded">
           {d.eligibility.length === 0 ? <Badge tone="good">eligible for offers</Badge> : <ul className="space-y-1 text-sm text-amber-200/80">{d.eligibility.map((e) => <li key={e}>• {e}</li>)}</ul>}
           {p && <p className="mt-3 text-xs text-cloud/50">Documents {p.document_status} · insurance {p.insurance_status} · source {p.verification_source}{p.verification_source === "synthetic" ? " (local demo only — never counts on hosted)" : ""}</p>}
@@ -137,7 +152,8 @@ export default async function Courier({ searchParams }: { searchParams: Promise<
           {routeIds.map((rid) => (
             <div key={rid} className="mb-4">
               <div className="mb-2 flex items-center justify-between text-sm"><span>Route {short(rid)}</span>
-                <form action={releaseRoute} className="flex gap-1">{hidden("route", rid)}<input name="reason" placeholder="why release?" required /><Button variant="danger">Release route</Button></form></div>
+                {d.stops.find((s) => s.route_id === rid)!.running ? null : <form action={releaseRoute} className="flex gap-1">{hidden("route", rid)}<input name="reason" placeholder="why release?" required /><Button variant="danger">Release route</Button></form>}</div>
+              {d.stops.find((s) => s.route_id === rid)!.running && <div className="mb-3 grid gap-3 lg:grid-cols-2">{d.on.live_progress && <ShareLocation route={rid} shared={d.sharing === rid} />}<CannotGoOn route={rid} /></div>}
               <Table head={["#", "Stop", "Address", "ETA", "Order", "Next step", "Evidence"]} rows={d.stops.filter((s) => s.route_id === rid).map((s) => [
                 s.seq, s.kind, <div key="a" className="min-w-56 space-y-1">
                   <div>{s.address}{s.zip && !s.address.includes(s.zip) ? `, ${s.zip}` : ""}</div>
@@ -146,7 +162,8 @@ export default async function Courier({ searchParams }: { searchParams: Promise<
                   {s.recipient_note && <div className="text-xs text-amber-200/90">Recipient says: {s.recipient_note}</div>}
                   <div className="flex gap-2"><CopyButton text={[s.address, s.zip].filter(Boolean).join(", ")} label="Copy address" />
                     {directionsLink(s.address, s.zip) && <a className="rounded-lg border border-cloud/20 px-2 py-1 text-xs font-semibold hover:bg-cloud/10" href={directionsLink(s.address, s.zip)!} target="_blank" rel="noreferrer">Directions</a>}</div>
-                </div>, when(s.planned_eta), <StatusBadge key="st" s={s.status} />,
+                  {s.ready_at && ["assigned", "arrived_pickup"].includes(s.status) && <div className="text-xs text-amber-200/90">{s.ready_at > new Date() ? `Ready at ${when(s.ready_at)}` : "The shop says it is ready"}{s.ready_note ? `: ${s.ready_note}` : ""}</div>}
+                </div>, <span key="eta">{when(d.on.live_progress && s.expected_at ? s.expected_at : s.planned_eta)}{d.on.live_progress && s.expected_at && <span className="block text-xs text-cloud/60">planned {when(s.planned_eta)}</span>}</span>, <StatusBadge key="st" s={s.status} />,
                 NEXT[s.status] && ((s.kind === "pickup" && ["assigned", "arrived_pickup"].includes(s.status)) || (s.kind === "dropoff" && ["picked_up", "in_transit", "arrived_dropoff"].includes(s.status)))
                   ? <form key="n" action={advance}>{hidden("order", s.order_id)}{hidden("to", NEXT[s.status]!)}<Button>{NEXT[s.status]!.replaceAll("_", " ")}</Button></form> : null,
                 <div key="e" className="flex min-w-72 flex-col gap-1">
