@@ -2,7 +2,7 @@ import { asUser } from "@/server/auth";
 import { Button, Card, Flash, PageHeader, StatusBadge, Table, usd, when } from "../../_ui/ui";
 import { UUID } from "@/domains/orders/search";
 import { EVIDENCE, nextEvidence, TERMS } from "@/domains/commercial/evidence";
-import { openMerchantAccount, recordEvidence, saveAgreement, addProspect, advance, closeTask, qualify, recordLegacyEvidence } from "./actions";
+import { decideApplication, openMerchantAccount, recordEvidence, saveAgreement, addProspect, advance, closeTask, qualify, recordLegacyEvidence } from "./actions";
 import { PIPELINE_STAGES } from "@/domains/commercial/pipeline";
 
 const STAGES = ["lead", "contacted", "qualified", "pilot_offered", "onboarding", "won", "lost"];
@@ -14,6 +14,8 @@ export default async function CRM({ searchParams }: { searchParams: Promise<Reco
   const d = await asUser(async (q) => ({
     open: pid ? (await q<{ id: string; business_name: string; contact_email: string | null; validation_stage: string; validation_evidence: Record<string, Record<string, unknown>>; org: string | null; act: { gates: Record<string, boolean>; eligible: boolean; first_delivery_completed: boolean } }>(
       `select id::text, business_name, contact_email, validation_stage, validation_evidence, converted_organization_id::text org, public.merchant_activation_eligibility(id) act from public.merchant_prospects where id = $1`, [pid]))[0] ?? null : null,
+    applications: await q<{ id: string; prospect: string; business: string; contact: string | null; email: string; phone: string | null; address: string; zip: string; category: string | null; daily: number | null; at: Date }>(
+      "select a.id::text, m.id::text prospect, m.business_name business, m.contact_name contact, m.contact_email email, m.contact_phone phone, a.pickup_address address, a.postal_code zip, m.category, m.est_daily_orders daily, a.created_at at from public.merchant_applications a join public.merchant_prospects m on m.id = a.prospect_id where a.status = 'waiting' order by a.created_at limit 20"),
     totals: (await q<{ s: Record<string, number> & { targets: Record<string, number> } }>("select public.commercial_validation_summary() s"))[0]!.s,
     agreements: await q<{ id: string; name: string; version: number | null; terms: Record<string, number> | null; notes: string | null; since: Date | null }>(
       "select o.id::text, o.name, a.version, a.terms, a.notes, a.effective_from since from public.organizations o left join public.merchant_agreements a on a.organization_id = o.id and a.status = 'active' where o.kind = 'merchant' order by o.name limit 200"),
@@ -34,6 +36,12 @@ export default async function CRM({ searchParams }: { searchParams: Promise<Reco
       <PageHeader title="Merchant CRM" subtitle="Founder-led pipeline. Outreach is personal; any automated follow-ups are drafts for review only — nothing is sent." />
       <Flash sp={sp} />
       <div className="grid gap-4 xl:grid-cols-3">
+        {d.applications.length > 0 && <Card title="Applications" className="xl:col-span-3" label="recorded">
+          <ul className="divide-y divide-cloud/10">{d.applications.map((x) => <li key={x.id} className="grid gap-3 py-4 first:pt-0 last:pb-0 lg:grid-cols-2 lg:items-end"><div className="min-w-0 text-sm"><p className="font-semibold">{x.business}</p>
+            <p className="break-words text-cloud/75">{[x.contact, x.email, x.phone].filter(Boolean).join(", ")}</p><p className="break-words text-cloud/75">Pickup at {x.address}, {x.zip}. {x.category ?? "No category"}, about {x.daily ?? "?"} a day.</p><p className="text-xs text-cloud/60">Applied {when(x.at)}</p></div>
+            <form action={decideApplication} className="flex flex-wrap items-end gap-2"><input type="hidden" name="id" value={x.id} /><label className="min-w-48! flex-1">What you checked, or why not<input name="reason" required minLength={5} maxLength={300} aria-label={`What you checked at ${x.business}`} /></label>
+              <Button name="decision" value="yes">Approve</Button><Button name="decision" value="no" variant="danger">Decline</Button></form></li>)}</ul>
+          <p className="mt-3 text-xs text-cloud/60">Call them first. Approving opens their account and gives you a one-time link to send; no message goes out by itself.</p></Card>}
         <Card title="Pipeline" className="xl:col-span-3" label="recorded">
           <div className="grid grid-cols-2 gap-2 md:grid-cols-7">{pipeline.map((p) => (
             <div key={p.s} className="rounded-xl border border-cloud/10 p-3"><div className="text-xs uppercase text-cloud/50">{p.s.replace("_", " ")}</div><div className="font-display text-2xl">{p.n}</div><div className="text-[11px] text-cloud/45">{p.daily} est. orders/day (stated, unverified)</div></div>

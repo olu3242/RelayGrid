@@ -10,6 +10,8 @@ import { storeEvidence } from "@/server/services/evidence";
 import { chicagoLocalToIso } from "@/lib/time";
 import { dbErrorMessage, withService } from "@/server/db";
 import { withFlash } from "@/lib/flash";
+import { hit } from "@/server/rate-limit";
+import { offerRescue } from "@/server/services/rescue";
 import type { Features } from "@/server/connection-settings";
 import { startPayoutSetup, startTestScreening } from "@/server/services/connections";
 import { env } from "@/server/env";
@@ -116,6 +118,38 @@ export async function reportFailure(f: FormData) {
     return "Failure reported; operations has an exception to work.";
   });
 }
+
+/** B127: one more order for a route that has not started. Saying no changes nothing. */
+export async function answerAddition(f: FormData) {
+  return act(P, async () => {
+    const s = await asUser(async (q) => (await q<{ s: string }>("select public.answer_route_addition($1, $2) s", [str(f, "id"), str(f, "answer") === "yes"]))[0]!.s);
+    if (s === "accepted") return "Added. Your route and your pay are updated.";
+    if (s === "declined") return "Declined. Your route and your pay stay the same.";
+    throw new Error("This request is no longer open. Your route and your pay stay the same.");
+  });
+}
+
+/** B132: the courier cannot go on; the parcels on board are offered to other couriers, who come to them. */
+export async function cannotGoOn(f: FormData) {
+  return act(P, async () => {
+    const { r, sub } = await asUser(async (q, s) => ({ sub: s.sub, r: (await q<{ r: { new_route: string | null; held: number; paid_cents: number } }>("select public.rescue_route($1, $2, $3) r", [str(f, "route"), str(f, "reason"),
+      str(f, "lat") && str(f, "lng") ? JSON.stringify({ lat: num(f, "lat"), lng: num(f, "lng") }) : null]))[0]!.r }));
+    if (r.new_route) await withService(sub, (q) => offerRescue(q, r.new_route!)).catch(() => 0);   // the worker asks again
+    return `Your route is stopped. You are paid $${(r.paid_cents / 100).toFixed(2)} for what you did.${r.held ? " Keep the parcels with you: another courier comes to take them." : ""}`;
+  });
+}
+
+/** B129: called by the page while the courier shares. Nothing is stored but the newest position, and that only until the route ends. */
+export async function sharePosition(route: string, lat: number, lng: number): Promise<{ ok: boolean }> {
+  try {
+    if (![lat, lng].every(Number.isFinite)) return { ok: false };
+    const sub = await asUser(async (_q, s) => s.sub);                    // the limit has its own transaction: one connection at a time
+    if (!(await hit("courier_sync_user", sub)).allowed) return { ok: false };
+    await asUser((q) => q("select public.share_position($1, $2, $3)", [route, lat, lng]));
+    return { ok: true };
+  } catch { return { ok: false }; }
+}
+export async function stopSharing(): Promise<void> { await asUser((q) => q("select public.stop_sharing()")); }
 
 export async function releaseRoute(f: FormData) {
   return act(P, async () => { await asUser((q) => q("select public.courier_release_route($1, $2)", [str(f, "route"), str(f, "reason")])); return "Route released back to operations."; });

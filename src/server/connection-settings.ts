@@ -17,10 +17,16 @@ export const SWITCHES = {
   merchant_api: { name: "Merchants’ own systems", says: "Merchant owners can make a key with which their shop or till sends orders here." },
   merchant_webhooks: { name: "Delivery updates to merchants’ systems", says: "Sends each status change, signed, to the address a merchant gave." },
   weekly_report: { name: "Weekly report by email", says: "Emails the week’s numbers to the on-call contact every Monday. The report page works without this." },
+  route_additions: { name: "One more order on an accepted route", says: "Before a new route is made, a courier who has not started yet is asked to take a nearby order too, for more pay. The courier may say no; the route and its pay then stay as they were." },
+  time_pricing: { name: "Prices by delivery time", says: "A wide time costs less, a tight or nearly full one more. Merchants see it before they book. Needs “Delivery times we can keep”. The percentages are below." },
+  live_progress: { name: "Live arrival times", says: "Every scan moves the arrival times after it, and recipients see when and how many stops come first. Couriers can choose to share their location during a route; recipients and merchants never see it." },
+  pickup_readiness: { name: "Is the parcel ready?", says: "Merchants can say that a pickup is ready or will be late. The courier, the plan and the arrival times follow." },
+  merchant_signup: { name: "Merchant sign-up", says: "Opens the page where a business applies. Nothing happens until you approve it on the merchants page." },
+  intake_limits: { name: "Limits that pause new orders", says: "Pauses new orders by itself when a limit below is passed, and opens them again when it is fine. Booked orders go on." },
 } as const;
 export type SwitchKey = keyof typeof SWITCHES;
 
-export type Features = Record<"customer_updates" | "card_payments_test" | "screening_test" | "payouts_test" | "delivery_promise" | "merchant_api" | "merchant_webhooks", boolean>;
+export type Features = Record<"customer_updates" | "card_payments_test" | "screening_test" | "payouts_test" | "delivery_promise" | "merchant_api" | "merchant_webhooks" | "time_pricing" | "live_progress" | "pickup_readiness", boolean>;
 export const channelsReady = (env: Env = process.env) => ({ email: messagingMissing(env, "email")?.length === 0, sms: messagingMissing(env, "sms")?.length === 0 });
 
 export function switchMissing(key: SwitchKey, env: Env = process.env): string[] {

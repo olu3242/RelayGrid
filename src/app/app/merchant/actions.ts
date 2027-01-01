@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { redirect } from "next/navigation";
 import { act, str, num } from "@/server/action";
 import { asUser } from "@/server/auth";
-import { confirmAtSeenPrice, locateAndQuote } from "@/server/services/locate";
+import { confirmAtSeenPrice, locateAndQuote, moveAndConfirm } from "@/server/services/locate";
 import { inviteLink, trackingUrl } from "@/server/invite";
 import { validateOrderCsv } from "@/domains/orders/csv";
 import { log } from "@/server/log";
@@ -100,13 +100,21 @@ export async function transition(f: FormData) {
   });
 }
 
-/** B116: the price does not depend on the time, so the quote stays. */
+/** B116/B128: another time; where the time changes the price, the new price is shown before anything is booked. */
 export async function moveTime(f: FormData) {
   return act(P, async () => {
     const t = freeTime(f);
     if (!t) throw new Error("Choose a free time.");
-    await asUser((q) => q("select public.move_order_time($1, $2, $3)", [str(f, "order"), t.start, t.end]));
-    return confirmAtSeenPrice(asUser, await asUser(async (_q, s) => s.sub), str(f, "order"));
+    return moveAndConfirm(asUser, await asUser(async (_q, s) => s.sub), str(f, "order"), t.start, t.end);
+  });
+}
+
+/** B131: ready now, or in so many minutes. */
+export async function pickupReady(f: FormData) {
+  return act(P, async () => {
+    const min = num(f, "minutes") ?? 0;
+    await asUser((q) => q("select public.set_pickup_ready($1, $2, $3)", [str(f, "order"), min, str(f, "note") || null]));
+    return min ? `Thank you. The courier sees that it is ready in ${min} minutes.` : "Thank you. The courier sees that it is ready.";
   });
 }
 

@@ -10,10 +10,18 @@ export const courierHours = (shifts: Span[], a: Date, b: Date) =>
   shifts.reduce((h, s) => h + Math.max(0, Math.min(s.end.getTime(), b.getTime()) - Math.max(s.start.getTime(), a.getTime())), 0) / 3_600_000;
 
 export function promiseFits(booked: Span[], shifts: Span[], perHour: number, want: Span): boolean {
-  const from = [want.start, ...booked.map((x) => x.start).filter((t) => t < want.start)];
-  const to = [want.end, ...booked.map((x) => x.end).filter((t) => t > want.end)];
-  return from.every((a) => to.every((b) =>
-    booked.filter((x) => x.start >= a && x.end <= b).length + 1 <= perHour * courierHours(shifts, a, b)));
+  const a0 = want.start.getTime(), b0 = want.end.getTime();
+  const from = new Set([a0, ...booked.map((x) => x.start.getTime()).filter((t) => t < a0)]);
+  const to = [...new Set([b0, ...booked.map((x) => x.end.getTime()).filter((t) => t > b0)])].sort((x, y) => x - y);
+  for (const a of from) {
+    const ends = booked.filter((x) => x.start.getTime() >= a).map((x) => x.end.getTime()).sort((x, y) => x - y);
+    let n = 0;
+    for (const b of to) {
+      while (n < ends.length && ends[n]! <= b) n++;
+      if (n + 1 > perHour * courierHours(shifts, new Date(a), new Date(b))) return false;
+    }
+  }
+  return true;
 }
 
 /** The first of the offered times that fits; null = none of them. */

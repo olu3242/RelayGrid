@@ -59,8 +59,8 @@ Content-Type: application/json
             <li>Sending the same Idempotency-Key again never makes a second order.</li>
             <li>The answer holds the order, its price and status, and <code>warnings</code> with the reason when a step was not possible.</li>
             <li><code>GET /api/v1/orders/ID</code> shows one order, <code>GET /api/v1/orders?reference=1042</code> finds it.</li>
-            <li><code>POST /api/v1/orders/ID</code> with <code>{`{"action":"confirm","up_to_cents":1800}`}</code>, <code>ready</code>, <code>cancel</code> or <code>move</code> changes it.</li>
-            <li><code>GET /api/v1/times</code> lists delivery times that are still free.</li>
+            <li><code>POST /api/v1/orders/ID</code> with <code>{`{"action":"confirm","up_to_cents":1800}`}</code>, <code>ready</code>, <code>cancel</code>, <code>move</code> or <code>{`{"action":"pickup","ready_in_minutes":20}`}</code> changes it.</li>
+            <li><code>GET /api/v1/times</code> lists delivery times that are still free, and what each does to the price. A wide time is “up to” that much cheaper.</li>
             <li>Updates carry <code>RelayGrid-Signature: t=TIME,v1=CODE</code>. The code is HMAC-SHA256 of <code>TIME.BODY</code> with your signing secret.</li>
           </ul>
         </Card>

@@ -1,3 +1,4 @@
+import { keepOfferingRescues } from "./services/rescue";
 import { closePool, withService, type Q } from "./db";
 import { env } from "./env";
 import { withCorrelation } from "./context";
@@ -239,6 +240,12 @@ export async function tick(workerId: string, opts: { evaluate?: boolean } = {}) 
   await step("expire_dispatch_holds", "hold expiry failed", () => withService(null, (q) => q("select public.expire_dispatch_holds()")));
   const replan = await step("capacity_replan", "capacity replan failed", () => drainReplan(workerId));
   if (replan) log.info("capacity replan", { worker: workerId, ...replan });
+  // B127/B129/B134: questions nobody answered, positions nobody needs, and the limits that pause new orders
+  const pilot = await step("pilot_sweep", "pilot sweep failed", () => withService(null, (q) => q<{ r: { expired: number; positions_deleted: number; intake: string | null } }>("select public.pilot_sweep() r")).then((x) => x[0]!.r));
+  if (pilot?.intake) log.warn("new orders " + pilot.intake, { worker: workerId });
+  // B132: parcels of a courier who stopped are offered until somebody collects them
+  const rescues = await step("rescue_offers", "offering rescues failed", () => keepOfferingRescues());
+  if (rescues && rescues.waiting > 0) log.info("rescues offered", { worker: workerId, ...rescues });
   // B67 timer: recurring schedules generate the next local day(s); idempotent per schedule and date, so every tick is safe
   await step("generate_due_recurring_orders", "recurring generation failed", () => withService(null, (q) => q("select public.generate_due_recurring_orders()")));
   // B87: price those drafts, so the merchant only has to confirm. Address lookups run between transactions.

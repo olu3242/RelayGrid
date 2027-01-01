@@ -23,6 +23,7 @@ const SHARED_APP_PAGES = ["/app", "/app/account", "/app/disabled", "/app/join", 
 const PUBLIC: Record<string, string> = {
   "/": "marketing page; the pilot-interest form writes nothing without consent",
   "/signin": "sign-in",
+  "/apply": "merchant application (B133); closed while its switch is off, one rate limit per visitor, a person decides",
   "/auth/signup": "sign-up; never discloses whether an account exists",
   "/join/[code]": "remembers an invitation code in a cookie; joining needs a session and the invited email",
   "/auth/mfa": "MFA challenge for the signed-in session",
@@ -63,7 +64,7 @@ describe("B38 route-guard coverage", () => {
   });
 
   it("every /app workspace page is owned by a persona route or is an explicit shared page", () => {
-    const orphans = pages.filter((p) => p.route.startsWith("/app"))
+    const orphans = pages.filter((p) => p.route === "/app" || p.route.startsWith("/app/"))
       .filter((p) => !SHARED_APP_PAGES.includes(p.route) && !GUARDED_ROUTES.some((g) => p.route === g || p.route.startsWith(`${g}/`)));
     expect(orphans.map((o) => o.route)).toEqual([]);
   });

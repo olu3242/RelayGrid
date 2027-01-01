@@ -18,6 +18,8 @@ export interface QuoteInput {
   /** Orders expected to share this route (density); 1 = standalone. */
   batchSize?: number;
   distanceSource: DistanceSource;
+  /** B128: what the chosen delivery time does to the price, decided by the database (time_price). */
+  time?: { label: string; bps: number };
 }
 
 export interface Line { code: string; label: string; cents: Cents }
@@ -92,6 +94,19 @@ export function quoteOrder(input: QuoteInput, pricing: Policy<MerchantPricingPar
   const reposition = r2((input.expectedRepositioningMiles ?? 2) / batch);
   const stops = 2 + input.extraStops;
 
+  const totalMiles = r2(loaded + reposition);
+  const minutes = routeMinutes(loaded, reposition, stops, wait, p);
+  const vcost = input.vehicleCostCentsPerMile ?? c.default_vehicle_cost_cents_per_mile;
+  const formula = courierFormulaPay(totalMiles, minutes, input.extraStops, c);
+  // B74: conservative return bound (dropoff->base <= dropoff->pickup + pickup->base), shared across the batch like repositioning
+  const retMiles = c.min_est_net_working_hourly_cents === undefined ? 0
+    : r2(attributableReturnMiles(loaded + (input.expectedRepositioningMiles ?? 2), c) / batch);
+  const retMinutes = Math.ceil((retMiles / p.avg_speed_mph) * 60);
+  const floor = courierFloorPay(totalMiles, minutes, vcost, c, { miles: retMiles, minutes: retMinutes });
+  const pay = Math.max(formula, floor);
+  const courier: Line[] = [{ code: "formula", label: "Compensation formula", cents: formula }];
+  if (floor > formula) courier.push({ code: "floor_topup", label: "Courier floor top-up", cents: floor - formula });
+
   const price: Line[] = [
     { code: "base", label: "Base delivery", cents: p.base_cents },
     { code: "distance", label: `Distance (${loaded} mi)`, cents: roundCents(p.per_loaded_mile_cents * loaded) },
@@ -110,23 +125,18 @@ export function quoteOrder(input: QuoteInput, pricing: Policy<MerchantPricingPar
     price.push({ code: "scheduled", label: "Scheduled-window discount", cents: d });
     subtotal += d;
   }
+  // B128: the time. A surcharge applies in full; a discount only as far as the order, sent out alone, still earns the minimum.
+  if (input.time && input.time.bps !== 0) {
+    const bare = subtotal, full = applyBps(bare, 10000 + input.time.bps) - bare;
+    const earns = (price: Cents) => price >= p.minimum_price_cents && price - pay - variableCosts(price, p).total >= minContribution(price, c);
+    let change = full;
+    while (change < 0 && !earns(bare + change)) change = Math.min(0, change + 5);
+    if (change !== 0) { price.push({ code: "time", label: input.time.label, cents: change }); subtotal += change; }
+  }
   if (subtotal < p.minimum_price_cents) {
     price.push({ code: "minimum", label: "Minimum charge adjustment", cents: p.minimum_price_cents - subtotal });
     subtotal = p.minimum_price_cents;
   }
-
-  const totalMiles = r2(loaded + reposition);
-  const minutes = routeMinutes(loaded, reposition, stops, wait, p);
-  const vcost = input.vehicleCostCentsPerMile ?? c.default_vehicle_cost_cents_per_mile;
-  const formula = courierFormulaPay(totalMiles, minutes, input.extraStops, c);
-  // B74: conservative return bound (dropoff->base <= dropoff->pickup + pickup->base), shared across the batch like repositioning
-  const retMiles = c.min_est_net_working_hourly_cents === undefined ? 0
-    : r2(attributableReturnMiles(loaded + (input.expectedRepositioningMiles ?? 2), c) / batch);
-  const retMinutes = Math.ceil((retMiles / p.avg_speed_mph) * 60);
-  const floor = courierFloorPay(totalMiles, minutes, vcost, c, { miles: retMiles, minutes: retMinutes });
-  const pay = Math.max(formula, floor);
-  const courier: Line[] = [{ code: "formula", label: "Compensation formula", cents: formula }];
-  if (floor > formula) courier.push({ code: "floor_topup", label: "Courier floor top-up", cents: floor - formula });
 
   const variable = variableCosts(subtotal, p);
   const contribution = subtotal - pay - variable.total;

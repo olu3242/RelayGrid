@@ -4,6 +4,7 @@ import { CAPACITY_DEFAULT, DENSITY_DEFAULT, ON_TIME_DEFAULT, planCapacityAware, 
 import type { RoutePlan } from "@/domains/routing/optimizer";
 import type { Q } from "../db";
 import { routingFromEnv, type RoutingProvider } from "../adapters/routing";
+import { askForAdditions } from "./route-additions";
 import { ensureRoutingConfidence, loadPolicies, rankRoute, recordRouteQuality, type RouteEconomicDecision } from "./operations";
 
 /**
@@ -12,11 +13,12 @@ import { ensureRoutingConfidence, loadPolicies, rankRoute, recordRouteQuality, t
  * pure engine against predicted courier free time and position; persist each route (create_route_plan), hold its courier
  * (hold_courier_for_route, race-safe), then offer it to that courier only, through the unchanged eligibility ranking, pay
  * floors and economics gate. A route that fails any of these is cancelled, so its orders are replanned, never stranded.
- * Existing-route insertion is engine-level only: the database has no command to add stops to a planned route yet (PARTIAL).
+ * B127: with its switch on, a waiting order is first offered to a courier whose accepted route has not started (route-additions.ts).
  */
 export interface CapacityRunResult {
   released: number; created: number; offered: number; refused: { route: string; reason: string; remediation: OfferRemediationStep[] }[];
   carried: Record<string, number>; escalations: { orderId: string; reason: string; ageMinutes: number }[]; freeCouriers: number;
+  asked: number;                                                  // B127: orders a courier is asked to add to an accepted route
   needsPerson: { orders: number; reason: string }[];               // B110: viable, but outside the automatic limits
 }
 
@@ -32,15 +34,19 @@ export async function planCapacityAwareTerritory(q: Q, territoryId: string, now 
   for (const r of stale) await q("select public.cancel_route_plan($1, 'released for capacity-aware replanning')", [r.id]);
 
   const rows = await q<{ id: string; organization_id: string; pickup_lat: string; pickup_lng: string; dropoff_lat: string; dropoff_lng: string; window_start: Date | null;
-    window_end: Date | null; package_count: number; weight_grams: number | null; quoted_price_cents: number; created_at: Date; late: boolean }>(
+    window_end: Date | null; package_count: number; weight_grams: number | null; quoted_price_cents: number; created_at: Date; ready_at: Date | null; late: boolean }>(
     `select id, organization_id, pickup_lat, pickup_lng, dropoff_lat, dropoff_lng, window_start, window_end, package_count, weight_grams,
-            coalesce(quoted_price_cents, 0) quoted_price_cents, created_at,
+            coalesce(quoted_price_cents, 0) quoted_price_cents, created_at, (select y.ready_at from public.pickup_readiness y where y.order_id = delivery_orders.id) ready_at,
             exists (select 1 from public.late_risks l where l.order_id = delivery_orders.id and l.cleared_at is null) late
        from public.delivery_orders where status = 'ready_for_pickup' and territory_id = $1 and route_id is null
+        and not exists (select 1 from public.route_additions a where a.order_id = delivery_orders.id and a.status = 'open')
         and pickup_lat is not null and dropoff_lat is not null order by id`, [territoryId]);
-  const orders: PendingOrder[] = rows.map((r) => ({ id: r.id, merchantId: r.organization_id, pickup: { lat: Number(r.pickup_lat), lng: Number(r.pickup_lng) },
+  let orders: PendingOrder[] = rows.map((r) => ({ id: r.id, merchantId: r.organization_id, pickup: { lat: Number(r.pickup_lat), lng: Number(r.pickup_lng) },
     dropoff: { lat: Number(r.dropoff_lat), lng: Number(r.dropoff_lng) }, windowStart: r.window_start, windowEnd: r.window_end, packages: r.package_count,
-    weightGrams: r.weight_grams ?? 1000, revenueCents: r.quoted_price_cents, readyAt: now, createdAt: r.created_at, late: r.late }));
+    weightGrams: r.weight_grams ?? 1000, revenueCents: r.quoted_price_cents, readyAt: r.ready_at && r.ready_at > now ? r.ready_at : now, createdAt: r.created_at, late: r.late }));
+  const blocked = async (pay: number) => (opts.automatic ? (await q<{ b: string | null }>("select public.auto_dispatch_check($1) b", [pay]))[0]!.b : null);
+  const asked = await askForAdditions(q, territoryId, orders, now, travel, p, c, blocked);
+  orders = orders.filter((o) => !asked.some((a) => a.order === o.id));
   const states = await q<{ user_id: string; lat: string; lng: string; free_at: Date; shift_end: Date; capacity_parcels: number; max_weight_grams: number; held: boolean }>(
     "select user_id::text, lat, lng, free_at, shift_end, capacity_parcels, max_weight_grams, held from public.dispatch_courier_states()");
   const couriers: CourierState[] = states.map((s) => ({ id: s.user_id, at: { lat: Number(s.lat), lng: Number(s.lng) }, freeAt: s.free_at, shiftEnd: s.shift_end,
@@ -67,8 +73,7 @@ export async function planCapacityAwareTerritory(q: Q, territoryId: string, now 
   const plan = planCapacityAware(orders, couriers, [], { ...CAPACITY_DEFAULT, now, ...(on.dense ? { density: DENSITY_DEFAULT } : {}), ...(on.late ? { onTime: { ...ON_TIME_DEFAULT, riskMinutes: on.risk } } : {}) }, travel, (rp, k, atRisk) => economics(rp, k, atRisk).ok);
 
   const routing = opts.routing ?? routingFromEnv(process.env, p.detour_factor_bps);
-  const result: CapacityRunResult = { released: stale.length, created: 0, offered: 0, refused: [], carried: {}, escalations: plan.escalations, freeCouriers: plan.freeCouriers, needsPerson: [] };
-  const blocked = async (pay: number) => (opts.automatic ? (await q<{ b: string | null }>("select public.auto_dispatch_check($1) b", [pay]))[0]!.b : null);
+  const result: CapacityRunResult = { released: stale.length, created: 0, offered: 0, refused: [], carried: {}, escalations: plan.escalations, freeCouriers: plan.freeCouriers, asked: asked.length, needsPerson: [] };
   for (const x of plan.carried) result.carried[x.reason] = (result.carried[x.reason] ?? 0) + 1;
   for (const r of plan.routes) {
     const k = couriers.find((x) => x.id === r.courierId)!;

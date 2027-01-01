@@ -1,6 +1,6 @@
 # Resume point
 
-**Latest:** PRs #1–#14 are merged into `main` (B01–B115). B116–B125 (delivery times, late control, safer payouts, merchants' systems, courier hours, weekly report) are summarised in `docs/RELEASE-NOTES.md`. Everything below the staging section is history.
+**Latest:** PRs #1–#15 are merged into `main` (B01–B125). B126–B135 (break-even map, one more order, prices by time, live times, plan and real days, pickup readiness, rescues, merchant sign-up, daily go/no-go) are summarised in `docs/RELEASE-NOTES.md`. Everything below the staging section is history.
 
 ## Hosted staging: parked on 2027-01-01 (founder's decision)
 

@@ -46,6 +46,7 @@ const localTime = (h: number) => new Date(Date.now() + h * 3600e3).toLocaleStrin
 
 test.describe.configure({ mode: "serial" });
 let hq: Page, merchant: Page, courier: Page, stranger: Page, worker: ChildProcess | undefined;
+const crew: Page[] = [];                                                                                // couriers who stay signed in for the later days
 test.afterAll(() => { worker?.kill("SIGTERM"); });
 
 /** Invited by HQ, saves a profile from a street address, sets hours, is reviewed and activated: every step on a screen. */
@@ -376,7 +377,7 @@ test("that evening: the system suggests, a person decides, and a declined route 
     await report(null);
     await hq.goto("/app/health"); await expect(jobs).toContainText(/All \d+ jobs are working/);
   } finally { await db.end(); }
-  await second.context().close();
+  crew.push(second);                                                                     // keeps an accepted route that has not started
 });
 
 test("the connected day: updates, automatic dispatch, card payment, screening and payout, each turned on by the owner", async ({ browser }) => {
@@ -568,7 +569,110 @@ test("two busy days: too few couriers, times that can be kept, a shop that sends
   // a key that is turned off stops at once
   await merchant.goto("/app/connect"); await expect(merchant.getByRole("region", { name: "Table: Latest updates" })).toContainText("delivered"); await merchant.getByRole("button", { name: "Turn off Web shop" }).click(); await expect(flash(merchant)).toContainText("Key turned off");
   expect((await hq.request.get("/api/v1/orders", { headers: { authorization: `Bearer ${key}` } })).status()).toBe(401);
-  await third.context().close();
+  crew.push(third);
+});
+
+test("a pilot week in one evening: a new shop signs up, a pickup is late, an order joins a route, a courier breaks down, and too many orders arrive", async ({ browser }) => {
+  test.setTimeout(240_000);
+  const until = (what: () => Promise<void>, timeout = 75_000) => expect(what).toPass({ timeout });
+  const shot = async (p: Page, name: string) => { if (process.env.LAUNCH_SHOTS) await p.screenshot({ path: `${process.env.LAUNCH_SHOTS}/${name}.png`, fullPage: true }); };
+  const settings = async (name: string, on = true) => { await hq.goto("/app/settings"); await hq.getByLabel(`Reason for ${name}`).fill("pilot week rehearsal"); await hq.getByRole("button", { name: `Turn ${on ? "on" : "off"} ${name}` }).click(); await expect(flash(hq)).toContainText(on ? "turned on" : "turned off"); };
+  const PROMISE = "Delivery times we can keep";
+  await hq.goto("/app/settings"); if (await hq.getByRole("button", { name: `Turn on ${PROMISE}` }).count()) await settings(PROMISE);
+
+  // a shop finds us, checks its area, sees prices and applies; until the owner opens it, the page does not exist for visitors
+  const visitor = await (await browser.newContext()).newPage();
+  await visitor.goto("/apply"); await expect(visitor).toHaveURL(/\/(?:#interest)?$/); await expect(visitor.getByRole("link", { name: "Apply as a merchant" })).toHaveCount(0);
+  for (const s of ["One more order on an accepted route", "Prices by delivery time", "Live arrival times", "Is the parcel ready?", "Merchant sign-up", "Limits that pause new orders"]) await settings(s);
+  await shot(hq, "settings-pilot");
+  await visitor.goto("/"); await visitor.getByRole("link", { name: "Apply as a merchant" }).click();
+  await visitor.getByLabel("ZIP code of your shop").fill("78299"); await visitor.getByRole("button", { name: "Check" }).click(); await expect(visitor.getByText("We do not collect in 78299 yet")).toBeVisible();
+  await visitor.getByLabel("ZIP code of your shop").fill("78205"); await visitor.getByRole("button", { name: "Check" }).click(); await expect(visitor.getByRole("table", { name: "Sample prices" })).toContainText(/10 miles\s*\$\d+\.\d\d/);
+  await usable(visitor, "apply-phone"); await shot(visitor, "apply");
+  await visitor.getByLabel("Business name").fill("Plaza Flowers"); await visitor.getByLabel(/^Pickup address/).fill("300 Alamo Plaza"); await visitor.getByLabel("Your name").fill("Flor Vega"); await visitor.getByLabel("Phone").fill("+1 210 555 0171");
+  await visitor.getByLabel("Email").fill("flor@plaza.test"); await visitor.getByLabel(/^You may contact me/).check(); await visitor.getByRole("button", { name: "Apply", exact: true }).click(); await expect(flash(visitor)).toContainText("We have your application"); await visitor.context().close();
+  await hq.goto("/app/crm"); await usable(hq, "applications-phone"); await shot(hq, "applications");
+  await hq.getByLabel("What you checked at Plaza Flowers").fill("called them, permit seen"); await section(hq, "Applications").getByRole("button", { name: "Approve" }).click(); await expect(flash(hq)).toContainText("Approved");
+  const flowers = await person(browser, "flor@plaza.test", await linkIn(hq)); await join(flowers); await expect(flowers.getByRole("heading", { level: 1 })).toHaveText("Plaza Flowers");
+
+  // the morning: the owner looks at the day and decides
+  const fay = await onboardCourier(browser, "fay@couriers.test", "Fay Lopez"), tomorrow = localTime(24).slice(0, 10);
+  await fay.getByLabel("Start", { exact: true }).fill(`${tomorrow}T08:00`); await fay.getByLabel("End", { exact: true }).fill(`${tomorrow}T20:00`); await fay.getByRole("button", { name: "Add window" }).click(); await expect(flash(fay)).toContainText("Availability added");
+  await hq.goto("/app/pilot"); await expect(section(hq, "Checks").getByRole("listitem")).toHaveCount(8); await hq.getByLabel("Note").fill("rehearsal: no backup operator today, the founder is here all day"); await hq.getByRole("button", { name: "Go today" }).click();
+  await expect(flash(hq)).toContainText("Today is a go"); await usable(hq, "pilot-phone"); await shot(hq, "pilot");
+
+  // a wide time costs less than a tight one, and the shop sees that before it books
+  const book = async (page: Page, ref: string, from: [string, string], time?: RegExp) => {
+    await page.goto("/app/merchant"); const f = page.locator("form", { has: page.getByRole("button", { name: "Create & quote" }) });
+    await f.getByLabel("Reference").fill(ref); await f.getByLabel("Pickup address").fill(from[0]); await f.getByLabel("Pickup ZIP").fill(from[1]); await f.getByLabel("Drop-off address").fill("6000 Broadway"); await f.getByLabel("Drop-off ZIP").fill("78209");
+    await f.getByLabel("Recipient", { exact: true }).fill("Rosa M"); await f.getByLabel("Recipient phone").fill("+1 210 555 0142");
+    if (time) { const s = f.getByLabel("Delivery time"); await s.selectOption({ label: (await s.locator("option").allTextContents()).find((x) => time.test(x))! }); }
+    await f.getByRole("button", { name: "Create & quote" }).click(); await expect(flash(page)).toContainText(/quoted at \$/); return Number(/quoted at \$(\d+\.\d\d)/.exec((await flash(page).textContent())!)![1]);
+  };
+  const row = (page: Page, ref: string) => page.locator("tr", { hasText: ref }), SHOP: [string, string] = ["1100 S Alamo St", "78210"];
+  await merchant.goto("/app/merchant"); await usable(merchant, "time-prices-phone");
+  const wide = await book(merchant, "W-1", SHOP, /up to 10% less/), plain = await book(merchant, "W-2", SHOP, /[AP]M$/); expect(wide).toBeLessThan(plain);
+  await settings(PROMISE, false);                                                                     // the rest happens now, without promised times
+
+  // late merchant: the shop says it needs 25 more minutes, and the plan follows
+  const release = async (page: Page, ref: string) => { await row(page, ref).getByRole("button", { name: "Confirm" }).click(); await expect(flash(page)).toContainText("confirmed"); await row(page, ref).getByRole("button", { name: "Mark ready" }).click(); await expect(flash(page)).toContainText("ready for pickup"); };
+  for (const ref of ["W-3", "W-4"]) {                                                                  // one short trip alone would not pay for itself
+    await book(merchant, ref, SHOP); await release(merchant, ref);
+    await row(merchant, ref).getByLabel("When it is ready").selectOption({ label: "ready in 30 min" }); await row(merchant, ref).getByRole("button", { name: "Tell the courier" }).click(); await expect(row(merchant, ref)).toContainText("you said");
+  }
+  const plan = async (says: RegExp) => { await hq.goto("/app/ops"); await hq.getByRole("button", { name: "Plan for free couriers" }).first().click(); await expect(flash(hq)).toContainText("Capacity plan"); return says.test((await flash(hq).textContent())!); };
+  // whoever has an accepted route that has not started is asked first; a no costs nothing and the order goes on to the next
+  const saysNo = async () => { for (const c of crew) { await c.goto("/app/courier"); const no = c.getByRole("button", { name: "No, keep my route" }); if (await no.count()) { await no.click(); await expect(flash(c)).toContainText("Your route and your pay stay the same"); } } };
+  const planUntil = async (done: () => Promise<boolean>) => { for (let i = 0; i < 5; i++) { if (await done()) return; await saysNo(); } throw new Error(`not planned: ${await flash(hq).textContent()}`); };
+  await planUntil(() => plan(/[1-9] offered and held/));
+  const offered = async (to: Page[]) => { let got = to[0]!; await until(async () => { for (const c of to) { await c.goto("/app/courier"); if (await c.getByRole("button", { name: "Accept" }).count()) { got = c; return; } } throw new Error("no offer yet"); }); return got; };
+  let driver = await offered([courier, fay, ...crew]);
+  await driver.getByRole("button", { name: "Accept" }).first().click(); await expect(flash(driver)).toContainText("Route accepted"); await expect(section(driver, "Active route")).toContainText("Ready at");
+
+  // the new shop's first order fits that route: the courier is asked first, sees the pay, and says yes
+  await book(flowers, "P-1", ["300 Alamo Plaza", "78205"]); await release(flowers, "P-1"); const ask = section(driver, "One more order for your route?");
+  await planUntil(async () => { await plan(/./); await driver.goto("/app/courier"); return (await ask.count()) > 0; }); await expect(ask).toContainText(/\$\d+\.\d\d for the whole route, \$\d+\.\d\d more than now/); await usable(driver, "one-more-phone");
+  await ask.getByRole("button", { name: "Yes, add it" }).click(); await expect(flash(driver)).toContainText("Your route and your pay are updated"); await expect(section(driver, "Active route")).toContainText("P-1");
+
+  // the first parcel is on board; the recipient sees when it comes, and the courier's location stays with operations
+  const active = section(driver, "Active route"), stop = (ref: string) => active.getByRole("row").filter({ hasText: ref });
+  const mark = async (ref: string, name: string) => { await stop(ref).getByRole("button", { name, exact: true }).first().click(); await expect(flash(driver)).toContainText("Marked"); };
+  await mark("P-1", "arrived pickup"); await stop("P-1").getByPlaceholder("scan / reference").first().fill("P-1"); await stop("P-1").getByRole("button", { name: "Scan" }).first().click(); await expect(flash(driver)).toContainText("pickup scan recorded");
+  await mark("P-1", "picked up"); await mark("P-1", "in transit");
+  await driver.context().grantPermissions(["geolocation"]); await driver.context().setGeolocation({ latitude: 29.4301, longitude: -98.4899 });
+  await driver.getByRole("button", { name: "Share my location" }).click(); await expect(driver.getByText("Shared with operations")).toBeVisible(); await usable(driver, "route-live-phone"); await shot(driver, "route-live");
+  await mark("W-3", "arrived pickup"); await expect(driver.getByRole("button", { name: "Stop sharing my location", pressed: true })).toBeVisible();      // a scan does not end it
+  await flowers.goto("/app/merchant"); await row(flowers, "P-1").getByRole("button", { name: /tracking/i }).click(); const track = /\/track\/[0-9a-f]{48}/.exec((await flash(flowers).textContent())!)![0];
+  const recipient = await (await browser.newContext()).newPage(); await recipient.goto(track); await expect(recipient.getByText(/Arriving around/)).toContainText("1 stop before you"); expect(await recipient.content()).not.toContain("29.430"); await usable(recipient, "arriving-phone");
+
+  // flat tyre: the parcel on board goes to the other courier, the one still at the shop goes back to the list
+  await driver.getByText("I cannot finish this route").click(); await driver.getByLabel("What happened").fill("flat tyre"); await driver.getByRole("button", { name: "Use where I am now" }).click(); await expect(driver.getByText("We have your place.")).toBeVisible();
+  await driver.getByRole("button", { name: "Stop my route" }).click(); await expect(flash(driver)).toContainText(/You are paid \$\d+\.\d\d for what you did. Keep the parcels with you/); await expect(section(driver, "Hand over your parcels")).toBeVisible(); await usable(driver, "handover-phone");
+  await recipient.reload(); await expect(recipient.getByText("Your parcel is changing to another courier")).toBeVisible();
+  await hq.goto("/app/ops"); await expect(section(hq, "Routes that were stopped")).toContainText("flat tyre"); await expect(section(hq, "Routes that were stopped")).toContainText(/Cora Diaz|Fay Lopez|Dee Park|Eli Ruiz/); await usable(hq, "rescue-phone"); await shot(hq, "ops-rescue");
+  const give = driver; driver = await offered([courier, fay, ...crew].filter((c) => c !== give));
+  await driver.getByRole("button", { name: "Accept" }).first().click(); await expect(flash(driver)).toContainText("Route accepted"); await expect(section(driver, "Collect parcels from another courier")).toContainText("You meet"); await usable(driver, "collect-phone");
+  const mine = section(driver, "Active route"), step = async (name: string) => { await mine.getByRole("button", { name, exact: true }).first().click(); await expect(flash(driver)).toContainText("Marked"); };
+  await step("arrived pickup"); await mine.getByPlaceholder("scan / reference").first().fill("P-1"); await mine.getByRole("button", { name: "Scan" }).first().click(); await expect(flash(driver)).toContainText("pickup scan recorded");
+  for (const s of ["picked up", "in transit", "arrived dropoff"]) await step(s);
+  const photo = mine.locator("form", { has: driver.getByRole("button", { name: "Photo", exact: true }) }).first();
+  await photo.locator('input[type="file"]').setInputFiles({ name: "door.png", mimeType: "image/png", buffer: PNG }); await photo.getByRole("button", { name: "Photo", exact: true }).click(); await expect(flash(driver)).toContainText("delivery photo recorded"); await step("delivered");
+  await give.goto("/app/courier"); await expect(give.getByRole("heading", { name: "Hand over your parcels" })).toHaveCount(0);
+  await flowers.goto("/app/merchant"); await expect(row(flowers, "P-1")).toContainText("delivered"); await merchant.goto("/app/merchant"); await expect(row(merchant, "W-3")).toContainText("ready for pickup"); await recipient.context().close();
+
+  // too many orders: the limit pauses new ones by itself, says why, and the owner opens again with a reason
+  await book(flowers, "P-2", ["300 Alamo Plaza", "78205"]); await release(flowers, "P-2");
+  await hq.goto("/app/settings"); const limits = section(hq, "Limits that pause new orders"); await limits.getByLabel("Waiting for a courier, at most").fill("1"); await limits.getByLabel("Reason for the order limits").fill("small team tonight"); await limits.getByRole("button", { name: "Save order limits" }).click(); await expect(flash(hq)).toContainText("Limits saved");
+  await until(async () => { await hq.goto("/app/pilot"); await expect(hq.getByText(/New orders are paused/)).toBeVisible({ timeout: 1000 }); }); await shot(hq, "pilot-paused");
+  await expect(book(flowers, "P-3", ["300 Alamo Plaza", "78205"])).rejects.toThrow(); await expect(problem(flowers)).toContainText("new orders are paused");
+  await hq.goto("/app/settings"); await limits.getByLabel("Waiting for a courier, at most").fill("20"); await limits.getByLabel("Reason for the order limits").fill("a third courier came"); await limits.getByRole("button", { name: "Save order limits" }).click(); await expect(flash(hq)).toContainText("Limits saved");
+  await hq.goto("/app/pilot"); await hq.getByLabel("Note").fill("a third courier came in, both shops know the times"); await hq.getByRole("button", { name: "Go today" }).click(); await expect(flash(hq)).toContainText("Today is a go"); await expect(hq.getByText(/New orders are paused/)).toHaveCount(0);
+  await book(flowers, "P-3", ["300 Alamo Plaza", "78205"]); await release(flowers, "P-3");
+
+  // afterwards: what the real day says about the plan, and where the simulation says it can work
+  await hq.goto("/app/week"); await expect(section(hq, /^Plan and real days/)).toContainText("Needs 30 stops"); await usable(hq, "learn-phone"); await shot(hq, "learn");
+  await hq.goto("/app/simulator"); await expect(section(hq, "Where it can work")).toContainText("settings are on time"); await usable(hq, "break-even-phone"); await shot(hq, "break-even");
+  await fay.context().close(); await flowers.context().close(); for (const c of crew) await c.context().close();
 });
 
 test("day three: a prospect becomes a merchant, orders are found with their proof, and access is managed", async ({ browser }) => {

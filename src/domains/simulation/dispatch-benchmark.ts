@@ -22,6 +22,7 @@ export interface BenchmarkConfig extends DensityExperimentConfig {
   density?: DensityConfig;                          // B109 (capacity engine only)
   onTime?: OnTimeConfig;                            // B117 (capacity engine only)
   promisePerHour?: number;                          // B116: book only times that fit, at this many deliveries per courier hour
+  windowMinutes?: number;                           // B126: length of every scheduled time (120 when left out); immediate orders keep 75 minutes
 }
 export const BENCHMARK_DEFAULT: BenchmarkConfig = {
   ...DENSITY_EXPERIMENT_DEFAULT, ordersPerDay: 60, couriers: 4,
@@ -54,6 +55,7 @@ export function runEngine(engine: "wave" | "capacity", cfg: BenchmarkConfig = BE
   const pricing = cfg.pricing ?? PILOT_PRICING, comp = cfg.compensation ?? PILOT_COMPENSATION, p = pricing.params, c = comp.params;
   const travel = new ApproximateTravel(p.detour_factor_bps, p.avg_speed_mph);
   const demand = generateDemand(cfg);
+  if (cfg.windowMinutes) for (const o of demand.orders) if (!o.immediate) o.windowEnd = new Date(o.windowStart!.getTime() + cfg.windowMinutes * 60000);
   const dayStartUtc = (d: number) => Date.UTC(2027, 0, 4 + d) + CST * 60000;      // local midnight in UTC ms
   const at = (d: number, localMin: number) => new Date(dayStartUtc(d) + localMin * 60000);
   const orders: SimOrder[] = demand.orders.map((o) => {

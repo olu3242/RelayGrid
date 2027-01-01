@@ -103,6 +103,19 @@ export async function promiseRate(f: FormData) {
   return act(P, async () => { await asUser((q) => q("select public.set_promise($1, $2)", [num(f, "per_hour"), str(f, "reason")])); return "Saved. New bookings use it at once."; });
 }
 
+/** B128: percent on the screen, basis points in the database. */
+export async function timePrices(f: FormData) {
+  return act(P, async () => {
+    const pct = (k: string) => Math.round((num(f, k) ?? 0) * 100);
+    await asUser((q) => q("select public.set_time_prices($1, $2)", [JSON.stringify({ wide_off_bps: pct("wide"), tight_add_bps: pct("tight"), busy_add_bps: pct("busy"), busy_from_pct: num(f, "from") }), str(f, "reason")]));
+    return "Saved. New quotes use it at once; quotes already given stay.";
+  });
+}
+
+export async function intakeLimits(f: FormData) {
+  return act(P, async () => { await asUser((q) => q("select public.set_intake_limits($1, $2)", [JSON.stringify({ max_orders_per_day: num(f, "orders"), max_waiting: num(f, "waiting"), max_late: num(f, "late") }), str(f, "reason")])); return "Limits saved."; });
+}
+
 export async function alertContact(f: FormData) {
   return act(P, async () => { await asUser((q) => q("select public.set_alert_contact($1, $2)", [str(f, "email"), str(f, "phone")])); return "On-call contact saved."; });
 }
