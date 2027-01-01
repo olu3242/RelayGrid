@@ -1,6 +1,6 @@
 {
   "generated_by": "scripts/inventory/traceability.ts",
-  "commands": 223,
+  "commands": 228,
   "rows": [
     {
       "command": "accept_invitation",
@@ -462,6 +462,25 @@
       ],
       "classification": "VERIFIED_LOCAL",
       "dependency": "BLK-001 hosted storage",
+      "ui_gap": false
+    },
+    {
+      "command": "begin_agent_execution",
+      "grant": "service_role",
+      "surface": "server only (service)",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b103_b105_runtime_workflow_flow.sql",
+        "INT wave-j-runtime-flow.test.ts"
+      ],
+      "test_kinds": [
+        "INT",
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
       "ui_gap": false
     },
     {
@@ -1587,9 +1606,11 @@
         "offer.expired"
       ],
       "tests": [
-        "SQL 99_b71_command_coverage.sql"
+        "SQL 99_b71_command_coverage.sql",
+        "INT wave-j-runtime-flow.test.ts"
       ],
       "test_kinds": [
+        "INT",
         "SQL"
       ],
       "classification": "VERIFIED_LOCAL",
@@ -1684,6 +1705,23 @@
       "subscribers": [],
       "tests": [
         "SQL 99_b96_b102_order_history_access.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "finish_agent_execution",
+      "grant": "service_role",
+      "surface": "server only (service)",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b103_b105_runtime_workflow_flow.sql"
       ],
       "test_kinds": [
         "SQL"
@@ -2974,6 +3012,23 @@
       "ui_gap": false
     },
     {
+      "command": "record_worker_timers",
+      "grant": "service_role",
+      "surface": "server only (worker)",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b103_b105_runtime_workflow_flow.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
       "command": "recover_failed_order",
       "grant": "authenticated, service_role",
       "surface": "operations",
@@ -3069,7 +3124,8 @@
         "INT wave-f-agent-subscriptions.test.ts",
         "INT wave-f-workflows.test.ts",
         "INT wave-h-capacity-dispatch.test.ts",
-        "INT wave-h-routing-confidence.test.ts"
+        "INT wave-h-routing-confidence.test.ts",
+        "INT wave-j-runtime-flow.test.ts"
       ],
       "test_kinds": [
         "INT",
@@ -3132,6 +3188,23 @@
       "subscribers": [],
       "tests": [
         "SQL 99_b86_b95_daily_operations.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
+      "command": "replay_workflow_signals",
+      "grant": "service_role",
+      "surface": "server only (worker)",
+      "entry": [],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b103_b105_runtime_workflow_flow.sql"
       ],
       "test_kinds": [
         "SQL"
@@ -3363,9 +3436,11 @@
       "emits": [],
       "subscribers": [],
       "tests": [
-        "SQL 99_b68_interventions.sql"
+        "SQL 99_b68_interventions.sql",
+        "INT wave-j-runtime-flow.test.ts"
       ],
       "test_kinds": [
+        "INT",
         "SQL"
       ],
       "classification": "VERIFIED_LOCAL",
@@ -3548,9 +3623,10 @@
     {
       "command": "review_agent_run",
       "grant": "authenticated, service_role",
-      "surface": "HQ/ops",
+      "surface": "HQ/ops, operations",
       "entry": [
-        "/app/agents/actions.ts"
+        "/app/agents/actions.ts",
+        "/app/ops/actions.ts"
       ],
       "emits": [],
       "subscribers": [],
@@ -3559,7 +3635,8 @@
         "SQL 99_b79_agent_outcomes.sql",
         "INT wave-c.test.ts",
         "INT wave-f-workflows.test.ts",
-        "INT wave-h-agent-improvement.test.ts"
+        "INT wave-h-agent-improvement.test.ts",
+        "INT wave-j-runtime-flow.test.ts"
       ],
       "test_kinds": [
         "INT",
@@ -3728,6 +3805,25 @@
       "ui_gap": false
     },
     {
+      "command": "runtime_incidents",
+      "grant": "authenticated, service_role",
+      "surface": "HQ/ops",
+      "entry": [
+        "/app/health/page.tsx"
+      ],
+      "emits": [],
+      "subscribers": [],
+      "tests": [
+        "SQL 99_b103_b105_runtime_workflow_flow.sql"
+      ],
+      "test_kinds": [
+        "SQL"
+      ],
+      "classification": "VERIFIED_LOCAL",
+      "dependency": "—",
+      "ui_gap": false
+    },
+    {
       "command": "runtime_status",
       "grant": "authenticated, service_role",
       "surface": "HQ/ops",
@@ -3876,7 +3972,8 @@
         "SQL 60_b13_b20_platform.sql",
         "INT golden.test.ts",
         "INT wave-c.test.ts",
-        "INT wave-f-agent-subscriptions.test.ts"
+        "INT wave-f-agent-subscriptions.test.ts",
+        "INT wave-j-runtime-flow.test.ts"
       ],
       "test_kinds": [
         "INT",

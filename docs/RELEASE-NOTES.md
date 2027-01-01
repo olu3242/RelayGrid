@@ -1,5 +1,15 @@
 # Release notes
 
+## B103–B105 (runtime, workflow tracking, acting on suggestions; local/CI scope)
+
+- **Order of updates (B103):** a customer's updates arrive in the order things happened, also when one of them has to be retried. They could arrive shuffled before.
+- **Failures are visible (B103):** a background job that keeps failing, and any time the worker was down, now open an item for operations and show on the Health page. A locked table can no longer freeze the worker.
+- **Tracking (B104):** a fault in workflow tracking no longer stops a delivery; the missing steps are filled in afterwards. Workflows already under way finish on the version they started with.
+- **Suggestions (B105):** Operations shows what the system suggests (plan waiting orders, offer a declined route to the next courier). One press carries it out as that person, with the usual checks. Money and prices stay manual.
+- **Proof:** `npm run test:launch` adds an evening where the only courier declines, a second one joins and the same suggestion reaches them. Not proven: a hosted project.
+- **Limits:** alerts are seen only in the app; nobody is emailed or texted.
+- **Deployment:** one additive migration (`20270102000000`), no new variables. Apply it before this code runs.
+
 ## B96–B102 (order history, merchant sign-up, access and policy; local/CI scope)
 
 - **Proof (B96):** every order has a page with its history and the photos taken at pickup, at the door and on failed attempts. Until now photos were stored but no screen could open them. Businesses, operations and people who sent a package themselves see their own; each opening is authorized and logged.

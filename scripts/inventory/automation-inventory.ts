@@ -43,6 +43,8 @@ const TIMER_PURPOSE: Record<string, string> = {
   processBatch: "Claim up to 20 due outbox events (lease, skip-locked) and run their subscribers",
   runScheduledProviderReconciliation: "Daily provider pull reconciliation after 06:00 Chicago (missing, duplicate, delayed, mismatched), retry then dead letter",
   processErasureTasks: "Finish approved erasures: identity-provider account and evidence bytes, re-checking holds; backoff, dead letter to a privacy intervention",
+  record_worker_timers: "B103: records which background jobs worked or failed in this tick, so a failing one raises an intervention",
+  replay_workflow_signals: "B104: replays workflow tracking that failed, in order per record",
   expire_offers: "Expire route offers past their deadline (emits offer.expired → RELAY)",
   generate_due_recurring_orders: "Generate the next local day's recurring orders as drafts (idempotent per schedule and date)",
   pipeline_sweep: "Advance time-based merchant pipeline stages (AT_RISK, INACTIVE, activation)",

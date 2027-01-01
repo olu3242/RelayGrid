@@ -14,6 +14,10 @@ type Runtime = { lease_seconds: number; depth: Record<string, number>; oldest_pe
   retrying: { id: number; topic: string; attempts: number; max_attempts: number; next_attempt_at: string; last_error: string | null; next_action: string }[];
   recovery: { at: string; kind: string; outbox_id: number; topic: string | null; worker: string | null; epoch: number; detail: string | null }[] };
 
+type Incidents = { jobs: number; timers: { timer: string; since: string; failures: number; last_error: string | null }[]; outages: { started_at: string; ended_at: string }[];
+  tracking: { signals: number; records: number; last_error: string | null } };
+const span = (a: string, b: string) => { const m = Math.max(1, Math.round((Date.parse(b) - Date.parse(a)) / 60000)); return m < 60 ? `${m} min` : `${(m / 60).toFixed(1)} h`; };
+
 type Retention = { enabled: boolean; policy_recorded: boolean; candidates: number; legal_holds: number; as_of: string };
 
 export default async function Health({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -27,6 +31,7 @@ export default async function Health({ searchParams }: { searchParams: Promise<R
     runs: await q<{ id: string; as_of: string; dry_run: boolean; worker_id: string; started_at: string; finished_at: string | null; candidates: number | null; purged: number | null; failed: number | null }>(
       "select id::text, as_of::text, dry_run, worker_id, started_at, finished_at, candidates, purged, failed from public.evidence_retention_runs order by started_at desc limit 8"),
     dead: await q<{ id: string; topic: string; attempts: number; last_error: string | null }>("select id::text, topic, attempts, last_error from public.list_dead_letters(20)"),
+    inc: (await q<{ r: Incidents }>("select public.runtime_incidents() r"))[0]!.r,
     rt: (await q<{ r: Runtime }>("select public.runtime_status() r"))[0]!.r,
   }));
   const { h } = d, tone = (n: number) => (n > 0 ? "warn" : "good") as "warn" | "good";
@@ -57,6 +62,12 @@ export default async function Health({ searchParams }: { searchParams: Promise<R
             <Badge key="s" tone={a.severity === "critical" ? "bad" : a.severity === "warning" ? "warn" : "info"}>{a.severity}</Badge>, a.status,
             <span key="m" className="text-xs">{a.summary}{a.ack_note && <em className="block not-italic text-cloud/50">ack: {a.ack_note}</em>}</span>,
             a.status === "open" ? <form key="f" action={acknowledge} className="flex gap-1"><input type="hidden" name="id" value={a.id} /><input name="note" aria-label={`Acknowledgement note for ${a.rule}`} placeholder="note" required className="w-24" /><Button variant="ghost" type="submit">Ack</Button></form> : null])} />
+        </Card>
+        <Card title="Background jobs" label="recorded" className="xl:col-span-2">
+          <Table label="Failing jobs" head={["Job", "Failing since", "Failures", "Error"]} empty={d.inc.jobs ? `All ${d.inc.jobs} jobs are working.` : "No job has reported yet."}
+            rows={d.inc.timers.map((t) => [t.timer.replaceAll("_", " "), when(new Date(t.since)), t.failures, <span key="e" className="text-xs text-rose-200">{t.last_error}</span>])} />
+          <Table label="Outages" head={["Processing stopped", "Came back", "For"]} empty="No outages recorded." rows={d.inc.outages.map((o) => [when(new Date(o.started_at)), when(new Date(o.ended_at)), span(o.started_at, o.ended_at)])} />
+          {d.inc.tracking.signals > 0 && <p role="note" className="mt-2 text-sm text-amber-200">Workflow tracking is behind for {d.inc.tracking.records} record(s); deliveries are not affected. {d.inc.tracking.last_error}</p>}
         </Card>
         <Card title="Runtime (B78)" label="recorded" className="xl:col-span-2">
           <div className="mb-3 flex flex-wrap gap-4 text-sm">

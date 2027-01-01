@@ -3,7 +3,7 @@ import { asUser } from "@/server/auth";
 import { optional } from "@/server/db";
 import type { RoutingConfidence } from "@/server/services/operations";
 import { Button, Card, Flash, PageHeader, StatusBadge, Table, usd, short, when, Stat } from "../../_ui/ui";
-import { assessReturn, customerRequest, handoverControl, closeDay, dispatch, exceptionAction, housekeeping, planRoutes, recoverFailed, respondSupport, routeControl, planCapacity } from "./actions";
+import { assessReturn, customerRequest, handoverControl, closeDay, dispatch, exceptionAction, housekeeping, decideSuggestion, planRoutes, recoverFailed, respondSupport, routeControl, planCapacity } from "./actions";
 
 type Rec = { action: string; requiresHuman: boolean };
 
@@ -46,6 +46,23 @@ export default async function Ops({ searchParams }: { searchParams: Promise<Reco
       "select territory_id::text, reasons, status, last_reason_at, result from public.replan_requests order by last_reason_at desc limit 5"),
     support: await q<{ id: string; category: string; priority: string; status: string; message: string; order_id: string | null; due_at: Date; created_at: Date }>(
       "select id::text, category, priority, status, message, order_id::text, due_at, created_at from public.support_requests where status = 'open' order by due_at limit 30"),
+    // one per route and one per area, newest first, and only while there is still something to do
+    suggestions: await q<{ id: string; kind: "offer" | "plan"; subject: string; who: string | null; waiting: number; declined: number; at: Date }>(
+      `select * from (
+         select distinct on (r.id) a.id::text, 'offer' kind, r.id::text subject, case when a.proposal->'recommended'->>0 is not null then coalesce((select nullif(p.display_name, '') from public.profiles p where p.id::text = a.proposal->'recommended'->>0), 'one courier') end who,
+                0 waiting, (select count(*)::int from public.route_offers o where o.route_id = r.id and o.status = 'rejected') declined, a.created_at at
+           from public.agent_runs a join public.routes r on r.id::text = a.subject_ref
+          where a.action = 'dispatch.recommend' and a.status in ('proposed','escalated') and r.status = 'planned'
+            and not exists (select 1 from public.agent_run_reviews v where v.run_id = a.id and v.decision = 'rejected')
+            and not exists (select 1 from public.agent_run_outcomes x where x.run_id = a.id)
+          order by r.id, a.created_at desc) offers
+       union all select * from (
+         select distinct on (t.id) a.id::text, 'plan', t.name, null, (select count(*)::int from public.delivery_orders w where w.territory_id = t.id and w.status = 'ready_for_pickup' and w.route_id is null), 0, a.created_at
+           from public.agent_runs a join public.delivery_orders o on o.id::text = a.subject_ref join public.territories t on t.id = o.territory_id
+          where a.action = 'route_plan.propose' and a.status in ('proposed','escalated') and o.status = 'ready_for_pickup' and o.route_id is null
+            and not exists (select 1 from public.agent_run_reviews v where v.run_id = a.id and v.decision = 'rejected')
+            and not exists (select 1 from public.agent_run_outcomes x where x.run_id = a.id)
+          order by t.id, a.created_at desc) plans order by at desc limit 10`),
     holds: (await q<{ n: number }>("select count(*)::int n from public.dispatch_holds where status = 'active' and expires_at > now()"))[0]!.n,
     today: (await q<{ d: string }>("select (now() at time zone 'America/Chicago')::date::text d"))[0]!.d,
   }));
@@ -55,6 +72,16 @@ export default async function Ops({ searchParams }: { searchParams: Promise<Reco
       <PageHeader title="Operations" subtitle="Plan routes under hard constraints, offer them to eligible couriers at floor-safe pay, and work exceptions to resolution." />
       <Flash sp={sp} />
       <div className="grid gap-4 xl:grid-cols-3">
+        {d.suggestions.length > 0 && <Card title="Suggestions" className="xl:col-span-3" label="recorded">
+          <ul className="grid gap-3">{d.suggestions.map((x) => (
+            <li key={x.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-cloud/10 pb-3 last:border-0 last:pb-0">
+              <div className="min-w-0"><div className="font-medium">{x.kind === "plan" ? `Plan ${x.waiting} waiting order(s) in ${x.subject}` : x.who ? `Offer route ${short(x.subject)} to the next courier` : `Route ${short(x.subject)} still needs a courier`}</div>
+                <div className="text-xs text-cloud/60">{x.kind === "plan" ? "Routes would start in an hour." : x.declined ? `${x.declined} courier(s) declined it.` : "The last offer ran out."}{x.who ? ` Best match: ${x.who}.` : ""} {when(x.at)}</div></div>
+              <form action={decideSuggestion} className="flex gap-2">{hidden("run", x.id)}
+                <Button name="decision" value="yes">{x.kind === "plan" ? "Plan now" : x.who ? "Offer now" : "Try again"}</Button><Button name="decision" value="no" variant="ghost">Dismiss</Button></form>
+            </li>))}</ul>
+          <p className="mt-3 text-xs text-cloud/60">You decide; it then runs with the same checks as the buttons below. Payments and prices are never suggested here.</p>
+        </Card>}
         <Card title="Plan" label="recorded">
           {d.territories.map((t) => (
             <form key={t.id} action={planRoutes} className="mb-3 grid gap-2">
@@ -172,7 +199,7 @@ export default async function Ops({ searchParams }: { searchParams: Promise<Reco
                 <form action={exceptionAction}>{hidden("id", x.id)}{hidden("op", "recommend")}<Button variant="ghost">Recommend</Button></form>
               </div>
               <form action={exceptionAction} className="flex gap-1">{hidden("id", x.id)}{hidden("op", "attempt")}
-                <input name="action" placeholder="recovery step" required /><select name="succeeded" className="w-24!"><option value="no">failed</option><option value="yes">worked</option></select><Button variant="ghost">Log</Button></form>
+                <input name="action" placeholder="recovery step" required /><select name="succeeded" aria-label="Did it work?" className="w-24!"><option value="no">failed</option><option value="yes">worked</option></select><Button variant="ghost">Log</Button></form>
               <form action={exceptionAction} className="flex gap-1">{hidden("id", x.id)}{hidden("op", "resolve")}
                 <input name="root_cause" placeholder="root cause" required /><input name="resolution" placeholder="resolution" required /><Button>Resolve</Button></form>
             </div>,

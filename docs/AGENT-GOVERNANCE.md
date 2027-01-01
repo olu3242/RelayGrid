@@ -21,3 +21,8 @@
 4. a gate decision.
 
 Until then the readiness register shows R29 and R48 NOT_TESTED.
+
+## Carrying out a suggestion (B105)
+- Only `dispatch.recommend` and `route_plan.propose` can be carried out. `begin_agent_execution` refuses every other kind, so an agent still cannot touch money, prices, accounts or messages.
+- It needs a named operations person (never the service itself), an agent that is switched on, and a suggestion that was not rejected or already dealt with. The acceptance, the action and the outcome commit together, or not at all.
+- Each suggestion ends once: `succeeded`, or `superseded` when the situation had already changed. If nothing could be done, no outcome is written and it stays open.

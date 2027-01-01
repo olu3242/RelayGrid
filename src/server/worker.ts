@@ -4,7 +4,7 @@ import { withCorrelation } from "./context";
 import { runGovernedAgent } from "./services/agents";
 import { evaluateAndPropose } from "./services/agent-improvement";
 import { runScheduledProviderReconciliation } from "./services/provider-reconciliation";
-import { loadPolicies, rankRoute } from "./services/operations";
+import { alreadyAsked, loadPolicies, rankRoute } from "./services/operations";
 import { planCapacityAwareTerritory } from "./services/capacity-dispatch";
 import { assessProspectPricing, followupDraft } from "@/domains/commercial/pipeline";
 import { deliverPending } from "./services/notifications";
@@ -123,7 +123,9 @@ async function relay(q: Q, e: OutboxEvent) {
   if (!e.aggregate_id) return "no route";
   const [r] = await q<{ status: string }>("select status from public.routes where id = $1", [e.aggregate_id]);
   if (!r || !["planned", "offered"].includes(r.status)) return `route ${r?.status ?? "gone"}: nothing to re-rank`;
-  const ranked = await rankRoute(q, e.aggregate_id);
+  // B105: a courier who declined this route (or is still deciding) is not suggested again for it
+  const asked = new Set(await alreadyAsked(q, e.aggregate_id));
+  const ranked = (await rankRoute(q, e.aggregate_id)).map((x) => (asked.has(x.userId) ? { ...x, eligible: false } : x));
   const run = await runGovernedAgent(q, "RELAY", { organizationId: e.organization_id, trigger: e.topic,
     input: { route: e.aggregate_id, ranked: ranked.map((x) => ({ userId: x.userId, eligible: x.eligible, score: x.score })) } }, { eventType: "DISPATCH_TIMEOUT" });
   return `RELAY ${run.status}`;
@@ -168,9 +170,11 @@ const FENCED = Symbol("fenced");
  */
 export async function handleClaimed(events: OutboxEvent[], workerId: string | null = null): Promise<BatchResult> {
   let done = 0, failed = 0, skipped = 0, released = 0, fenced = 0;
+  const deferred = new Set<number>();
   for (const [i, e] of events.entries()) {
+    if (deferred.has(e.id)) continue;
     if (shutdown.requested) {
-      const rest = events.slice(i).map((x) => x.id);
+      const rest = events.slice(i).filter((x) => !deferred.has(x.id)).map((x) => x.id);
       released = (await withService(null, (q) => q<{ n: number }>("select app_private.outbox_release($1::bigint[], $2) n", [rest, workerId])))[0]!.n;
       break;
     }
@@ -191,6 +195,12 @@ export async function handleClaimed(events: OutboxEvent[], workerId: string | nu
     } catch (err) {
       failed++;
       await withService(null, (q) => q("select app_private.outbox_fail($1, $2, $3, $4)", [e.id, epoch, workerId, String((err as Error).message).slice(0, 500)]));
+      // B103: later events of the same record wait for this one's retry, so nobody reads "delivered" before "picked up"
+      const later = events.slice(i + 1).filter((x) => x.aggregate_id !== null && x.aggregate_id === e.aggregate_id && x.topic === e.topic);
+      if (later.length) {
+        await withService(null, (q) => q("select app_private.outbox_defer($1::bigint[], $2)", [later.map((x) => x.id), workerId]));
+        for (const x of later) deferred.add(x.id);
+      }
     }
   }
   return { done, failed, skipped, released, fenced };
@@ -198,60 +208,79 @@ export async function handleClaimed(events: OutboxEvent[], workerId: string | nu
 
 /** One worker tick: process the outbox, deliver captured notifications, report a heartbeat, evaluate alerts. */
 export async function tick(workerId: string, opts: { evaluate?: boolean } = {}) {
-  const r = await processBatch(20, workerId).catch((e: unknown) => { log.error("outbox batch failed", { worker: workerId, error: (e as Error).message }); return { done: 0, failed: 0, skipped: 0, released: 0, fenced: 0 }; });
+  // B103: every step runs on its own; its success or failure is recorded, so a job that keeps failing reaches a person
+  let results: { timer: string; error: string | null }[] = [];
+  const step = async <T>(timer: string, label: string, fn: () => Promise<T>): Promise<T | null> => {
+    try {
+      const out = await fn();
+      results.push({ timer, error: null });
+      return out;
+    } catch (e) {
+      const error = String((e as Error).message || e).slice(0, 500);
+      results.push({ timer, error });
+      log.error(label, { worker: workerId, error });
+      return null;
+    }
+  };
+  const report = async () => {
+    const sent = results; results = [];
+    await withService(null, (q) => q("select public.record_worker_timers($1, $2)", [workerId, JSON.stringify(sent)]))
+      .catch((e: unknown) => log.error("timer report failed", { worker: workerId, error: (e as Error).message }));
+  };
+  const r = await step("event_queue", "outbox batch failed", () => processBatch(20, workerId)) ?? { done: 0, failed: 0, skipped: 0, released: 0, fenced: 0 };
   // B64/B65 timer: offers past their expiry are expired every tick (was only an ops button), emitting offer.expired -> RELAY
-  await withService(null, (q) => q("select public.expire_offers()")).catch((e: unknown) => log.error("offer expiry failed", { worker: workerId, error: (e as Error).message }));
+  await step("expire_offers", "offer expiry failed", () => withService(null, (q) => q("select public.expire_offers()")));
   // B73: expired dispatch holds free their couriers; with capacity_dispatch_mode = 'auto' one replan request is drained per tick
-  await withService(null, (q) => q("select public.expire_dispatch_holds()")).catch((e: unknown) => log.error("hold expiry failed", { worker: workerId, error: (e as Error).message }));
-  const replan = await drainReplan(workerId).catch((e: unknown) => { log.error("capacity replan failed", { worker: workerId, error: (e as Error).message }); return null; });
+  await step("expire_dispatch_holds", "hold expiry failed", () => withService(null, (q) => q("select public.expire_dispatch_holds()")));
+  const replan = await step("capacity_replan", "capacity replan failed", () => drainReplan(workerId));
   if (replan) log.info("capacity replan", { worker: workerId, ...replan });
   // B67 timer: recurring schedules generate the next local day(s); idempotent per schedule and date, so every tick is safe
-  await withService(null, (q) => q("select public.generate_due_recurring_orders()")).catch((e: unknown) => log.error("recurring generation failed", { worker: workerId, error: (e as Error).message }));
+  await step("generate_due_recurring_orders", "recurring generation failed", () => withService(null, (q) => q("select public.generate_due_recurring_orders()")));
   // B87: price those drafts, so the merchant only has to confirm. Address lookups run between transactions.
-  const recurring = await priceRecurring().catch((e: unknown) => { log.error("recurring pricing failed", { worker: workerId, error: (e as Error).message }); return null; });
+  const recurring = await step("recurring_pricing", "recurring pricing failed", () => priceRecurring());
   if (recurring && recurring.priced + recurring.attention > 0) log.info("recurring pricing", { worker: workerId, ...recurring });
   // B77/L23 timer: WF20 operating-day close on the America/Chicago business-day schedule. Idempotent per day, catches up
   // missed days, serialized across workers by an advisory lock; a failing day retries with backoff, then dead-letters.
   type Close = { enabled: boolean; closed?: string[]; failed?: { day: string; error: string }[]; skipped?: string | string[] };
-  const dayClose = await withService(null, (q) => q<{ r: Close }>("select public.run_scheduled_day_close() r")).then((x) => x[0]!.r)
-    .catch((e: unknown) => { log.error("scheduled day close failed", { worker: workerId, error: (e as Error).message }); return null; });
+  const dayClose = await step("day_close", "scheduled day close failed", () => withService(null, (q) => q<{ r: Close }>("select public.run_scheduled_day_close() r")).then((x) => x[0]!.r));
   if (dayClose?.closed?.length || dayClose?.failed?.length) log.info("scheduled day close", { worker: workerId, closed: dayClose.closed, failed: dayClose.failed });
   // B80 timer: daily provider pull reconciliation (missing, duplicate, delayed, mismatched provider transactions)
-  const providerRecon = await runScheduledProviderReconciliation(workerId).catch((e: unknown) => { log.error("provider reconciliation failed", { worker: workerId, error: (e as Error).message }); return null; });
+  const providerRecon = await step("provider_reconciliation", "provider reconciliation failed", () => runScheduledProviderReconciliation(workerId));
   if (providerRecon && "run" in providerRecon) log.info("provider reconciliation", { worker: workerId, ...providerRecon });
   // B81 (L20): approved erasures finish in the identity provider and evidence store; holds are re-checked every run
   // The adapters are built inside the promise: a missing key throws there, and must cost this step only, not the rest of the tick.
-  const erasure = await (async () => processErasureTasks((fn) => withService(null, fn), storeFromEnv(), identityAdminFromEnv()))().catch((e: unknown) => {
-    log.error("erasure processing failed", { worker: workerId, error: (e as Error).message }); return null; });
+  const erasure = await step("erasure", "erasure processing failed", async () => processErasureTasks((fn) => withService(null, fn), storeFromEnv(), identityAdminFromEnv()));
   if (erasure && erasure.claimed) log.info("erasure tasks", { worker: workerId, ...erasure });
   // B82 timer (WF22): document-expiry reminders (captured, never sent), eligibility review, restriction once expired
-  await withService(null, (q) => q("select public.document_expiry_sweep()")).catch((e: unknown) => log.error("document expiry sweep failed", { worker: workerId, error: (e as Error).message }));
+  await step("document_expiry_sweep", "document expiry sweep failed", () => withService(null, (q) => q("select public.document_expiry_sweep()")));
   // B83 timer (WF24): handover acknowledgement deadlines, absence expiry and designation expiry
-  await withService(null, (q) => q("select public.continuity_sweep()")).catch((e: unknown) => log.error("continuity sweep failed", { worker: workerId, error: (e as Error).message }));
+  await step("continuity_sweep", "continuity sweep failed", () => withService(null, (q) => q("select public.continuity_sweep()")));
   // B67 timer: lifecycle stages that depend on time or on facts outside the prospect row (AT_RISK, INACTIVE, activation)
-  await withService(null, (q) => q("select public.pipeline_sweep()")).catch((e: unknown) => log.error("pipeline sweep failed", { worker: workerId, error: (e as Error).message }));
-  await withService(null, (q) => deliverPending(q)).catch((e: unknown) => log.error("notification delivery failed", { worker: workerId, error: (e as Error).message }));
+  await step("pipeline_sweep", "pipeline sweep failed", () => withService(null, (q) => q("select public.pipeline_sweep()")));
+  // B104: workflow steps whose tracking failed are replayed in order; the deliveries themselves were never held up
+  const tracking = await step("workflow_replay", "workflow replay failed", () => withService(null, (q) => q<{ r: { replayed: number; failed: number } }>("select public.replay_workflow_signals() r")).then((x) => x[0]!.r));
+  if (tracking && tracking.replayed + tracking.failed > 0) log.warn("workflow tracking replay", { worker: workerId, ...tracking });
+  await step("notification_delivery", "notification delivery failed", () => withService(null, (q) => deliverPending(q)));
   await withService(null, (q) => q("select public.worker_heartbeat($1, $2, $3, $4)", [workerId, r.done, r.failed, appVersion()]));
+  await report();   // before the alerts below are evaluated
   type Alerts = { raised: number; resolved: number; active: string[] };
   const alerts: Alerts | null = opts.evaluate
-    ? (await withService(null, (q) => q<{ a: Alerts }>("select public.evaluate_alerts() a")))[0]!.a : null;
+    ? await step("alerts", "alert evaluation failed", () => withService(null, (q) => q<{ a: Alerts }>("select public.evaluate_alerts() a")).then((x) => x[0]!.a)) : null;
   // B36: the retention sweep is attempted with each alert evaluation; the database grants at most one real sweep per day,
   // and none while `evidence_retention_sweep_enabled` is off (the default).
   const retention = opts.evaluate
-    ? await (async () => runRetention((fn) => withService(null, fn), storeFromEnv(), { workerId }))().catch((e: unknown) => {
-        log.error("retention sweep failed", { worker: workerId, error: (e as Error).message }); return null; })
+    ? await step("evidence_retention", "retention sweep failed", async () => runRetention((fn) => withService(null, fn), storeFromEnv(), { workerId }))
     : null;
   // B50: bounded growth for operational tables (finished outbox events, closed rate windows, silent workers), batch-limited
   const pruned = opts.evaluate
-    ? await withService(null, (q) => q<{ p: { outbox_done: number; rate_limit_buckets: number; worker_heartbeats: number } }>("select app_private.prune_operational() p")).then((x) => x[0]!.p).catch((e: unknown) => {
-        log.error("operational pruning failed", { worker: workerId, error: (e as Error).message }); return null; })
+    ? await step("pruning", "operational pruning failed", () => withService(null, (q) => q<{ p: { outbox_done: number; rate_limit_buckets: number; worker_heartbeats: number } }>("select app_private.prune_operational() p")).then((x) => x[0]!.p))
     : null;
   // B68: the intervention queue (staff can also refresh it from the founder page, so a stopped worker is still noticed)
   type Iv = { opened: number; auto_resolved: number; escalated: number; active: number };
   const interventions: Iv | null = opts.evaluate
-    ? await withService(null, (q) => q<{ r: Iv }>("select public.refresh_interventions() r")).then((x) => x[0]!.r).catch((e: unknown) => {
-        log.error("intervention refresh failed", { worker: workerId, error: (e as Error).message }); return null; })
+    ? await step("interventions", "intervention refresh failed", () => withService(null, (q) => q<{ r: Iv }>("select public.refresh_interventions() r")).then((x) => x[0]!.r))
     : null;
+  if (opts.evaluate) await report();
   if (interventions && interventions.opened + interventions.escalated > 0) log.warn("interventions", { worker: workerId, ...interventions });
   if (pruned && pruned.outbox_done + pruned.rate_limit_buckets + pruned.worker_heartbeats > 0) log.info("operational pruning", { worker: workerId, ...pruned });
   if (retention?.runId) log.info("retention sweep", { worker: workerId, candidates: retention.candidates, purged: retention.purged.length, failed: retention.failures.length });
@@ -280,9 +309,9 @@ export async function drainReplan(workerId: string) {
  * a final heartbeat is sent and the pool closes. If draining exceeds `graceMs` the process exits non-zero; anything still
  * held is reclaimed by the next claim once its lease expires (at-least-once, idempotent handlers).
  */
-export async function runWorker(id: string, opts: { graceMs?: number; idleMs?: number; maxTicks?: number } = {}) {
+export async function runWorker(id: string, opts: { graceMs?: number; idleMs?: number; maxTicks?: number; stuckMs?: number; onStuck?: () => void } = {}) {
   env();   // misconfiguration must stop the process; inside the loop it would only be logged, every tick, forever
-  const graceMs = opts.graceMs ?? 25_000, idleMs = opts.idleMs ?? 2000;
+  const graceMs = opts.graceMs ?? 25_000, idleMs = opts.idleMs ?? 2000, stuckMs = opts.stuckMs ?? 15 * 60_000;
   let n = 0, wake: (() => void) | null = null;
   const stop = (signal: string) => {
     if (shutdown.requested) return;
@@ -295,7 +324,9 @@ export async function runWorker(id: string, opts: { graceMs?: number; idleMs?: n
   process.once("SIGINT", () => stop("SIGINT"));
   log.info("worker started", { worker: id, version: appVersion() });
   while (!shutdown.requested && (opts.maxTicks === undefined || n < opts.maxTicks)) {
-    const r = await tick(id, { evaluate: n++ % 15 === 0 }).catch((e: unknown) => { log.error("worker tick failed", { worker: id, error: (e as Error).message }); return null; });
+    // B103: limits end a stuck query; this ends a worker stuck on anything else. The host restarts it and leases are reclaimed.
+    const watchdog = setTimeout(() => { log.error("worker stuck: stopping so the host restarts it", { worker: id, after_ms: stuckMs }); (opts.onStuck ?? (() => process.exit(1)))(); }, stuckMs);
+    const r = await tick(id, { evaluate: n++ % 15 === 0 }).catch((e: unknown) => { log.error("worker tick failed", { worker: id, error: (e as Error).message }); return null; }).finally(() => clearTimeout(watchdog));
     if (shutdown.requested) break;
     if (!r || r.done + r.failed === 0) await new Promise<void>((res) => { wake = res; setTimeout(res, idleMs); }).finally(() => { wake = null; });
   }

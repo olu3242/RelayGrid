@@ -88,13 +88,13 @@ signals, dead letter → failed → requeue → consumed, stuck detection, RLS, 
 | WF12 | Failed delivery | completed | returning | 4 | report_delivery_failure → recover_failed_order(return) |
 | WF13 | Return to merchant | completed | billed | 5 | return_required → custody return_handoff → returned → assess_return → bill_return_assessment |
 | WF14 | Courier interruption | completed | recovered | 4 | courier_release_route → dispatchRoute → accept_offer — courier-to-courier custody hand-off is MANUAL (not modelled) |
-| WF15 | Order cancellation | completed | cancelled | 1 | transition_order(cancelled) — courier compensation on cancellation NOT_IMPLEMENTED |
+| WF15 | Order cancellation | completed | cancelled | 1 | transition_order(cancelled) → courier compensation by policy (B74) |
 | WF16 | Merchant billing | completed | charged | 3 | delivery → `eligible` (passive event) → settle_order (revenue + receivable) → (v3, B80) issue_merchant_invoice records `invoice` on each invoiced order |
 | WF17 | Courier settlement | completed | reconciled | 8 | run_settlement_batch → (screening) → release_payout_hold → approve_payout → payments webhook (simulated) → reconcile_settlement_batch |
 | WF18 | Refund and dispute | completed | adjudicated | 3 | payments webhook (simulated dispute) → open dispute case → resolve_dispute |
 | WF19 | Exception escalation | completed | resolved | 5 | open_exception → worker CLARA → acknowledge_exception → resolve_exception |
 | WF20 | Founder daily close | completed | briefed | 3 | close_operating_day (scheduled by the worker tick, or manual) → `capacity.released` consumed → worker SAGE |
-| WF21 | Agent governance | completed | approved | 4 | business event → worker agent run → review_agent_run → (a person runs the governed command) → record_agent_outcome (B79 `outcome_feedback`, ASSISTED). Executing an approved recommendation stays MANUAL |
+| WF21 | Agent governance | completed | approved | 4 | business event → worker agent run → review_agent_run → (a person runs the governed command) → record_agent_outcome (B79 `outcome_feedback`, ASSISTED). v3 (B105): dispatch and planning suggestions are carried out on a press (`authorized_command`, ASSISTED); everything else stays MANUAL |
 | WF22 | Document expiration | completed | reinstated | 2 | v2 (B82): worker `document_expiry_sweep` → 30/14/7/1-day reminders captured in-app + email intent (never sent) → eligibility review at ≤ 7 days (ASSISTED, `courier_documents` intervention) → automatic restriction at expiry → verified renewal (human) closes as `renewed` or `reinstated`. Evidence: `merchant-growth.json` |
 | WF23 | Provider failure | completed | held_unsafe | 1 | captureFromTemplate(sms) → worker deliverPending — no provider account: reconciliation BLOCKED_EXTERNAL |
 | WF24 | Business continuity | completed | restored | 2 | v2 (B83): declare_founder_unavailable → captured backup notification → checklist (pending review) → acknowledge_handover (delegations) or unstaffed intake restriction → continuity_sweep expiry → restore_founder_operations. Drilled locally with a synthetic identity; **no backup operator is staffed** (L16/L25). Evidence: `continuity-handover.json` |
@@ -156,10 +156,14 @@ This extends the B65 engine; it is not a second runtime. All evidence is from lo
 
 | Class | Gap |
 |---|---|
-| NOT_IMPLEMENTED | WF15 courier compensation on cancellation |
 | HUMAN STAFFING (not engineering) | WF24 needs a recruited, trained backup operator; the mechanism is AUTOMATED_LOCAL / ASSISTED (B83) |
 | AUTOMATED_LOCAL (not staging) | WF20 scheduled close and capacity release run on the worker tick (B77). Hosted scheduling is unverified until a hosted worker exists (BLK-001) |
 | BLOCKED_EXTERNAL | WF23 provider delivery reconciliation (no SMS/email provider account) |
 | MANUAL | WF14 courier-to-courier custody hand-off |
-| MANUAL | WF21 execution of an approved recommendation |
+| MANUAL | WF21 execution of an approved recommendation other than dispatch and planning (B105) |
 | MANUAL | WF25 independent release approval |
+
+## B104: tracking never holds up the work {#tracking}
+- **A tracking fault is queued, not thrown.** `wf_signal` catches the error, stores the signal in `app_private.workflow_signal_queue`, and the delivery carries on. Later signals of the same record wait behind it. The worker replays them in order with backoff; after 10 minutes a `workflow` / `tracking` intervention opens.
+- **An open workflow finishes on the version it started with.** Only new instances use the active version. Before B104 an instance waiting on a step that a new version had dropped never finished.
+- **WF21 v3 (B105):** execution of an accepted dispatch or planning suggestion is an observed step (`authorized_command`, ASSISTED).

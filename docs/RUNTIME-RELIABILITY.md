@@ -36,7 +36,7 @@ Scope: the outbox worker (`src/server/worker.ts`) and the scheduler on its tick.
 | Financial postings | `settle_order` posts once per order | `wave-e-concurrency` (4 settlements → one posting, ledger balances) |
 | Agent proposals | `agent_runs (agent_code, source_event)` unique | `99_b78`, `wave-h-runtime` |
 | Settlement | `run_settlement_batch` idempotent per period; one payout instruction | `50_b07_b12_operations.sql`, `99_b70_payout_queue.sql` |
-| Merchant invoices | Not implemented yet (B80) | — |
+| Merchant invoices | IMPLEMENTED | Issued from Finance with a document the merchant can open (B80, `workspace-controls.spec.ts`) |
 | Scheduled work | Advisory lock + idempotent close; concurrent ticks close a day once | `wave-h-workflow-os` (B77) |
 
 ## Observability
