@@ -1,6 +1,6 @@
 import { ApproximateTravel } from "@/domains/geo";
 import { attributableReturnMiles, courierFloorPay, courierFormulaPay, minContribution, offerRemediation, variableCosts, type OfferRemediationStep } from "@/domains/pricing/engine";
-import { CAPACITY_DEFAULT, DENSITY_DEFAULT, planCapacityAware, type CourierState, type PendingOrder } from "@/domains/dispatch/capacity-aware";
+import { CAPACITY_DEFAULT, DENSITY_DEFAULT, ON_TIME_DEFAULT, planCapacityAware, type CourierState, type PendingOrder } from "@/domains/dispatch/capacity-aware";
 import type { RoutePlan } from "@/domains/routing/optimizer";
 import type { Q } from "../db";
 import { routingFromEnv, type RoutingProvider } from "../adapters/routing";
@@ -32,14 +32,15 @@ export async function planCapacityAwareTerritory(q: Q, territoryId: string, now 
   for (const r of stale) await q("select public.cancel_route_plan($1, 'released for capacity-aware replanning')", [r.id]);
 
   const rows = await q<{ id: string; organization_id: string; pickup_lat: string; pickup_lng: string; dropoff_lat: string; dropoff_lng: string; window_start: Date | null;
-    window_end: Date | null; package_count: number; weight_grams: number | null; quoted_price_cents: number; created_at: Date }>(
+    window_end: Date | null; package_count: number; weight_grams: number | null; quoted_price_cents: number; created_at: Date; late: boolean }>(
     `select id, organization_id, pickup_lat, pickup_lng, dropoff_lat, dropoff_lng, window_start, window_end, package_count, weight_grams,
-            coalesce(quoted_price_cents, 0) quoted_price_cents, created_at
+            coalesce(quoted_price_cents, 0) quoted_price_cents, created_at,
+            exists (select 1 from public.late_risks l where l.order_id = delivery_orders.id and l.cleared_at is null) late
        from public.delivery_orders where status = 'ready_for_pickup' and territory_id = $1 and route_id is null
         and pickup_lat is not null and dropoff_lat is not null order by id`, [territoryId]);
   const orders: PendingOrder[] = rows.map((r) => ({ id: r.id, merchantId: r.organization_id, pickup: { lat: Number(r.pickup_lat), lng: Number(r.pickup_lng) },
     dropoff: { lat: Number(r.dropoff_lat), lng: Number(r.dropoff_lng) }, windowStart: r.window_start, windowEnd: r.window_end, packages: r.package_count,
-    weightGrams: r.weight_grams ?? 1000, revenueCents: r.quoted_price_cents, readyAt: now, createdAt: r.created_at }));
+    weightGrams: r.weight_grams ?? 1000, revenueCents: r.quoted_price_cents, readyAt: now, createdAt: r.created_at, late: r.late }));
   const states = await q<{ user_id: string; lat: string; lng: string; free_at: Date; shift_end: Date; capacity_parcels: number; max_weight_grams: number; held: boolean }>(
     "select user_id::text, lat, lng, free_at, shift_end, capacity_parcels, max_weight_grams, held from public.dispatch_courier_states()");
   const couriers: CourierState[] = states.map((s) => ({ id: s.user_id, at: { lat: Number(s.lat), lng: Number(s.lng) }, freeAt: s.free_at, shiftEnd: s.shift_end,
@@ -55,13 +56,15 @@ export async function planCapacityAwareTerritory(q: Q, territoryId: string, now 
     const ret = { miles: retMiles, minutes: Math.ceil((retMiles / p.avg_speed_mph) * 60) };
     return Math.max(courierFormulaPay(miles, minutes, Math.max(0, plan.stops.length - 2), c), courierFloorPay(miles, minutes + wait, c.default_vehicle_cost_cents_per_mile, c, ret));
   };
-  const economics = (plan: RoutePlan, k: CourierState) => {
+  // B117: the last safe moment for a promised order: the smaller margin applies, never a loss. The database checks the same (min_margin).
+  const economics = (plan: RoutePlan, k: CourierState, atRisk = false) => {
     const prices = plan.orderIds.map((id) => byId.get(id)!.revenueCents), revenue = prices.reduce((a, b) => a + b, 0);
     const variable = prices.reduce((a, x) => a + variableCosts(x, p).total, 0), pay = payFor(plan, k);
-    return { pay, variable, ok: revenue - pay - variable >= minContribution(revenue, c) };
+    return { pay, variable, ok: revenue - pay - variable >= (atRisk ? 0 : minContribution(revenue, c)) };
   };
-  const [{ dense } = { dense: false }] = await q<{ dense: boolean }>("select app_private.switch_on('denser_routes') dense");   // B109
-  const plan = planCapacityAware(orders, couriers, [], { ...CAPACITY_DEFAULT, now, ...(dense ? { density: DENSITY_DEFAULT } : {}) }, travel, (rp, k) => economics(rp, k).ok);
+  const [on = { dense: false, late: false, risk: 30 }] = await q<{ dense: boolean; late: boolean; risk: number }>(   // B109, B117
+    "select app_private.switch_on('denser_routes') dense, app_private.switch_on('late_control') late, (app_private.setting('promise')->>'risk_minutes')::int risk");
+  const plan = planCapacityAware(orders, couriers, [], { ...CAPACITY_DEFAULT, now, ...(on.dense ? { density: DENSITY_DEFAULT } : {}), ...(on.late ? { onTime: { ...ON_TIME_DEFAULT, riskMinutes: on.risk } } : {}) }, travel, (rp, k, atRisk) => economics(rp, k, atRisk).ok);
 
   const routing = opts.routing ?? routingFromEnv(process.env, p.detour_factor_bps);
   const result: CapacityRunResult = { released: stale.length, created: 0, offered: 0, refused: [], carried: {}, escalations: plan.escalations, freeCouriers: plan.freeCouriers, needsPerson: [] };

@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { callProvider, form, providerUrl, type Env, type FetchLike } from "./provider-http";
+import { callProvider, form, ProviderError, providerUrl, type Env, type FetchLike } from "./provider-http";
 import type { WebhookCheck } from "./payments";
 
 /**
@@ -16,8 +16,9 @@ export function stripeTestFromEnv(env: Env = process.env, fetcher?: FetchLike): 
 
 export class StripeTest {
   constructor(private key: string, private url: string, private fetcher?: FetchLike) {}
-  private async post(path: string, body: Record<string, string | number | boolean>, idempotencyKey?: string) {
-    const r = await callProvider("the payment provider", `${this.url}/v1/${path}`, { method: "POST", body: form(body),
+  private post = (path: string, body: Record<string, string | number | boolean>, idempotencyKey?: string) => this.call("POST", path, form(body), idempotencyKey);
+  private async call(method: "GET" | "POST" | "DELETE", path: string, body?: URLSearchParams, idempotencyKey?: string) {
+    const r = await callProvider("the payment provider", `${this.url}/v1/${path}`, { method, body,
       headers: { authorization: `Bearer ${this.key}`, "content-type": "application/x-www-form-urlencoded", ...(idempotencyKey ? { "idempotency-key": idempotencyKey } : {}) } }, this.fetcher);
     if (r.livemode === true) throw new Error("the payment provider answered in live mode; nothing was recorded");
     return r;
@@ -39,9 +40,40 @@ export class StripeTest {
     return String((await this.post("account_links", { account, type: "account_onboarding", refresh_url: returnUrl, return_url: returnUrl })).url);
   }
   async transfer(p: { id: string; attempt: number; amountCents: number; account: string }) {
-    return String((await this.post("transfers", { amount: p.amountCents, currency: "usd", destination: p.account, "metadata[payout_id]": p.id }, `payout:${p.id}:${p.attempt}`)).id);
+    return String((await this.post("transfers", { amount: p.amountCents, currency: "usd", destination: p.account, transfer_group: p.id, "metadata[payout_id]": p.id }, `payout:${p.id}:${p.attempt}`)).id);
+  }
+  /** B118: a transfer an earlier request may have made. One that was fully taken back does not count. */
+  async findTransfer(payout: string): Promise<{ id: string; amountCents: number } | null> {
+    const r = await this.call("GET", `transfers?${form({ transfer_group: payout, limit: 100 })}`);
+    const t = ((r.data ?? []) as Listed[]).find((x) => x.reversed !== true);
+    return t ? { id: t.id, amountCents: t.amount } : null;
+  }
+  /** B118: the account and the details typed there. Already gone counts as done; money still in it is refused by the provider. */
+  async deleteAccount(account: string): Promise<"deleted" | "already_absent"> {
+    try { await this.call("DELETE", `accounts/${encodeURIComponent(account)}`); return "deleted"; }
+    catch (e) { if (e instanceof ProviderError && (e.code === "resource_missing" || e.code === "account_invalid")) return "already_absent"; throw e; }
+  }
+  /** B119: everything the provider lists for a period. A list cut short would look like missing money, so too many is an error. */
+  async listActivity(from: Date, to: Date): Promise<ProviderItem[]> {
+    const pages = async (path: string) => {
+      const all: Listed[] = [];
+      for (let after = "", n = 0; ; n++) {
+        if (n === 50) throw new Error("too many records to compare in one run; choose a shorter period");
+        const r = await this.call("GET", `${path}?${form({ "created[gte]": Math.floor(from.getTime() / 1000), "created[lte]": Math.floor(to.getTime() / 1000), limit: 100, ...(after ? { starting_after: after } : {}) })}`);
+        if (!Array.isArray(r.data)) throw new Error("the payment provider sent an answer without a list");
+        all.push(...(r.data as Listed[]));
+        if (!r.has_more || !r.data.length) return all;
+        after = all.at(-1)!.id;
+      }
+    };
+    const [charges, transfers] = await Promise.all([pages("charges"), pages("transfers")]);
+    const at = (x: Listed) => new Date(x.created * 1000).toISOString(), intent = (x: Listed) => (typeof x.payment_intent === "string" ? x.payment_intent : x.payment_intent?.id) ?? null;
+    return [...charges.filter((x) => x.status === "succeeded").map((x) => ({ type: "charge" as const, id: x.id, payment_ref: intent(x), target: x.metadata?.invoice_payment_id ?? null, amount_cents: x.amount, refunded_cents: x.amount_refunded ?? 0, created_at: at(x) })),
+      ...transfers.map((x) => ({ type: "transfer" as const, id: x.id, target: x.metadata?.payout_id ?? null, amount_cents: x.amount, reversed_cents: x.amount_reversed ?? 0, created_at: at(x) }))];
   }
 }
+type Listed = { id: string; amount: number; created: number; status?: string; amount_refunded?: number; amount_reversed?: number; reversed?: boolean; payment_intent?: string | { id: string } | null; metadata?: Record<string, string> };
+export type ProviderItem = { type: "charge" | "transfer"; id: string; payment_ref?: string | null; target: string | null; amount_cents: number; refunded_cents?: number; reversed_cents?: number; created_at: string };
 
 /** `t=…,v1=…[,v1=…]`; more than one secret (comma separated) while one is being replaced, or for the second Connect endpoint. */
 export function verifyStripeSignature(body: string, header: string | null, secrets: string | undefined, now = Date.now()): WebhookCheck {

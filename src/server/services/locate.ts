@@ -1,5 +1,6 @@
 import { withService, type Q } from "../db";
 import { log } from "../log";
+import { timeWords } from "@/lib/time";
 import { geocoderFromEnv, type Geocoder } from "../adapters/routing";
 import { quoteDraftOrder } from "./operations";
 
@@ -43,8 +44,14 @@ export async function confirmAtSeenPrice(as: <T>(fn: (q: Q) => Promise<T>) => Pr
     if (!qt.economically_viable) return `The quote had expired. The new one is held: ${qt.reasons.join("; ")}`;
     if (qt.price_cents !== seen) return `The quote had expired. The new price is $${(qt.price_cents / 100).toFixed(2)} (was $${(seen / 100).toFixed(2)}). Press Confirm again to accept it.`;
   }
-  await as((q) => q("select public.transition_order($1, 'confirmed', null)", [orderId]));
-  return "Order moved to confirmed.";
+  const time = await as(async (q) => {
+    const look = async () => (await q<{ s: Date | null; e: Date | null }>("select window_start s, window_end e from public.delivery_orders where id = $1", [orderId]))[0]!;
+    const before = await look();
+    await q("select public.transition_order($1, 'confirmed', null)", [orderId]);
+    const after = await look();
+    return !before.e && after.e ? timeWords(after.s ?? after.e, after.e) : null;   // B116: no time was asked for, one was promised
+  });
+  return `Order moved to confirmed.${time ? ` Delivery time: ${time}.` : ""}`;
 }
 
 /** B87 worker step: price the drafts that recurring schedules created. A failure is retried twice, then handed to the merchant. */

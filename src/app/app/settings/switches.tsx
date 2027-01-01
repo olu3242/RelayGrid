@@ -1,10 +1,10 @@
 import { asUser } from "@/server/auth";
 import { SWITCHES, switchMissing, type SwitchKey } from "@/server/connection-settings";
 import { Badge, Button, Card, StatusBadge, Table, when } from "../../_ui/ui";
-import { alertContact, dispatchLimits, testMessage, toggle } from "./actions";
+import { alertContact, dispatchLimits, promiseRate, testMessage, toggle } from "./actions";
 
 export type Controls = { on: Record<SwitchKey, boolean>; limits: { from: string; until: string; max_offers_per_hour: number; max_open_offers: number; max_pay_cents: number };
-  dispatch_block: string | null; automatic_offers_last_hour: number; alert_contact: { email?: string; phone?: string } };
+  dispatch_block: string | null; automatic_offers_last_hour: number; alert_contact: { email?: string; phone?: string }; promise: { per_hour: number; risk_minutes: number } };
 
 /** B106-B115: everything that acts on its own or talks to another company, each with its own switch. All are off to begin with. */
 export async function Switches() {
@@ -31,6 +31,9 @@ export async function Switches() {
         <label>Pay for one route, at most ($)<input name="pay" type="number" min={5} max={500} step="0.01" required defaultValue={c.limits.max_pay_cents / 100} /></label><label>Why<input name="reason" required minLength={5} aria-label="Reason for the limits" /></label>
         <div><Button variant="ghost">Save limits</Button></div></form>
         <p className="mt-3 text-xs text-cloud/60">A route that needs more pay than this waits for a person. It also stops by itself while a critical alert is open.</p></Card>
+      <Card title="Deliveries one courier can make" label="recorded"><form action={promiseRate} className="grid gap-2">
+        <label>Per hour on shift<input name="per_hour" type="number" required min={0.5} max={4} step="0.1" defaultValue={c.promise.per_hour} /></label><label>Why<input name="reason" required minLength={5} aria-label="Reason for the hourly number" /></label><div><Button variant="ghost">Save number</Button></div></form>
+        <p className="mt-3 text-xs text-cloud/60">Used for delivery times and courier hours. Higher means more orders accepted and more of them late. Set it from your own weekly report.</p></Card>
       <Card title="On-call contact" label="recorded"><form action={alertContact} className="grid gap-2">
         <label>Email<input name="email" type="email" defaultValue={c.alert_contact.email ?? ""} /></label><label>Mobile number<input name="phone" type="tel" defaultValue={c.alert_contact.phone ?? ""} /></label><div><Button variant="ghost">Save contact</Button></div></form>
         {c.on.alert_messages && <form action={testMessage} className="mt-3"><Button variant="ghost">Send a test message</Button></form>}</Card>

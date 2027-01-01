@@ -1,5 +1,21 @@
 # Release notes
 
+## B116–B125 (times we can keep, safer money, merchants' systems, courier hours; local/CI scope)
+
+Everything that changes how the business works today is **off** until an owner turns it on in Settings. Courier pay floors did not change. No real message, payment or merchant system was used.
+
+- **Delivery times (B116):** an order is booked only for a time the couriers on shift can meet. A full time is refused with the next free one; an order without a time gets the first free one. Needs couriers who publish their hours: with nobody on shift, nothing can be booked.
+- **Before it is late (B117):** Operations sees which orders will miss their time, the merchant is told once, and a promised order may leave at its last safe moment with a smaller margin, never at a loss. An order on that list keeps this for an hour after it leaves it, so the courier can still accept.
+- **Measured on the same simulated days (B116 + B117, unseen demand):** late deliveries fall from 45% to 24% with four couriers and from 25% to 21% with six. RelayGrid keeps about 18% less. Part of the gain is that with four couriers about four in ten orders get a later time than they asked for (one in fifteen with six); merchants may refuse that. The 5% target is still far away (`docs/execution/DISPATCH-BENCHMARK.md`).
+- **Payouts (B118):** after a lost answer the provider is asked what it has before anything is sent again. A courier's payout account is now in their data export and is deleted with their data.
+- **Daily comparison (B119):** our test payments against the card provider's own list. Finance can record a payment whose event was lost.
+- **Updates (B120):** recipients of recurring orders can get them too. STOP and START by text work, and a text the phone network refused shows as failed.
+- **Merchants' systems (B121, B122):** an owner makes a key with which a shop or till sends, follows, moves and cancels orders (`/app/connect`). Status changes go back signed, in order, and are tried again for about a day.
+- **Courier hours (B123):** Operations sees which hours need couriers and opens places; couriers take them. No pay is promised, and the page says so.
+- **Weekly report (B124):** on time, deliveries per hour, margin and courier net against the targets, with open risks. Kept every Monday at 07:00; emailed only when the switch is on.
+- **Proof (B125):** `npm run test:launch` adds two busy days with too few couriers through the screens and a shop that sends its own orders, against stand-ins. Not proven: real couriers' pace, whether merchants accept a later time, the real providers, a hosted project.
+- **Deployment:** one migration (`20270104000000`); apply it before this code runs. One new optional variable, `WEBHOOK_SIGNING_KEY`, only for updates to merchants' systems.
+
 ## B106–B115 (connections, automatic dispatch, privacy; local/CI scope)
 
 Everything new is **off** until an owner turns it on in Settings, and no real message, payment or background check has been made.

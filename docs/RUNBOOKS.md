@@ -265,3 +265,15 @@ The founder works `/app/hq` → Interventions, ordered by severity, then deadlin
 - **A provider event does not fit** (amount, currency, dispute, payout taken back): it becomes an intervention for finance and changes nothing. Correct it at the provider, then in Finance.
 - **Replacing a payment webhook secret:** put the new one after the old one, separated by a comma, restart, then remove the old one.
 - **Outside monitor:** call `GET /api/uptime` every five minutes with `Authorization: Bearer <UPTIME_SECRET>`; alarm on anything but 200.
+
+### 6.21 Delivery times, late orders, courier hours and merchants' systems (B116–B125) {#promises}
+
+- **Before turning on *Delivery times we can keep*:** couriers must have hours published for the next three days (*Courier hours*). Without them every booking is refused.
+- **Merchants are refused although couriers are free:** Settings → *Deliveries one courier can make*. Raise it only when the weekly report shows deliveries on time.
+- **An order is listed under *May be late*:** "No courier yet" → *Plan for free couriers*, which also holds and offers the route. "Carried: earns too little for now" means it would lose money alone, or *Act before an order is late* is off; offer it with another order or agree a later time. "Has not started" or "running behind" → call the courier. It leaves the list by itself.
+- **A courier gives a shift back:** the place opens again at once; orders already booked for those hours stay booked. Look at *Courier hours* for that day.
+- **A merchant's system hears nothing:** the merchant opens *Connect your system* → *Latest updates* for the answer we got. After eight failed tries updates pause; *Send again* sends what was missed in the last week, in order.
+- **A merchant's key leaked:** the merchant turns it off on the same page; it stops at once. To stop all merchants: Settings → *Merchants' own systems* → *Turn off*.
+- **`WEBHOOK_SIGNING_KEY` is changed:** every merchant's signing secret changes with it. Tell them first; they copy the new one from their page.
+- **A difference with the payment provider:** Finance → *Open provider findings*. *Record it* when the payment is ours and the event was lost; otherwise *Resolve* with what was checked. Never send a payout again by hand while a finding for it is open.
+- **Text replies:** give the text provider the address `/api/webhooks/twilio` for incoming messages.

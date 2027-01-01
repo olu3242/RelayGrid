@@ -1,11 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { asUser } from "@/server/auth";
 import { Button, Card, Flash, PageHeader, StatusBadge, Table, usd, short, when } from "../../_ui/ui";
+import { TimeSelect, type FreeTime } from "../../_ui/times";
 import { closeSupport, createCustomerOrder, customerTransition, deleteAddress, openSupport, saveAddress, savePreferences } from "./actions";
 
 export default async function Customer({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
   const d = await asUser(async (q, s) => ({
+    times: await q<FreeTime>("select starts_at, ends_at from public.free_delivery_times(12)"),
     orders: await q<{ id: string; status: string; quoted_price_cents: number | null; dropoff_address: string; created_at: Date }>(
       "select id::text, status, quoted_price_cents, dropoff_address, created_at from public.delivery_orders where customer_user_id = $1 order by created_at desc limit 30", [s.sub]),
     addresses: await q<{ id: string; label: string; address: string; postal_code: string; lat: string | null; lng: string | null }>("select id::text, label, address, postal_code, lat, lng from public.customer_addresses order by created_at"),
@@ -47,6 +49,7 @@ export default async function Customer({ searchParams }: { searchParams: Promise
             <label>Recipient<input name="recipient_name" required /></label>
             <label>Recipient phone<input name="recipient_phone" required /></label>
             <label className="md:col-span-2">Instructions for the courier<input name="dropoff_instructions" maxLength={500} /></label>
+            {d.times.length > 0 && <label className="md:col-span-2">Delivery time<TimeSelect times={d.times} label="Delivery time" empty="First free time" /></label>}
             <div className="flex items-end"><Button>Request quote</Button></div>
           </form>
         </Card>

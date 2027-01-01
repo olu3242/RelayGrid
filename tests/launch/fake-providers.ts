@@ -23,6 +23,8 @@ const PLACES: Record<string, { lat: string; lon: string; zip: string }> = {
 
 type Page = { back: string; event?: object; object: Record<string, unknown> };
 const messages: { channel: string; to: string; text: string }[] = [], pages = new Map<string, Page>(), seen = new Map<string, unknown>(), accounts = new Map<string, string>();
+type Money = { id: string; amount: number; created: number; metadata: Record<string, string | undefined>; payment_intent?: unknown; status?: string; transfer_group?: string };
+const charges: Money[] = [], transfers: Money[] = [], hooks: { signature: string; raw: string }[] = [], now = () => Math.floor(Date.now() / 1000);   // B119: what the payment provider lists; B122: what a merchant's shop was told
 const signed = async (path: "stripe" | "checkr", event: object) => {
   const raw = JSON.stringify(event), t = Math.floor(Date.now() / 1000), mac = (key: string, text: string) => createHmac("sha256", key).update(text).digest("hex");
   const headers: Record<string, string> = path === "stripe" ? { "stripe-signature": `t=${t},v1=${mac(process.env.FAKE_STRIPE_SECRET!, `${t}.${raw}`)}` } : { "x-checkr-signature": mac(process.env.FAKE_CHECKR_KEY!, raw) };
@@ -36,7 +38,9 @@ function page(id: string, pressed: boolean): [number, string] {
   const p = pages.get(id); if (!p) return [404, "gone"];
   return [200, `<!doctype html><html lang="en"><title>Provider test page</title><h1>Provider test page</h1>${pressed ? `<p>Done</p><a href="${p.back}">Back to RelayGrid</a>` : `<form method="post"><button>Complete</button></form>`}</html>`];
 }
-function provider(url: URL, b: Record<string, string>, key: string): unknown {
+function provider(url: URL, b: Record<string, string>, key: string, method: string): unknown {
+  if (method === "GET" && url.pathname === "/v1/charges") return { data: charges, has_more: false };
+  if (method === "GET" && url.pathname === "/v1/transfers") { const g = url.searchParams.get("transfer_group"); return { data: transfers.filter((t) => !g || t.transfer_group === g), has_more: false }; }
   const host = `http://127.0.0.1:${FAKE_PORT}`, hosted = (id: string, x: Page) => { pages.set(id, x); return `${host}/page/${id}`; };
   if (key && seen.has(key)) return seen.get(key);                                                   // the same key gets the same answer
   const keep = <T>(x: T) => { if (key) seen.set(key, x); return x; };
@@ -45,10 +49,11 @@ function provider(url: URL, b: Record<string, string>, key: string): unknown {
   const id = (p: string) => `${p}_${randomBytes(8).toString("hex")}`;
   switch (url.pathname.replace("/v1/", "")) {
     case "checkout/sessions": { const o = { id: id("cs"), metadata: { invoice_payment_id: b["metadata[invoice_payment_id]"] }, payment_status: "paid", amount_total: Number(b["line_items[0][price_data][unit_amount]"]), currency: "usd", payment_intent: id("pi") };
+      charges.push({ id: id("ch"), amount: o.amount_total, created: now(), status: "succeeded", payment_intent: o.payment_intent, metadata: o.metadata });
       return keep({ id: o.id, livemode: false, url: hosted(o.id, { back: b.success_url!, event: event("checkout.session.completed", o), object: o }) }); }
     case "accounts": return keep({ id: id("acct"), livemode: false });
     case "account_links": { const o = { id: b.account!, capabilities: { transfers: "active" } }; return { url: hosted(id("link"), { back: b.return_url!, event: event("account.updated", o), object: o }), livemode: false }; }
-    case "transfers": { const o = { id: id("tr"), metadata: { payout_id: b["metadata[payout_id]"] }, amount: Number(b.amount), currency: "usd" }; again(event("transfer.created", o)); return keep({ id: o.id, livemode: false }); }
+    case "transfers": { const o = { id: id("tr"), metadata: { payout_id: b["metadata[payout_id]"] }, amount: Number(b.amount), currency: "usd" }; transfers.push({ ...o, created: now(), transfer_group: b.transfer_group }); again(event("transfer.created", o)); return keep({ id: o.id, livemode: false }); }
     case "candidates": { const c = id("cand"); accounts.set(c, b.email!); return keep({ id: c }); }
     case "invitations": { const o = { candidate_id: b.candidate_id, result: "clear" }; return keep({ invitation_url: hosted(id("inv"), { back: `${FAKE_SITE}/app/courier`, event: { id: `rep_${randomUUID()}`, type: "report.completed", data: { object: o } }, object: o }) }); }
   }
@@ -58,6 +63,7 @@ function provider(url: URL, b: Record<string, string>, key: string): unknown {
 async function handle(method: string, url: URL, body: Record<string, string>, auth: string): Promise<[number, unknown]> {
   if (url.pathname === "/outbox") return [200, outbox];
   if (url.pathname === "/messages") return [200, messages];
+  if (url.pathname === "/hooks") return [200, hooks];
   if (url.pathname === "/applicants") return [200, [...accounts.values()]];
   if (url.pathname === "/search") {
     const hit = Object.entries(PLACES).find(([k]) => url.searchParams.get("q")!.startsWith(k))?.[1];
@@ -114,9 +120,10 @@ createServer((req, res) => {
       if (req.method === "POST" && p?.event) { void signed("candidate_id" in p.object ? "checkr" : "stripe", p.event).then(done); return; }
       done(); return;
     }
+    if (url.pathname === "/shop") { hooks.push({ signature: String(req.headers["relaygrid-signature"]), raw }); res.writeHead(200); res.end(); return; }
     const form = String(req.headers["content-type"]).includes("form-urlencoded");
     if (/^\/(emails|2010-04-01\/|v1\/)/.test(url.pathname)) {
-      const r = provider(url, form ? Object.fromEntries(new URLSearchParams(raw)) : JSON.parse(raw || "{}") as Record<string, string>, String(req.headers["idempotency-key"] ?? ""));
+      const r = provider(url, form ? Object.fromEntries(new URLSearchParams(raw)) : JSON.parse(raw || "{}") as Record<string, string>, String(req.headers["idempotency-key"] ?? ""), req.method!);
       res.writeHead(r ? 200 : 404, { "content-type": "application/json" }); res.end(JSON.stringify(r ?? {})); return;
     }
     handle(req.method!, new URL(req.url!, "http://x"), raw ? JSON.parse(raw) as Record<string, string> : {}, String(req.headers.authorization ?? ""))

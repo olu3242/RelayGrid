@@ -1,6 +1,7 @@
 "use server";
 import { act, str, num } from "@/server/action";
 import { asUser, requireSession } from "@/server/auth";
+import { applyProviderFinding, compareWithTestProvider } from "@/server/services/connections";
 import { reconcileProvider } from "@/server/services/provider-reconciliation";
 
 const P = "/app/finance";
@@ -123,9 +124,14 @@ export async function reconcileProviderNow(f: FormData) {
     const hours = Math.min(168, Math.max(1, num(f, "hours") ?? 48));
     const to = new Date(), from = new Date(to.getTime() - hours * 3_600_000);
     await requireSession();                                                  // nothing is pulled for a signed-out caller; the RPC checks the role
-    const r = await reconcileProvider((fn) => asUser((q) => fn(q)), "simulated", from, to, "manual");
+    const r = str(f, "provider") === "stripe_test" ? await compareWithTestProvider(asUser, from, to, "manual") : await reconcileProvider((fn) => asUser((q) => fn(q)), "simulated", from, to, "manual");
     return "Provider reconciliation: " + r.pulled + " pulled, " + r.matched + " matched, " + r.in_flight + " in flight, " + r.findings + " finding(s).";
   });
+}
+
+/** B119: the provider has it and we do not: record it the way its own event would have. */
+export async function recordFinding(f: FormData) {
+  return act(P, async () => applyProviderFinding(str(f, "id")));
 }
 
 export async function resolveProviderFinding(f: FormData) {

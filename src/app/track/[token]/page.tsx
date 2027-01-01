@@ -6,7 +6,7 @@ import { feedback, leaveNote, stopUpdates } from "./actions";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Track your delivery", robots: { index: false } };
 
-type T = { reference: string; merchant: string; status: string; window_start: string | null; window_end: string | null; dropoff_area: string; timeline: { status: string; at: string }[]; feedback_open: boolean; note_open: boolean; note_left: boolean; updates_on: boolean };
+type T = { reference: string; merchant: string; status: string; window_start: string | null; window_end: string | null; dropoff_area: string; timeline: { status: string; at: string }[]; feedback_open: boolean; note_open: boolean; note_left: boolean; updates_on: boolean; late_eta: string | null };
 
 export default async function Track({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { token } = await params;
@@ -24,6 +24,7 @@ export default async function Track({ params, searchParams }: { params: Promise<
             <h1 className="font-display mt-4 text-2xl font-semibold">Delivery from {t.merchant}</h1>
             <div className="mt-2 flex items-center gap-2 text-sm text-cloud/60">Ref {t.reference} · to {t.dropoff_area} <StatusBadge s={t.status} /></div>
             {t.window_end && <p className="mt-2 text-sm">Expected by <b>{when(t.window_end)}</b></p>}
+            {t.late_eta && <p role="status" className="mt-2 text-sm text-amber-200/90">Running late. Now expected around <b>{when(t.late_eta)}</b>.</p>}
             <ol className="mt-6 space-y-3 border-l border-cloud/15 pl-4">
               {t.timeline.map((e, i) => <li key={i} className="text-sm"><span className="mr-2 inline-block h-2 w-2 -translate-x-[21px] rounded-full bg-signal" />{e.status.replaceAll("_", " ")} <span className="text-cloud/50">· {when(e.at)}</span></li>)}
             </ol>

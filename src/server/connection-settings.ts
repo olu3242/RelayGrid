@@ -12,10 +12,15 @@ export const SWITCHES = {
   card_payments_test: { name: "Card payment of invoices (test)", says: "Merchants see “Pay by card” on invoices. Test cards only: no real money." },
   screening_test: { name: "Courier screening (test)", says: "Couriers go through the provider’s test page. A test result never counts as a background check." },
   payouts_test: { name: "Courier payouts (test)", says: "Approved payouts go to the provider’s test mode. No real money moves." },
+  delivery_promise: { name: "Delivery times we can keep", says: "An order is booked only for a time the couriers on shift can meet. A full time is refused with the next free one. Turn this on only when couriers publish their hours." },
+  late_control: { name: "Act before an order is late", says: "Warns Operations, the merchant and the recipient, plans again, and lets a promised order go out at its last safe moment with a smaller margin. Never at a loss; courier pay floors stay the same." },
+  merchant_api: { name: "Merchants’ own systems", says: "Merchant owners can make a key with which their shop or till sends orders here." },
+  merchant_webhooks: { name: "Delivery updates to merchants’ systems", says: "Sends each status change, signed, to the address a merchant gave." },
+  weekly_report: { name: "Weekly report by email", says: "Emails the week’s numbers to the on-call contact every Monday. The report page works without this." },
 } as const;
 export type SwitchKey = keyof typeof SWITCHES;
 
-export type Features = Record<"customer_updates" | "card_payments_test" | "screening_test" | "payouts_test", boolean>;
+export type Features = Record<"customer_updates" | "card_payments_test" | "screening_test" | "payouts_test" | "delivery_promise" | "merchant_api" | "merchant_webhooks", boolean>;
 export const channelsReady = (env: Env = process.env) => ({ email: messagingMissing(env, "email")?.length === 0, sms: messagingMissing(env, "sms")?.length === 0 });
 
 export function switchMissing(key: SwitchKey, env: Env = process.env): string[] {
@@ -26,5 +31,7 @@ export function switchMissing(key: SwitchKey, env: Env = process.env): string[] 
   }
   if (key === "card_payments_test" || key === "payouts_test") return lacks(STRIPE_ENV);
   if (key === "screening_test") return lacks(CHECKR_ENV);
+  if (key === "merchant_webhooks") return lacks(["WEBHOOK_SIGNING_KEY"]);
+  if (key === "weekly_report") { const m = messagingMissing(env, "email"); return m ?? ["EMAIL_PROVIDER"]; }
   return [];
 }

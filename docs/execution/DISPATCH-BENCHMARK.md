@@ -75,3 +75,24 @@ With the *Fuller routes* switch on, an order that would travel alone waits while
 | held out | 6 | after | 1.90 | 2.33 | 179.3 | 64.5 | 5.8 | $18.06 | 0¢ | $1152.86 |
 
 **Reading it.** The gain is small, and it is not the way to 3 deliveries an hour. That number needs more orders per day, or several orders from the same pickup; a planner cannot create either.
+
+## B116 and B117: times that can be kept
+
+*Late control* lets a route leave with a smaller margin, never a loss, once an order is within 30 minutes of missing its time. *Delivery times* refuses a time that 1.5 deliveries per courier hour cannot reach and books the next free one. Demand, prices and courier pay floors are identical in all rows; averages per set of seeds.
+
+| Seeds | Couriers | Switches | Late | On time | Late orders | Not served | Given a later time | No time found | Deliveries/engaged h | Courier net/engaged h incl. return | Min pay over floor | Contribution |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| chosen on | 4 | before | 43% | 142.0 | 106.3 | 10.3 | n/a | n/a | 1.97 | $19.45 | 16¢ | $1266.34 |
+| chosen on | 4 | late control | 37% | 159.0 | 93.7 | 6.0 | n/a | n/a | 1.85 | $19.25 | 16¢ | $1071.73 |
+| chosen on | 4 | late control + delivery times | 23% | 193.0 | 58.0 | 5.0 | 121.0 | 2.7 | 1.82 | $19.34 | 0¢ | $1018.37 |
+| chosen on | 6 | before | 30% | 177.7 | 76.3 | 4.7 | n/a | n/a | 1.92 | $18.50 | 0¢ | $1211.37 |
+| chosen on | 6 | late control | 21% | 202.7 | 53.0 | 3.0 | n/a | n/a | 1.81 | $18.59 | 0¢ | $1007.88 |
+| chosen on | 6 | late control + delivery times | 18% | 210.3 | 46.0 | 2.3 | 28.3 | 0.0 | 1.78 | $18.42 | 0¢ | $945.88 |
+| held out | 4 | before | 45% | 130.8 | 108.3 | 10.5 | n/a | n/a | 1.95 | $19.25 | 0¢ | $1195.29 |
+| held out | 4 | late control | 39% | 148.0 | 93.0 | 8.5 | n/a | n/a | 1.81 | $19.32 | 0¢ | $949.20 |
+| held out | 4 | late control + delivery times | 24% | 185.3 | 57.3 | 6.5 | 104.5 | 0.5 | 1.81 | $19.19 | 0¢ | $977.21 |
+| held out | 6 | before | 25% | 182.0 | 62.3 | 5.3 | n/a | n/a | 1.88 | $18.01 | 0¢ | $1114.17 |
+| held out | 6 | late control | 23% | 188.3 | 55.0 | 6.3 | n/a | n/a | 1.77 | $18.34 | 0¢ | $910.79 |
+| held out | 6 | late control + delivery times | 21% | 195.5 | 50.5 | 3.5 | 16.8 | 0.0 | 1.77 | $18.30 | 0¢ | $912.98 |
+
+**Reading it.** An order that was given a later time is measured against that later time, not the one first asked for: part of the gain is a more honest promise, not faster delivery. The simulation assumes every merchant accepts the later time; some will not, and those orders are lost. RelayGrid keeps less per order. Late deliveries stay far above the 5% target in every row.

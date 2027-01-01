@@ -4,8 +4,9 @@ import { directionsLink, geocoderFromEnv } from "@/server/adapters/routing";
 import { CopyButton } from "../../_ui/share";
 import { Badge, Button, Card, Flash, PageHeader, Stat, StatusBadge, Table, usd, short, when } from "../../_ui/ui";
 import { OfflineSync } from "./offline-sync";
+import { timeWords } from "@/lib/time";
 import type { Features } from "@/server/connection-settings";
-import { addAvailability, advance, captureEvidence, clearAvailability, openProvider, releaseRoute, reportFailure, respondOffer, saveProfile, screening, verifyPin } from "./actions";
+import { addAvailability, advance, captureEvidence, clearAvailability, openProvider, releaseRoute, reportFailure, respondOffer, saveProfile, screening, shift, verifyPin } from "./actions";
 
 const NEXT: Record<string, string> = { assigned: "arrived_pickup", arrived_pickup: "picked_up", picked_up: "in_transit", in_transit: "arrived_dropoff", arrived_dropoff: "delivered" };
 type Econ = { measures?: { binding?: string; est_net_per_engaged_hour_cents?: number; est_net_per_working_hour_incl_attributable_return_cents?: number };
@@ -36,6 +37,9 @@ export default async function Courier({ searchParams }: { searchParams: Promise<
         where r.courier_user_id = $1 and r.status in ('assigned','in_progress') order by s.route_id, s.seq`, [s.sub]),
     payouts: await q<{ id: string; amount_cents: number; status: string; hold_reason: string | null; created_at: Date }>(
       "select id::text, amount_cents, status, hold_reason, created_at from public.payout_instructions where courier_user_id = $1 order by created_at desc limit 10", [s.sub]),
+    shifts: await q<{ id: string; starts_at: Date; ends_at: Date; mine: boolean }>(
+      `select s.id::text, s.starts_at, s.ends_at, c.id is not null mine from public.courier_shifts s left join public.shift_claims c on c.shift_id = s.id and c.courier_user_id = $1 and c.released_at is null
+        where s.ends_at > now() and (c.id is not null or (s.status = 'open' and public.shift_places_left(s.id) > 0)) order by s.starts_at limit 12`, [s.sub]),
     on: (await q<{ f: Features }>("select public.features_on() f"))[0]!.f,
     account: (await q<{ ready: boolean }>("select ready from public.courier_payout_accounts where courier_user_id = $1", [s.sub]))[0] ?? null,
     checks: await q<{ id: string; status: string; expires_on: string | null; consented_at: Date }>(
@@ -165,6 +169,10 @@ export default async function Courier({ searchParams }: { searchParams: Promise<
             </div>
           ))}
         </Card>
+        {d.shifts.length > 0 && <Card title="Hours that need couriers" label="recorded">
+          <ul className="divide-y divide-cloud/10 text-sm">{d.shifts.map((x) => <li key={x.id} className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0"><span>{timeWords(x.starts_at, x.ends_at)}{x.mine && <span className="ml-2"><Badge tone="good">yours</Badge></span>}</span>
+            {(!x.mine || x.starts_at > new Date()) && <form action={shift}>{hidden("id", x.id)}{hidden("op", x.mine ? "release" : "claim")}<Button variant={x.mine ? "ghost" : "primary"} aria-label={`${x.mine ? "Give back" : "Take"} ${timeWords(x.starts_at, x.ends_at)}`}>{x.mine ? "Give back" : "Take it"}</Button></form>}</li>)}</ul>
+          <p className="mt-2 text-xs text-cloud/60">These are hours when we expect deliveries. They are not a promise of work or pay: you are paid for the routes you accept, and you can decline any offer.</p></Card>}
         <Card title="Availability">
           <Table head={["Window", ""]} empty="No upcoming availability." rows={d.availability.map((a) => [<span key="w" className="text-xs">{when(a.starts)} → {when(a.ends)}</span>, <form key="c" action={clearAvailability}>{hidden("id", a.id)}<Button variant="ghost">Remove</Button></form>])} />
           <form action={addAvailability} className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">

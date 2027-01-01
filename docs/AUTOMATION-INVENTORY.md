@@ -45,7 +45,7 @@ These events are recorded, completed by the worker as "no handler" and kept as a
 | `evidence.missing` | `public.log_evidence_reconciliation` | 0 |
 | `evidence.purge_failed` | `public.finish_evidence_retention_run` | 2 |
 | `exception.escalated` | `public.record_recovery_attempt` | 0 |
-| `finance.provider_recon_findings` | `public.reconcile_provider_transactions` | 1 |
+| `finance.provider_recon_findings` | `public.reconcile_provider_transactions`, `public.reconcile_test_provider` | 1 |
 | `intervention.escalated` | `public.refresh_interventions` | 1 |
 | `intervention.opened` | `public.refresh_interventions` | 0 |
 | `invitation.created` | `public.create_invitation`, `public.create_partner_organization` | 1 |
@@ -73,31 +73,35 @@ These events are recorded, completed by the worker as "no handler" and kept as a
 | ID | Step | Purpose | Runs | Verified by |
 |---|---|---|---|---|
 | AUT-T01 | `record_worker_timers` | B103: records which background jobs worked or failed in this tick, so a failing one raises an intervention | every tick | db/99_b103_b105_runtime_workflow_flow.sql, launch/launch.spec.ts |
-| AUT-T02 | `processBatch` | Claim up to 20 due outbox events (lease, skip-locked) and run their subscribers | every tick | integration/golden.test.ts, integration/wave-f-agent-subscriptions.test.ts, integration/wave-f-event-consumption.test.ts, integration/wave-f-workflows.test.ts, integration/wave-g-merchant-pipeline.test.ts, integration/wave-g-reliability.test.ts, integration/wave-h-agent-improvement.test.ts, integration/wave-h-finance.test.ts, integration/wave-h-runtime.test.ts, integration/wave-h-workflow-os.test.ts, integration/wave-j-runtime-flow.test.ts, integration/wave-k-connections.test.ts, integration/z-operating-day.test.ts, integration/zz-multi-wave.test.ts |
+| AUT-T02 | `processBatch` | Claim up to 20 due outbox events (lease, skip-locked) and run their subscribers | every tick | integration/golden.test.ts, integration/wave-f-agent-subscriptions.test.ts, integration/wave-f-event-consumption.test.ts, integration/wave-f-workflows.test.ts, integration/wave-g-merchant-pipeline.test.ts, integration/wave-g-reliability.test.ts, integration/wave-h-agent-improvement.test.ts, integration/wave-h-finance.test.ts, integration/wave-h-runtime.test.ts, integration/wave-h-workflow-os.test.ts, integration/wave-j-runtime-flow.test.ts, integration/wave-k-connections.test.ts, integration/wave-l-promises-partners.test.ts, integration/z-operating-day.test.ts, integration/zz-multi-wave.test.ts |
 | AUT-T03 | `expire_offers` | Expire route offers past their deadline (emits offer.expired → RELAY) | every tick | db/99_b71_command_coverage.sql, integration/wave-j-runtime-flow.test.ts, launch/launch.spec.ts |
 | AUT-T04 | `expire_dispatch_holds` | Frees couriers and routes whose hold ran out | every tick | db/99_b73_capacity_dispatch.sql |
 | AUT-T05 | `generate_due_recurring_orders` | Generate the next local day's recurring orders as drafts (idempotent per schedule and date) | every tick | db/99_b67_recurring.sql, db/99_b86_b95_daily_operations.sql, integration/wave-h-growth.test.ts, integration/wave-i-daily-operations.test.ts |
 | AUT-T06 | `run_scheduled_day_close` | Closes the operating day at its scheduled time | every tick | db/99_b77_workflow_os.sql |
 | AUT-T07 | `runScheduledProviderReconciliation` | Daily provider pull reconciliation after 06:00 Chicago (missing, duplicate, delayed, mismatched), retry then dead letter | every tick | integration/wave-h-finance.test.ts |
-| AUT-T08 | `processErasureTasks` | Finish approved erasures: identity-provider account and evidence bytes, re-checking holds; backoff, dead letter to a privacy intervention | every tick | integration/wave-h-erasure.test.ts |
-| AUT-T09 | `document_expiry_sweep` | WF22: captured 30/14/7/1-day document-expiry reminders, eligibility review at 7 days, automatic restriction at expiry | every tick | db/99_b82_growth.sql, integration/wave-h-growth.test.ts |
-| AUT-T10 | `continuity_sweep` | WF24: unacknowledged handovers become unstaffed (intake restricted), absence windows and designations expire | every tick | db/99_b83_continuity.sql, integration/wave-h-continuity.test.ts |
-| AUT-T11 | `pipeline_sweep` | Advance time-based merchant pipeline stages (AT_RISK, INACTIVE, activation) | every tick | db/99_b67_pipeline.sql |
-| AUT-T12 | `replay_workflow_signals` | B104: replays workflow tracking that failed, in order per record | every tick | db/99_b103_b105_runtime_workflow_flow.sql |
-| AUT-T13 | `deliverPending` | Deliver captured notifications through the configured channel (capture-only unless live mode is configured) | every tick | integration/wave-c.test.ts, integration/wave-f-workflows.test.ts |
-| AUT-T14 | `submitTestPayouts` | B112: sends approved payouts to the payment provider's test mode (switch, off by default); same key on a repeat | every tick | **unverified** |
-| AUT-T15 | `sendOutbound` | B107/B108: sends queued emails and texts (two switches, off by default); retries emails, never repeats a text that may have gone | every tick | **unverified** |
-| AUT-T16 | `worker_heartbeat` | Record liveness and throughput for the intervention queue and /api/ready | evaluating ticks | db/97_b33_reliability.sql, db/99_b50_pruning.sql, db/99_b68_interventions.sql, integration/wave-d-reliability.test.ts, integration/wave-e-worker-shutdown.test.ts, integration/wave-g-reliability.test.ts, integration/wave-i-daily-operations.test.ts, integration/wave-j-runtime-flow.test.ts, integration/wave-k-connections.test.ts |
-| AUT-T17 | `evaluate_alerts` | Raise and clear operational alerts against thresholds | evaluating ticks | db/97_b33_reliability.sql |
-| AUT-T18 | `queue_alert_messages` | B108: queues each critical alert once for the on-call contact, and once more after an hour (switch, off by default) | evaluating ticks | db/99_b106_b115_connections.sql |
-| AUT-T19 | `replan_waiting_orders` | B110: asks for a new plan for orders that wait, every ten minutes (only while automatic dispatch is on) | every tick | db/99_b106_b115_connections.sql |
-| AUT-T20 | `runRetention` | Evidence retention sweep (at most one per day; off by default) | evaluating ticks | integration/wave-e-retention.test.ts |
-| AUT-T21 | `prune_operational` | Bounded growth: prune finished outbox rows, closed rate windows, silent workers | evaluating ticks | db/99_b50_pruning.sql |
-| AUT-T22 | `refresh_interventions` | Recompute the founder intervention queue; escalate overdue items once | evaluating ticks | db/99_b68_interventions.sql, db/99_b80_finance.sql, db/99_b81_erasure.sql, db/99_b82_growth.sql, db/99_b83_continuity.sql, integration/wave-g-reliability.test.ts, integration/wave-h-erasure.test.ts, integration/wave-h-finance.test.ts, integration/wave-h-growth.test.ts, integration/wave-h-workflow-os.test.ts |
-| AUT-T23 | `setting` | Reads whether automatic dispatch is on before looking for work | every tick | db/00_supabase_shim.sql, db/20_b02_closure.sql, db/50_b07_b12_operations.sql, db/60_b13_b20_platform.sql, db/70_b27_b29_b24.sql, db/80_b32_economics.sql, db/90_wave_c_adapters.sql, db/95_wave_d_offline.sql, db/96_b22_identity.sql, db/97_b33_reliability.sql, db/98_b35_readiness.sql, db/99_b36_retention.sql, db/99_b39_correlation.sql, db/99_b41_rate_limits.sql, db/99_b43_privacy.sql, db/99_b61_courier_economics.sql, db/99_b68_interventions.sql, db/99_b69_reservation_overrun.sql, db/99_b71_command_coverage.sql, db/99_b72_fleet_registry.sql, db/99_b73_capacity_dispatch.sql, db/99_b74_courier_true_economics.sql, db/99_b75_routing_confidence.sql, db/99_b77_workflow_os.sql, db/99_b78_runtime_fencing.sql, db/99_b81_erasure.sql, db/99_b82_growth.sql, db/99_b83_continuity.sql, db/99_b86_b95_daily_operations.sql, db/99_platform_bootstrap.sql, e2e/optional-queries.spec.ts, integration/optional-query.test.ts, integration/wave-d-identity.test.ts, integration/wave-e-correlation.test.ts, integration/wave-g-reliability.test.ts, integration/wave-h-agent-improvement.test.ts, integration/wave-h-capacity-dispatch.test.ts, integration/wave-h-continuity.test.ts, integration/wave-h-erasure.test.ts, integration/wave-h-growth.test.ts, integration/wave-h-workflow-os.test.ts, launch/launch.spec.ts, unit/connections-b106-b115.test.ts, unit/founder-b76.test.ts |
-| AUT-T24 | `auto_dispatch_check` | B110: asks whether an automatic offer is allowed now (hours, limits, open critical alert) | every tick | db/99_b106_b115_connections.sql |
-| AUT-T25 | `claim_replan_request` | Takes one waiting plan request, one worker at a time | every tick | db/99_b73_capacity_dispatch.sql |
-| AUT-T26 | `complete_replan_request` | Records what the plan produced, or returns it for another try | every tick | db/99_b73_capacity_dispatch.sql |
+| AUT-T08 | `runTestProviderComparison` | B119: once a day compares our test payments with the provider's own list; differences go to finance (only while a test-money switch is on) | every tick | **unverified** |
+| AUT-T09 | `processErasureTasks` | Finish approved erasures: identity-provider account and evidence bytes, re-checking holds; backoff, dead letter to a privacy intervention | every tick | integration/wave-h-erasure.test.ts |
+| AUT-T10 | `document_expiry_sweep` | WF22: captured 30/14/7/1-day document-expiry reminders, eligibility review at 7 days, automatic restriction at expiry | every tick | db/99_b82_growth.sql, integration/wave-h-growth.test.ts |
+| AUT-T11 | `continuity_sweep` | WF24: unacknowledged handovers become unstaffed (intake restricted), absence windows and designations expire | every tick | db/99_b83_continuity.sql, integration/wave-h-continuity.test.ts |
+| AUT-T12 | `pipeline_sweep` | Advance time-based merchant pipeline stages (AT_RISK, INACTIVE, activation) | every tick | db/99_b67_pipeline.sql |
+| AUT-T13 | `replay_workflow_signals` | B104: replays workflow tracking that failed, in order per record | every tick | db/99_b103_b105_runtime_workflow_flow.sql |
+| AUT-T14 | `deliverPending` | Deliver captured notifications through the configured channel (capture-only unless live mode is configured) | every tick | integration/wave-c.test.ts, integration/wave-f-workflows.test.ts |
+| AUT-T15 | `submitTestPayouts` | B112: sends approved payouts to the payment provider's test mode (switch, off by default); same key on a repeat | every tick | **unverified** |
+| AUT-T16 | `sendOutbound` | B107/B108: sends queued emails and texts (two switches, off by default); retries emails, never repeats a text that may have gone | every tick | **unverified** |
+| AUT-T17 | `sendWebhooks` | B122: sends each status change, signed and in order, to a merchant's own system (switch, off by default); eight tries, then it pauses and tells the merchant | every tick | **unverified** |
+| AUT-T18 | `worker_heartbeat` | Record liveness and throughput for the intervention queue and /api/ready | evaluating ticks | db/97_b33_reliability.sql, db/99_b50_pruning.sql, db/99_b68_interventions.sql, integration/wave-d-reliability.test.ts, integration/wave-e-worker-shutdown.test.ts, integration/wave-g-reliability.test.ts, integration/wave-i-daily-operations.test.ts, integration/wave-j-runtime-flow.test.ts, integration/wave-k-connections.test.ts |
+| AUT-T19 | `evaluate_alerts` | Raise and clear operational alerts against thresholds | evaluating ticks | db/97_b33_reliability.sql |
+| AUT-T20 | `late_risk_sweep` | B117: names orders that will miss their time, tells the merchant once, asks for a new plan (switch, off by default) | evaluating ticks | db/99_b116_b125_promises_partners.sql |
+| AUT-T21 | `run_weekly_report` | B124: keeps last week's numbers on Monday morning; emails them only while the switch is on | every tick | db/99_b116_b125_promises_partners.sql |
+| AUT-T22 | `queue_alert_messages` | B108: queues each critical alert once for the on-call contact, and once more after an hour (switch, off by default) | every tick | db/99_b106_b115_connections.sql |
+| AUT-T23 | `replan_waiting_orders` | B110: asks for a new plan for orders that wait, every ten minutes (only while automatic dispatch is on) | every tick | db/99_b106_b115_connections.sql |
+| AUT-T24 | `runRetention` | Evidence retention sweep (at most one per day; off by default) | evaluating ticks | integration/wave-e-retention.test.ts |
+| AUT-T25 | `prune_operational` | Bounded growth: prune finished outbox rows, closed rate windows, silent workers | evaluating ticks | db/99_b50_pruning.sql |
+| AUT-T26 | `refresh_interventions` | Recompute the founder intervention queue; escalate overdue items once | evaluating ticks | db/99_b68_interventions.sql, db/99_b80_finance.sql, db/99_b81_erasure.sql, db/99_b82_growth.sql, db/99_b83_continuity.sql, integration/wave-g-reliability.test.ts, integration/wave-h-erasure.test.ts, integration/wave-h-finance.test.ts, integration/wave-h-growth.test.ts, integration/wave-h-workflow-os.test.ts |
+| AUT-T27 | `setting` | Reads whether automatic dispatch is on before looking for work | every tick | db/00_supabase_shim.sql, db/20_b02_closure.sql, db/50_b07_b12_operations.sql, db/60_b13_b20_platform.sql, db/70_b27_b29_b24.sql, db/80_b32_economics.sql, db/90_wave_c_adapters.sql, db/95_wave_d_offline.sql, db/96_b22_identity.sql, db/97_b33_reliability.sql, db/98_b35_readiness.sql, db/99_b116_b125_promises_partners.sql, db/99_b36_retention.sql, db/99_b39_correlation.sql, db/99_b41_rate_limits.sql, db/99_b43_privacy.sql, db/99_b61_courier_economics.sql, db/99_b68_interventions.sql, db/99_b69_reservation_overrun.sql, db/99_b71_command_coverage.sql, db/99_b72_fleet_registry.sql, db/99_b73_capacity_dispatch.sql, db/99_b74_courier_true_economics.sql, db/99_b75_routing_confidence.sql, db/99_b77_workflow_os.sql, db/99_b78_runtime_fencing.sql, db/99_b81_erasure.sql, db/99_b82_growth.sql, db/99_b83_continuity.sql, db/99_b86_b95_daily_operations.sql, db/99_platform_bootstrap.sql, e2e/optional-queries.spec.ts, integration/optional-query.test.ts, integration/wave-d-identity.test.ts, integration/wave-e-correlation.test.ts, integration/wave-g-reliability.test.ts, integration/wave-h-agent-improvement.test.ts, integration/wave-h-capacity-dispatch.test.ts, integration/wave-h-continuity.test.ts, integration/wave-h-erasure.test.ts, integration/wave-h-growth.test.ts, integration/wave-h-workflow-os.test.ts, integration/wave-l-promises-partners.test.ts, launch/launch.spec.ts, unit/connections-b106-b115.test.ts, unit/founder-b76.test.ts, unit/promises-partners-b116-b125.test.ts |
+| AUT-T28 | `auto_dispatch_check` | B110: asks whether an automatic offer is allowed now (hours, limits, open critical alert) | every tick | db/99_b106_b115_connections.sql |
+| AUT-T29 | `claim_replan_request` | Takes one waiting plan request, one worker at a time | every tick | db/99_b73_capacity_dispatch.sql |
+| AUT-T30 | `complete_replan_request` | Records what the plan produced, or returns it for another try | every tick | db/99_b73_capacity_dispatch.sql |
 
 ## Agents
 
@@ -112,7 +116,7 @@ These events are recorded, completed by the worker as "no handler" and kept as a
 | RELAY (Dispatch coordination) | `DISPATCH_TIMEOUT`, `offer.expired`, `offer.rejected`, `route.planned` | yes | 0.75 | 50 |
 | SAGE (Business intelligence) | `DAILY_OPERATIONS_CLOSED`, `operations.day_closed`, `schedule.daily`, `schedule.weekly` | yes | 0.60 | 30 |
 
-## Database triggers (113)
+## Database triggers (118)
 
 | ID | Table | Trigger | Function | Timing | Kind | Test references |
 |---|---|---|---|---|---|---|
@@ -128,107 +132,112 @@ These events are recorded, completed by the worker as "no handler" and kept as a
 | AUT-D010 | audit_events | audit_events_correlation | `app_private.stamp_correlation_text` | before | automation | 0 |
 | AUT-D011 | audit_events | audit_events_no_mutation | `app_private.audit_events_immutable` | before | control | 0 |
 | AUT-D012 | capacity_reservations | capacity_reservations_workflow | `app_private.wf_route_child` | after | workflow | 0 |
-| AUT-D013 | courier_availability | courier_availability_replan | `app_private.replan_on_event` | after | automation | 0 |
-| AUT-D014 | courier_availability | courier_availability_workflow | `app_private.wf_courier` | after | workflow | 0 |
-| AUT-D015 | courier_cancellation_compensation | courier_cancellation_compensation_append_only | `app_private.append_only` | before | control | 0 |
-| AUT-D016 | courier_profiles | courier_profiles_document_renewed | `app_private.document_renewed` | after | automation | 0 |
-| AUT-D017 | courier_profiles | courier_profiles_replan | `app_private.replan_on_event` | after | automation | 0 |
-| AUT-D018 | courier_profiles | courier_profiles_touch | `app_private.touch_updated_at` | before | bookkeeping | 0 |
-| AUT-D019 | courier_profiles | courier_profiles_workflow | `app_private.wf_courier` | after | workflow | 0 |
-| AUT-D020 | courier_sync_receipts | courier_sync_receipts_immutable | `app_private.append_only` | before | control | 0 |
-| AUT-D021 | courier_sync_receipts | courier_sync_receipts_workflow | `app_private.wf_order_child` | after | workflow | 0 |
-| AUT-D022 | custody_events | custody_events_append_only | `app_private.append_only` | before | control | 0 |
-| AUT-D023 | custody_events | custody_events_workflow | `app_private.wf_order_child` | after | workflow | 0 |
-| AUT-D024 | delivery_feedback | delivery_feedback_workflow | `app_private.wf_order_child` | after | workflow | 0 |
-| AUT-D025 | delivery_orders | delivery_orders_cancel_route | `app_private.on_order_cancelled_route` | after | automation | 0 |
-| AUT-D026 | delivery_orders | delivery_orders_erase_contact | `app_private.erase_recipient_contact` | after | automation | 0 |
-| AUT-D027 | delivery_orders | delivery_orders_erase_note | `app_private.erase_recipient_note` | before | automation | 0 |
-| AUT-D028 | delivery_orders | delivery_orders_intake_restriction | `app_private.enforce_intake_restriction` | before | automation | 0 |
-| AUT-D029 | delivery_orders | delivery_orders_replan | `app_private.replan_on_event` | after | automation | 0 |
-| AUT-D030 | delivery_orders | delivery_orders_route_material_change | `app_private.route_material_change` | after | automation | 0 |
-| AUT-D031 | delivery_orders | delivery_orders_route_progress | `app_private.sync_route_progress` | after | automation | 0 |
-| AUT-D032 | delivery_orders | delivery_orders_route_revenue | `app_private.route_revenue_sync` | after | automation | 0 |
-| AUT-D033 | delivery_orders | delivery_orders_text_consent | `app_private.drop_text_consent` | after | automation | 0 |
-| AUT-D034 | delivery_orders | delivery_orders_touch | `app_private.touch_updated_at` | before | bookkeeping | 0 |
-| AUT-D035 | evidence_access_log | evidence_access_log_immutable | `app_private.append_only` | before | control | 0 |
-| AUT-D036 | evidence_objects | evidence_objects_guard | `app_private.evidence_objects_guard` | before | control | 0 |
-| AUT-D037 | evidence_retention_runs | evidence_retention_runs_guard | `app_private.retention_run_guard` | before | control | 0 |
-| AUT-D038 | exceptions | exceptions_replan | `app_private.replan_on_event` | after | automation | 0 |
-| AUT-D039 | exceptions | exceptions_touch | `app_private.touch_updated_at` | before | bookkeeping | 0 |
-| AUT-D040 | exceptions | exceptions_workflow | `app_private.wf_exception` | after | workflow | 0 |
-| AUT-D041 | financial_assumption_versions | financial_assumptions_guard | `app_private.financial_assumptions_guard` | before | control | 0 |
-| AUT-D042 | fleet_vehicles | fleet_vehicles_touch | `app_private.touch_updated_at` | before | bookkeeping | 0 |
-| AUT-D043 | identity_events | identity_events_immutable | `app_private.append_only` | before | control | 0 |
-| AUT-D044 | identity_events | identity_events_workflow | `app_private.wf_courier` | after | workflow | 0 |
-| AUT-D045 | intervention_events | intervention_events_immutable | `app_private.append_only` | before | control | 0 |
-| AUT-D046 | journal_entries | journal_entries_append_only | `app_private.append_only` | before | control | 0 |
-| AUT-D047 | journal_entries | journal_entries_balanced | `app_private.assert_entry_balanced` | after | automation | 0 |
-| AUT-D048 | journal_lines | journal_lines_append_only | `app_private.append_only` | before | control | 0 |
-| AUT-D049 | journal_lines | journal_lines_balanced | `app_private.assert_entry_balanced` | after | automation | 0 |
-| AUT-D050 | merchant_agreements | merchant_agreements_immutable | `app_private.merchant_agreement_immutable` | before | control | 0 |
-| AUT-D051 | merchant_agreements | merchant_agreements_workflow | `app_private.wf_merchant` | after | workflow | 0 |
-| AUT-D052 | merchant_invoice_lines | merchant_invoice_lines_immutable | `app_private.append_only` | before | control | 0 |
-| AUT-D053 | merchant_invoice_lines | merchant_invoice_lines_workflow | `app_private.wf_invoice_line` | after | workflow | 0 |
-| AUT-D054 | merchant_invoices | merchant_invoice_guard | `app_private.merchant_invoice_guard` | before | control | 1 |
-| AUT-D055 | merchant_prospects | merchant_prospects_pipeline_derive | `app_private.prospect_pipeline_derive` | before | automation | 0 |
-| AUT-D056 | merchant_prospects | merchant_prospects_workflow | `app_private.wf_merchant` | after | workflow | 0 |
-| AUT-D057 | merchant_prospects | merchant_prospects_workflow_pipeline_ins | `app_private.prospect_pipeline_enter` | after | automation | 0 |
-| AUT-D058 | merchant_prospects | merchant_prospects_workflow_pipeline_upd | `app_private.prospect_pipeline_enter` | after | automation | 0 |
-| AUT-D059 | notification_consents | notification_consents_immutable | `app_private.append_only` | before | control | 0 |
-| AUT-D060 | notification_deliveries | notification_deliveries_immutable | `app_private.append_only` | before | control | 0 |
-| AUT-D061 | notification_deliveries | notification_deliveries_workflow | `app_private.wf_finance_platform` | after | workflow | 0 |
-| AUT-D062 | notification_templates | notification_templates_immutable | `app_private.append_only` | before | control | 0 |
-| AUT-D063 | notifications | notifications_immutable | `app_private.append_only` | before | control | 0 |
-| AUT-D064 | notifications | notifications_workflow | `app_private.wf_order_child` | after | workflow | 0 |
-| AUT-D065 | operating_day_closes | operating_day_closes_append_only | `app_private.append_only` | before | control | 0 |
-| AUT-D066 | operating_day_closes | operating_day_closes_workflow | `app_private.wf_finance_platform` | after | workflow | 0 |
-| AUT-D067 | operating_day_closes | operating_day_closes_zz_release | `app_private.on_day_closed_release` | after | automation | 0 |
-| AUT-D068 | order_events | order_events_append_only | `app_private.append_only` | before | control | 0 |
-| AUT-D069 | order_events | order_events_correlation | `app_private.stamp_correlation_uuid` | before | automation | 0 |
-| AUT-D070 | order_events | order_events_open_exceptions | `app_private.exceptions_from_order_events` | after | automation | 0 |
-| AUT-D071 | order_events | order_events_workflow | `app_private.wf_order_event` | after | workflow | 0 |
-| AUT-D072 | order_events | order_events_zz_courier_compensation | `app_private.on_order_event_compensation` | after | automation | 0 |
-| AUT-D073 | order_events | order_events_zz_settlement_eligible | `app_private.on_delivered_settlement_eligible` | after | automation | 0 |
-| AUT-D074 | order_quotes | order_quotes_append_only | `app_private.append_only` | before | control | 0 |
-| AUT-D075 | order_recoveries | order_recoveries_append_only | `app_private.append_only` | before | control | 0 |
-| AUT-D076 | order_recoveries | order_recoveries_workflow | `app_private.wf_order_child` | after | workflow | 0 |
-| AUT-D077 | organization_memberships | organization_memberships_audit | `app_private.audit_membership_change` | after | automation | 0 |
-| AUT-D078 | organization_memberships | organization_memberships_keys_immutable | `app_private.membership_keys_immutable` | before | control | 0 |
-| AUT-D079 | organization_memberships | organization_memberships_owner_present | `app_private.enforce_owner_present` | after | automation | 0 |
-| AUT-D080 | organization_memberships | organization_memberships_touch | `app_private.touch_updated_at` | before | bookkeeping | 0 |
-| AUT-D081 | organization_memberships | organization_memberships_workflow | `app_private.wf_merchant` | after | workflow | 0 |
-| AUT-D082 | organizations | organizations_workflow | `app_private.wf_merchant` | after | workflow | 0 |
-| AUT-D083 | payment_state_events | payment_state_events_immutable | `app_private.append_only` | before | control | 0 |
-| AUT-D084 | payment_state_events | payment_state_events_workflow | `app_private.wf_order_child` | after | workflow | 0 |
-| AUT-D085 | payout_instructions | payout_instructions_fleet_workflow | `app_private.wf_fleet_payout` | after | workflow | 0 |
-| AUT-D086 | payout_instructions | payout_instructions_workflow | `app_private.wf_finance_platform` | after | workflow | 0 |
-| AUT-D087 | payout_state_events | payout_state_events_immutable | `app_private.append_only` | before | control | 0 |
-| AUT-D088 | payout_state_events | payout_state_events_workflow | `app_private.wf_finance_platform` | after | workflow | 0 |
-| AUT-D089 | pricing_policies | pricing_policies_params_immutable | `app_private.append_only` | before | control | 0 |
-| AUT-D090 | privacy_requests | privacy_requests_guard | `app_private.privacy_request_guard` | before | control | 0 |
-| AUT-D091 | privacy_requests | privacy_requests_plan_erasure | `app_private.plan_erasure_tasks` | before | automation | 0 |
-| AUT-D092 | profiles | profiles_erased_guard | `app_private.erased_profile_guard` | before | control | 0 |
-| AUT-D093 | profiles | profiles_touch | `app_private.touch_updated_at` | before | bookkeeping | 0 |
-| AUT-D094 | prospect_activities | prospect_activities_immutable | `app_private.append_only` | before | control | 0 |
-| AUT-D095 | readiness_gate_decisions | readiness_gate_decisions_append_only | `app_private.append_only` | before | control | 0 |
-| AUT-D096 | readiness_items | readiness_items_workflow | `app_private.wf_finance_platform` | after | workflow | 0 |
-| AUT-D097 | recurring_schedules | recurring_schedules_version | `app_private.recurring_schedule_version` | before | automation | 0 |
-| AUT-D098 | recurring_schedules | recurring_schedules_workflow | `app_private.wf_merchant` | after | workflow | 0 |
-| AUT-D099 | return_assessments | return_assessments_guard | `app_private.return_assessment_guard` | before | control | 0 |
-| AUT-D100 | return_assessments | return_assessments_workflow | `app_private.wf_order_child` | after | workflow | 0 |
-| AUT-D101 | route_offers | route_offers_close_dispatch_holds | `app_private.close_dispatch_holds` | after | automation | 0 |
-| AUT-D102 | route_offers | route_offers_dispatch_hold | `app_private.enforce_dispatch_hold` | before | automation | 0 |
-| AUT-D103 | route_offers | route_offers_economic_gate | `app_private.route_offer_economic_gate` | before | automation | 0 |
-| AUT-D104 | route_offers | route_offers_replan | `app_private.replan_on_event` | after | automation | 0 |
-| AUT-D105 | route_offers | route_offers_routing_gate | `app_private.route_offers_routing_gate` | before | automation | 0 |
-| AUT-D106 | route_offers | route_offers_workflow | `app_private.wf_route_child` | after | workflow | 0 |
-| AUT-D107 | routes | routes_close_dispatch_holds | `app_private.close_dispatch_holds` | after | automation | 0 |
-| AUT-D108 | routes | routes_replan | `app_private.replan_on_event` | after | automation | 0 |
-| AUT-D109 | routes | routes_touch | `app_private.touch_updated_at` | before | bookkeeping | 0 |
-| AUT-D110 | routes | routes_workflow | `app_private.wf_route` | after | workflow | 0 |
-| AUT-D111 | screening_checks | screening_checks_workflow | `app_private.wf_courier` | after | workflow | 0 |
-| AUT-D112 | settlement_batches | settlement_batches_workflow | `app_private.wf_finance_platform` | after | workflow | 0 |
-| AUT-D113 | simulation_runs | simulation_runs_immutable | `app_private.append_only` | before | control | 0 |
+| AUT-D013 | courier_availability | courier_availability_free_shift | `app_private.free_shift_place` | before | automation | 0 |
+| AUT-D014 | courier_availability | courier_availability_replan | `app_private.replan_on_event` | after | automation | 0 |
+| AUT-D015 | courier_availability | courier_availability_workflow | `app_private.wf_courier` | after | workflow | 0 |
+| AUT-D016 | courier_cancellation_compensation | courier_cancellation_compensation_append_only | `app_private.append_only` | before | control | 0 |
+| AUT-D017 | courier_profiles | courier_profiles_document_renewed | `app_private.document_renewed` | after | automation | 0 |
+| AUT-D018 | courier_profiles | courier_profiles_replan | `app_private.replan_on_event` | after | automation | 0 |
+| AUT-D019 | courier_profiles | courier_profiles_touch | `app_private.touch_updated_at` | before | bookkeeping | 0 |
+| AUT-D020 | courier_profiles | courier_profiles_workflow | `app_private.wf_courier` | after | workflow | 0 |
+| AUT-D021 | courier_sync_receipts | courier_sync_receipts_immutable | `app_private.append_only` | before | control | 0 |
+| AUT-D022 | courier_sync_receipts | courier_sync_receipts_workflow | `app_private.wf_order_child` | after | workflow | 0 |
+| AUT-D023 | custody_events | custody_events_append_only | `app_private.append_only` | before | control | 0 |
+| AUT-D024 | custody_events | custody_events_workflow | `app_private.wf_order_child` | after | workflow | 0 |
+| AUT-D025 | delivery_feedback | delivery_feedback_workflow | `app_private.wf_order_child` | after | workflow | 0 |
+| AUT-D026 | delivery_orders | delivery_orders_cancel_route | `app_private.on_order_cancelled_route` | after | automation | 0 |
+| AUT-D027 | delivery_orders | delivery_orders_erase_contact | `app_private.erase_recipient_contact` | after | automation | 0 |
+| AUT-D028 | delivery_orders | delivery_orders_erase_note | `app_private.erase_recipient_note` | before | automation | 0 |
+| AUT-D029 | delivery_orders | delivery_orders_intake_restriction | `app_private.enforce_intake_restriction` | before | automation | 0 |
+| AUT-D030 | delivery_orders | delivery_orders_keep_promise | `app_private.keep_promise` | before | automation | 0 |
+| AUT-D031 | delivery_orders | delivery_orders_recurring_contact | `app_private.recurring_contact` | after | automation | 1 |
+| AUT-D032 | delivery_orders | delivery_orders_replan | `app_private.replan_on_event` | after | automation | 0 |
+| AUT-D033 | delivery_orders | delivery_orders_route_material_change | `app_private.route_material_change` | after | automation | 0 |
+| AUT-D034 | delivery_orders | delivery_orders_route_progress | `app_private.sync_route_progress` | after | automation | 0 |
+| AUT-D035 | delivery_orders | delivery_orders_route_revenue | `app_private.route_revenue_sync` | after | automation | 0 |
+| AUT-D036 | delivery_orders | delivery_orders_text_consent | `app_private.drop_text_consent` | after | automation | 0 |
+| AUT-D037 | delivery_orders | delivery_orders_touch | `app_private.touch_updated_at` | before | bookkeeping | 0 |
+| AUT-D038 | evidence_access_log | evidence_access_log_immutable | `app_private.append_only` | before | control | 0 |
+| AUT-D039 | evidence_objects | evidence_objects_guard | `app_private.evidence_objects_guard` | before | control | 0 |
+| AUT-D040 | evidence_retention_runs | evidence_retention_runs_guard | `app_private.retention_run_guard` | before | control | 0 |
+| AUT-D041 | exceptions | exceptions_replan | `app_private.replan_on_event` | after | automation | 0 |
+| AUT-D042 | exceptions | exceptions_touch | `app_private.touch_updated_at` | before | bookkeeping | 0 |
+| AUT-D043 | exceptions | exceptions_workflow | `app_private.wf_exception` | after | workflow | 0 |
+| AUT-D044 | financial_assumption_versions | financial_assumptions_guard | `app_private.financial_assumptions_guard` | before | control | 0 |
+| AUT-D045 | fleet_vehicles | fleet_vehicles_touch | `app_private.touch_updated_at` | before | bookkeeping | 0 |
+| AUT-D046 | identity_events | identity_events_immutable | `app_private.append_only` | before | control | 0 |
+| AUT-D047 | identity_events | identity_events_workflow | `app_private.wf_courier` | after | workflow | 0 |
+| AUT-D048 | intervention_events | intervention_events_immutable | `app_private.append_only` | before | control | 0 |
+| AUT-D049 | journal_entries | journal_entries_append_only | `app_private.append_only` | before | control | 0 |
+| AUT-D050 | journal_entries | journal_entries_balanced | `app_private.assert_entry_balanced` | after | automation | 0 |
+| AUT-D051 | journal_lines | journal_lines_append_only | `app_private.append_only` | before | control | 0 |
+| AUT-D052 | journal_lines | journal_lines_balanced | `app_private.assert_entry_balanced` | after | automation | 0 |
+| AUT-D053 | merchant_agreements | merchant_agreements_immutable | `app_private.merchant_agreement_immutable` | before | control | 0 |
+| AUT-D054 | merchant_agreements | merchant_agreements_workflow | `app_private.wf_merchant` | after | workflow | 0 |
+| AUT-D055 | merchant_invoice_lines | merchant_invoice_lines_immutable | `app_private.append_only` | before | control | 0 |
+| AUT-D056 | merchant_invoice_lines | merchant_invoice_lines_workflow | `app_private.wf_invoice_line` | after | workflow | 0 |
+| AUT-D057 | merchant_invoices | merchant_invoice_guard | `app_private.merchant_invoice_guard` | before | control | 1 |
+| AUT-D058 | merchant_prospects | merchant_prospects_pipeline_derive | `app_private.prospect_pipeline_derive` | before | automation | 0 |
+| AUT-D059 | merchant_prospects | merchant_prospects_workflow | `app_private.wf_merchant` | after | workflow | 0 |
+| AUT-D060 | merchant_prospects | merchant_prospects_workflow_pipeline_ins | `app_private.prospect_pipeline_enter` | after | automation | 0 |
+| AUT-D061 | merchant_prospects | merchant_prospects_workflow_pipeline_upd | `app_private.prospect_pipeline_enter` | after | automation | 0 |
+| AUT-D062 | notification_consents | notification_consents_immutable | `app_private.append_only` | before | control | 0 |
+| AUT-D063 | notification_deliveries | notification_deliveries_immutable | `app_private.append_only` | before | control | 0 |
+| AUT-D064 | notification_deliveries | notification_deliveries_workflow | `app_private.wf_finance_platform` | after | workflow | 0 |
+| AUT-D065 | notification_templates | notification_templates_immutable | `app_private.append_only` | before | control | 0 |
+| AUT-D066 | notifications | notifications_immutable | `app_private.append_only` | before | control | 0 |
+| AUT-D067 | notifications | notifications_workflow | `app_private.wf_order_child` | after | workflow | 0 |
+| AUT-D068 | operating_day_closes | operating_day_closes_append_only | `app_private.append_only` | before | control | 0 |
+| AUT-D069 | operating_day_closes | operating_day_closes_workflow | `app_private.wf_finance_platform` | after | workflow | 0 |
+| AUT-D070 | operating_day_closes | operating_day_closes_zz_release | `app_private.on_day_closed_release` | after | automation | 0 |
+| AUT-D071 | order_events | order_events_append_only | `app_private.append_only` | before | control | 0 |
+| AUT-D072 | order_events | order_events_correlation | `app_private.stamp_correlation_uuid` | before | automation | 0 |
+| AUT-D073 | order_events | order_events_open_exceptions | `app_private.exceptions_from_order_events` | after | automation | 0 |
+| AUT-D074 | order_events | order_events_workflow | `app_private.wf_order_event` | after | workflow | 0 |
+| AUT-D075 | order_events | order_events_zz_courier_compensation | `app_private.on_order_event_compensation` | after | automation | 0 |
+| AUT-D076 | order_events | order_events_zz_settlement_eligible | `app_private.on_delivered_settlement_eligible` | after | automation | 0 |
+| AUT-D077 | order_events | order_events_zz_webhook | `app_private.queue_webhook` | after | automation | 0 |
+| AUT-D078 | order_quotes | order_quotes_append_only | `app_private.append_only` | before | control | 0 |
+| AUT-D079 | order_recoveries | order_recoveries_append_only | `app_private.append_only` | before | control | 0 |
+| AUT-D080 | order_recoveries | order_recoveries_workflow | `app_private.wf_order_child` | after | workflow | 0 |
+| AUT-D081 | organization_memberships | organization_memberships_audit | `app_private.audit_membership_change` | after | automation | 0 |
+| AUT-D082 | organization_memberships | organization_memberships_keys_immutable | `app_private.membership_keys_immutable` | before | control | 0 |
+| AUT-D083 | organization_memberships | organization_memberships_owner_present | `app_private.enforce_owner_present` | after | automation | 0 |
+| AUT-D084 | organization_memberships | organization_memberships_touch | `app_private.touch_updated_at` | before | bookkeeping | 0 |
+| AUT-D085 | organization_memberships | organization_memberships_workflow | `app_private.wf_merchant` | after | workflow | 0 |
+| AUT-D086 | organizations | organizations_workflow | `app_private.wf_merchant` | after | workflow | 0 |
+| AUT-D087 | payment_state_events | payment_state_events_immutable | `app_private.append_only` | before | control | 0 |
+| AUT-D088 | payment_state_events | payment_state_events_workflow | `app_private.wf_order_child` | after | workflow | 0 |
+| AUT-D089 | payout_instructions | payout_instructions_fleet_workflow | `app_private.wf_fleet_payout` | after | workflow | 0 |
+| AUT-D090 | payout_instructions | payout_instructions_workflow | `app_private.wf_finance_platform` | after | workflow | 0 |
+| AUT-D091 | payout_state_events | payout_state_events_immutable | `app_private.append_only` | before | control | 0 |
+| AUT-D092 | payout_state_events | payout_state_events_workflow | `app_private.wf_finance_platform` | after | workflow | 0 |
+| AUT-D093 | pricing_policies | pricing_policies_params_immutable | `app_private.append_only` | before | control | 0 |
+| AUT-D094 | privacy_requests | privacy_requests_guard | `app_private.privacy_request_guard` | before | control | 0 |
+| AUT-D095 | privacy_requests | privacy_requests_plan_erasure | `app_private.plan_erasure_tasks` | before | automation | 0 |
+| AUT-D096 | profiles | profiles_erased_guard | `app_private.erased_profile_guard` | before | control | 0 |
+| AUT-D097 | profiles | profiles_touch | `app_private.touch_updated_at` | before | bookkeeping | 0 |
+| AUT-D098 | prospect_activities | prospect_activities_immutable | `app_private.append_only` | before | control | 0 |
+| AUT-D099 | readiness_gate_decisions | readiness_gate_decisions_append_only | `app_private.append_only` | before | control | 0 |
+| AUT-D100 | readiness_items | readiness_items_workflow | `app_private.wf_finance_platform` | after | workflow | 0 |
+| AUT-D101 | recurring_schedules | recurring_schedules_text_consent | `app_private.recurring_contact` | before | automation | 1 |
+| AUT-D102 | recurring_schedules | recurring_schedules_version | `app_private.recurring_schedule_version` | before | automation | 0 |
+| AUT-D103 | recurring_schedules | recurring_schedules_workflow | `app_private.wf_merchant` | after | workflow | 0 |
+| AUT-D104 | return_assessments | return_assessments_guard | `app_private.return_assessment_guard` | before | control | 0 |
+| AUT-D105 | return_assessments | return_assessments_workflow | `app_private.wf_order_child` | after | workflow | 0 |
+| AUT-D106 | route_offers | route_offers_close_dispatch_holds | `app_private.close_dispatch_holds` | after | automation | 0 |
+| AUT-D107 | route_offers | route_offers_dispatch_hold | `app_private.enforce_dispatch_hold` | before | automation | 0 |
+| AUT-D108 | route_offers | route_offers_economic_gate | `app_private.route_offer_economic_gate` | before | automation | 0 |
+| AUT-D109 | route_offers | route_offers_replan | `app_private.replan_on_event` | after | automation | 0 |
+| AUT-D110 | route_offers | route_offers_routing_gate | `app_private.route_offers_routing_gate` | before | automation | 0 |
+| AUT-D111 | route_offers | route_offers_workflow | `app_private.wf_route_child` | after | workflow | 0 |
+| AUT-D112 | routes | routes_close_dispatch_holds | `app_private.close_dispatch_holds` | after | automation | 0 |
+| AUT-D113 | routes | routes_replan | `app_private.replan_on_event` | after | automation | 0 |
+| AUT-D114 | routes | routes_touch | `app_private.touch_updated_at` | before | bookkeeping | 0 |
+| AUT-D115 | routes | routes_workflow | `app_private.wf_route` | after | workflow | 0 |
+| AUT-D116 | screening_checks | screening_checks_workflow | `app_private.wf_courier` | after | workflow | 0 |
+| AUT-D117 | settlement_batches | settlement_batches_workflow | `app_private.wf_finance_platform` | after | workflow | 0 |
+| AUT-D118 | simulation_runs | simulation_runs_immutable | `app_private.append_only` | before | control | 0 |
 
 ## Workflow classification
 

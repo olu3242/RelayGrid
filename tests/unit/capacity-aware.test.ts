@@ -88,7 +88,7 @@ describe("B73 capacity-aware planner", () => {
   it("lets the caller's economics gate refuse a route; the courier stays unreserved", () => {
     const p = planCapacityAware([order("o1")], [courier("k1")], [], cfg, travel, () => false);
     expect(p.routes).toHaveLength(0);
-    expect(p.carried[0]!.reason).toBe("no_compatible_courier");
+    expect(p.carried[0]!.reason).toBe("earns_too_little_for_now");   // B117: the reason is named
   });
 
   it("is deterministic", () => {

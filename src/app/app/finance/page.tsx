@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
+import { stripeTestFromEnv } from "@/server/adapters/stripe-test";
 import { asUser } from "@/server/auth";
 import { Badge, Button, Card, Flash, PageHeader, StatusBadge, Table, usd, short, when } from "../../_ui/ui";
-import { adjudicateReturn, adjustment, billReturn, issueInvoice, payoutControl, reconcileProviderNow, resolveProviderFinding, voidInvoice, reverseEntry, reconcile, recordTip, resolveDispute, resolveProviderEvent, runBatch, saveFixedCost, settle, settleReturn } from "./actions";
+import { adjudicateReturn, adjustment, billReturn, issueInvoice, payoutControl, reconcileProviderNow, recordFinding, resolveProviderFinding, voidInvoice, reverseEntry, reconcile, recordTip, resolveDispute, resolveProviderEvent, runBatch, saveFixedCost, settle, settleReturn } from "./actions";
 
 const orderLink = (o: { id: string; merchant_reference: string | null }) => <a key="order" className="text-signal underline-offset-4 hover:underline" href={`/app/orders/${o.id}`}>{o.merchant_reference ?? short(o.id)}</a>;
 
@@ -37,8 +38,8 @@ export default async function Finance({ searchParams }: { searchParams: Promise<
          from public.merchant_receivables r join public.finance_merchant_directory() o on o.id = r.organization_id order by r.period_end desc, r.invoice_number limit 30`),
     reconRuns: await q<{ id: string; source: string; window_from: Date; window_to: Date; pulled: number; matched: number; in_flight: number; findings: number; started_at: Date }>(
       "select id::text, source, window_from, window_to, pulled, matched, in_flight, findings, started_at from public.provider_reconciliation_runs order by started_at desc limit 5"),
-    findings: await q<{ id: string; kind: string; provider_txn_id: string; target_kind: string | null; expected: unknown; actual: unknown; created_at: Date }>(
-      "select id::text, kind, provider_txn_id, target_kind, expected, actual, created_at from public.provider_reconciliation_findings where status = 'open' order by created_at, id limit 30"),
+    findings: await q<{ id: string; kind: string; provider_txn_id: string; target_kind: string | null; expected: unknown; actual: unknown; created_at: Date; recordable: boolean }>(
+      "select f.id::text, f.kind, f.provider_txn_id, f.target_kind, f.expected, f.actual, f.created_at, r.provider = 'stripe_test' and f.kind = 'missing' and f.target_id is not null recordable from public.provider_reconciliation_findings f join public.provider_reconciliation_runs r on r.id = f.run_id where f.status = 'open' order by f.created_at, f.id limit 30"),
   }));
   const net = d.tb.reduce((s, r) => s + Number(r.balance_cents), 0);
   const today = new Date().toISOString().slice(0, 10);
@@ -109,6 +110,7 @@ export default async function Finance({ searchParams }: { searchParams: Promise<
         <Card title="Provider reconciliation" className="xl:col-span-3" label="simulated">
           <form action={reconcileProviderNow} className="mb-4 flex flex-wrap items-end gap-2">
             <label>Look back (hours)<input type="number" name="hours" min="1" max="168" defaultValue="48" className="w-24!" required /></label>
+            {stripeTestFromEnv() && <label>Provider<select name="provider" defaultValue="stripe_test"><option value="stripe_test">Payment provider (test)</option><option value="simulated">Simulated</option></select></label>}
             <Button>Reconcile with provider</Button>
           </form>
           <Table label="Provider reconciliation runs" head={["Run", "Source", "Window", "Pulled", "Matched", "In flight", "Findings"]} empty="No reconciliation has run yet. The worker runs one daily at 06:00 America/Chicago." rows={d.reconRuns.map((r) => [
@@ -116,7 +118,7 @@ export default async function Finance({ searchParams }: { searchParams: Promise<
           <Table label="Open provider findings" head={["Kind", "Provider transaction", "Target", "Expected", "Actual", ""]} empty="No open findings." rows={d.findings.map((f) => [
             <StatusBadge key="k" s={f.kind} />, <code key="t" className="text-xs">{f.provider_txn_id}</code>, f.target_kind ?? "—",
             <code key="e" className="text-xs text-cloud/60">{JSON.stringify(f.expected)}</code>, <code key="a" className="text-xs text-cloud/60">{JSON.stringify(f.actual)}</code>,
-            <form key="r" action={resolveProviderFinding} className="flex gap-1">{hidden("id", f.id)}<input name="note" required minLength={5} placeholder="what was checked" aria-label={`Resolution for ${f.provider_txn_id}`} /><Button variant="ghost">Resolve</Button></form>])} />
+            <form key="r" action={resolveProviderFinding} className="flex gap-1">{hidden("id", f.id)}<input name="note" required minLength={5} placeholder="what was checked" aria-label={`Resolution for ${f.provider_txn_id}`} /><Button variant="ghost">Resolve</Button>{f.recordable && <Button formAction={recordFinding} formNoValidate>Record it</Button>}</form>])} />
           <p className="mt-2 text-xs text-cloud/45">Compares the provider&apos;s own transaction list with the events we received: missing, duplicate, delayed and mismatched transactions become findings and a finance intervention. Nothing changes payment state automatically.</p>
         </Card>
         <Card title="Courier & fleet payouts" className="xl:col-span-3" label="simulated">
