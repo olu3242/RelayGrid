@@ -202,3 +202,12 @@ export async function customerRequest(f: FormData) {
     return "Request declined. The customer is told in the app.";
   });
 }
+/** B116: move a customer's request to a time that is still free; the price stays. */
+export async function moveRequest(f: FormData) {
+  return act(P, async () => {
+    const [s, e] = str(f, "free_time").split("/");
+    if (!s || !e) throw new Error("Choose a free time.");
+    await asUser((q) => q("select public.move_order_time($1, $2, $3)", [str(f, "order"), chicagoLocalToIso(s), chicagoLocalToIso(e)]));
+    return "Moved. Press Confirm to book it.";
+  });
+}

@@ -1,5 +1,6 @@
 import pg from "pg";
 import { execFile, spawn, type ChildProcess } from "node:child_process";
+import { createHmac } from "node:crypto";
 import { promisify } from "node:util";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Page } from "@playwright/test";
@@ -298,7 +299,8 @@ test("day two: a corrected order, a recipient's note, a failed attempt, a redeli
   await rec.getByLabel("Recipient", { exact: true }).fill("Reading Club"); await rec.getByLabel("Recipient phone").fill("+1 210 555 0143");
   await rec.getByRole("button", { name: "Save schedule" }).click(); await expect(flash(merchant)).toContainText("saved");
   const told = section(merchant, "Updates").getByText(/Morning books for .* is priced at \$\d+/).first();   // before noon there are two: today and tomorrow
-  await expect(async () => { await merchant.goto("/app/merchant"); await expect(told).toBeVisible({ timeout: 1000 }); }).toPass({ timeout: 40_000 });
+  await expect(async () => { await merchant.goto("/app/merchant"); await expect(told).toBeVisible({ timeout: 1000 });
+    await expect(merchant.locator("tr", { hasText: "quoted" }).first()).toBeVisible({ timeout: 1000 }); }).toPass({ timeout: 40_000 });
   await merchant.locator("tr", { hasText: "quoted" }).first().getByRole("button", { name: "Confirm" }).click();
   await expect(flash(merchant)).toContainText("confirmed");
   await merchant.getByLabel("Skip on").fill(localTime(24 * 5).slice(0, 10)); await merchant.getByLabel("Why skip").fill("closed for inventory");
@@ -484,6 +486,89 @@ test("the connected day: updates, automatic dispatch, card payment, screening an
   const up = await hq.request.get("/api/uptime", { headers: { authorization: "Bearer launch-uptime-key-0000000000000000" } });
   expect([up.status(), await up.json()]).toMatchObject([200, { ok: true }]); expect((await hq.request.get("/api/uptime")).status()).toBe(404);
   await ines.context().close();
+});
+
+test("two busy days: too few couriers, times that can be kept, a shop that sends its own orders, and the week in numbers", async ({ browser }) => {
+  test.setTimeout(240_000);
+  const fake = process.env.LAUNCH_FAKE_URL!, until = (what: () => Promise<void>, timeout = 75_000) => expect(what).toPass({ timeout });
+  const turn = async (name: string) => { await hq.goto("/app/settings"); await hq.getByLabel(`Reason for ${name}`).fill("launch rehearsal"); await hq.getByRole("button", { name: `Turn on ${name}` }).click(); await expect(flash(hq)).toContainText("turned on"); };
+
+  // the owner connects the shop; before the switch there is nothing to press
+  await merchant.goto("/app/connect"); await expect(merchant.getByText("Connections are not switched on yet")).toBeVisible(); await expect(merchant.getByRole("button", { name: "Make a key" })).toHaveCount(0);
+  for (const s of ["Delivery times we can keep", "Act before an order is late", "Merchants’ own systems", "Delivery updates to merchants’ systems", "Weekly report by email"]) await turn(s);
+  await merchant.goto("/app/connect"); await merchant.getByLabel("What is it for").fill("Web shop"); await merchant.getByRole("button", { name: "Make a key" }).click();
+  const key = (await merchant.getByTestId("secret").textContent())!; expect(key).toMatch(/^rgk_/);
+  await merchant.getByLabel("Address for updates").fill(`${fake}/shop`); await merchant.getByRole("button", { name: "Save address" }).click(); await expect(flash(merchant)).toContainText("Address saved"); await expect(merchant.getByText(key)).toHaveCount(0);
+  await merchant.getByRole("button", { name: "Show signing secret" }).click(); const secret = (await merchant.getByTestId("secret").textContent())!;
+  await usable(merchant, "connect-phone"); if (process.env.LAUNCH_SHOTS) await merchant.screenshot({ path: `${process.env.LAUNCH_SHOTS}/connect.png`, fullPage: true });
+  type Sent = { order: { id: string; status: string; reference: string; window_start: string; window_end: string }; warnings: { code: string; message: string }[]; free_times?: { start: string; end: string }[] };
+  const shop = async (path: string, data?: object) => { const r = await hq.request.fetch(`/api/v1/${path}`, { method: data ? "POST" : "GET", headers: { authorization: `Bearer ${key}` }, data }); return { http: r.status(), ...(await r.json()) as Sent }; };
+  const told = async () => ((await (await hq.request.get(`${fake}/hooks`)).json()) as { signature: string; raw: string }[]).map((h) => { const [, t, v] = /^t=(\d+),v1=(\w+)$/.exec(h.signature)!;
+    expect(v).toBe(createHmac("sha256", secret).update(`${t}.${h.raw}`).digest("hex")); return JSON.parse(h.raw) as { event: string; data: { reference?: string; status?: string } }; });
+  const order = (reference: string, window: { start: string; end: string }, ready = false) => ({ reference, pickup: { address: "1100 S Alamo St", zip: "78210" }, dropoff: { address: "6000 Broadway", zip: "78209", name: "Walk-in", phone: "+12105550199" }, window, confirm_up_to_cents: 5000, ready });
+
+  // the day after tomorrow (the standing morning order is on tomorrow's list): operations sees an empty afternoon and opens one place; one courier takes it
+  const day = localTime(48).slice(0, 10);
+  const offer = async () => { await hq.goto(`/app/hours?day=${day}`); await hq.getByLabel("From", { exact: true }).fill("12:00"); await hq.getByLabel("Until").fill("16:00"); await hq.getByRole("button", { name: "Open shift" }).click(); await expect(flash(hq)).toContainText("Shift opened"); };
+  await offer(); await courier.goto("/app/courier"); await usable(courier, "shifts-phone");
+  await courier.getByRole("button", { name: /^Take .*12:00 PM to 4:00 PM$/ }).click(); await expect(flash(courier)).toBeVisible(); await expect(section(courier, "Hours that need couriers")).toContainText("yours");
+
+  // the shop sends more than that courier can do: each order is booked for a time that can be kept, or not at all
+  const sel = await hq.evaluate((d) => { const at = (h: number) => { for (const z of ["-06:00", "-05:00"]) { const t = new Date(`${d}T${h}:00:00${z}`); if (Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", hour: "numeric", hourCycle: "h23" }).format(t)) === h) return t.toISOString(); } throw new Error("no time"); }; return [at(12), at(14), at(16)]; }, day);
+  const [noon, two, four] = sel as [string, string, string];
+  for (let i = 1; i <= 3; i++) { const r = await shop("orders", order(`S-10${i}`, { start: noon, end: two })); expect(r).toMatchObject({ http: 201, warnings: [], order: { status: "confirmed" } }); }
+  for (let i = 4; i <= 6; i++) {
+    const r = await shop("orders", order(`S-10${i}`, { start: noon, end: two })); expect(r.order.status).toBe("quoted"); expect(r.warnings[0]!.message).toContain("that time is full");
+    const t = r.free_times!.find((x) => x.start >= noon && x.end <= four)!; expect(t.start > noon).toBe(true);
+    expect((await shop(`orders/${r.order.id}`, { action: "move", ...t })).http).toBe(200); expect(await shop(`orders/${r.order.id}`, { action: "confirm", up_to_cents: 5000 })).toMatchObject({ http: 200, order: { status: "confirmed" } });
+  }
+  const over = await shop("orders", order("S-107", { start: noon, end: two })); expect(over.order.status).toBe("quoted"); expect((over.free_times ?? []).filter((x) => x.start >= noon && x.end <= four)).toEqual([]);
+  // operations sees six booked, opens a second place, another courier takes it, and the merchant books the seventh on the screen
+  await hq.goto(`/app/hours?day=${day}`); const need = hq.getByRole("region", { name: "Table: Couriers needed" }); await expect(need.getByRole("row").filter({ hasText: "12:00 PM to 2:00 PM" })).toContainText("covered"); await usable(hq, "hours-phone");
+  if (process.env.LAUNCH_SHOTS) await hq.screenshot({ path: `${process.env.LAUNCH_SHOTS}/hours.png`, fullPage: true });
+  const third = await onboardCourier(browser, "eli@couriers.test", "Eli Ruiz"); await offer();
+  await third.goto("/app/courier"); await third.getByRole("button", { name: /^Take .*12:00 PM to 4:00 PM$/ }).click(); await expect(flash(third)).toBeVisible();
+  await hq.goto(`/app/hours?day=${day}`); await expect(hq.getByRole("region", { name: "Table: Shifts" })).toContainText(/2 of 2.*Cora Diaz, Eli Ruiz/); 
+  // the standing morning order has nobody yet: one press opens what is missing, and then there is nothing left to press
+  await hq.getByRole("button", { name: /^Open the missing places/ }).click(); await expect(flash(hq)).toContainText("place(s) opened"); await expect(hq.getByRole("button", { name: /^Open the missing places/ })).toHaveCount(0);
+  await merchant.goto("/app/merchant"); const seventh = merchant.locator("tr", { hasText: "S-107" }); await usable(merchant, "merchant-times-phone");
+  await seventh.getByLabel("Another delivery time").selectOption({ value: `${day}T12:00/${day}T14:00` }); await seventh.getByRole("button", { name: "Book this time" }).click(); await expect(flash(merchant)).toBeVisible(); await expect(seventh).toContainText("confirmed");
+
+  // today: a promised order without a courier is named before it is late, and one press finds a courier
+  const soon = { start: new Date().toISOString(), end: new Date(Date.now() + 64 * 60e3).toISOString() };
+  const rush = await shop("orders", order("S-201", soon, true)); expect(rush).toMatchObject({ warnings: [], order: { status: "ready_for_pickup" } });
+  await until(async () => { await hq.goto("/app/ops"); await expect(section(hq, "May be late").getByRole("row").filter({ hasText: "S-201" })).toContainText("No courier yet", { timeout: 1000 }); });
+  await usable(hq, "late-phone");
+  await section(hq, "May be late").getByRole("row").filter({ hasText: "S-201" }).getByRole("button", { name: "Plan for free couriers" }).click(); await expect(flash(hq)).toContainText("1 offered and held");
+  let driver = courier;
+  await until(async () => { for (const c of [courier, third]) { await c.goto("/app/courier"); if (await c.getByRole("button", { name: "Accept" }).count()) { driver = c; return; } } throw new Error("no offer yet"); });
+  await driver.getByRole("button", { name: "Accept" }).first().click(); await expect(flash(driver)).toContainText("Route accepted");
+  await until(async () => { await hq.goto("/app/ops"); await expect(hq.getByRole("heading", { name: "May be late" })).toHaveCount(0, { timeout: 1000 }); });
+  const active = section(driver, "Active route"), mark = async (name: string) => { await active.getByRole("button", { name, exact: true }).first().click(); await expect(flash(driver)).toContainText("Marked"); };
+  await mark("arrived pickup"); await active.getByPlaceholder("scan / reference").first().fill("S-201"); await active.getByRole("button", { name: "Scan" }).first().click(); await expect(flash(driver)).toContainText("pickup scan recorded");
+  for (const s of ["picked up", "in transit", "arrived dropoff"]) await mark(s);
+  const photo = active.locator("form", { has: driver.getByRole("button", { name: "Photo", exact: true }) }).first();
+  await photo.locator('input[type="file"]').setInputFiles({ name: "door.png", mimeType: "image/png", buffer: PNG }); await photo.getByRole("button", { name: "Photo", exact: true }).click(); await expect(flash(driver)).toContainText("delivery photo recorded"); await mark("delivered");
+
+  // the shop heard every step, signed and in order, and can ask for itself
+  await until(async () => expect((await told()).filter((h) => h.data.reference === "S-201").map((h) => h.data.status)).toEqual(expect.arrayContaining(["confirmed", "ready_for_pickup", "assigned", "picked_up", "delivered"])));
+  const heard = (await told()).filter((h) => h.data.reference === "S-201").map((h) => h.data.status); expect(heard.indexOf("delivered")).toBe(heard.length - 1); expect(new Set(heard).size).toBe(heard.length);
+  expect((await shop(`orders/${rush.order.id}`)).order.status).toBe("delivered");
+
+  // STOP by text is believed when the text provider signed it
+  const fields = { AccountSid: "ACtest", Body: "STOP", From: "+12105550166" }, url = new URL("/api/webhooks/twilio", hq.url()).href, sign = createHmac("sha1", "test").update(url + Object.entries(fields).sort().map(([k, v]) => k + v).join("")).digest("base64");
+  expect((await hq.request.post(url, { form: fields, headers: { "x-twilio-signature": "no" } })).status()).toBe(403); expect((await hq.request.post(url, { form: fields, headers: { "x-twilio-signature": sign } })).status()).toBe(200);
+
+  // finance compares with the payment provider's own list; the week is there with its targets
+  await hq.goto("/app/finance"); await hq.getByRole("button", { name: "Reconcile with provider" }).click(); await expect(flash(hq)).toContainText(/[1-9]\d* pulled, .* 0 finding\(s\)/);
+  await hq.getByRole("link", { name: "Weekly report" }).first().click(); await hq.getByRole("link", { name: "This week" }).click();
+  const goals = section(hq, "Against the targets"); await expect(goals).toContainText("Target 95%"); await expect(section(hq, "Volume")).toContainText("Delivered"); await usable(hq, "week-phone");
+  if (process.env.LAUNCH_SHOTS) await hq.screenshot({ path: `${process.env.LAUNCH_SHOTS}/week.png`, fullPage: true });
+
+  // a key that is turned off stops at once
+  await merchant.goto("/app/connect"); await expect(merchant.getByRole("region", { name: "Table: Latest updates" })).toContainText("delivered"); await merchant.getByRole("button", { name: "Turn off Web shop" }).click(); await expect(flash(merchant)).toContainText("Key turned off");
+  expect((await hq.request.get("/api/v1/orders", { headers: { authorization: `Bearer ${key}` } })).status()).toBe(401);
+  await third.context().close();
 });
 
 test("day three: a prospect becomes a merchant, orders are found with their proof, and access is managed", async ({ browser }) => {

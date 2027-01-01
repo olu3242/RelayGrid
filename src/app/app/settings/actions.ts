@@ -99,6 +99,10 @@ export async function dispatchLimits(f: FormData) {
   });
 }
 
+export async function promiseRate(f: FormData) {
+  return act(P, async () => { await asUser((q) => q("select public.set_promise($1, $2)", [num(f, "per_hour"), str(f, "reason")])); return "Saved. New bookings use it at once."; });
+}
+
 export async function alertContact(f: FormData) {
   return act(P, async () => { await asUser((q) => q("select public.set_alert_contact($1, $2)", [str(f, "email"), str(f, "phone")])); return "On-call contact saved."; });
 }

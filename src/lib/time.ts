@@ -13,3 +13,9 @@ export function chicagoLocalToIso(local: string): string {
 
 /** The reverse: a value for a `datetime-local` input, in America/Chicago wall time. */
 export const toChicagoLocal = (d: Date | string | null) => (d ? new Date(d).toLocaleString("sv-SE", { timeZone: "America/Chicago" }).slice(0, 16).replace(" ", "T") : "");
+
+/** "Tue, Jan 5, 1:00 PM to 3:00 PM" in San Antonio time. */
+export const timeWords = (s: Date, e: Date) => {
+  const f = (d: Date, o: Intl.DateTimeFormatOptions) => d.toLocaleString("en-US", { timeZone: "America/Chicago", ...o });
+  return `${f(s, { weekday: "short", month: "short", day: "numeric" })}, ${f(s, { hour: "numeric", minute: "2-digit" })} to ${f(e, { hour: "numeric", minute: "2-digit" })}`;
+};

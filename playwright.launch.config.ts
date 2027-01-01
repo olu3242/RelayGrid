@@ -8,7 +8,7 @@ const APP = { SUPABASE_URL: `http://127.0.0.1:${FAKE}`, SUPABASE_ANON_KEY: "anon
   EMAIL_PROVIDER: "resend", RESEND_API_KEY: "re_test", EMAIL_FROM: "RelayGrid <updates@example.test>", RESEND_API_URL: `http://127.0.0.1:${FAKE}`,
   SMS_PROVIDER: "twilio", TWILIO_ACCOUNT_SID: "ACtest", TWILIO_AUTH_TOKEN: "test", SMS_FROM: "+12105550100", TWILIO_API_URL: `http://127.0.0.1:${FAKE}`,
   STRIPE_TEST_SECRET_KEY: "sk_test_launch", STRIPE_TEST_WEBHOOK_SECRET: "whsec_launch", STRIPE_API_URL: `http://127.0.0.1:${FAKE}`,
-  CHECKR_TEST_API_KEY: "ck_launch", CHECKR_TEST_PACKAGE: "test_pro", CHECKR_API_URL: `http://127.0.0.1:${FAKE}`, UPTIME_SECRET: "launch-uptime-key-0000000000000000",
+  CHECKR_TEST_API_KEY: "ck_launch", CHECKR_TEST_PACKAGE: "test_pro", CHECKR_API_URL: `http://127.0.0.1:${FAKE}`, UPTIME_SECRET: "launch-uptime-key-0000000000000000", WEBHOOK_SIGNING_KEY: "launch-signing-key-not-a-real-one-00",
   DATABASE_POOL_MAX: process.env.DATABASE_POOL_MAX ?? "1" };
 process.env.LAUNCH_APP_ENV = JSON.stringify(APP);          // the test starts the worker with the same settings
 export default defineConfig({

@@ -5,8 +5,9 @@ import { geocoderFromEnv } from "@/server/adapters/routing";
 import { myWorkspaces } from "@/server/workspaces";
 import { Button, Card, Flash, PageHeader, StatusBadge, Table, usd, short, when, Badge } from "../../_ui/ui";
 import { toChicagoLocal } from "@/lib/time";
+import { TimeSelect, type FreeTime } from "../../_ui/times";
 import { channelsReady, type Features } from "@/server/connection-settings";
-import { askSupport, closeSupport, contractPause, correctOrder, createOrder, forgetLocation, importCsv, invite, memberControl, newPin, pauseRecurring, payInvoice, recipientUpdates, requote, revokeInvite, saveRecurring, skipDate, stopTracking, trackingLink, transition } from "./actions";
+import { askSupport, closeSupport, contractPause, correctOrder, createOrder, forgetLocation, importCsv, invite, memberControl, moveTime, newPin, pauseRecurring, payInvoice, recipientUpdates, recurringUpdates, requote, revokeInvite, saveRecurring, skipDate, stopTracking, trackingLink, transition } from "./actions";
 
 const NEXT: Record<string, { to: string; label: string }[]> = {
   quoted: [{ to: "confirmed", label: "Confirm" }, { to: "cancelled", label: "Cancel" }],
@@ -38,8 +39,8 @@ export default async function Merchant({ searchParams }: { searchParams: Promise
       "select id::text, merchant_reference, status, quoted_price_cents, dropoff_address, window_end, created_at, hold_reason, recipient_note, coalesce((proof_policy->>'pin')::boolean, false) pin from public.delivery_orders where organization_id = $1 order by created_at desc limit 50", [org.organization_id]);
     const onboarding = (await q<{ s: Record<string, boolean> }>("select public.merchant_onboarding_status($1) s", [org.organization_id]))[0]!.s;
     const feedback = await q<{ rating: number; comment: string | null; order_id: string }>("select rating, comment, order_id::text from public.delivery_feedback where organization_id = $1 order by created_at desc limit 5", [org.organization_id]);
-    const schedules = await q<{ id: string; name: string; days_of_week: number[]; window_start_local: string; window_end_local: string; starts_on: string; ends_on: string | null; active: boolean; paused_from: string | null; paused_until: string | null; version: number }>(
-      "select id::text, name, days_of_week, window_start_local::text, window_end_local::text, starts_on::text, ends_on::text, active, paused_from::text, paused_until::text, version from public.recurring_schedules where organization_id = $1 order by created_at", [org.organization_id]);
+    const schedules = await q<{ id: string; name: string; days_of_week: number[]; window_start_local: string; window_end_local: string; starts_on: string; ends_on: string | null; active: boolean; paused_from: string | null; paused_until: string | null; version: number; updates_email: string | null; updates_sms: boolean }>(
+      "select id::text, name, days_of_week, window_start_local::text, window_end_local::text, starts_on::text, ends_on::text, active, paused_from::text, paused_until::text, version, updates_email, updates_sms from public.recurring_schedules where organization_id = $1 order by created_at", [org.organization_id]);
     const invoices = ["owner", "admin", "finance"].includes(org.role ?? "") ? await q<{ invoice_id: string; invoice_number: string; total_cents: string; outstanding_cents: string; due_on: string; aging_bucket: string }>(
       "select invoice_id::text, invoice_number, total_cents::text, outstanding_cents::text, due_on::text, aging_bucket from public.merchant_receivables where organization_id = $1 order by period_end desc limit 12", [org.organization_id]) : [];
     const isAdmin = ["owner", "admin"].includes(org.role ?? "");
@@ -61,10 +62,11 @@ export default async function Merchant({ searchParams }: { searchParams: Promise
       "select id::text, category, status, response, created_at from public.support_requests where requester_user_id = $1 order by created_at desc limit 10", [s.sub]);
     const on = (await q<{ f: Features }>("select public.features_on() f"))[0]!.f;
     const contact = edit && on.customer_updates ? (await q<{ email: string | null; sms: boolean }>("select email, sms from public.recipient_contacts where order_id = $1 and stopped_at is null", [edit.id]))[0] ?? null : null;
-    return { on, contact, locations, edit, skips, updates, support, org, orders, onboarding, feedback, schedules, invitations, members, invoices, isAdmin, pauses, canWrite, me: s.sub };
+    const times = canWrite && on.delivery_promise ? await q<FreeTime>("select starts_at, ends_at from public.free_delivery_times(12)") : [];
+    return { times, on, contact, locations, edit, skips, updates, support, org, orders, onboarding, feedback, schedules, invitations, members, invoices, isAdmin, pauses, canWrite, me: s.sub };
   });
   if (!data) return <PageHeader title="Deliveries" subtitle="You are not a member of a merchant organization." />;
-  const { on, contact, org, orders, onboarding, feedback, schedules, invitations, members, invoices, isAdmin, canWrite, pauses, locations, edit, skips, updates, support, me } = data;
+  const { times, on, contact, org, orders, onboarding, feedback, schedules, invitations, members, invoices, isAdmin, canWrite, pauses, locations, edit, skips, updates, support, me } = data;
   const from = locations.find((l) => l.id === sp.pickup), to = locations.find((l) => l.id === sp.dropoff);
   const use = (side: "pickup" | "dropoff", id: string) => `/app/merchant?${new URLSearchParams({ org: org.organization_id!, ...(from ? { pickup: from.id } : {}), ...(to ? { dropoff: to.id } : {}), [side]: id })}#new-delivery`;
   const a = "text-sm font-semibold text-signal underline-offset-4 hover:underline";
@@ -82,6 +84,7 @@ export default async function Merchant({ searchParams }: { searchParams: Promise
             canWrite ? <div key="a" className="flex min-w-64 flex-wrap gap-1">
               {o.status === "draft" && <form action={requote}><input type="hidden" name="order" value={o.id} /><Button variant="ghost">Quote</Button></form>}
               {(NEXT[o.status] ?? []).map((n) => <form key={n.to} action={transition}><input type="hidden" name="order" value={o.id} /><input type="hidden" name="to" value={n.to} /><input type="hidden" name="reason" value={n.to === "cancelled" ? "merchant cancelled" : ""} /><Button variant={n.to === "cancelled" ? "danger" : "primary"}>{n.label}</Button></form>)}
+              {o.status === "quoted" && times.length > 0 && <form action={moveTime} className="flex gap-1"><input type="hidden" name="order" value={o.id} /><TimeSelect times={times} label="Another delivery time" empty="another time…" required /><Button variant="ghost">Book this time</Button></form>}
               {["delivered", "settlement_pending", "settled"].includes(o.status) && <form action={transition} className="flex gap-1"><input type="hidden" name="order" value={o.id} /><input type="hidden" name="to" value="disputed" /><input name="reason" placeholder="dispute reason" required minLength={10} aria-label="Dispute reason" /><Button variant="ghost">Dispute</Button></form>}
               {!["draft", "quoted", "cancelled"].includes(o.status) && <form action={trackingLink}><input type="hidden" name="order" value={o.id} /><Button variant="ghost">Tracking link</Button></form>}
               {!["draft", "quoted", "cancelled"].includes(o.status) && <form action={stopTracking}><input type="hidden" name="order" value={o.id} /><Button variant="ghost">Turn link off</Button></form>}
@@ -150,8 +153,9 @@ export default async function Merchant({ searchParams }: { searchParams: Promise
               <div className="grid grid-cols-2 gap-2"><label>Lat<input name="dropoff_lat" defaultValue={to?.lat ?? ""} inputMode="decimal" /></label><label>Lng<input name="dropoff_lng" defaultValue={to?.lng ?? ""} inputMode="decimal" /></label></div>
               <label>Recipient<input name="recipient_name" defaultValue={to?.contact_name ?? ""} required /></label>
               <label>Recipient phone<input name="recipient_phone" defaultValue={to?.contact_phone ?? ""} required /></label>
-              <label>Window start<input name="window_start" type="datetime-local" /></label>
-              <label>Window end<input name="window_end" type="datetime-local" /></label>
+              {on.delivery_promise && <label className="md:col-span-2">Delivery time<TimeSelect times={times} label="Delivery time" empty={times.length ? "First free time" : "No time is free in the next three days"} /></label>}
+              <label>{on.delivery_promise ? "Or from" : "Window start"}<input name="window_start" type="datetime-local" /></label>
+              <label>{on.delivery_promise ? "until" : "Window end"}<input name="window_end" type="datetime-local" /></label>
               <label className="md:col-span-2">Pickup instructions<input name="pickup_instructions" maxLength={500} defaultValue={from?.instructions ?? ""} /></label>
               <label className="md:col-span-2">Drop-off instructions<input name="dropoff_instructions" maxLength={500} defaultValue={to?.instructions ?? ""} /></label>
               <div className="flex flex-wrap gap-4 md:col-span-3">
@@ -216,6 +220,9 @@ export default async function Merchant({ searchParams }: { searchParams: Promise
               </form>
             </details>
             <p className="mt-2 text-xs text-cloud/45">The worker creates each scheduled order once per day (America/Chicago, holiday overrides honoured). Changing a schedule creates a new version; generated orders keep the version they came from. Each order is priced automatically; you confirm it.</p>
+            {on.customer_updates && schedules.some((r) => r.active) && <details className="mt-3"><summary className="cursor-pointer text-sm font-semibold text-signal">Updates for recipients of a schedule</summary>
+              {schedules.filter((r) => r.active).map((r) => <form key={r.id} action={recurringUpdates} className="mt-3 grid gap-3 border-t border-cloud/10 pt-3 md:grid-cols-4"><input type="hidden" name="id" value={r.id} /><p className="font-medium md:col-span-4">{r.name}</p>
+                <UpdateFields email={r.updates_email} sms={r.updates_sms} /><div className="flex items-end"><Button variant="ghost" aria-label={`Save updates for ${r.name}`}>Save updates</Button></div></form>)}</details>}
             <h3 className="mt-4 text-sm font-medium text-cloud/70">Dates to skip</h3>
             <Table label="Dates to skip" head={["Date", "Schedule", "Reason", ""]} empty="No dates are skipped." rows={skips.map((x) => [x.on_date, x.name ?? "all schedules", x.reason,
               <form key="c" action={skipDate}><input type="hidden" name="op" value="clear" /><input type="hidden" name="id" value={x.id} /><Button variant="ghost">Undo skip</Button></form>])} />

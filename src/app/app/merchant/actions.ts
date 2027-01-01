@@ -13,6 +13,8 @@ import { startInvoicePayment } from "@/server/services/connections";
 import { chicagoLocalToIso, toChicagoLocal } from "@/lib/time";
 
 const P = "/app/merchant";
+/** B116: a chosen free time wins over typed times. */
+const freeTime = (f: FormData) => { const [s, e] = str(f, "free_time").split("/"); return s && e ? { start: chicagoLocalToIso(s), end: chicagoLocalToIso(e) } : null; };
 
 function orderPayload(f: FormData) {
   return {
@@ -25,6 +27,7 @@ function orderPayload(f: FormData) {
     ...(f.get("pin") === "on" ? { proof_policy: { photo: true, signature: false, pin: true } } : {}),
     window_start: str(f, "window_start") ? chicagoLocalToIso(str(f, "window_start")) : null,
     window_end: str(f, "window_end") ? chicagoLocalToIso(str(f, "window_end")) : null,
+    ...(freeTime(f) ? { window_start: freeTime(f)!.start, window_end: freeTime(f)!.end } : {}),
   };
 }
 
@@ -94,6 +97,25 @@ export async function transition(f: FormData) {
     if (str(f, "to") === "confirmed") return confirmAtSeenPrice(asUser, await asUser(async (_q, s) => s.sub), str(f, "order"));
     await asUser((q) => q("select public.transition_order($1, $2, $3)", [str(f, "order"), str(f, "to"), str(f, "reason") || null]));
     return `Order moved to ${str(f, "to").replaceAll("_", " ")}.`;
+  });
+}
+
+/** B116: the price does not depend on the time, so the quote stays. */
+export async function moveTime(f: FormData) {
+  return act(P, async () => {
+    const t = freeTime(f);
+    if (!t) throw new Error("Choose a free time.");
+    await asUser((q) => q("select public.move_order_time($1, $2, $3)", [str(f, "order"), t.start, t.end]));
+    return confirmAtSeenPrice(asUser, await asUser(async (_q, s) => s.sub), str(f, "order"));
+  });
+}
+
+/** B120: every order of this schedule gets these updates. */
+export async function recurringUpdates(f: FormData) {
+  return act(P, async () => {
+    const wanted = Boolean(str(f, "updates_email")) || f.get("updates_sms") === "on";
+    await asUser((q) => q("select public.set_recurring_contact($1, $2, $3, $4)", [str(f, "id"), str(f, "updates_email"), f.get("updates_sms") === "on", f.get("updates_agreed") === "on"]));
+    return wanted ? "The recipient will get updates for every new order of this schedule." : "New orders of this schedule send no updates.";
   });
 }
 

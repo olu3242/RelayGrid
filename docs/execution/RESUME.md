@@ -1,6 +1,6 @@
 # Resume point
 
-**Latest:** PRs #1–#13 are merged into `main` (B01–B105, hosted staging tooling). B106–B115 (privacy, connections in test mode, automatic dispatch) are summarised in `docs/RELEASE-NOTES.md`. Everything below the staging section is history.
+**Latest:** PRs #1–#14 are merged into `main` (B01–B115). B116–B125 (delivery times, late control, safer payouts, merchants' systems, courier hours, weekly report) are summarised in `docs/RELEASE-NOTES.md`. Everything below the staging section is history.
 
 ## Hosted staging: parked on 2027-01-01 (founder's decision)
 

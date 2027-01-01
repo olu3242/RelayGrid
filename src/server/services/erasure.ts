@@ -1,6 +1,7 @@
 import type { Q } from "@/server/db";
 import type { EvidenceStore } from "@/server/adapters/storage";
 import type { IdentityAdmin } from "@/server/adapters/identity-admin";
+import { stripeTestFromEnv, type StripeTest } from "@/server/adapters/stripe-test";
 
 type Tx = <T>(fn: (q: Q) => Promise<T>) => Promise<T>;
 export interface ErasureReport { claimed: number; completed: number; held: number; failed: { id: string; error: string; status: string }[] }
@@ -12,7 +13,7 @@ export interface ErasureReport { claimed: number; completed: number; held: numbe
  * Identity: the adapter deletes the provider account, then the task completes. Every failure backs off and, after
  * `erasure_max_attempts`, dead-letters into a `privacy` intervention.
  */
-export async function processErasureTasks(tx: Tx, store: EvidenceStore, admin: IdentityAdmin, opts: { now?: Date; limit?: number } = {}): Promise<ErasureReport> {
+export async function processErasureTasks(tx: Tx, store: EvidenceStore, admin: IdentityAdmin, opts: { now?: Date; limit?: number; payouts?: () => Pick<StripeTest, "deleteAccount"> | null } = {}): Promise<ErasureReport> {
   const now = (opts.now ?? new Date()).toISOString();
   const report: ErasureReport = { claimed: 0, completed: 0, held: 0, failed: [] };
   const tasks = await tx((q) => q<{ id: string; kind: string; target_id: string; user_id: string }>(
@@ -31,6 +32,12 @@ export async function processErasureTasks(tx: Tx, store: EvidenceStore, admin: I
           return d.action;
         });
         if (r === "held") report.held++; else report.completed++;
+      } else if (t.kind === "payout_account") {                     // B118: the courier's account at the payment provider
+        const stripe = (opts.payouts ?? stripeTestFromEnv)();
+        if (!stripe) throw new Error("the payment provider is not connected, so the payout account cannot be deleted there");
+        const outcome = await stripe.deleteAccount(t.target_id);
+        await tx((q) => q("select public.complete_erasure_task($1, $2)", [t.id, `stripe_test: ${outcome}`]));
+        report.completed++;
       } else {
         const outcome = await tx((q) => admin.deleteUser(t.user_id, q));
         await tx((q) => q("select public.complete_erasure_task($1, $2)", [t.id, `${admin.id}: ${outcome}`]));

@@ -3,8 +3,9 @@ import { asUser } from "@/server/auth";
 import { optional } from "@/server/db";
 import type { RoutingConfidence } from "@/server/services/operations";
 import { Button, Card, Flash, PageHeader, StatusBadge, Table, usd, short, when, Stat } from "../../_ui/ui";
+import { TimeSelect, type FreeTime } from "../../_ui/times";
 import type { Controls } from "../settings/switches";
-import { assessReturn, customerRequest, handoverControl, closeDay, dispatch, exceptionAction, housekeeping, decideSuggestion, planRoutes, recoverFailed, respondSupport, routeControl, planCapacity, stopAutomatic } from "./actions";
+import { assessReturn, customerRequest, moveRequest, handoverControl, closeDay, dispatch, exceptionAction, housekeeping, decideSuggestion, planRoutes, recoverFailed, respondSupport, routeControl, planCapacity, stopAutomatic } from "./actions";
 
 type Rec = { action: string; requiresHuman: boolean };
 
@@ -64,6 +65,9 @@ export default async function Ops({ searchParams }: { searchParams: Promise<Reco
             and not exists (select 1 from public.agent_run_outcomes x where x.run_id = a.id)
           order by t.id, a.created_at desc) plans order by at desc limit 10`),
     auto: (await q<{ c: Controls }>("select public.control_status() c"))[0]!.c,
+    times: await q<FreeTime>("select starts_at, ends_at from public.free_delivery_times(12)"),
+    late: await q<{ id: string; ref: string | null; expected_at: Date; promised_at: Date; reason: string; merchant: string; territory: string | null }>(
+      "select l.order_id::text id, o.merchant_reference ref, l.expected_at, l.promised_at, l.reason, g.name merchant, o.territory_id::text territory from public.late_risks l join public.delivery_orders o on o.id = l.order_id join public.organizations g on g.id = o.organization_id where l.cleared_at is null order by l.promised_at limit 30"),
     holds: (await q<{ n: number }>("select count(*)::int n from public.dispatch_holds where status = 'active' and expires_at > now()"))[0]!.n,
     today: (await q<{ d: string }>("select (now() at time zone 'America/Chicago')::date::text d"))[0]!.d,
   }));
@@ -83,6 +87,11 @@ export default async function Ops({ searchParams }: { searchParams: Promise<Reco
             </li>))}</ul>
           <p className="mt-3 text-xs text-cloud/60">You decide; it then runs with the same checks as the buttons below. Payments and prices are never suggested here.</p>
         </Card>}
+        {d.late.length > 0 && <Card title="May be late" className="xl:col-span-3" label="estimate">
+          <Table label="May be late" head={["Order", "Merchant", "Promised by", "Now expected", "Why", "Do now"]} rows={d.late.map((x) => [orderLink(x.id, x.ref), x.merchant, when(x.promised_at), when(x.expected_at),
+            { no_courier: "No courier yet", not_started: "Courier has not started", running_behind: "Courier is running behind" }[x.reason],
+            x.reason === "no_courier" && x.territory ? <form key="p" action={planCapacity}>{hidden("territory", x.territory)}<Button>Plan for free couriers</Button></form> : <span key="p" className="text-xs text-cloud/70">{x.reason === "not_started" ? "Call the courier, or reassign the route below." : "Call the courier. The recipient is told if they get updates."}</span>])} />
+          <p className="mt-2 text-xs text-cloud/60">An order leaves this list once it is expected on time again.</p></Card>}
         <Card title="Plan" label="recorded">
           {d.auto.on.automatic_dispatch && <div role="status" className="mb-4 rounded-xl border border-signal/30 bg-signal/5 p-3 text-sm">
             <p className="font-semibold">Automatic dispatch is on</p>
@@ -126,7 +135,8 @@ export default async function Ops({ searchParams }: { searchParams: Promise<Reco
           <Table label="Customer requests" head={["Request", "Status", "From", "To", "Price", "Asked", ""]} rows={d.requests.map((o) => [orderLink(o.id), <StatusBadge key="s" s={o.status} />, o.pickup_address, `${o.dropoff_address} (${o.recipient_name ?? "no name"})`, usd(o.quoted_price_cents), when(o.created_at),
             <form key="f" action={customerRequest} className="flex min-w-72 flex-wrap gap-1">{hidden("order", o.id)}
               {o.status === "draft" ? <Button name="op" value="quote" formNoValidate>Quote</Button> : o.status === "quoted" ? <Button name="op" value="confirm" formNoValidate>Confirm</Button> : <Button name="op" value="ready" formNoValidate>Mark ready</Button>}
-              <input name="reason" placeholder="why decline" required minLength={3} aria-label="Decline reason" className="w-32" /><Button name="op" value="decline" variant="danger">Decline</Button></form>])} />
+              <input name="reason" placeholder="why decline" required minLength={3} aria-label="Decline reason" className="w-32" /><Button name="op" value="decline" variant="danger">Decline</Button>
+              {o.status === "quoted" && d.times.length > 0 && <><TimeSelect times={d.times} label="Another delivery time" empty="another time…" /><Button formAction={moveRequest} formNoValidate variant="ghost">Move</Button></>}</form>])} />
           <p className="mt-2 text-xs text-cloud/45">Agree the price with the customer before you confirm: online payment is not enabled in the pilot.</p>
         </Card>}
         {d.failed.length > 0 && <Card title="Failed deliveries — recovery & return billing" className="xl:col-span-3" label="recorded">

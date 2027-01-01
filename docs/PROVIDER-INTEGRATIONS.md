@@ -21,10 +21,11 @@ All are off until their settings exist **and** an owner turns on the switch in S
 | Use | Adapter | Events come to | Switch | What keeps it a test |
 |---|---|---|---|---|
 | Recipient updates, alerts (email) | `messaging.ts` · Resend | none | Delivery updates; Alerts outside the app | sends real email once connected: use your own address first |
-| Recipient updates, alerts (text) | `messaging.ts` · Twilio | none | same | sends real texts once connected; 08:00–21:00 only for recipients |
+| Recipient updates, alerts (text) | `messaging.ts` · Twilio | `/api/webhooks/twilio` (STOP, START, failed texts) | same | sends real texts once connected; 08:00–21:00 only for recipients |
 | Invoice by card | `stripe-test.ts` · Stripe Checkout | `/api/webhooks/stripe` | Card payment of invoices (test) | live keys, live answers and live events refused; ledger entries are marked simulated |
 | Courier payouts | `stripe-test.ts` · Stripe Connect | `/api/webhooks/stripe` | Courier payouts (test) | same |
 | Screening | `checkr-test.ts` · Checkr | `/api/webhooks/checkr` | Courier screening (test) | fixed to the test address; a made-up applicant is sent; results are `TEST_*` and never count for eligibility |
+| Updates to a merchant's system | `merchant-webhooks.ts` | none | Delivery updates to merchants' systems | goes only to public HTTPS addresses a merchant owner typed; holds status and reference, no money or personal data; signed with `WEBHOOK_SIGNING_KEY` |
 
 Stripe events to enable: `checkout.session.completed`, `checkout.session.expired`, `charge.refunded`, `charge.dispute.created`, `transfer.created`, `transfer.reversed`, and `account.updated` for connected accounts. Checkr: `report.completed`. An answer of 409 asks the provider to send the event again.
 

@@ -65,6 +65,10 @@ const TIMER_PURPOSE: Record<string, string> = {
   auto_dispatch_check: "B110: asks whether an automatic offer is allowed now (hours, limits, open critical alert)",
   claim_replan_request: "Takes one waiting plan request, one worker at a time",
   complete_replan_request: "Records what the plan produced, or returns it for another try",
+  runTestProviderComparison: "B119: once a day compares our test payments with the provider's own list; differences go to finance (only while a test-money switch is on)",
+  sendWebhooks: "B122: sends each status change, signed and in order, to a merchant's own system (switch, off by default); eight tries, then it pauses and tells the merchant",
+  late_risk_sweep: "B117: names orders that will miss their time, tells the merchant once, asks for a new plan (switch, off by default)",
+  run_weekly_report: "B124: keeps last week's numbers on Monday morning; emails them only while the switch is on",
   refresh_interventions: "Recompute the founder intervention queue; escalate overdue items once",
 };
 
@@ -97,7 +101,7 @@ async function main() {
 
   // ------------------------------------------------------------------ timers (tick steps, in order)
   const tickSrc = worker.slice(worker.indexOf("export async function tick("), worker.indexOf("export async function runWorker("));
-  const timerNames = [...tickSrc.matchAll(/(?:public|app_private)\.([a-z_]+)\(|\b(processBatch|deliverPending|runRetention|runScheduledProviderReconciliation|processErasureTasks|submitTestPayouts|sendOutbound)\b/g)]
+  const timerNames = [...tickSrc.matchAll(/(?:public|app_private)\.([a-z_]+)\(|\b(processBatch|deliverPending|runRetention|runScheduledProviderReconciliation|processErasureTasks|submitTestPayouts|sendOutbound|runTestProviderComparison|sendWebhooks)\b/g)]
     .map((m) => m[1] ?? m[2]!).filter((v, i, a) => a.indexOf(v) === i);
   const timers = timerNames.map((t, k) => ({ id: `AUT-T${String(k + 1).padStart(2, "0")}`, step: t, purpose: TIMER_PURPOSE[t] ?? "(purpose not recorded)",
     evaluating_only: new RegExp(`opts\\.evaluate[\\s\\S]{0,200}${t}`).test(tickSrc), tests: testsFor(t).sort() }));

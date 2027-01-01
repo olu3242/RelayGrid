@@ -17,7 +17,8 @@ import { storeFromEnv } from "./adapters/storage";
 import { identityAdminFromEnv } from "./adapters/identity-admin";
 import { processErasureTasks } from "./services/erasure";
 import { sendOutbound } from "./services/outbound";
-import { submitTestPayouts } from "./services/connections";
+import { runTestProviderComparison, submitTestPayouts } from "./services/connections";
+import { sendWebhooks } from "./services/merchant-webhooks";
 
 /**
  * Transactional-outbox worker. Each event is claimed (SKIP LOCKED), handled in its own transaction and completed,
@@ -251,6 +252,9 @@ export async function tick(workerId: string, opts: { evaluate?: boolean } = {}) 
   // B80 timer: daily provider pull reconciliation (missing, duplicate, delayed, mismatched provider transactions)
   const providerRecon = await step("provider_reconciliation", "provider reconciliation failed", () => runScheduledProviderReconciliation(workerId));
   if (providerRecon && "run" in providerRecon) log.info("provider reconciliation", { worker: workerId, ...providerRecon });
+  // B119: the same once a day against the test payment provider's own list, while a test-money switch is on
+  const compared = await step("provider_comparison", "provider comparison failed", () => runTestProviderComparison());
+  if (compared) log.info("provider comparison", { worker: workerId, ...compared });
   // B81 (L20): approved erasures finish in the identity provider and evidence store; holds are re-checked every run
   // The adapters are built inside the promise: a missing key throws there, and must cost this step only, not the rest of the tick.
   const erasure = await step("erasure", "erasure processing failed", async () => processErasureTasks((fn) => withService(null, fn), storeFromEnv(), identityAdminFromEnv()));
@@ -271,6 +275,9 @@ export async function tick(workerId: string, opts: { evaluate?: boolean } = {}) 
   // B107/B108: messages that leave the app; nothing is queued while the switches are off
   const messages = await step("outbound_messages", "sending messages failed", () => sendOutbound());
   if (messages && messages.sent + messages.failed > 0) log.info("messages sent", { worker: workerId, ...messages });
+  // B122: signed status updates to merchants' own systems
+  const hooks = await step("merchant_webhooks", "sending merchant updates failed", () => sendWebhooks());
+  if (hooks && hooks.sent + hooks.failed > 0) log.info("merchant updates sent", { worker: workerId, ...hooks });
   await withService(null, (q) => q("select public.worker_heartbeat($1, $2, $3, $4)", [workerId, r.done, r.failed, appVersion()]));
   await report();   // before the alerts below are evaluated
   type Alerts = { raised: number; resolved: number; active: string[] };
@@ -278,6 +285,9 @@ export async function tick(workerId: string, opts: { evaluate?: boolean } = {}) 
     ? await step("alerts", "alert evaluation failed", () => withService(null, (q) => q<{ a: Alerts }>("select public.evaluate_alerts() a")).then((x) => x[0]!.a)) : null;
   // B108: critical alerts leave the app; B110: orders left waiting are planned again
   if (opts.evaluate) {
+    // B117: orders that will miss their time are named while something can still be done; B124: last week's numbers, once
+    await step("late_risk_sweep", "late risk sweep failed", () => withService(null, (q) => q("select public.late_risk_sweep()")));
+    await step("weekly_report", "weekly report failed", () => withService(null, (q) => q("select public.run_weekly_report()")));
     await step("alert_messages", "queueing alert messages failed", () => withService(null, (q) => q("select public.queue_alert_messages()")));
     await step("replan_waiting", "replanning waiting orders failed", () => withService(null, (q) => q("select public.replan_waiting_orders()")));
   }

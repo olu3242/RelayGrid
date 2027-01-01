@@ -1,16 +1,18 @@
 "use server";
 import { act, str, num } from "@/server/action";
 import { asUser } from "@/server/auth";
+import { chicagoLocalToIso } from "@/lib/time";
 import { locateAndQuote } from "@/server/services/locate";
 
 const P = "/app/customer";
+const chosen = (f: FormData) => { const [s, e] = str(f, "free_time").split("/"); return s && e ? { window_start: chicagoLocalToIso(s), window_end: chicagoLocalToIso(e) } : {}; };
 
 export async function createCustomerOrder(f: FormData) {
   return act(P, async () => {
     const { id, sub } = await asUser(async (q, s) => ({ sub: s.sub, id: (await q<{ id: string }>("select public.create_customer_order($1, $2)::text id", [JSON.stringify({
       pickup_address: str(f, "pickup_address"), pickup_postal_code: str(f, "pickup_postal_code"), pickup_lat: num(f, "pickup_lat"), pickup_lng: num(f, "pickup_lng"),
       dropoff_address: str(f, "dropoff_address"), dropoff_postal_code: str(f, "dropoff_postal_code"), dropoff_lat: num(f, "dropoff_lat"), dropoff_lng: num(f, "dropoff_lng"),
-      recipient_name: str(f, "recipient_name"), recipient_phone: str(f, "recipient_phone"), package_count: 1, dropoff_instructions: str(f, "dropoff_instructions") || null,
+      recipient_name: str(f, "recipient_name"), recipient_phone: str(f, "recipient_phone"), package_count: 1, dropoff_instructions: str(f, "dropoff_instructions") || null, ...chosen(f),
     }), str(f, "idem")]))[0]!.id }));
     try {
       const qt = await locateAndQuote(sub, id);

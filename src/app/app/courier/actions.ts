@@ -47,6 +47,15 @@ export async function clearAvailability(f: FormData) {
   return act(P, async () => { await asUser((q) => q("select public.clear_my_availability($1)", [str(f, "id")])); return "Availability removed."; });
 }
 
+/** B123: taking a shift publishes those hours as availability; it promises no pay. */
+export async function shift(f: FormData) {
+  return act(P, async () => {
+    const claim = str(f, "op") === "claim";
+    await asUser((q) => q(claim ? "select public.claim_shift($1)" : "select public.release_shift($1)", [str(f, "id")]));
+    return claim ? "The hours are yours. Offers come while you are on shift; you decide on each one." : "You gave the hours back.";
+  });
+}
+
 export async function respondOffer(f: FormData) {
   return act(P, async () => {
     const accept = str(f, "decision") === "accept";

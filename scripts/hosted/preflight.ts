@@ -43,6 +43,7 @@ async function main() {
 
   console.log("\nOptional connections (each also has a switch in Settings, off by default)");
   for (const k of Object.keys(SWITCHES) as SwitchKey[]) { let m: string[]; try { m = switchMissing(k); } catch (e) { m = [(e as Error).message]; } line(m.length ? null : true, `${SWITCHES[k].name}${m.length ? `: missing ${m.join(", ")}` : ""}`); }
+  line(env.WEBHOOK_SIGNING_KEY && env.WEBHOOK_SIGNING_KEY.length >= 32 ? true : null, `Updates to merchants' systems${env.WEBHOOK_SIGNING_KEY ? "" : ": missing WEBHOOK_SIGNING_KEY"}`);
   line(env.UPTIME_SECRET && env.UPTIME_SECRET.length >= 32 ? true : null, `Outside uptime check${env.UPTIME_SECRET ? "" : ": missing UPTIME_SECRET"}`);
   line(null, "The worker needs the same settings on its own host; this command sees only this shell.");
   console.log(bad ? `\n${bad} thing(s) still missing. Not ready to start.` : "\nEverything required is present. Start it and work through docs/HOSTED-VERIFICATION.md.");

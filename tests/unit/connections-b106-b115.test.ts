@@ -120,7 +120,7 @@ describe("B112 screening in the provider's test environment", () => {
 });
 
 describe("settings", () => {
-  const full = { EMAIL_PROVIDER: "resend", RESEND_API_KEY: "secret-value", EMAIL_FROM: "secret-value", AUTH_SITE_URL: "https://app.test", STRIPE_TEST_SECRET_KEY: "secret-value", STRIPE_TEST_WEBHOOK_SECRET: "secret-value", CHECKR_TEST_API_KEY: "secret-value", CHECKR_TEST_PACKAGE: "secret-value" };
+  const full = { WEBHOOK_SIGNING_KEY: "secret-value-of-32-characters-xx", EMAIL_PROVIDER: "resend", RESEND_API_KEY: "secret-value", EMAIL_FROM: "secret-value", AUTH_SITE_URL: "https://app.test", STRIPE_TEST_SECRET_KEY: "secret-value", STRIPE_TEST_WEBHOOK_SECRET: "secret-value", CHECKR_TEST_API_KEY: "secret-value", CHECKR_TEST_PACKAGE: "secret-value" };
   it("a switch says what is missing, by name only", () => {
     for (const k of Object.keys(SWITCHES) as SwitchKey[]) expect(switchMissing(k, full), k).toEqual([]);
     expect(switchMissing("payouts_test", { ...full, STRIPE_TEST_WEBHOOK_SECRET: undefined })).toEqual(["STRIPE_TEST_WEBHOOK_SECRET"]);
