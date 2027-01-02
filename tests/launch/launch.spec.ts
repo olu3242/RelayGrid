@@ -179,7 +179,7 @@ test("an empty database becomes a working delivery business: HQ, merchant and co
   await courier.reload();
   await courier.getByRole("button", { name: "Accept" }).click();
   await expect(flash(courier)).toContainText("Route accepted");
-  const step = async (name: string) => { await courier.getByRole("button", { name, exact: true }).click(); await expect(flash(courier)).toContainText("Marked"); };
+  const step = async (name: string) => { await courier.getByRole("button", { name, exact: true }).click(); await expect(flash(courier)).toContainText(`Marked ${name}.`); };
   await step("arrived pickup");
   await courier.getByPlaceholder("scan / reference").fill("L-001");
   await courier.getByRole("button", { name: "Scan" }).click(); await expect(flash(courier)).toContainText("pickup scan recorded");
@@ -256,7 +256,7 @@ test("day two: a corrected order, a recipient's note, a failed attempt, a redeli
     await courier.goto("/app/courier");
     await courier.getByRole("button", { name: "Accept" }).click(); await expect(flash(courier)).toContainText("Route accepted");
   };
-  const step = async (name: string) => { await courier.getByRole("button", { name, exact: true }).click(); await expect(flash(courier)).toContainText("Marked"); };
+  const step = async (name: string) => { await courier.getByRole("button", { name, exact: true }).click(); await expect(flash(courier)).toContainText(`Marked ${name}.`); };
   const toDoor = async () => {
     await step("arrived pickup");
     await courier.getByPlaceholder("scan / reference").fill("L-002"); await courier.getByRole("button", { name: "Scan" }).click(); await expect(flash(courier)).toContainText("pickup scan recorded");
@@ -404,11 +404,13 @@ test("the connected day: updates, automatic dispatch, card payment, screening an
   };
   for (const s of ["Alerts outside the app", "Delivery updates to recipients", "Card payment of invoices (test)", "Courier screening (test)", "Courier payouts (test)"]) await turn(s);
   const contact = section(hq, "On-call contact");
-  await contact.getByLabel("Email").fill("founder@example.test"); await contact.getByLabel("Mobile number").fill("(210) 555-0150"); await contact.getByRole("button", { name: "Save contact" }).click(); await expect(flash(hq)).toBeVisible();
-  await hq.getByRole("button", { name: "Send a test message" }).click(); await expect(flash(hq)).toBeVisible();
-  await until(async () => { expect(await messages("founder@example.test")).toHaveLength(1); expect(await messages("+12105550150")).toHaveLength(1); });
+  await contact.getByLabel("Email").fill("founder@example.test"); await contact.getByLabel("Mobile number").fill("(210) 555-0150"); await contact.getByRole("button", { name: "Save contact" }).click(); await expect(flash(hq)).toContainText("On-call contact saved");
+  await hq.getByRole("button", { name: "Send a test message" }).click(); await expect(flash(hq)).toContainText("Test message queued");
+  // yesterday's outage (above) is a real alert and goes to the same contact, before or after the test message: each arrives exactly once on each channel
+  await until(async () => { for (const to of ["founder@example.test", "+12105550150"]) { const got = (await messages(to)).map((m) => m.text);
+    for (const what of ["This is a test", "Background processing was down"]) expect(got.filter((t) => t.includes(what))).toHaveLength(1); expect(got).toHaveLength(2); } }, 75_000);
   const limits = section(hq, "Limits for automatic dispatch");
-  await limits.getByLabel("From").fill("00:00"); await limits.getByLabel("Until").fill("23:59"); await limits.getByLabel("Reason for the limits").fill("launch rehearsal"); await limits.getByRole("button", { name: "Save limits" }).click(); await expect(flash(hq)).toBeVisible();
+  await limits.getByLabel("From").fill("00:00"); await limits.getByLabel("Until").fill("23:59"); await limits.getByLabel("Reason for the limits").fill("launch rehearsal"); await limits.getByRole("button", { name: "Save limits" }).click(); await expect(flash(hq)).toContainText("Limits saved");
   await usable(hq, "switches-phone");
   if (process.env.LAUNCH_SHOTS) await section(hq, "Automatic work and connections").screenshot({ path: `${process.env.LAUNCH_SHOTS}/switches.png` });
 
@@ -439,18 +441,18 @@ test("the connected day: updates, automatic dispatch, card payment, screening an
   await courier.getByRole("button", { name: "Accept" }).click(); await expect(flash(courier)).toContainText("Route accepted");
   // the route on the courier's screen, one action at a time, until nothing is left
   const route = section(courier, "Active route");
-  const press = async (name: string) => { const b = route.getByRole("button", { name, exact: true }).first(); if (!(await b.count())) return false; await b.click(); await expect(flash(courier)).toContainText("Marked"); return true; };
+  const press = async (name: string) => { const b = route.getByRole("button", { name, exact: true }).first(); if (!(await b.count())) return false; await b.click(); await expect(flash(courier)).toContainText(`Marked ${name}.`); return true; };
   for (const ref of ["L-010", "L-011"]) {
-    await route.getByRole("row").filter({ hasText: "arrived pickup" }).filter({ hasText: ref }).getByRole("button", { name: "arrived pickup" }).click(); await expect(flash(courier)).toContainText("Marked");
+    await route.getByRole("row").filter({ hasText: "arrived pickup" }).filter({ hasText: ref }).getByRole("button", { name: "arrived pickup" }).click(); await expect(flash(courier)).toContainText("Marked arrived pickup.");
     await route.getByPlaceholder("scan / reference").first().fill(ref); await route.getByRole("button", { name: "Scan" }).first().click(); await expect(flash(courier)).toContainText("pickup scan recorded");
     await press("picked up");
   }
   for (const ref of ["L-010", "L-011"]) {
     const stop = () => route.getByRole("row").filter({ hasText: ref }).filter({ hasText: "dropoff" });
-    for (const s of ["in transit", "arrived dropoff"]) { await stop().getByRole("button", { name: s, exact: true }).click(); await expect(flash(courier)).toContainText("Marked"); }
+    for (const s of ["in transit", "arrived dropoff"]) { await stop().getByRole("button", { name: s, exact: true }).click(); await expect(flash(courier)).toContainText(`Marked ${s}.`); }
     const photo = stop().locator("form", { has: courier.getByRole("button", { name: "Photo", exact: true }) });
     await photo.locator('input[type="file"]').setInputFiles({ name: "door.png", mimeType: "image/png", buffer: PNG }); await photo.getByRole("button", { name: "Photo", exact: true }).click(); await expect(flash(courier)).toContainText("delivery photo recorded");
-    await stop().getByRole("button", { name: "delivered", exact: true }).click(); await expect(flash(courier)).toContainText("Marked");
+    await stop().getByRole("button", { name: "delivered", exact: true }).click(); await expect(flash(courier)).toContainText("Marked delivered.");
   }
 
   // the recipient follows the link they were sent, and then wants no more
@@ -475,7 +477,7 @@ test("the connected day: updates, automatic dispatch, card payment, screening an
   // finance: settle, invoice, and the merchant pays by card
   await hq.goto("/app/finance");
   await hq.getByRole("button", { name: "Run batch" }).click(); await expect(flash(hq)).toContainText("created");
-  await section(hq, "Merchant invoices").locator("select[name=org]").selectOption({ label: "Southtown Books" }); await hq.getByRole("button", { name: "Issue invoice" }).click(); await expect(flash(hq)).toBeVisible();
+  await section(hq, "Merchant invoices").locator("select[name=org]").selectOption({ label: "Southtown Books" }); await hq.getByRole("button", { name: "Issue invoice" }).click(); await expect(flash(hq)).toContainText(/Invoice INV-\S+ issued/);
   await merchant.goto("/app/merchant"); await usable(merchant, "merchant-invoice-phone");
   await merchant.getByRole("button", { name: /^Pay INV-.* by card \(test\)$/ }).click();
   await merchant.getByRole("button", { name: "Complete" }).click(); await merchant.getByRole("link", { name: "Back to Ziplogistics" }).click();
@@ -553,7 +555,7 @@ test("two busy days: too few couriers, times that can be kept, a shop that sends
   await until(async () => { for (const c of [courier, third]) { await c.goto("/app/courier"); if (await c.getByRole("button", { name: "Accept" }).count()) { driver = c; return; } } throw new Error("no offer yet"); });
   await driver.getByRole("button", { name: "Accept" }).first().click(); await expect(flash(driver)).toContainText("Route accepted");
   await until(async () => { await hq.goto("/app/ops"); await expect(hq.getByRole("heading", { name: "May be late" })).toHaveCount(0, { timeout: 1000 }); });
-  const active = section(driver, "Active route"), mark = async (name: string) => { await active.getByRole("button", { name, exact: true }).first().click(); await expect(flash(driver)).toContainText("Marked"); };
+  const active = section(driver, "Active route"), mark = async (name: string) => { await active.getByRole("button", { name, exact: true }).first().click(); await expect(flash(driver)).toContainText(`Marked ${name}.`); };
   await mark("arrived pickup"); await active.getByPlaceholder("scan / reference").first().fill("S-201"); await active.getByRole("button", { name: "Scan" }).first().click(); await expect(flash(driver)).toContainText("pickup scan recorded");
   for (const s of ["picked up", "in transit", "arrived dropoff"]) await mark(s);
   const photo = active.locator("form", { has: driver.getByRole("button", { name: "Photo", exact: true }) }).first();
@@ -644,12 +646,12 @@ test("a pilot week in one evening: a new shop signs up, a pickup is late, an ord
 
   // the first parcel is on board; the recipient sees when it comes, and the courier's location stays with operations
   const active = section(driver, "Active route"), stop = (ref: string) => active.getByRole("row").filter({ hasText: ref });
-  const mark = async (ref: string, name: string) => { await stop(ref).getByRole("button", { name, exact: true }).first().click(); await expect(flash(driver)).toContainText("Marked"); };
+  const mark = async (ref: string, name: string) => { await stop(ref).getByRole("button", { name, exact: true }).first().click(); await expect(flash(driver)).toContainText(`Marked ${name}.`); };
   await mark("P-1", "arrived pickup"); await stop("P-1").getByPlaceholder("scan / reference").first().fill("P-1"); await stop("P-1").getByRole("button", { name: "Scan" }).first().click(); await expect(flash(driver)).toContainText("pickup scan recorded");
   await mark("P-1", "picked up"); await mark("P-1", "in transit");
   await driver.context().grantPermissions(["geolocation"]); await driver.context().setGeolocation({ latitude: 29.4301, longitude: -98.4899 });
   await driver.getByRole("button", { name: "Share my location" }).click(); await expect(driver.getByText("Shared with operations")).toBeVisible(); await usable(driver, "route-live-phone"); await shot(driver, "route-live");
-  await mark("W-3", "arrived pickup"); await expect(driver.getByRole("button", { name: "Stop sharing my location", pressed: true })).toBeVisible();      // a scan does not end it
+  await mark("W-3", "arrived pickup"); await expect(driver.getByRole("button", { name: "Stop sharing my location", pressed: true })).toBeVisible(); await expect(driver.getByText("Shared with operations")).toBeVisible();      // a marked step builds the page again and does not end it
   await flowers.goto("/app/merchant"); await row(flowers, "P-1").getByRole("button", { name: /tracking/i }).click(); const track = /\/track\/[0-9a-f]{48}/.exec((await flash(flowers).textContent())!)![0];
   const recipient = await (await browser.newContext()).newPage(); await recipient.goto(track); await expect(recipient.getByText(/Arriving around/)).toContainText("1 stop before you"); expect(await recipient.content()).not.toContain("29.430"); await usable(recipient, "arriving-phone");
 
@@ -660,7 +662,7 @@ test("a pilot week in one evening: a new shop signs up, a pickup is late, an ord
   await hq.goto("/app/ops"); await expect(section(hq, "Routes that were stopped")).toContainText("flat tyre"); await expect(section(hq, "Routes that were stopped")).toContainText(/Cora Diaz|Fay Lopez|Dee Park|Eli Ruiz/); await usable(hq, "rescue-phone"); await shot(hq, "ops-rescue");
   const give = driver; driver = await offered([courier, fay, ...crew].filter((c) => c !== give));
   await driver.getByRole("button", { name: "Accept" }).first().click(); await expect(flash(driver)).toContainText("Route accepted"); await expect(section(driver, "Collect parcels from another courier")).toContainText("You meet"); await usable(driver, "collect-phone");
-  const mine = section(driver, "Active route"), step = async (name: string) => { await mine.getByRole("button", { name, exact: true }).first().click(); await expect(flash(driver)).toContainText("Marked"); };
+  const mine = section(driver, "Active route"), step = async (name: string) => { await mine.getByRole("button", { name, exact: true }).first().click(); await expect(flash(driver)).toContainText(`Marked ${name}.`); };
   await step("arrived pickup"); await mine.getByPlaceholder("scan / reference").first().fill("P-1"); await mine.getByRole("button", { name: "Scan" }).first().click(); await expect(flash(driver)).toContainText("pickup scan recorded");
   for (const s of ["picked up", "in transit", "arrived dropoff"]) await step(s);
   const photo = mine.locator("form", { has: driver.getByRole("button", { name: "Photo", exact: true }) }).first();

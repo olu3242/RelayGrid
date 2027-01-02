@@ -115,7 +115,7 @@ test("G01 through the UI: merchant → ops → courier → finance → HQ → tr
   // B74: true earnings are read back from the database after acceptance (engaged, working, available hours)
   await expect(page.getByText("Net / working h")).toBeVisible();
   await expect(page.getByText(/1 route\(s\) · guaranteed \$/)).toBeVisible();
-  const step = async (name: string) => { await page.getByRole("button", { name, exact: true }).click(); await expect(flash(page)).toContainText("Marked"); };
+  const step = async (name: string) => { await page.getByRole("button", { name, exact: true }).click(); await expect(flash(page)).toContainText(`Marked ${name}.`); };
   await step("arrived pickup");
   const pickup = page.locator("form", { has: page.getByRole("button", { name: "Save pickup photo" }) });
   await pickup.getByLabel("Pickup photo").setInputFiles({ name: "counter.png", mimeType: "image/png", buffer: PNG });
