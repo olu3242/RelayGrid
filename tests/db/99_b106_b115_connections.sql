@@ -129,7 +129,12 @@ select public.set_recipient_contact(t.id('o2'), 'ana@example.test', false, true)
 select t.as_service();
 update public.delivery_orders set recipient_name = 'Erased' where id = t.id('o2');
 select t.ok(not exists (select 1 from public.recipient_contacts where order_id = t.id('o2')), 'B107: erasing an order erases the address');
-select t.ok(not exists (select 1 from public.outbound_messages m where m::text ~* 'example\.test|555'), 'B107: the message log never holds an address');
+-- ids and times are generated and contain 555 now and then; everything else in the row is searched
+create function t.log_has_address(m public.outbound_messages) returns boolean language sql as $$
+  select regexp_replace((to_jsonb(m) - array['created_at','sent_at','claimed_at','next_attempt_at'])::text, '[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}', '', 'g') ~* 'example\.test|555' $$;
+select t.ok((select not t.log_has_address(m) and t.log_has_address(jsonb_populate_record(m, '{"error": "no route to +12105550101"}')) and t.log_has_address(jsonb_populate_record(m, '{"provider_ref": "rosa@example.test"}'))
+  and not t.log_has_address(jsonb_populate_record(m, '{"id": "55555555-5555-4555-8555-555555555555", "created_at": "2027-01-02T00:00:00.555555Z"}')) from public.outbound_messages m limit 1), 'B107: the search finds an address and ignores ids and times');
+select t.ok(not exists (select 1 from public.outbound_messages m where t.log_has_address(m)), 'B107: the message log never holds an address');
 
 -- ---------------------------------------------------------------- B108
 insert into public.ops_alerts (rule, severity, summary) values ('dead_letters', 'critical', 'queue is stuck') returning id \gset a_

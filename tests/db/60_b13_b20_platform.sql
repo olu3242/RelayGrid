@@ -94,7 +94,8 @@ update public.delivery_orders set status = 'delivered' where id = t.id('o1');
 insert into public.order_events (order_id, organization_id, from_status, to_status, source) values (t.id('o1'), '10000000-0000-0000-0000-00000000000a', 'in_transit', 'delivered', 'system');
 select t.as_user(null);
 select t.ok((public.get_tracking(t.tok('t1'))->>'status') = 'delivered', 'anon tracks by token');
-select t.ok(not (public.get_tracking(t.tok('t1'))::text ~* '(Main|Broadway|recipient|phone|555)'), 'tracking view exposes no address/recipient PII');
+-- the reference and the times are generated and contain 555 now and then
+select t.ok(not (regexp_replace((public.get_tracking(t.tok('t1')) - 'reference')::text, '\d{4}-\d\d-\d\dT[0-9:.+-]+', '', 'g') ~* '(Main|Broadway|recipient|phone|555)'), 'tracking view exposes no address/recipient PII');
 select t.ok(public.get_tracking('deadbeef') is null, 'unknown token returns nothing');
 select public.submit_delivery_feedback(t.tok('t1'), 2, 'late');
 select t.throws(format($$select public.submit_delivery_feedback(%L, 5)$$, t.tok('t1')), 'already submitted', 'feedback once per order');
