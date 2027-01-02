@@ -138,7 +138,7 @@ describe("the agent operating system", () => {
   });
 
   it("one switch stops all of it, and a used-up budget does too", async () => {
-    await as(U.hq)(async (q) => q("select public.set_inference_budget(current_date, $1)", [await spent()]));
+    const used = await spent(); await as(U.hq)((q) => q("select public.set_inference_budget(current_date, $1)", [used]));
     await expect(answer(as(U.hq), hq, { question: "Which orders are late?" })).rejects.toThrow("budget is used up");
     await as(U.ops)((q) => q("select public.set_switch('ai_model', false, 'integration test')"));
     ai.seen.length = 0;
