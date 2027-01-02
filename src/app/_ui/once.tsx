@@ -10,7 +10,7 @@ export function ShowOnce({ action, children, button, label, note }: { action: (p
       {children}
       <div><button disabled={busy} className="rounded-lg bg-accent px-3 py-1.5 text-sm font-semibold text-carbon hover:brightness-110 disabled:opacity-60">{busy ? "One moment…" : button}</button></div>
       <div aria-live="polite">
-        {r.error && <p role="alert" className="text-sm text-rose-300">{r.error}</p>}
+        {r.error && <p role="alert" className="text-sm text-bad">{r.error}</p>}
         {r.secret && <div className="rounded-xl border border-accent/30 bg-accent/5 p-3"><p className="text-sm font-semibold">{label}</p><code className="mt-2 block text-xs break-all" data-testid="secret">{r.secret}</code>
           <div className="mt-2"><CopyButton text={r.secret} /></div><p className="mt-2 text-xs text-quiet">{note}</p></div>}
       </div>

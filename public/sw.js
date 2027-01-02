@@ -24,7 +24,7 @@ self.addEventListener("fetch", (e) => {
   if (disabled || req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
-  if (url.pathname.startsWith("/_next/static/") || url.pathname === "/manifest.webmanifest" || url.pathname.startsWith("/icon")) {
+  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/map/") || url.pathname === "/manifest.webmanifest" || url.pathname.startsWith("/icon")) {
     e.respondWith(caches.open(VERSION).then(async (c) => (await c.match(req)) ?? fetch(req).then((r) => { if (r.ok) c.put(req, r.clone()); return r; })));
     return;
   }

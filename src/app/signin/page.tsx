@@ -17,7 +17,7 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<R
         <Flash sp={sp} />
         {local ? (
           <>
-            <p className="mt-2 text-sm text-amber-200/80">Local development sign-in: synthetic accounts only. Disabled outside local/CI.</p>
+            <p className="mt-2 text-sm text-warn">Local development sign-in: synthetic accounts only. Disabled outside local/CI.</p>
             <form action={signIn} className="mt-6 grid gap-3">
               <label>Email<input name="email" type="email" required placeholder="ops@relaygrid.test" /></label>
               <Button type="submit">Continue</Button>

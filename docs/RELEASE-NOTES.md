@@ -1,5 +1,14 @@
 # Release notes
 
+## A bright look and a street map (2027-01-02)
+
+- **Bright everywhere:** white cards on a light page, dark text, on every page including the landing page, sign-in and tracking. Text and status colours are at least 5.5:1 against both backgrounds (the rule asks for 4.5:1), checked by a test. Persona colours stay, in darker shades; the lime is now only the brand's.
+- **Map:** streets of San Antonio with routes, stops and waiting orders on Operations and the command center, the numbered stops on a courier's route, a shop's open deliveries, and each order's own page. Pick one route from the list, click a pin for the order, zoom and drag; on a phone one finger scrolls the page and two move the map.
+- **Who sees what:** the same as before. Only operations and head office see where a courier is, and only when the courier shares it, to about 100 m. The public tracking page has no map.
+- **Our own files:** the map is served by the app (`public/map`), with no map company, key or cost, and no address leaves the app. Streets are from Overture Maps 2026-12-16; `scripts/map/build.py` makes a newer set. A courier's phone keeps the parts it has shown, for use without signal.
+- **Not navigation:** dotted lines show the order of stops, not the streets to drive. There are no turn-by-turn directions and no live traffic.
+- **Deployment:** no migration, no new environment variables, about 3.5 MB of static files.
+
 ## Two-factor set-up, calmer pages, a colour per persona (2027-01-02)
 
 - **Fix, two-factor set-up:** "Set up an authenticator app" seemed to do nothing. The provider's QR picture was kept in a cookie too large for browsers, which dropped it without a word. The page now draws the code itself from the short key. A wrong code keeps it on screen, a button starts again, and a set-up that was never finished is cleared first.

@@ -85,7 +85,7 @@ export default async function Economics({ searchParams }: { searchParams: Promis
           <p className="mt-2 text-xs text-quiet">Capacity: {calc.requiredCapacity.courierHoursPerDay} courier-hours/day, founder {calc.requiredCapacity.founderHoursPerDay} h/day, ≈{calc.requiredCapacity.couriersAt6hShifts} courier(s) on 6 h shifts; unfulfilled {pct(calc.requiredCapacity.unfulfilledShare)}.</p>
         </Card>
         <Card title="Reconciliation of reported results (L11)" fold label="simulated">
-          <Table head={["Per day", "Reported", "Reproduced", "Founder econ. income"]} rows={recon.rows.map((r) => [r.daily, usd(r.reportedCents), <span key="r" className={r.withinOneDollar ? "text-signal" : "text-red-300"}>{usd(r.reproducedCents)}</span>, usd(r.founderEconomicIncomeCents)])} />
+          <Table head={["Per day", "Reported", "Reproduced", "Founder econ. income"]} rows={recon.rows.map((r) => [r.daily, usd(r.reportedCents), <span key="r" className={r.withinOneDollar ? "text-signal" : "text-bad"}>{usd(r.reproducedCents)}</span>, usd(r.founderEconomicIncomeCents)])} />
           <p className="mt-3 text-xs text-soft"><Badge tone={recon.claim50.holds ? "good" : "bad"}>{recon.claim50.holds ? "claim holds" : "claim does not hold"}</Badge> {recon.claim50.explanation}</p>
           <p className="mt-2 text-2xs text-quiet">{recon.basis}</p>
         </Card>
@@ -100,14 +100,14 @@ export default async function Economics({ searchParams }: { searchParams: Promis
             rows={SENSITIVITY_AXES.dailyDeliveries.map((dd) => {
               const row = grid.filter((c) => c.dailyDeliveries === dd);
               const c0 = row[0]!;
-              return [dd, <span key="p" className={c0.operatingProfitCents >= 0 ? "text-signal" : "text-red-300"}>{usd(c0.operatingProfitCents)}</span>, usd(c0.founderEconomicIncomeCents), c0.deliveriesPerHour,
+              return [dd, <span key="p" className={c0.operatingProfitCents >= 0 ? "text-signal" : "text-bad"}>{usd(c0.operatingProfitCents)}</span>, usd(c0.founderEconomicIncomeCents), c0.deliveriesPerHour,
                 ...row.map((c) => `${pct(c.topMerchantShare)} · ${Math.round((dd / c.merchants) * 10) / 10}/m`)];
             })} />
           <p className="mt-2 text-xs text-quiet">Merchant columns show concentration (Zipf volume shares) and required orders per merchant per day. The full 12×8×4×5 matrix is in the sensitivity CSV.</p>
         </Card>
         <Card title="Stress scenarios" fold label="simulated">
           <Table head={["Scenario", "Op. profit", "Δ", "Founder income"]} rows={stress.map((s) => [s.label, usd(s.operatingProfitCents),
-            <span key="d" className={s.deltaOperatingProfitCents < 0 ? "text-red-300" : "text-soft"}>{usd(s.deltaOperatingProfitCents)}</span>, usd(s.founderEconomicIncomeCents)])} />
+            <span key="d" className={s.deltaOperatingProfitCents < 0 ? "text-bad" : "text-soft"}>{usd(s.deltaOperatingProfitCents)}</span>, usd(s.founderEconomicIncomeCents)])} />
         </Card>
         <Card title="Route density benchmark (B24, identical seed)" fold className="xl:col-span-2" label="simulated">
           <Table head={["Scenario", "Policy", "Op. profit", "Deliv/h", "Deadhead", "Courier net/h", "Approved", "Repriced", "Deferred", "Rejected", "Neg. routes (after failures)"]}

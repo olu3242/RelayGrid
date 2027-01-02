@@ -26,8 +26,8 @@ export default async function Track({ params, searchParams }: { params: Promise<
             <div className="mt-2 flex items-center gap-2 text-sm text-quiet">Ref {t.reference} · to {t.dropoff_area} <StatusBadge s={t.status} /></div>
             {t.window_end && <p className="mt-2 text-sm">Expected by <b>{when(t.window_end)}</b></p>}
             {t.arrival && !t.late_eta && <p role="status" className="mt-2 text-sm text-accent">Arriving around <b>{when(t.arrival.at)}</b>, {t.arrival.stops_before === 0 ? "you are next" : `${t.arrival.stops_before} stop${t.arrival.stops_before === 1 ? "" : "s"} before you`}.</p>}
-            {t.changed && <p role="status" className="mt-2 text-sm text-amber-200/90">Your parcel is changing to another courier and stays on its way.</p>}
-            {t.late_eta && <p role="status" className="mt-2 text-sm text-amber-200/90">Running late. Now expected around <b>{when(t.late_eta)}</b>.</p>}
+            {t.changed && <p role="status" className="mt-2 text-sm text-warn">Your parcel is changing to another courier and stays on its way.</p>}
+            {t.late_eta && <p role="status" className="mt-2 text-sm text-warn">Running late. Now expected around <b>{when(t.late_eta)}</b>.</p>}
             {t.photo && <figure className="mt-5">
               {/* eslint-disable-next-line @next/next/no-img-element -- private bytes: the image optimizer must never cache them */}
               <img src={`/track/${token}/photo`} alt="Your parcel at the door" className="max-h-96 w-full rounded-xl border border-cloud/10 bg-cloud/5 object-contain" /><figcaption className="mt-2 text-xs text-quiet">Photo taken by the courier at drop-off</figcaption></figure>}

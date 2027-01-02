@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { asUser } from "@/server/auth";
 import { optional } from "@/server/db";
+import { liveMap } from "@/server/services/live-map";
+import { DeliveryMap } from "../../_ui/map";
 import { Badge, Button, Card, Carousel, Flash, PageHeader, Stat, Stats, Table, StatusBadge, usd, short, when, DataLabel } from "../../_ui/ui";
 import { ADD, progress, type AddKey, type BoardRow } from "@/domains/onboarding/steps";
 import { dailyBriefing, weeklyReview, type CommandCenterExtended } from "@/domains/economics/briefing";
@@ -28,8 +30,9 @@ export default async function HQ({ searchParams }: { searchParams: Promise<Recor
   type Cont = { staffed: boolean; designation: { id: string; user_id: string; name: string | null; responsibilities: string[]; valid_until: string; last_drill_at: string | null } | null;
     handover: { id: string; status: string; unavailable_until: string; ack_due_at: string | null; drill: boolean; intake_restricted: boolean; pending_snapshot: Record<string, number> } | null;
     last_restored: { id: string; restored_at: string; drill: boolean; summary: { final_status: string; backup_actions: number } } | null; intake: { active: boolean; reason?: string } };
-  const { cc, ext, escalations, breaching, interventions, board, staffRows, continuity } = await asUser(async (q) => ({
+  const { cc, ext, escalations, breaching, interventions, board, staffRows, continuity, map } = await asUser(async (q) => ({
     continuity: await optional(q, "hq.continuity_status", null, (o) => o<{ c: Cont | null }>("select public.continuity_status() c")),
+    map: await liveMap(q),
     board: await optional(q, "hq.onboarding_board", null, (o) => o<{ b: BoardRow[] }>("select public.onboarding_board() b")),
     staffRows: await optional(q, "hq.staff", null, (o) => o<{ user_id: string; display_name: string; role: string }>(
       "select user_id::text, display_name, role from public.org_members((select id from public.organizations where kind = 'platform' order by created_at limit 1)) where status = 'active'")),
@@ -62,7 +65,7 @@ export default async function HQ({ searchParams }: { searchParams: Promise<Recor
       <PageHeader title="Good morning." subtitle={`Founder command center for ${cc.day} (America/Chicago). Every figure is computed live from database records; nothing is a placeholder.`}>
         <DataLabel kind={label} />
       </PageHeader>
-      {unavailable.length > 0 && <p role="alert" className="mb-4 text-sm text-red-300">Could not be loaded: {unavailable.join(", ")}. The rest of this page is current.</p>}
+      {unavailable.length > 0 && <p role="alert" className="mb-4 text-sm text-bad">Could not be loaded: {unavailable.join(", ")}. The rest of this page is current.</p>}
       <Flash sp={sp} />
       <div className="grid gap-4 lg:grid-cols-3">
         <Card title="Onboarding" fold={!joining?.length} note={joining?.length ? `${joining.length} in progress` : "nobody waiting"} className="lg:col-span-3" label="recorded">
@@ -90,7 +93,7 @@ export default async function HQ({ searchParams }: { searchParams: Promise<Recor
           {interventions.length === 0 ? <p className="text-sm text-quiet">Nothing needs a person right now.</p> : (
             <Carousel label="Interventions">
               {interventions.map((i) => (
-                <div key={i.id} className="h-full rounded-xl bg-carbon/40 p-3 ring-1 ring-cloud/10">
+                <div key={i.id} className="h-full rounded-xl bg-page p-3 ring-1 ring-cloud/10">
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge tone={SEV_TONE[i.severity as keyof typeof SEV_TONE] ?? "muted"}>{i.severity}</Badge>
                     <span className="text-sm font-medium">{i.summary}</span>
@@ -100,7 +103,7 @@ export default async function HQ({ searchParams }: { searchParams: Promise<Recor
                   <p className="mt-1 text-xs text-soft">{i.business_impact}</p>
                   <p className="mt-1 text-xs text-quiet">{i.entity_kind} {short(i.entity_id)} · owner {i.owner_role} · due {when(i.due_at)}</p>
                   <p className="mt-1 text-xs">→ {i.recommended_response} <span className="text-quiet">({i.recovery_action})</span></p>
-                  {i.escalation && <p className="mt-1 text-xs text-rose-300">{i.escalation}</p>}
+                  {i.escalation && <p className="mt-1 text-xs text-bad">{i.escalation}</p>}
                   <div className="mt-2 flex flex-wrap gap-2">
                     {i.status !== "acknowledged" && (
                       <form action={acknowledgeIntervention} className="flex gap-1">
@@ -128,6 +131,7 @@ export default async function HQ({ searchParams }: { searchParams: Promise<Recor
             </Carousel>
           )}
         </Card>
+        <Card title="Map" className="lg:col-span-3" note={map.lines.length ? `${map.lines.length} ${map.lines.length === 1 ? "route" : "routes"}` : undefined}><DeliveryMap label="Map of routes and waiting orders" points={map.points} lines={map.lines} empty="No routes or waiting orders right now." /></Card>
         {cont && (
           <Card title="Business continuity" fold={!cont.handover && !cont.intake.active} note={cont.intake.active ? "intake paused" : cont.designation ? "backup named" : "no backup operator"} className="lg:col-span-3" label="recorded">
             <Stats label="Key figures" cols="md:grid-cols-4">
@@ -136,7 +140,7 @@ export default async function HQ({ searchParams }: { searchParams: Promise<Recor
               <Stat label="Handover" value={cont.handover ? cont.handover.status.replaceAll("_", " ") : "none open"} tone={cont.handover ? (cont.handover.status === "active" ? "good" : "bad") : undefined} />
               <Stat label="New intake" value={cont.intake.active ? "paused" : "open"} tone={cont.intake.active ? "bad" : "good"} />
             </Stats>
-            {cont.intake.active && cont.intake.reason && <p className="mt-2 text-sm text-red-300">Intake paused: {cont.intake.reason}</p>}
+            {cont.intake.active && cont.intake.reason && <p className="mt-2 text-sm text-bad">Intake paused: {cont.intake.reason}</p>}
             {cont.handover ? (
               <form action={continuityControl} className="mt-3 flex flex-wrap items-end gap-2">
                 <input type="hidden" name="op" value="restore" /><input type="hidden" name="id" value={cont.handover.id} />

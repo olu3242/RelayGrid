@@ -3,6 +3,8 @@ import { asUser } from "@/server/auth";
 import { optional } from "@/server/db";
 import type { RoutingConfidence } from "@/server/services/operations";
 import { Badge, Button, Card, Flash, PageHeader, StatusBadge, Table, usd, short, when, Stat } from "../../_ui/ui";
+import { liveMap } from "@/server/services/live-map";
+import { DeliveryMap } from "../../_ui/map";
 import { TimeSelect, type FreeTime } from "../../_ui/times";
 import type { Controls } from "../settings/switches";
 import { assessReturn, customerRequest, moveRequest, handoverControl, closeDay, dispatch, exceptionAction, housekeeping, decideSuggestion, planRoutes, recoverFailed, rescue, respondSupport, routeControl, planCapacity, stopAutomatic } from "./actions";
@@ -21,6 +23,7 @@ export default async function Ops({ searchParams }: { searchParams: Promise<Reco
     intakePaused: (await optional(q, "ops.intake_status", [], (o) => o<{ p: boolean | null }>("select (public.continuity_status() -> 'intake' ->> 'active')::boolean p")))[0]?.p ?? null,
     territories: await q<{ id: string; name: string; ready: number }>(
       "select t.id::text, t.name, (select count(*)::int from public.delivery_orders o where o.territory_id = t.id and o.status = 'ready_for_pickup' and o.route_id is null) ready from public.territories t where t.status in ('pilot','active') order by name"),
+    map: await liveMap(q),
     requests: await q<{ id: string; status: string; pickup_address: string; dropoff_address: string; quoted_price_cents: number | null; created_at: Date; recipient_name: string | null }>(
       "select id::text, status, pickup_address, dropoff_address, quoted_price_cents, created_at, recipient_name from public.delivery_orders where customer_user_id is not null and status in ('draft','quoted','confirmed') order by created_at limit 30"),
     routes: await q<{ id: string; status: string; planned_start: Date; total_miles: string; revenue_cents: number; target_courier_pay_cents: number; courier_pay_cents: number | null; orders: number; open_offers: number; economic_status: string; economic_reasons: string[] | null; rc: RoutingConfidence }>(
@@ -99,6 +102,7 @@ export default async function Ops({ searchParams }: { searchParams: Promise<Reco
             { no_courier: "No courier yet", not_started: "Courier has not started", running_behind: "Courier is running behind" }[x.reason],
             x.reason === "no_courier" && x.territory ? <form key="p" action={planCapacity}>{hidden("territory", x.territory)}<Button>Plan for free couriers</Button></form> : <span key="p" className="text-xs text-soft">{x.reason === "not_started" ? "Call the courier, or reassign the route below." : "Call the courier. The recipient is told if they get updates."}</span>])} />
           <p className="mt-2 text-xs text-quiet">An order leaves this list once it is expected on time again.</p></Card>}
+        <Card title="Map" className="xl:col-span-3" note={d.map.lines.length ? `${d.map.lines.length} ${d.map.lines.length === 1 ? "route" : "routes"}` : undefined}><DeliveryMap label="Map of routes and waiting orders" tall points={d.map.points} lines={d.map.lines} empty="No routes or waiting orders right now." /></Card>
         <Card title="Plan" label="recorded">
           {d.auto.on.automatic_dispatch && <div role="status" className="mb-4 rounded-xl border border-accent/30 bg-accent/5 p-3 text-sm">
             <p className="font-semibold">Automatic dispatch is on</p>
@@ -144,7 +148,7 @@ export default async function Ops({ searchParams }: { searchParams: Promise<Reco
         </Card>
         {d.rescues.length > 0 && <Card title="Routes that were stopped" fold={d.rescues.every((x) => ["nothing_held", "handed_over"].includes(x.status))} note={d.rescues.length} className="xl:col-span-3" label="recorded">
           <Table label="Routes that were stopped" head={["Stopped", "Courier", "Why", "Parcels", "Meeting place", "Now"]} rows={d.rescues.map((x) => [when(x.at), <span key="c">{x.first}<div className="text-xs text-quiet">paid {usd(x.paid)}</div></span>, x.reason, x.held, x.place || "—",
-            x.status === "nothing_held" ? "No parcels on board" : x.status === "handed_over" ? `With ${x.taker ?? "another courier"}` : x.taker ? `${x.taker} is on the way to collect` : x.asked ? `${x.asked} courier(s) asked` : <form key="a" action={dispatch}>{hidden("route", x.route)}<span className="mr-2 text-amber-200/90">Nobody has said yes</span><Button>Ask again</Button></form>])} />
+            x.status === "nothing_held" ? "No parcels on board" : x.status === "handed_over" ? `With ${x.taker ?? "another courier"}` : x.taker ? `${x.taker} is on the way to collect` : x.asked ? `${x.asked} courier(s) asked` : <form key="a" action={dispatch}>{hidden("route", x.route)}<span className="mr-2 text-warn">Nobody has said yes</span><Button>Ask again</Button></form>])} />
           <p className="mt-2 text-xs text-quiet">We keep asking until somebody collects the parcels. They cannot go back to the shop&apos;s list: a courier is holding them.</p></Card>}
         {d.waits.length > 0 && <Card title="Long waits at pickup" fold note={d.waits.length} className="xl:col-span-3" label="recorded">
           <Table label="Long waits at pickup" head={["Merchant", "Pickups, 30 days", "Typical wait", "Long waits", ""]} rows={d.waits.map((x) => [x.merchant, x.pickups, `${x.typical_minutes} min`, x.long_waits, x.repeated ? <Badge key="b" tone="warn">happens often</Badge> : ""])} />
@@ -205,7 +209,7 @@ export default async function Ops({ searchParams }: { searchParams: Promise<Reco
             {d.handover.status === "awaiting_acknowledgement" && <form action={handoverControl} className="mt-2"><input type="hidden" name="op" value="ack" /><input type="hidden" name="id" value={d.handover.id} /><Button>Acknowledge handover</Button></form>}
             {d.delegations.length > 0 && <p className="mt-2 text-xs text-quiet">Delegated: {d.delegations.join(", ").replaceAll("_", " ")}. Hard stops: no money movement, pricing, payouts, permissions, outreach or hosted changes; call the founder.</p>}
             {d.delegations.includes("intake_control") && d.intakePaused === null && (
-              <p role="alert" className="mt-2 text-sm text-amber-300">Intake status unknown: it could not be loaded. You can still pause new intake; reload before reopening it.</p>)}
+              <p role="alert" className="mt-2 text-sm text-warn">Intake status unknown: it could not be loaded. You can still pause new intake; reload before reopening it.</p>)}
             {d.delegations.includes("intake_control") && (
               <form action={handoverControl} className="mt-2 flex flex-wrap items-end gap-2"><input type="hidden" name="op" value="intake" /><input type="hidden" name="pause" value={d.intakePaused ? "0" : "1"} />
                 <label className="min-w-60! flex-1">Intake reason<input name="reason" required minLength={5} /></label><Button variant="ghost">{d.intakePaused ? "Reopen intake" : "Pause new intake"}</Button></form>)}
@@ -213,7 +217,7 @@ export default async function Ops({ searchParams }: { searchParams: Promise<Reco
         )}
         <Card title="Support requests" fold={!d.support.length} note={`${d.support.length} open`} className="xl:col-span-3" label="recorded">
           <Table label="Support requests" head={["Asked", "Topic", "Priority", "Order", "Due", "Message", "Reply"]} empty="No open support requests." rows={d.support.map((r) => [when(r.created_at), r.category.replaceAll("_", " "),
-            <StatusBadge key="p" s={r.priority === "urgent" ? "urgent" : "normal"} />, orderLink(r.order_id), <span key="d" className={r.due_at < new Date() ? "text-red-300" : ""}>{when(r.due_at)}</span>,
+            <StatusBadge key="p" s={r.priority === "urgent" ? "urgent" : "normal"} />, orderLink(r.order_id), <span key="d" className={r.due_at < new Date() ? "text-bad" : ""}>{when(r.due_at)}</span>,
             <span key="m" className="text-soft">{r.message}</span>,
             <form key="r" action={respondSupport} className="flex min-w-72 flex-wrap items-end gap-1">{hidden("id", r.id)}
               <label className="min-w-48! flex-1">Reply<input name="response" required minLength={5} maxLength={2000} /></label>

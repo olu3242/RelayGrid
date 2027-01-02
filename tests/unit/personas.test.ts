@@ -9,10 +9,14 @@ const lum = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 
 const contrast = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m) as [number, number]; return (x + 0.05) / (y + 0.05); };
 
 describe("one colour per persona", () => {
-  it("every persona has its own, readable as text on the page and under black button text", () => {
+  it("every persona has its own, readable as text on white and under white button text", () => {
     const colours = Object.keys(PERSONAS).map((p) => new RegExp(`\\[data-persona="${p}"\\] \\{ --color-accent: (#[0-9A-F]{6}); \\}`).exec(css)?.[1]);
     expect(new Set(colours).size).toBe(Object.keys(PERSONAS).length);
-    for (const c of colours) expect(contrast(c!, "#101010")).toBeGreaterThan(7);
+    for (const c of colours) expect(contrast(c!, "#FFFFFF")).toBeGreaterThan(5.5);
+  });
+  it("text and status colours read clearly on the white cards and on the page behind them", () => {
+    const token = (n: string) => new RegExp(`--color-${n}: ?(#[0-9A-Fa-f]{6})`).exec(css)![1]!;
+    for (const n of ["cloud", "soft", "quiet", "signal", "warn", "bad", "info", "accent"]) for (const on of ["carbon", "page"]) expect(contrast(token(n), token(on)), `${n} on ${on}`).toBeGreaterThan(5.5);
   });
   it("the page decides the persona for someone with several; every page has a menu group", () => {
     const ws = (persona: string) => ({ organization_id: "o", organization_name: "O", organization_kind: null, role: "owner", persona, enabled: true });

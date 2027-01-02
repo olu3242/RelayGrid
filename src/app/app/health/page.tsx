@@ -65,9 +65,9 @@ export default async function Health({ searchParams }: { searchParams: Promise<R
         </Card>
         <Card title="Background jobs" label="recorded" className="xl:col-span-2">
           <Table label="Failing jobs" head={["Job", "Failing since", "Failures", "Error"]} empty={d.inc.jobs ? `All ${d.inc.jobs} jobs are working.` : "No job has reported yet."}
-            rows={d.inc.timers.map((t) => [t.timer.replaceAll("_", " "), when(new Date(t.since)), t.failures, <span key="e" className="text-xs text-rose-200">{t.last_error}</span>])} />
+            rows={d.inc.timers.map((t) => [t.timer.replaceAll("_", " "), when(new Date(t.since)), t.failures, <span key="e" className="text-xs text-bad">{t.last_error}</span>])} />
           <Table label="Outages" head={["Processing stopped", "Came back", "For"]} empty="No outages recorded." rows={d.inc.outages.map((o) => [when(new Date(o.started_at)), when(new Date(o.ended_at)), span(o.started_at, o.ended_at)])} />
-          {d.inc.tracking.signals > 0 && <p role="note" className="mt-2 text-sm text-amber-200">Workflow tracking is behind for {d.inc.tracking.records} record(s); deliveries are not affected. {d.inc.tracking.last_error}</p>}
+          {d.inc.tracking.signals > 0 && <p role="note" className="mt-2 text-sm text-warn">Workflow tracking is behind for {d.inc.tracking.records} record(s); deliveries are not affected. {d.inc.tracking.last_error}</p>}
         </Card>
         <Card title="Runtime (B78)" fold label="recorded" className="xl:col-span-2">
           <div className="mb-3 flex flex-wrap gap-4 text-sm">
@@ -82,7 +82,7 @@ export default async function Health({ searchParams }: { searchParams: Promise<R
           <p className="mt-2 text-xs text-quiet">Each claim carries a lease epoch. A handler and its completion commit in one transaction; a worker that lost its lease is fenced and commits nothing (L21).</p>
         </Card>
         <Card title="Dead-lettered events" fold={!d.dead.length} note={d.dead.length} label="recorded" className="xl:col-span-2">
-          <Table head={["Event", "Topic", "Attempts", "Last error", ""]} empty="No dead letters." rows={d.dead.map((e) => [e.id, e.topic, e.attempts, <span key="e" className="text-xs text-rose-200">{e.last_error}</span>,
+          <Table head={["Event", "Topic", "Attempts", "Last error", ""]} empty="No dead letters." rows={d.dead.map((e) => [e.id, e.topic, e.attempts, <span key="e" className="text-xs text-bad">{e.last_error}</span>,
             <form key="f" action={requeue} className="flex gap-1"><input type="hidden" name="id" value={e.id} /><input name="reason" aria-label={`Requeue reason for event ${e.id}`} placeholder="reason" required className="w-28" /><Button variant="ghost" type="submit">Requeue</Button></form>])} />
           <p className="mt-2 text-xs text-quiet">Requeue is owner/admin only and audited. Events are never edited or dropped.</p>
         </Card>

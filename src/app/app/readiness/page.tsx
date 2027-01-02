@@ -42,11 +42,11 @@ export default async function Readiness({ searchParams }: { searchParams: Promis
             <details className="mt-1 max-w-sm text-xs text-soft"><summary className="cursor-pointer text-accent">What supports this</summary>
               {READINESS_EVIDENCE[i.code]?.proof.length ? <ul className="my-1">{READINESS_EVIDENCE[i.code]!.proof.map((p) => <li key={p} className="font-mono break-all">{p}</li>)}</ul> : <p className="my-1">Nothing in the software can show this.</p>}
               <p>Still to do: {READINESS_EVIDENCE[i.code]?.left}</p></details></span>, i.required_environment,
-          <span key="s"><StatusBadge s={i.status} />{i.gap && <div className="text-xs text-amber-300">{i.gap}</div>}</span>,
+          <span key="s"><StatusBadge s={i.status} />{i.gap && <div className="text-xs text-warn">{i.gap}</div>}</span>,
           <span key="e" className="text-xs text-quiet">{i.evidence}{i.evidence_ref && <div className="text-quiet">{i.evidence_ref}</div>}
             {i.environment && <div className="text-quiet">{i.environment} · {i.commit_sha}</div>}
             {i.verified_at && <div className="text-quiet">verified {when(i.verified_at)}{i.expires_at && ` · expires ${when(i.expires_at)}`}</div>}
-            {i.corrective_action && <div className="text-amber-300/80">fix: {i.corrective_action}</div>}</span>,
+            {i.corrective_action && <div className="text-warn">fix: {i.corrective_action}</div>}</span>,
           <form key="u" action={setStatus} className="grid min-w-96 grid-cols-2 gap-1"><input type="hidden" name="code" value={i.code} />
             <select name="status" aria-label={`Status for ${i.code}`} defaultValue={i.status}>{["NOT_TESTED", "PASS", "FAIL", "BLOCKED", "NOT_APPLICABLE"].map((s) => <option key={s}>{s}</option>)}</select>
             <select name="environment" aria-label={`Evidence environment for ${i.code}`} defaultValue={i.environment ?? draft(i)?.environment ?? ""}><option value="">environment…</option>{["local", "ci", "staging", "production"].map((s) => <option key={s}>{s}</option>)}</select>

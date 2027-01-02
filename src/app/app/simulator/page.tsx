@@ -82,7 +82,7 @@ export default async function Simulator({ searchParams }: { searchParams: Promis
         </Card>
         <Card title="Sensitivity: merchants × daily deliveries → monthly operating profit" fold className="xl:col-span-2" label="simulated">
           <Table head={["Merchants", "Deliveries/day", "Operating profit", "Founder income", "Courier net/h", "Unfulfilled"]} rows={grid.map((g) => [g.merchants, g.dailyDeliveries,
-            <span key="p" className={g.monthlyOperatingProfitCents >= 0 ? "text-signal" : "text-rose-300"}>{usd(g.monthlyOperatingProfitCents)}</span>, usd(g.founderIncomeCents), usd(g.courierNetHourlyCents), `${Math.round(g.unfulfilledShare * 100)}%`])} />
+            <span key="p" className={g.monthlyOperatingProfitCents >= 0 ? "text-signal" : "text-bad"}>{usd(g.monthlyOperatingProfitCents)}</span>, usd(g.founderIncomeCents), usd(g.courierNetHourlyCents), `${Math.round(g.unfulfilledShare * 100)}%`])} />
         </Card>
         <BreakEvenMap />
         <Card title="Saved scenarios" fold note={runs.length} className="xl:col-span-3" label="simulated">

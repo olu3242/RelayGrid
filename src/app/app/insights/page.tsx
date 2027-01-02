@@ -8,7 +8,7 @@ type Share = { delivered: number; timed: number; on_time: number };
 type Data = { from: string; to: string; days: number; daily: Day[]; targets: { on_time_pct: number; deliveries_per_hour: number; margin_pct: number; courier_net_hour_cents: number };
   merchants: (Share & { name: string; sold: number })[]; zips: (Share & { zip: string })[]; hours: { dow: number; hour: number; n: number }[]; open: Record<string, number> };
 const date = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
-const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], HEAT = ["fill-[#1757ac]", "fill-[#2370cd]", "fill-[#338ced]", "fill-[#84b9f3]", "fill-[#cce3fd]"];
+const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], HEAT = ["fill-[#B7D3F6]", "fill-[#86B6EF]", "fill-[#3987E5]", "fill-[#1C5CAB]", "fill-[#0D366B]"];
 const OPEN: [string, string[], string][] = [["Booked, not packed", ["confirmed"], "/app/orders"], ["Waiting for a courier", ["ready_for_pickup", "planned", "offered"], "/app/ops"], ["With a courier", ["assigned", "arrived_pickup", "picked_up", "in_transit", "arrived_dropoff"], "/app/ops"], ["On hold", ["on_hold"], "/app/ops"]];
 const late = (x: Share) => (x.timed ? `${Math.round((1000 * x.on_time) / x.timed) / 10}%` : "No data");
 
@@ -16,10 +16,10 @@ const late = (x: Share) => (x.timed ? `${Math.round((1000 * x.on_time) / x.timed
 function Figure({ label, now, was, text, goal }: { label: string; now: number | null; was: number | null; text: (x: number) => string; goal?: number }) {
   const d = now !== null && was !== null ? now - was : null, up = (d ?? 0) > 0;
   return <div className="rounded-xl border border-cloud/10 bg-cloud/[0.03] p-3 sm:p-4"><p className="text-xs font-medium text-quiet">{label}</p><p className="font-display mt-1 text-2xl font-semibold tracking-tight">{now === null ? "No data" : text(now)}</p>
-    <p className="mt-1 text-xs text-quiet">{d === null ? "Nothing before to compare with" : d === 0 ? "Same as the period before" : <><span className={up ? "text-accent" : "text-amber-300"}><span aria-hidden>{up ? "▲" : "▼"}</span> {up ? "Up" : "Down"}</span> from {text(was!)}</>}</p>
+    <p className="mt-1 text-xs text-quiet">{d === null ? "Nothing before to compare with" : d === 0 ? "Same as the period before" : <><span className={up ? "text-accent" : "text-warn"}><span aria-hidden>{up ? "▲" : "▼"}</span> {up ? "Up" : "Down"}</span> from {text(was!)}</>}</p>
     {goal !== undefined && <p className="mt-0.5 text-xs text-quiet">Target {text(goal)}{now !== null && (now >= goal ? ", met" : ", not met")}</p>}</div>;
 }
-const Bar = ({ part }: { part: number }) => <svg viewBox="0 0 100 8" preserveAspectRatio="none" className="mt-2 hidden h-2 w-full min-w-16 sm:block" aria-hidden><rect width="100" height="8" className="fill-cloud/10" /><rect width={Math.max(part * 100, 1)} height="8" fill="#338ced" /></svg>;
+const Bar = ({ part }: { part: number }) => <svg viewBox="0 0 100 8" preserveAspectRatio="none" className="mt-2 hidden h-2 w-full min-w-16 sm:block" aria-hidden><rect width="100" height="8" className="fill-cloud/10" /><rect width={Math.max(part * 100, 1)} height="8" fill="#2A78D6" /></svg>;
 
 /** The dashboard: a period against the one before it, from the same tables that Power BI reads. */
 export default async function Insights({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {

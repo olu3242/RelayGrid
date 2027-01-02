@@ -21,4 +21,4 @@ export function proxy(req: NextRequest) {
   return res;
 }
 // Every document and API route; static assets are served without the proxy (they carry the static headers from next.config).
-export const config = { matcher: ["/((?!_next/static|_next/image|icon.svg|apple-icon.png|manifest.webmanifest|sw.js).*)"] };
+export const config = { matcher: ["/((?!_next/static|_next/image|icon.svg|apple-icon.png|manifest.webmanifest|sw.js|map/).*)"] };

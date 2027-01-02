@@ -123,7 +123,7 @@ export default async function Finance({ searchParams }: { searchParams: Promise<
         </Card>
         <Card title="Courier & fleet payouts" fold={!d.payouts.length} note={`${d.payouts.length} waiting`} className="xl:col-span-3" label="simulated">
           <Table head={["Payout", "Courier", "Amount", "Status", "Hold", "Created", ""]} empty="No payouts awaiting action. Settlement batches create them." rows={d.payouts.map((p) => [
-            short(p.id), p.courier, usd(p.amount_cents), <StatusBadge key="s" s={p.status.toLowerCase()} />, <span key="h" className="text-xs text-amber-200/70">{p.hold_reason ?? ""}</span>, when(p.created_at),
+            short(p.id), p.courier, usd(p.amount_cents), <StatusBadge key="s" s={p.status.toLowerCase()} />, <span key="h" className="text-xs text-warn">{p.hold_reason ?? ""}</span>, when(p.created_at),
             p.status === "ELIGIBLE" ? <form key="a" action={payoutControl}>{hidden("id", p.id)}{hidden("op", "approve")}<Button>Approve</Button></form>
               : p.status === "HELD" ? <form key="a" action={payoutControl}>{hidden("id", p.id)}{hidden("op", "release")}<Button variant="ghost">Release hold</Button></form>
               : <span key="a" className="text-xs text-quiet">{p.status === "PENDING" ? "awaiting screening check" : p.status === "FAILED" ? "provider failed — see reconciliation" : "with the provider (no real money)"}</span>,

@@ -48,7 +48,7 @@ export default async function AuditTrail({ searchParams }: { searchParams: Promi
           <label>Entity id<input name="entity" defaultValue={entity} /></label>
           <div className="sm:col-span-3"><Button type="submit">Search</Button></div>
         </form>
-        {badCorr && <p id="corr-err" role="alert" className="mt-2 text-sm text-rose-200">A correlation id is 8–80 letters, digits, dots, dashes or underscores.</p>}
+        {badCorr && <p id="corr-err" role="alert" className="mt-2 text-sm text-bad">A correlation id is 8–80 letters, digits, dots, dashes or underscores.</p>}
       </Card>
       <div className="mt-4 grid gap-4">
         <Card title={`Audit events (${rows.length}${rows.length === 100 ? ", newest 100" : ""})`} label="recorded">

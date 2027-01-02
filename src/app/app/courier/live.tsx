@@ -51,6 +51,6 @@ export function CannotGoOn({ route }: { route: string }) {
       <label>What happened<input name="reason" required minLength={3} maxLength={500} placeholder="Flat tyre, feeling ill…" /></label>
       <div className="flex flex-wrap items-center gap-2"><button type="button" disabled={!ready} className={button} onClick={find}>Use where I am now</button><span role="status" className="text-soft">{note || "Without it, the other courier comes to your last stop."}</span></div>
       <p className="text-xs text-soft">Another courier comes for the parcels you have. You are paid for what you delivered and carried, and never less than the hourly minimum for your time. It does not count against you.</p>
-      <div><button className="rounded-lg border border-red-400/40 px-3 py-2 text-sm font-semibold text-red-200 hover:bg-red-400/10">Stop my route</button></div>
+      <div><button className="rounded-lg border border-bad/40 px-3 py-2 text-sm font-semibold text-bad hover:bg-bad/10">Stop my route</button></div>
     </form></details>;
 }

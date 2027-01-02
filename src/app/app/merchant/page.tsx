@@ -4,6 +4,8 @@ import { asUser } from "@/server/auth";
 import { geocoderFromEnv } from "@/server/adapters/routing";
 import { myWorkspaces } from "@/server/workspaces";
 import { Button, Card, Flash, PageHeader, StatusBadge, Table, usd, short, when, Badge } from "../../_ui/ui";
+import { shopMap } from "@/server/services/live-map";
+import { DeliveryMap } from "../../_ui/map";
 import { toChicagoLocal } from "@/lib/time";
 import { TimeSelect, type FreeTime } from "../../_ui/times";
 import { channelsReady, type Features } from "@/server/connection-settings";
@@ -38,6 +40,7 @@ export default async function Merchant({ searchParams }: { searchParams: Promise
     if (!org) return null;
     const orders = await q<{ id: string; merchant_reference: string | null; status: string; quoted_price_cents: number | null; dropoff_address: string; window_end: Date | null; created_at: Date; hold_reason: string | null; recipient_note: string | null; pin: boolean }>(
       "select id::text, merchant_reference, status, quoted_price_cents, dropoff_address, window_end, created_at, hold_reason, recipient_note, coalesce((proof_policy->>'pin')::boolean, false) pin from public.delivery_orders where organization_id = $1 order by created_at desc limit 50", [org.organization_id]);
+    const map = await shopMap(q, org.organization_id!);
     const onboarding = (await q<{ s: Record<string, boolean> }>("select public.merchant_onboarding_status($1) s", [org.organization_id]))[0]!.s;
     const feedback = await q<{ rating: number; comment: string | null; order_id: string }>("select rating, comment, order_id::text from public.delivery_feedback where organization_id = $1 order by created_at desc limit 5", [org.organization_id]);
     const schedules = await q<{ id: string; name: string; days_of_week: number[]; window_start_local: string; window_end_local: string; starts_on: string; ends_on: string | null; active: boolean; paused_from: string | null; paused_until: string | null; version: number; updates_email: string | null; updates_sms: boolean }>(
@@ -66,10 +69,10 @@ export default async function Merchant({ searchParams }: { searchParams: Promise
     const ready = on.pickup_readiness ? await q<{ id: string; at: Date }>("select p.order_id::text id, p.ready_at at from public.pickup_readiness p join public.delivery_orders o on o.id = p.order_id where o.organization_id = $1 and o.status in ('confirmed','ready_for_pickup','planned','offered','assigned','arrived_pickup')", [org.organization_id]) : [];
     const waits = (await q<{ pickups: number; typical_minutes: number; long_waits: number; repeated: boolean }>("select pickups, typical_minutes, long_waits, repeated from public.pickup_waits(30) where organization_id = $1", [org.organization_id]))[0] ?? null;
     const times = canWrite && on.delivery_promise ? await q<FreeTime>("select * from public.delivery_time_options(12)") : [];
-    return { ready, waits, times, on, contact, locations, edit, skips, updates, support, org, orders, onboarding, feedback, schedules, invitations, members, invoices, isAdmin, pauses, canWrite, me: s.sub };
+    return { map, ready, waits, times, on, contact, locations, edit, skips, updates, support, org, orders, onboarding, feedback, schedules, invitations, members, invoices, isAdmin, pauses, canWrite, me: s.sub };
   });
   if (!data) return <PageHeader title="Deliveries" subtitle="You are not a member of a merchant organization." />;
-  const { ready, waits, times, on, contact, org, orders, onboarding, feedback, schedules, invitations, members, invoices, isAdmin, canWrite, pauses, locations, edit, skips, updates, support, me } = data;
+  const { map, ready, waits, times, on, contact, org, orders, onboarding, feedback, schedules, invitations, members, invoices, isAdmin, canWrite, pauses, locations, edit, skips, updates, support, me } = data;
   const from = locations.find((l) => l.id === sp.pickup), to = locations.find((l) => l.id === sp.dropoff);
   const use = (side: "pickup" | "dropoff", id: string) => `/app/merchant?${new URLSearchParams({ org: org.organization_id!, ...(from ? { pickup: from.id } : {}), ...(to ? { dropoff: to.id } : {}), [side]: id })}#new-delivery`;
   const a = "text-sm font-semibold text-accent underline-offset-4 hover:underline";
@@ -82,7 +85,7 @@ export default async function Merchant({ searchParams }: { searchParams: Promise
         <Card title="Orders" className="xl:col-span-2" label="recorded" actions={<Link className={a} href="/app/orders">Search all orders</Link>}>
           <Table head={["Ref", "Status", "Price", "Drop-off", "Window end", ""]} rows={orders.map((o) => [
             <a key="r" className="font-mono text-xs text-accent underline-offset-4 hover:underline" href={`/app/orders/${o.id}`}>{o.merchant_reference ?? short(o.id)}</a>,
-            <span key="s" className="space-y-1"><StatusBadge s={o.status} />{o.hold_reason && <div className="text-2xs text-amber-200/70">{o.hold_reason}</div>}{o.recipient_note && <div className="text-2xs text-quiet">Recipient: {o.recipient_note}</div>}</span>,
+            <span key="s" className="space-y-1"><StatusBadge s={o.status} />{o.hold_reason && <div className="text-2xs text-warn">{o.hold_reason}</div>}{o.recipient_note && <div className="text-2xs text-quiet">Recipient: {o.recipient_note}</div>}</span>,
             usd(o.quoted_price_cents), <span key="d" className="text-soft">{o.dropoff_address}</span>, when(o.window_end),
             canWrite ? <div key="a" className="flex min-w-64 flex-wrap gap-1">
               {o.status === "draft" && <form action={requote}><input type="hidden" name="order" value={o.id} /><Button variant="ghost">Quote</Button></form>}
@@ -99,13 +102,14 @@ export default async function Merchant({ searchParams }: { searchParams: Promise
             </div> : null,
           ])} />
         </Card>
+        {map.length > 0 && <Card title="Map" className="xl:col-span-2" note={`${map.filter((p) => p.kind === "dropoff").length} under way`}><DeliveryMap label="Map of your open deliveries" points={map} /></Card>}
         <div className="min-w-0 space-y-4">
           <Card title="Updates" label="recorded">
             <ul className="space-y-2 text-sm">{updates.map((n, i) => <li key={i}>{n.subject ?? n.body}<div className="text-xs text-quiet">{when(n.created_at)}</div></li>)}</ul>
             {!updates.length && <p className="text-sm text-quiet">Nothing yet. Order progress and support replies appear here.</p>}
           </Card>
           {waits && waits.long_waits > 0 && <Card title="Waiting at your door" label="recorded"><p className="text-sm">Couriers waited too long at {waits.long_waits} of {waits.pickups} pickups in the last 30 days. A typical wait is {waits.typical_minutes} minutes.</p>
-            {waits.repeated && <p className="mt-2 text-sm text-amber-200/90">This happens often, and it makes deliveries late.{on.pickup_readiness ? " If a parcel needs longer, say so on the order." : " Please mark an order ready only when it is packed."}</p>}</Card>}
+            {waits.repeated && <p className="mt-2 text-sm text-warn">This happens often, and it makes deliveries late.{on.pickup_readiness ? " If a parcel needs longer, say so on the order." : " Please mark an order ready only when it is packed."}</p>}</Card>}
           <Card title="Onboarding" fold={Object.values(onboarding).every(Boolean)} note={`${Object.values(onboarding).filter(Boolean).length} of ${Object.keys(onboarding).length}`} label="recorded">
             <ul className="space-y-1 text-sm">{Object.entries(onboarding).map(([k, v]) => <li key={k} className="flex justify-between"><span className="text-soft">{k.replaceAll("_", " ")}</span><Badge tone={v ? "good" : "muted"}>{v ? "done" : "pending"}</Badge></li>)}</ul>
           </Card>

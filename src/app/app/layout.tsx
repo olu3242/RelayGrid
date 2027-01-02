@@ -31,9 +31,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         ) : <div className="px-3 pb-1 text-xs text-quiet">{orgs.map((w) => `${w.organization_name} · ${w.role}`).join(", ")}</div>}
         <NavLink href="/app/account">Account</NavLink><NavLink href="/app/privacy">Privacy & data</NavLink>
         <div className="p-2"><SignOutCleanup action={doSignOut}><Button variant="ghost" type="submit">Sign out</Button></SignOutCleanup></div></>}
-      foot={<div className="mt-4 rounded-lg border border-amber-300/20 bg-amber-300/5 p-3 text-2xs text-amber-200/80">
+      foot={<div className="mt-4 rounded-lg border border-warn/20 bg-warn/5 p-3 text-2xs text-warn">
         Pilot safeguards: dispatch, payments and notifications run in simulation / capture mode.</div>}>
-      {needsMfa && <p className="mb-4 rounded-lg border border-amber-300/20 bg-amber-300/5 p-3 text-sm text-amber-200/90">Some of your actions need two-factor verification. <a className="font-semibold text-accent underline-offset-4 hover:underline" href="/auth/mfa">Verify now</a></p>}
+      {needsMfa && <p className="mb-4 rounded-lg border border-warn/20 bg-warn/5 p-3 text-sm text-warn">Some of your actions need two-factor verification. <a className="font-semibold text-accent underline-offset-4 hover:underline" href="/auth/mfa">Verify now</a></p>}
       {children}
     </AppFrame>
   );

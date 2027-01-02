@@ -22,7 +22,7 @@ export async function Switches() {
       const on = c.on[k], missing = switchMissing(k), { name, says } = SWITCHES[k];
       return <li key={k} className="grid gap-3 py-4 first:pt-0 last:pb-0 lg:grid-cols-2 lg:items-end">
         <div className="min-w-0"><p className="font-semibold">{name} <Badge tone={on ? "good" : "muted"}>{on ? "on" : "off"}</Badge></p><p className="mt-1 text-sm text-soft">{says}</p>
-          {missing.length > 0 && <p className="mt-1 text-xs break-words text-amber-200/90">Not connected yet. Missing: {missing.join(", ")}.</p>}</div>
+          {missing.length > 0 && <p className="mt-1 text-xs break-words text-warn">Not connected yet. Missing: {missing.join(", ")}.</p>}</div>
         {(on || missing.length === 0) && <form action={toggle} className="flex flex-wrap items-end gap-2"><input type="hidden" name="key" value={k} /><input type="hidden" name="on" value={on ? "no" : "yes"} />
           <label className="min-w-48! flex-1">Why<input name="reason" required minLength={5} aria-label={`Reason for ${name}`} /></label><Button variant={on ? "danger" : "ghost"} aria-label={`Turn ${on ? "off" : "on"} ${name}`}>Turn {on ? "off" : "on"}</Button></form>}
 
@@ -57,7 +57,7 @@ export async function Switches() {
         {c.on.alert_messages && <form action={testMessage} className="mt-3"><Button variant="ghost">Send a test message</Button></form>}</Card>
       {log.length > 0 && <Card title="Latest messages" fold className="xl:col-span-3" label="recorded"><Table label="Latest messages" head={["Message", "By", "Status", "When"]} rows={log.map((m) => [
         m.kind === "recipient_update" ? `Delivery ${m.template.replaceAll("_", " ")}` : m.template.replaceAll("_", " "), m.channel === "sms" ? "text" : m.channel,
-        <span key="s"><StatusBadge s={m.status} />{m.error && <div className="mt-1 max-w-xs text-xs text-amber-200/90">{m.error}</div>}</span>, when(m.at)])} />
+        <span key="s"><StatusBadge s={m.status} />{m.error && <div className="mt-1 max-w-xs text-xs text-warn">{m.error}</div>}</span>, when(m.at)])} />
         <p className="mt-2 text-xs text-quiet">Addresses and texts are not kept here.</p></Card>}
     </>
   );

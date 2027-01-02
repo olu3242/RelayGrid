@@ -69,7 +69,7 @@ export default async function CRM({ searchParams }: { searchParams: Promise<Reco
         <Card title="Merchant lifecycle" fold={!d.lifecycle.length} note={d.lifecycle.length} className="xl:col-span-3" label="recorded">
           <Table label="Merchant lifecycle" head={["Merchant", "Stage", "Interest → Retention", "Next step", "Legacy evidence"]} empty="No converted merchants yet."
             rows={d.lifecycle.map((m) => [m.business_name, m.pipeline_stage.replaceAll("_", " "),
-              <span key="s" className="flex flex-wrap gap-1 text-2xs">{m.steps.map((x) => <span key={x.step} title={x.status} className={`rounded px-1.5 py-0.5 ${x.status === "done" ? "bg-signal/20 text-signal" : x.status === "at_risk" || x.status === "lost" ? "bg-red-500/20 text-red-300" : "bg-cloud/10 text-quiet"}`}>{x.step.replace("_", " ")}{x.legacy ? "*" : ""}</span>)}</span>,
+              <span key="s" className="flex flex-wrap gap-1 text-2xs">{m.steps.map((x) => <span key={x.step} title={x.status} className={`rounded px-1.5 py-0.5 ${x.status === "done" ? "bg-signal/20 text-signal" : x.status === "at_risk" || x.status === "lost" ? "bg-bad/20 text-bad" : "bg-cloud/10 text-quiet"}`}>{x.step.replace("_", " ")}{x.legacy ? "*" : ""}</span>)}</span>,
               m.next_step?.replace("_", " ") ?? "complete", m.legacy_evidence ? "yes" : "no"])} />
           <details className="mt-3"><summary className="cursor-pointer text-sm font-semibold text-accent">Record evidence for a legacy merchant</summary>
             <form action={recordLegacyEvidence} className="mt-3 grid gap-3 md:grid-cols-4">
@@ -103,7 +103,7 @@ export default async function CRM({ searchParams }: { searchParams: Promise<Reco
         <Card title="Prospects" className="xl:col-span-2" label="recorded">
           <Table head={["Business", "Contact", "ZIP", "Est./day", "Stage", "Pipeline", "Source", "Last touch", "Move"]} empty="No prospects." rows={d.prospects.map((p) => [
             <span key="b"><a className="font-semibold text-accent underline-offset-4 hover:underline" href={`/app/crm?prospect=${p.id}#prospect`}>{p.business_name}</a><div className="text-2xs text-quiet">{p.category}</div></span>,
-            <span key="c" className="text-xs">{p.contact_name}<div className="text-quiet">{p.contact_email}</div>{!p.consent_to_contact && <div className="text-amber-200/70">no contact consent</div>}</span>,
+            <span key="c" className="text-xs">{p.contact_name}<div className="text-quiet">{p.contact_email}</div>{!p.consent_to_contact && <div className="text-warn">no contact consent</div>}</span>,
             p.postal_code ?? "—", p.est_daily_orders ?? "—", <StatusBadge key="s" s={p.stage} />,
             <span key="pl" className="text-xs">{p.pipeline_stage.replaceAll("_", " ")}{["PROSPECT", "INTEREST_RECEIVED", "QUALIFIED", "INTERVIEWED"].includes(p.pipeline_stage) && (
               <details className="mt-1"><summary className="cursor-pointer text-quiet">{p.qualified ? `re-qualify (${p.qualified.replace("_", " ")})` : "qualify"}</summary>

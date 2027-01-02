@@ -23,7 +23,7 @@ export default async function Mfa({ searchParams }: { searchParams: Promise<Reco
   return (
     <AuthShell title="Two-factor authentication" sp={sp}>
       <p className="mt-2 text-sm text-quiet">Operations, finance and HQ actions require a verified second factor (aal2).</p>
-      {unknown ? <p role="alert" className="mt-6 text-sm text-amber-200/80">Your authenticator status could not be read. Reload the page, or sign in again.</p> : !factor ? (
+      {unknown ? <p role="alert" className="mt-6 text-sm text-warn">Your authenticator status could not be read. Reload the page, or sign in again.</p> : !factor ? (
         <form action={startMfaEnrollment} className="mt-6"><Button type="submit">Set up an authenticator app</Button></form>
       ) : (
         <>

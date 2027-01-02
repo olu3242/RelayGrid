@@ -2,6 +2,7 @@ import { PhotoInput } from "./photo-input";
 import { asUser } from "@/server/auth";
 import { directionsLink, geocoderFromEnv } from "@/server/adapters/routing";
 import { CopyButton } from "../../_ui/share";
+import { DeliveryMap } from "../../_ui/map";
 import { Badge, Button, Card, Carousel, Flash, PageHeader, Stat, StatusBadge, Table, usd, short, when } from "../../_ui/ui";
 import { OfflineSync } from "./offline-sync";
 import { CannotGoOn, ShareLocation } from "./live";
@@ -31,9 +32,9 @@ export default async function Courier({ searchParams }: { searchParams: Promise<
       `select a.id::text, a.old_pay_cents, a.new_pay_cents, a.added_minutes, a.added_miles, n->'pickup'->>'address' pickup, n->'dropoff'->>'address' dropoff, a.expires_at from public.route_additions a, lateral public.addition_stops(a.id) n
         where a.courier_user_id = $1 and a.status = 'open' and a.expires_at > now()`, [s.sub]),
     handovers: await q<{ rescue_id: string; new_route_id: string; giving: boolean; other_name: string; other_phone: string | null; place: string; parcels: number; paid_cents: number | null; taken: boolean }>("select * from public.my_handovers()"),
-    sharing: (await q<{ r: string }>("select route_id::text r from public.courier_positions where courier_user_id = $1", [s.sub]))[0]?.r ?? null,
-    stops: await q<{ expected_at: Date | null; ready_at: Date | null; ready_note: string | null; running: boolean; route_id: string; seq: number; kind: string; order_id: string; address: string; planned_eta: Date; status: string; proof_policy: { photo?: boolean; pin?: boolean }; zip: string | null; contact: string | null; phone: string | null; instructions: string | null; recipient_note: string | null; package_count: number; reference: string | null }>(
-      `select s.expected_at, y.ready_at, y.note ready_note, r.status = 'in_progress' running, s.route_id::text, s.seq, s.kind, s.order_id::text, s.address, s.planned_eta, o.status, o.proof_policy, o.package_count, o.merchant_reference reference,
+    sharing: (await q<{ r: string; lat: string; lng: string }>("select route_id::text r, lat, lng from public.courier_positions where courier_user_id = $1", [s.sub]))[0] ?? null,
+    stops: await q<{ expected_at: Date | null; ready_at: Date | null; ready_note: string | null; running: boolean; route_id: string; seq: number; kind: string; order_id: string; address: string; lat: string; lng: string; done: boolean; planned_eta: Date; status: string; proof_policy: { photo?: boolean; pin?: boolean }; zip: string | null; contact: string | null; phone: string | null; instructions: string | null; recipient_note: string | null; package_count: number; reference: string | null }>(
+      `select s.expected_at, y.ready_at, y.note ready_note, r.status = 'in_progress' running, s.route_id::text, s.seq, s.kind, s.order_id::text, s.address, s.lat, s.lng, s.completed_at is not null done, s.planned_eta, o.status, o.proof_policy, o.package_count, o.merchant_reference reference,
               case s.kind when 'pickup' then o.pickup_postal_code else o.dropoff_postal_code end zip,
               case s.kind when 'pickup' then o.pickup_contact_name else o.recipient_name end contact,
               case s.kind when 'pickup' then o.pickup_contact_phone else o.recipient_phone end phone,
@@ -76,7 +77,7 @@ export default async function Courier({ searchParams }: { searchParams: Promise<
           <p className="text-sm">{h.parcels} parcel(s) at <b>{h.place}</b>. {h.giving && !h.taken ? "We are asking other couriers now. Keep the parcels with you." : <>{h.giving ? "They go to" : "You meet"} {h.other_name}{h.other_phone && <>, <a className="text-accent underline underline-offset-4" href={`tel:${h.other_phone.replace(/[^+\d]/g, "")}`}>{h.other_phone}</a></>}.</>}</p>
           <p className="mt-2 text-sm text-soft">{h.giving ? <>You are paid {usd(h.paid_cents ?? 0)} for this route. When the other courier has scanned every parcel, you are done.</> : "Scan every parcel when you take it. From then on it is yours."}</p>{!h.giving && <div className="mt-3"><CopyButton text={h.place} label="Copy place" /></div>}</Card>)}
         <Card title="Eligibility" fold={!d.eligibility.length} note={d.eligibility.length ? "needs something" : "eligible"} label="recorded">
-          {d.eligibility.length === 0 ? <Badge tone="good">eligible for offers</Badge> : <ul className="space-y-1 text-sm text-amber-200/80">{d.eligibility.map((e) => <li key={e}>• {e}</li>)}</ul>}
+          {d.eligibility.length === 0 ? <Badge tone="good">eligible for offers</Badge> : <ul className="space-y-1 text-sm text-warn">{d.eligibility.map((e) => <li key={e}>• {e}</li>)}</ul>}
           {p && <p className="mt-3 text-xs text-quiet">Documents {p.document_status} · insurance {p.insurance_status} · source {p.verification_source}{p.verification_source === "synthetic" ? " (local demo only — never counts on hosted)" : ""}</p>}
           <div className="mt-4 grid grid-cols-2 gap-3">
             <Stat label="Pay accrued (unpaid)" value={usd(earned("2000"))} hint="balance on courier payable" />
@@ -96,7 +97,7 @@ export default async function Courier({ searchParams }: { searchParams: Promise<
         </Card>
         <Card title="Payouts" fold label="simulated">
           <Table head={["Amount", "Status", "Created"]} empty="No payouts yet. Settlement creates them; finance approves each one." rows={d.payouts.map((x) => [usd(x.amount_cents),
-            <span key="s"><StatusBadge s={x.status.toLowerCase()} />{x.hold_reason && <div className="text-2xs text-amber-200/70">{x.hold_reason}</div>}</span>, when(x.created_at)])} />
+            <span key="s"><StatusBadge s={x.status.toLowerCase()} />{x.hold_reason && <div className="text-2xs text-warn">{x.hold_reason}</div>}</span>, when(x.created_at)])} />
           <p className="mt-3 text-sm text-soft" aria-label="Payable statement">Last 30 days: route pay {usd(d.statement.route_pay_cents)} · tips {usd(d.statement.tips_cents)} · paid {usd(d.statement.paid_cents)}
             {d.statement.owed_to_fleet_cents > 0 && <> · paid to your fleet {usd(d.statement.owed_to_fleet_cents)}</>} · owed to you {usd(d.statement.balance_owed_cents)}</p>
           {d.on.payouts_test && (d.account?.ready ? <p className="mt-3 text-sm">Your payout account is ready (test mode).</p>
@@ -153,16 +154,19 @@ export default async function Courier({ searchParams }: { searchParams: Promise<
             <div key={rid} className="mb-4">
               <div className="mb-2 flex items-center justify-between text-sm"><span>Route {short(rid)}</span>
                 {d.stops.find((s) => s.route_id === rid)!.running ? null : <form action={releaseRoute} className="flex gap-1">{hidden("route", rid)}<input name="reason" placeholder="why release?" required /><Button variant="danger">Release route</Button></form>}</div>
-              {d.stops.find((s) => s.route_id === rid)!.running && <div className="mb-3 grid gap-3 lg:grid-cols-2">{d.on.live_progress && <ShareLocation route={rid} shared={d.sharing === rid} />}<CannotGoOn route={rid} /></div>}
+              <div className="mb-4"><DeliveryMap label="Map of your route" points={[...(d.sharing?.r === rid ? [{ id: "me", kind: "courier" as const, lat: Number(d.sharing.lat), lng: Number(d.sharing.lng), title: "You", detail: "the place you shared last" }] : []),
+                ...d.stops.filter((s) => s.route_id === rid).map((s) => ({ id: `${s.seq}`, kind: s.kind as "pickup" | "dropoff", n: s.seq, done: s.done, lat: Number(s.lat), lng: Number(s.lng), title: s.address, detail: s.contact ?? undefined }))]}
+                lines={[{ id: rid, name: "Your route", points: d.stops.filter((s) => s.route_id === rid).map((s) => [Number(s.lat), Number(s.lng)]) }]} /></div>
+              {d.stops.find((s) => s.route_id === rid)!.running && <div className="mb-3 grid gap-3 lg:grid-cols-2">{d.on.live_progress && <ShareLocation route={rid} shared={d.sharing?.r === rid} />}<CannotGoOn route={rid} /></div>}
               <Table head={["#", "Stop", "Address", "ETA", "Order", "Next step", "Evidence"]} rows={d.stops.filter((s) => s.route_id === rid).map((s) => [
                 s.seq, s.kind, <div key="a" className="min-w-56 space-y-1">
                   <div>{s.address}{s.zip && !s.address.includes(s.zip) ? `, ${s.zip}` : ""}</div>
                   <div className="text-xs text-soft">{s.contact && <>{s.contact} · </>}{s.phone && <><a className="text-accent underline underline-offset-4" href={`tel:${s.phone.replace(/[^+\d]/g, "")}`}>{s.phone}</a> · </>}{s.package_count} package(s){s.reference ? ` · ref ${s.reference}` : ""}</div>
-                  {s.instructions && <div className="text-xs text-amber-200/90">Instructions: {s.instructions}</div>}
-                  {s.recipient_note && <div className="text-xs text-amber-200/90">Recipient says: {s.recipient_note}</div>}
+                  {s.instructions && <div className="text-xs text-warn">Instructions: {s.instructions}</div>}
+                  {s.recipient_note && <div className="text-xs text-warn">Recipient says: {s.recipient_note}</div>}
                   <div className="flex gap-2"><CopyButton text={[s.address, s.zip].filter(Boolean).join(", ")} label="Copy address" />
                     {directionsLink(s.address, s.zip) && <a className="rounded-lg border border-cloud/20 px-2 py-1 text-xs font-semibold hover:bg-cloud/10" href={directionsLink(s.address, s.zip)!} target="_blank" rel="noreferrer">Directions</a>}</div>
-                  {s.ready_at && ["assigned", "arrived_pickup"].includes(s.status) && <div className="text-xs text-amber-200/90">{s.ready_at > new Date() ? `Ready at ${when(s.ready_at)}` : "The shop says it is ready"}{s.ready_note ? `: ${s.ready_note}` : ""}</div>}
+                  {s.ready_at && ["assigned", "arrived_pickup"].includes(s.status) && <div className="text-xs text-warn">{s.ready_at > new Date() ? `Ready at ${when(s.ready_at)}` : "The shop says it is ready"}{s.ready_note ? `: ${s.ready_note}` : ""}</div>}
                 </div>, <span key="eta">{when(d.on.live_progress && s.expected_at ? s.expected_at : s.planned_eta)}{d.on.live_progress && s.expected_at && <span className="block text-xs text-quiet">planned {when(s.planned_eta)}</span>}</span>, <StatusBadge key="st" s={s.status} />,
                 NEXT[s.status] && ((s.kind === "pickup" && ["assigned", "arrived_pickup"].includes(s.status)) || (s.kind === "dropoff" && ["picked_up", "in_transit", "arrived_dropoff"].includes(s.status)))
                   ? <form key="n" action={advance}>{hidden("order", s.order_id)}{hidden("to", NEXT[s.status]!)}<Button>{NEXT[s.status]!.replaceAll("_", " ")}</Button></form> : null,

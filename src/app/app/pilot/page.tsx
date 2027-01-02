@@ -28,7 +28,7 @@ export default async function Pilot({ searchParams }: { searchParams: Promise<Re
         <Card title={s.decision ? (s.decision.decision === "go" ? "Today is a go" : "Today is a no-go") : "Not decided yet"} label="recorded">
           {s.decision && <p className="mb-3 text-sm">{s.decision.note}<span className="block text-xs text-quiet">{s.decision.by ?? "owner"}, {when(s.decision.at)}</span></p>}
           <p className="text-sm">{s.advice === "go" ? (watch ? `Nothing says stop. ${watch} thing(s) to watch.` : "Everything is fine.") : `${stops} check(s) say stop.`}</p>
-          {s.intake.active && <p role="status" className="mt-3 rounded-xl border border-amber-300/30 p-3 text-sm text-amber-200">New orders are paused{s.intake.reason ? `: ${s.intake.reason}` : ""}.</p>}
+          {s.intake.active && <p role="status" className="mt-3 rounded-xl border border-warn/30 p-3 text-sm text-warn">New orders are paused{s.intake.reason ? `: ${s.intake.reason}` : ""}.</p>}
           <form action={decideDay} className="mt-4 grid gap-3"><label>Note<textarea name="note" rows={2} required minLength={5} maxLength={500} placeholder={s.advice === "go" ? "Two couriers confirmed" : "To go anyway, say why"} /></label>
             <div className="flex flex-wrap gap-2"><Button name="decision" value="go" variant={s.advice === "go" ? "primary" : "ghost"}>Go today</Button><Button name="decision" value="no_go" variant={s.advice === "go" ? "ghost" : "danger"}>No-go: pause new orders</Button></div></form>
           <p className="mt-3 text-xs text-quiet">{s.limits_on ? "The limits pause new orders by themselves." : "The limits do not act by themselves yet."} Change that in <a className="text-accent underline underline-offset-4" href="/app/settings">Settings</a>.</p>

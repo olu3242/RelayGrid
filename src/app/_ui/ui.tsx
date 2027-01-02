@@ -35,7 +35,7 @@ export function PersonaBadge({ persona, children }: { persona: PersonaKey; child
 }
 
 export function Stat({ label, value, hint, tone = "default" }: { label: string; value: ReactNode; hint?: ReactNode; tone?: "default" | "good" | "warn" | "bad" }) {
-  const c = { default: "text-cloud", good: "text-signal", warn: "text-amber-300", bad: "text-rose-400" }[tone];
+  const c = { default: "text-cloud", good: "text-signal", warn: "text-warn", bad: "text-bad" }[tone];
   return (
     <div className="rounded-xl border border-cloud/10 bg-cloud/[0.03] p-4">
       <div className="text-xs font-medium text-quiet">{label}</div>
@@ -46,8 +46,8 @@ export function Stat({ label, value, hint, tone = "default" }: { label: string; 
 }
 
 const BADGE: Record<string, string> = {
-  good: "bg-signal/15 text-signal ring-signal/30", warn: "bg-amber-400/10 text-amber-300 ring-amber-300/30",
-  bad: "bg-rose-500/10 text-rose-300 ring-rose-400/30", info: "bg-sky-400/10 text-sky-300 ring-sky-300/30", muted: "bg-cloud/5 text-quiet ring-cloud/15",
+  good: "bg-signal/15 text-signal ring-signal/30", warn: "bg-warn/10 text-warn ring-warn/30",
+  bad: "bg-bad/10 text-bad ring-bad/30", info: "bg-info/10 text-info ring-info/30", muted: "bg-cloud/5 text-quiet ring-cloud/15",
 };
 export function Badge({ children, tone = "muted" }: { children: ReactNode; tone?: keyof typeof BADGE }) {
   return <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-2xs font-medium ring-1 ${BADGE[tone]}`}>{children}</span>;
@@ -91,7 +91,7 @@ export function Flash({ sp }: { sp: Record<string, string | string[] | undefined
   if (!ok && !err) return null;
   const link = /\/(?:join\/[0-9a-f]{64}|track\/[0-9a-f]{48})\b/.exec(ok ?? "")?.[0];
   return (
-    <FlashFocus error={!!err} className={`rise mb-4 rounded-xl px-4 py-3 text-sm outline-none focus-visible:ring-2 ${err ? "bg-rose-500/10 text-rose-200 ring-1 ring-rose-400/30" : "bg-signal/10 text-signal ring-1 ring-signal/30"}`}>
+    <FlashFocus error={!!err} className={`rise mb-4 rounded-xl px-4 py-3 text-sm outline-none focus-visible:ring-2 ${err ? "bg-bad/10 text-bad ring-1 ring-bad/30" : "bg-signal/10 text-signal ring-1 ring-signal/30"}`}>
       <span className="break-words">{err ?? ok}</span>{!err && link && <ShareLink path={link} />}
     </FlashFocus>
   );
