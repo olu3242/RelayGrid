@@ -35,7 +35,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
 tfoot td{font-weight:700;border:0}.flag{background:#fff6d6;border:1px solid #e8d27a;padding:8px 12px;border-radius:8px;font-size:13px}.bad{background:#ffe1e1;border-color:#e88}
 footer{margin-top:24px;font-size:12px;color:#666}@media print{body{background:#fff;padding:0}main{box-shadow:none}}
 </style></head><body><main>
-<div class="brand"><h1>Invoice ${esc(i.invoice_number)}</h1><span class="mark">RelayGrid</span></div>
+<div class="brand"><h1>Invoice ${esc(i.invoice_number)}</h1><span class="mark">Ziplogistics</span></div>
 ${banner}
 <dl><dt>Bill to</dt><dt>Period</dt><dt>Issued</dt><dt>Due</dt>
 <dd>${esc(i.merchant)}</dd><dd>${esc(i.period_start)} – ${esc(i.period_end)}</dd><dd>${issued}</dd><dd>${esc(i.due_on)}</dd></dl>

@@ -4,8 +4,8 @@ import { checkCoverage, submitInterest } from "./actions";
 import Gallery from "./_ui/landing-gallery";
 import { withAnon } from "@/server/db";
 
-export const metadata={title:{absolute:"RelayGrid — San Antonio local delivery"},description:"Schedule local pickup and delivery for your San Antonio business. Check your ZIP and request a pilot conversation."};
-function Logo(){return <a href="#top" className="zlogo" aria-label="RelayGrid home"><svg viewBox="0 0 42 36" width="40" height="36" aria-hidden="true"><path fill="currentColor" d="M9 2H42L17 26H35L29 34H0L25 10H3Z"/><path fill="currentColor" d="M1 14H15L9 20H1ZM32 16H42V22H26Z"/></svg>RelayGrid</a>}
+export const metadata={title:{absolute:"Ziplogistics — San Antonio local delivery"},description:"Schedule local pickup and delivery for your San Antonio business. Check your ZIP and request a pilot conversation."};
+function Logo(){return <a href="#top" className="zlogo" aria-label="Ziplogistics home"><svg viewBox="0 0 42 36" width="40" height="36" aria-hidden="true"><path fill="currentColor" d="M9 2H42L17 26H35L29 34H0L25 10H3Z"/><path fill="currentColor" d="M1 14H15L9 20H1ZM32 16H42V22H26Z"/></svg>Ziplogistics</a>}
 function Links(){return <><a href="#how">How it works</a><a href="#business">For merchants</a><a href="#coverage">Coverage</a><a href="#faq">FAQ</a></>}
 
 export default async function Landing({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -52,7 +52,7 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
             <label>Category<select name="category" defaultValue=""><option value="">Choose…</option>{["florist","bakery","restaurant","pharmacy","retail","medical","legal","other"].map((c) => <option key={c}>{c}</option>)}</select></label>
             <label>Est. deliveries / day<input name="est_daily_orders" type="number" min={0} max={10000} /></label>
             <label className="sm:col-span-2">Anything we should know?<textarea name="message" rows={3} maxLength={2000} /></label>
-            <label className="flex-row! items-start gap-2 sm:col-span-2"><input type="checkbox" name="consent" required className="mt-1 w-auto!" /> I agree to be contacted about the RelayGrid pilot. No marketing lists.</label>
+            <label className="flex-row! items-start gap-2 sm:col-span-2"><input type="checkbox" name="consent" required className="mt-1 w-auto!" /> I agree to be contacted about the Ziplogistics pilot. No marketing lists.</label>
             <div className="sm:col-span-2"><Button type="submit">Request a pilot conversation</Button></div>
           </form>
         </div>
@@ -63,7 +63,7 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
     ["How much does delivery cost?","Pricing depends on distance, timing and stop count. Share your typical delivery volume so we can review your route and quote it before you commit."],
     ["Can I schedule recurring pickups?","Yes. Include your preferred days and pickup windows in the merchant interest form."],
     ["Does joining the pilot book a delivery?","No. The form requests a conversation about your business. We confirm coverage and timing with you before scheduling."]].map(([q,a])=><details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div></div></section>
-    <footer className="zw"><Logo/><Links/><a href="/signin">{access}</a><small>© RelayGrid · San Antonio, Texas · Pilot service</small></footer>
+    <footer className="zw"><Logo/><Links/><a href="/signin">{access}</a><small>© Ziplogistics · San Antonio, Texas · Pilot service</small></footer>
     </main>
   );
 }

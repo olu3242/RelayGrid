@@ -28,6 +28,6 @@ export async function stopUpdates(f: FormData) {
   return act(`/track/${encodeURIComponent(token)}`, async () => {
     await enforce(["recipient_note_token", token]);
     await withAnon((q) => q("select public.stop_recipient_updates($1)", [token]));
-    return "You will not get more messages about deliveries from RelayGrid.";
+    return "You will not get more messages about deliveries from Ziplogistics.";
   });
 }

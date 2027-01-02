@@ -76,7 +76,7 @@ export default async function Finance({ searchParams }: { searchParams: Promise<
                   <select name="responsibility" aria-label="Adjudicated responsibility" defaultValue="unclear">
                     <option value="merchant_wrong_address">A · merchant wrong address</option><option value="merchant_requested">B · merchant requested</option>
                     <option value="recipient_unavailable">C · recipient unavailable</option><option value="courier_error">D · courier error</option>
-                    <option value="platform_failure">E · RelayGrid failure</option><option value="unclear">F · still unclear</option>
+                    <option value="platform_failure">E · Ziplogistics failure</option><option value="unclear">F · still unclear</option>
                   </select>
                   <input name="note" placeholder="written rationale" minLength={10} required aria-label="Rationale" /><Button variant="ghost">Adjudicate</Button></form>,
           ])} />

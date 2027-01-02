@@ -181,7 +181,7 @@ export default async function Ops({ searchParams }: { searchParams: Promise<Reco
               <select name="responsibility" aria-label="Responsibility" defaultValue="unclear">
                 <option value="merchant_wrong_address">A · merchant gave wrong address</option><option value="merchant_requested">B · merchant requested return</option>
                 <option value="recipient_unavailable">C · recipient unavailable</option><option value="courier_error">D · courier error</option>
-                <option value="platform_failure">E · RelayGrid failure</option><option value="unclear">F · unclear</option>
+                <option value="platform_failure">E · Ziplogistics failure</option><option value="unclear">F · unclear</option>
               </select>
               <input name="note" placeholder="evidence / note" aria-label="Assessment note" /><Button variant="ghost">Assess</Button></form>])} />
           <p className="mt-2 text-xs text-cloud/45">Courier pay for the attempt is never withheld. Merchant charges follow D-020 and are posted by finance; unclear or uncontracted cases are held for adjudication.</p>

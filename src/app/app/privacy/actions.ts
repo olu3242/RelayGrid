@@ -6,7 +6,7 @@ export async function requestErasure(f: FormData) {
   return act("/app/privacy", async () => {
     if (f.get("confirm") !== "on") throw new Error("Tick the box to confirm you want your personal data erased.");
     await asUser((q) => q("select public.request_erasure($1)", [str(f, "reason") || null]));
-    return "Erasure request received. RelayGrid reviews it within 45 days and tells you what was erased and what the law requires us to keep.";
+    return "Erasure request received. Ziplogistics reviews it within 45 days and tells you what was erased and what the law requires us to keep.";
   });
 }
 

@@ -7,7 +7,7 @@ export default async function Join({ searchParams }: { searchParams: Promise<Rec
   const sp = await searchParams, code = (await cookieJar()).get(INVITE_COOKIE) ?? "";
   return (
     <>
-      <PageHeader title="Join your team" subtitle="Accept an invitation to a merchant, a fleet or the RelayGrid team." />
+      <PageHeader title="Join your team" subtitle="Accept an invitation to a merchant, a fleet or the Ziplogistics team." />
       <Flash sp={sp} />
       <Card title="Accept an invitation" label="recorded">
         <form action={acceptInvitation} className="flex flex-wrap items-end gap-2">

@@ -20,7 +20,7 @@ export default async function Privacy({ searchParams }: { searchParams: Promise<
   const reviewing = queue.length > 0;
   return (
     <>
-      <PageHeader title="Privacy & your data" subtitle="Download what RelayGrid holds about you, or ask us to erase it. Records the law requires us to keep (payments, tax, audit) are kept without your contact details." />
+      <PageHeader title="Privacy & your data" subtitle="Download what Ziplogistics holds about you, or ask us to erase it. Records the law requires us to keep (payments, tax, audit) are kept without your contact details." />
       <Flash sp={sp} />
       <div className="grid gap-4 xl:grid-cols-2">
         <Card title="Download your data" label="recorded">

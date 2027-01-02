@@ -456,12 +456,12 @@ test("the connected day: updates, automatic dispatch, card payment, screening an
   const screening = section(courier, "Screening");
   await screening.getByLabel(/I consent/).check(); await screening.getByRole("button", { name: "Request screening" }).click(); await expect(flash(courier)).toContainText("Consent recorded");
   await screening.getByRole("button", { name: "Continue screening (test)" }).click();
-  await courier.getByRole("button", { name: "Complete" }).click(); await courier.getByRole("link", { name: "Back to RelayGrid" }).click();
+  await courier.getByRole("button", { name: "Complete" }).click(); await courier.getByRole("link", { name: "Back to Ziplogistics" }).click();
   await expect(screening).toContainText("test clear"); await expect(screening).toContainText("not a background check");
   const applicants = (await (await hq.request.get(`${process.env.LAUNCH_FAKE_URL}/applicants`)).json()) as string[]; expect(applicants).toHaveLength(1); expect(applicants[0]).toMatch(/^applicant-/);
   const payouts = section(courier, "Payouts");
   await payouts.getByRole("button", { name: "Set up payouts (test)" }).click();
-  await courier.getByRole("button", { name: "Complete" }).click(); await courier.getByRole("link", { name: "Back to RelayGrid" }).click();
+  await courier.getByRole("button", { name: "Complete" }).click(); await courier.getByRole("link", { name: "Back to Ziplogistics" }).click();
   await expect(payouts).toContainText("Your payout account is ready"); await usable(courier, "courier-connected-phone");
 
   // finance: settle, invoice, and the merchant pays by card
@@ -470,7 +470,7 @@ test("the connected day: updates, automatic dispatch, card payment, screening an
   await section(hq, "Merchant invoices").locator("select[name=org]").selectOption({ label: "Southtown Books" }); await hq.getByRole("button", { name: "Issue invoice" }).click(); await expect(flash(hq)).toBeVisible();
   await merchant.goto("/app/merchant"); await usable(merchant, "merchant-invoice-phone");
   await merchant.getByRole("button", { name: /^Pay INV-.* by card \(test\)$/ }).click();
-  await merchant.getByRole("button", { name: "Complete" }).click(); await merchant.getByRole("link", { name: "Back to RelayGrid" }).click();
+  await merchant.getByRole("button", { name: "Complete" }).click(); await merchant.getByRole("link", { name: "Back to Ziplogistics" }).click();
   await expect(merchant).toHaveURL(/\/app\/merchant/); await expect(merchant.locator("tr", { hasText: /INV-/ })).toContainText("paid"); await expect(merchant.getByRole("button", { name: /^Pay INV-/ })).toHaveCount(0);
   await hq.goto("/app/finance"); await expect(hq.getByText("balanced", { exact: true })).toBeVisible();
 

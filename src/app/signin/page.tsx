@@ -11,7 +11,7 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<R
   return (
     <main className="grid-bg grid min-h-dvh place-items-center px-6">
       <div className="glass w-full max-w-md rounded-2xl p-8">
-        <div className="font-display text-xl font-bold">Relay<span className="text-signal">Grid</span></div>
+        <div className="font-display text-xl font-bold">Zip<span className="text-signal">logistics</span></div>
         <h1 className="font-display mt-6 text-2xl font-semibold">Sign in</h1>
         <Flash sp={sp} />
         {local ? (

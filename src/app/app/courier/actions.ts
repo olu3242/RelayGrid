@@ -155,7 +155,7 @@ export async function releaseRoute(f: FormData) {
   return act(P, async () => { await asUser((q) => q("select public.courier_release_route($1, $2)", [str(f, "route"), str(f, "reason")])); return "Route released back to operations."; });
 }
 
-/** B112: the provider's own test pages. Nothing typed there passes through RelayGrid. */
+/** B112: the provider's own test pages. Nothing typed there passes through Ziplogistics. */
 export async function openProvider(f: FormData) {
   let url: string;
   try { url = str(f, "to") === "payouts" ? await startPayoutSetup(await asUser(async (_q, s) => s.sub)) : await startTestScreening(str(f, "id")); }

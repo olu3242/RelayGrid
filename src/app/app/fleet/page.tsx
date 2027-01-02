@@ -45,13 +45,13 @@ export default async function Fleet({ searchParams }: { searchParams: Promise<Re
               d.isAdmin && c.status === "active" ? <form key="x" action={driverStatus} className="flex items-center gap-1"><input type="hidden" name="user" value={c.user_id} />
                 <select name="status" aria-label={`New status for ${c.display_name}`} defaultValue="inactive"><option value="inactive">inactive</option><option value="suspended">suspended</option></select>
                 <input name="reason" required minLength={3} placeholder="Reason" aria-label={`Reason for ${c.display_name}`} /><Button variant="ghost">Set</Button></form> : null])} />
-          <p className="mt-2 text-xs text-cloud/45">Route pay is the guaranteed pay of completed routes (tips excluded). Activation is done by RelayGrid operations after document and insurance verification; fleets can pause or suspend drivers.</p>
+          <p className="mt-2 text-xs text-cloud/45">Route pay is the guaranteed pay of completed routes (tips excluded). Activation is done by Ziplogistics operations after document and insurance verification; fleets can pause or suspend drivers.</p>
         </Card>
         {d.statement && <Card title="Fleet statement (30 days)" className="xl:col-span-2" label="simulated" actions={<Badge tone="info">{usd(d.statement.closing_owed_cents)} owed to you</Badge>}>
           <p className="mb-2 text-sm text-cloud/70">Opening {usd(d.statement.opening_owed_cents)} · earned {usd(d.statement.accrued_cents)} · paid {usd(d.statement.paid_cents)} · closing {usd(d.statement.closing_owed_cents)}</p>
           <Table label="Fleet earnings by driver" head={["Driver", "Earned", "Entries"]} empty="No fleet earnings settled in this period." rows={d.statement.drivers.map((x) => [x.name, usd(x.earned_cents), x.routes])} />
           <Table label="Fleet payouts" head={["Payout", "Amount", "Status", "Hold", "Created"]} empty="No payouts in this period." rows={d.statement.payouts.map((p) => [short(p.id), usd(p.amount_cents), <StatusBadge key="s" s={p.status.toLowerCase()} />, p.hold_reason ?? "", when(new Date(p.created_at))])} />
-          <p className="mt-2 text-xs text-cloud/45">Your drivers&apos; route pay is owed to your fleet and paid to the fleet once settled and approved by RelayGrid finance. Payouts are simulated (BLK-003): no money moves.</p>
+          <p className="mt-2 text-xs text-cloud/45">Your drivers&apos; route pay is owed to your fleet and paid to the fleet once settled and approved by Ziplogistics finance. Payouts are simulated (BLK-003): no money moves.</p>
         </Card>}
         <Card title="Vehicles" className="xl:col-span-2" label="recorded">
           <Table head={["Vehicle", "Type", "Capacity", "Plate", "Insurance", "Status", "Driver", ""]} empty="No vehicles registered."

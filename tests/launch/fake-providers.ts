@@ -36,7 +36,7 @@ const again = (event: object) => { void (async () => { for (let i = 0; i < 20 &&
 /** The pages a person sees at the provider: one button that finishes it. */
 function page(id: string, pressed: boolean): [number, string] {
   const p = pages.get(id); if (!p) return [404, "gone"];
-  return [200, `<!doctype html><html lang="en"><title>Provider test page</title><h1>Provider test page</h1>${pressed ? `<p>Done</p><a href="${p.back}">Back to RelayGrid</a>` : `<form method="post"><button>Complete</button></form>`}</html>`];
+  return [200, `<!doctype html><html lang="en"><title>Provider test page</title><h1>Provider test page</h1>${pressed ? `<p>Done</p><a href="${p.back}">Back to Ziplogistics</a>` : `<form method="post"><button>Complete</button></form>`}</html>`];
 }
 function provider(url: URL, b: Record<string, string>, key: string, method: string): unknown {
   if (method === "GET" && url.pathname === "/v1/charges") return { data: charges, has_more: false };

@@ -1,4 +1,4 @@
-/* RelayGrid courier service worker (B25). App shell only: the courier workspace and static assets are cached so the
+/* Ziplogistics courier service worker (B25). App shell only: the courier workspace and static assets are cached so the
  * page opens with no signal; nothing is synced from here (the page owns the IndexedDB queue). Mutations are never cached. */
 const VERSION = "rg-courier-v1";
 const SHELL = "/app/courier";

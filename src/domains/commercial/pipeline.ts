@@ -67,9 +67,9 @@ export function assessProspectPricing(i: AssessmentInput, pricing: Policy<Mercha
 /** No personal data in the draft (erasure-safe): the founder adds the greeting when personalising. */
 export function followupDraft(p: { businessName: string; consent: boolean; reason: "interest" | "at_risk" }): { subject: string; body: string; sendable: boolean } {
   const hi = "Hi,";
-  const subject = p.reason === "interest" ? `RelayGrid deliveries for ${p.businessName}` : `Checking in on ${p.businessName} deliveries`;
+  const subject = p.reason === "interest" ? `Ziplogistics deliveries for ${p.businessName}` : `Checking in on ${p.businessName} deliveries`;
   const body = p.reason === "interest"
-    ? `${hi}\n\nThanks for your interest in RelayGrid. Could we schedule 20 minutes to learn how you deliver today, your typical volumes and delivery windows? I will bring an indicative price for your area.\n\n— (founder to personalise before sending)`
+    ? `${hi}\n\nThanks for your interest in Ziplogistics. Could we schedule 20 minutes to learn how you deliver today, your typical volumes and delivery windows? I will bring an indicative price for your area.\n\n— (founder to personalise before sending)`
     : `${hi}\n\nWe have not seen deliveries from ${p.businessName} recently. Has something changed in your schedule or needs? I would value 10 minutes to hear what would help.\n\n— (founder to personalise before sending)`;
   return { subject, body, sendable: p.consent };
 }

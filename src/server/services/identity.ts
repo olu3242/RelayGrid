@@ -30,7 +30,7 @@ export async function issueSession(deps: IdentityDeps, jar: Jar, claims: Session
   if (!g.allowed) {
     clearSession(jar);
     await record(deps, claims.sub, "sign_in_refused", claims.mode, claims.aal, { reason: g.reason });
-    throw new AuthError(g.reason === "account suspended" ? "This account is suspended. Contact RelayGrid operations." : "This account cannot sign in.", "account_inactive", 403);
+    throw new AuthError(g.reason === "account suspended" ? "This account is suspended. Contact Ziplogistics operations." : "This account cannot sign in.", "account_inactive", 403);
   }
   const ttl = Math.max(60, claims.exp - Math.floor(Date.now() / 1000));
   jar.set(COOKIES.session, signSession(claims, deps.secret), ttl);
@@ -123,7 +123,7 @@ export class HostedIdentity {
   }
   async enrollTotp(jar: Jar) {
     const s = readSession(jar, this.deps.secret, "supabase");
-    const f = await this.client.enrollTotp(this.access(jar), `RelayGrid authenticator ${new Date().toISOString()}`);
+    const f = await this.client.enrollTotp(this.access(jar), `Ziplogistics authenticator ${new Date().toISOString()}`);
     if (s) await record(this.deps, s.sub, "mfa_enrolled", "supabase", s.aal, { factor_id: f.id, status: "unverified" });
     return f;
   }

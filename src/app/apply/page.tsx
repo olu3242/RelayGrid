@@ -21,7 +21,7 @@ export default async function Apply({ searchParams }: { searchParams: Promise<Re
   return (
     <main className="grid-bg min-h-dvh px-4 py-8 sm:px-6">
       <div className="mx-auto max-w-2xl">
-        <Link href="/" className="font-display text-lg font-bold tracking-tight">Relay<span className="text-signal">Grid</span></Link>
+        <Link href="/" className="font-display text-lg font-bold tracking-tight">Zip<span className="text-signal">logistics</span></Link>
         <h1 className="font-display mt-8 text-3xl font-semibold">Deliver with us</h1>
         <p className="mt-2 text-cloud/75">Check your area, see what a delivery costs, and apply. Applying is free.</p>
         <div className="mt-6"><Flash sp={sp} /></div>

@@ -10,14 +10,14 @@ export function CopyButton({ text, label = "Copy" }: { text: string; label?: str
 }
 
 /**
- * Share a one-time link from the person's own mail or messages app: RelayGrid itself sends nothing. Takes a path, never a URL, so a
+ * Share a one-time link from the person's own mail or messages app: Ziplogistics itself sends nothing. Takes a path, never a URL, so a
  * crafted page address cannot turn these buttons into a link to another site.
  */
 export function ShareLink({ path }: { path: string }) {
   const invite = path.startsWith("/join/");
   const full = () => new URL(path, window.location.origin).toString();
-  const text = () => (invite ? "You are invited to join on RelayGrid. The link works once, for your email address: " : "Track your delivery: ") + full();
-  const subject = invite ? "Your RelayGrid invitation" : "Track your delivery";
+  const text = () => (invite ? "You are invited to join on Ziplogistics. The link works once, for your email address: " : "Track your delivery: ") + full();
+  const subject = invite ? "Your Ziplogistics invitation" : "Track your delivery";
   return (
     <div className="mt-2 flex flex-wrap gap-2">
       <button type="button" className={B} onClick={(e) => copy(e.currentTarget, full())}>Copy link</button>
