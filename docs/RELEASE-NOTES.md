@@ -1,5 +1,14 @@
 # Release notes
 
+## Parcel labels, scanned at pickup and at drop-off (2027-01-02)
+
+- **Labels:** a shop, a private sender or operations prints one label per parcel from an order, or for all waiting orders at once. Letter paper (four per page) or a 4 × 6 in label printer. It shows the shop, the recipient's name, both addresses and the code; no phone number and no price.
+- **Two scans, one label:** the courier scans when taking the parcel and again when handing it over. The app knows from the order which of the two it is, counts the parcels, and says so at once when a parcel is not on the route. Works with the phone's camera in the page, with the phone's own camera app, by typing the code, and without signal.
+- **Pictures:** a square shop is pickup, a round house is drop-off: on labels, the courier's stops, scan results, orders, photos and the tracking page. At the door the courier sees the photo of the parcel as it left the shop, if one was taken.
+- **New switch, off:** *Scan at pickup and drop-off* makes the scans compulsory for orders that have labels. An unreadable label is covered by a photo and a note. While off, nothing about how couriers work today changes.
+- **History:** each scan stands in the order's history with its time.
+- **Deployment:** one migration (`20270111000000`); apply it before this code runs. One new package (`jsqr`), used in the browser only, for phones without a code reader of their own. No new settings.
+
 ## The agent operating system and its AI features (2027-01-02)
 
 - **Everything is off** until the owner connects an AI account, approves a month's budget, turns on the AI model and passes the answer test. *Agents* walks through the five steps.

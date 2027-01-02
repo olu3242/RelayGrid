@@ -33,7 +33,7 @@ self.addEventListener("fetch", (e) => {
       const c = await caches.open(VERSION);
       try {
         const r = await fetch(req);
-        if (r.ok && !r.redirected) await c.put(SHELL, r.clone());
+        if (r.ok && !r.redirected && !url.searchParams.has("scan")) await c.put(SHELL, r.clone());
         return r;
       } catch {
         return (await c.match(SHELL)) ?? new Response("<h1>Offline</h1><p>Open the courier workspace once while online.</p>", { headers: { "content-type": "text/html" }, status: 503 });

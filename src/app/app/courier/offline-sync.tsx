@@ -3,6 +3,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { MAX_SYNC_BYTES } from "@/domains/evidence/photo";
 import { preparePhoto } from "./prepare-photo";
+import { readLabel, labelText, STAGE_WORD, stageOf, type LabelStage } from "@/domains/labels/label";
+import { StopPicture, StopTag } from "../../_ui/stop-picture";
+import { scanLabel } from "./actions";
+import { CameraScan } from "./camera-scan";
 import { aggregateState, applyResults, due, enqueue, nextBatch, prune, retryNow, transportFailed, type CourierEvent, type QueueItem, type SyncState } from "@/domains/offline/queue";
 
 /**
@@ -10,6 +14,9 @@ import { aggregateState, applyResults, due, enqueue, nextBatch, prune, retryNow,
  * client_event_id and capture time), then replayed to /api/courier/sync whenever the device is online.
  * The same path is used online and offline, so there is exactly one idempotent write path.
  */
+export interface RouteLabel { orderId: string; fingerprint: string; packages: number; pickup: number[]; dropoff: number[] }
+type Said = { tone: "good" | "bad" | "info"; stage?: LabelStage; title: string; detail?: string };
+const SAID = { good: "border-signal/40 bg-signal/10 text-signal", bad: "border-bad/50 bg-bad/10 text-bad", info: "border-info/40 bg-info/10 text-info" };
 export interface OfflineStop { orderId: string; seq: number; kind: string; status: string; address: string; note?: string }
 
 const DB = "relaygrid-courier", STORE = "queue", KEY = "items";
@@ -36,7 +43,7 @@ function stored(change?: (q: QueueItem[]) => QueueItem[]): Promise<QueueItem[]> 
 /** Capture time is the moment the courier acted on the device, taken before the queue is opened. */
 function enqueueNow(event: CourierEvent) { const id = crypto.randomUUID(), at = Date.now(); return stored((q) => enqueue(q, event, id, at)); }
 
-async function sha256Hex(buf: ArrayBuffer) {
+async function sha256Hex(buf: BufferSource) {
   return [...new Uint8Array(await crypto.subtle.digest("SHA-256", buf))].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 function toBase64(buf: ArrayBuffer) {
@@ -45,11 +52,12 @@ function toBase64(buf: ArrayBuffer) {
   return btoa(s);
 }
 
-export function OfflineSync({ stops }: { stops: OfflineStop[] }) {
+export function OfflineSync({ stops, labels = [], required = false, code = "" }: { stops: OfflineStop[]; labels?: RouteLabel[]; required?: boolean; code?: string }) {
   const router = useRouter();
   const [queue, setQueue] = useState<QueueItem[]>([]);
   const [online, setOnline] = useState(true);
   const [syncing, setSyncing] = useState(false);
+  const [said, setSaid] = useState<Said | null>(null);
   const busy = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -98,8 +106,8 @@ export function OfflineSync({ stops }: { stops: OfflineStop[] }) {
 
   const add = async (event: CourierEvent) => {
     try { setQueue(await enqueueNow(event)); }                                   // shown as saved only once it is
-    catch { alert("This phone could not save the step. Free some space, then try again."); return; }
-    void sync();
+    catch { alert("This phone could not save the step. Free some space, then try again."); return false; }
+    void sync(); return true;
   };
   const onPhoto = async (orderId: string, kind: "pickup_photo" | "delivery_photo" | "failed_attempt_photo", file: File | undefined) => {
     if (!file) return;
@@ -109,11 +117,37 @@ export function OfflineSync({ stops }: { stops: OfflineStop[] }) {
     await add({ type: "custody", orderId, kind, photo: { base64: toBase64(buf), contentType: ready.type, sha256: await sha256Hex(buf) } });
   };
 
+  /** Parcels scanned at this end: what the server knows, plus what this phone still has to send. */
+  const scanned = (l: RouteLabel, stage: LabelStage, q: QueueItem[]) => new Set([...l[stage], ...q.flatMap((i) =>
+    i.event.type === "label_scan" && i.event.orderId === l.orderId && i.event.stage === stage && i.state !== "SYNC_FAILED" ? [readLabel(i.event.label)!.package] : [])]);
+
+  const onCode = async (text: string) => {
+    const l = readLabel(text);
+    if (!l) { setSaid({ tone: "bad", title: "This is not one of our labels" }); return; }
+    const print = await sha256Hex(new TextEncoder().encode(l.code)), mine = labels.find((x) => x.fingerprint === print), label = labelText(l.code, l.package);
+    if (!mine) {
+      const no = { tone: "bad" as const, title: "Not on your route", detail: "Leave this parcel where it is." };
+      if (!navigator.onLine) { setSaid({ ...no, detail: `${no.detail} If the label was made a moment ago, scan it again when you have signal.` }); return; }
+      try {                                                                        // the label may be newer than this page
+        const res = await fetch("/api/courier/sync", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ events: [{ type: "label_scan", orderId: "", label, clientEventId: `off-${crypto.randomUUID()}`, capturedAt: new Date().toISOString() }] }) });
+        const r = ((await res.json()) as { results?: { status: string; message?: string }[] }).results?.[0];
+        if (r?.status === "applied") { setSaid({ tone: "good", title: "Scanned" }); router.refresh(); } else setSaid({ ...no, detail: r?.message ?? no.detail });
+      } catch { setSaid({ tone: "bad", title: "No answer", detail: "Scan it again in a moment." }); }
+      return;
+    }
+    const stop = stops.find((s) => s.orderId === mine.orderId), q = await stored(), stage = stop && stageOf(statusOf(stop, q)), at = stops.find((s) => s.orderId === mine.orderId && s.kind === stage);
+    if (!stage || !at) { setSaid({ tone: "info", title: "Nothing to scan for this parcel now" }); return; }
+    if (l.package > mine.packages) { setSaid({ tone: "bad", title: "This label is out of date", detail: "Ask for a new one." }); return; }
+    const before = scanned(mine, stage, q), fresh = !before.has(l.package), n = before.size + (fresh ? 1 : 0);
+    if (fresh) { navigator.vibrate?.(80); if (!(await add({ type: "label_scan", orderId: mine.orderId, label, stage }))) return; }
+    setSaid({ tone: fresh ? "good" : "info", stage, title: `${STAGE_WORD[stage]}: ${fresh ? "right parcel" : "already scanned"}`, detail: `${at.address} · ${n} of ${mine.packages} scanned` });
+  };
+
   const state = aggregateState(online, queue, syncing);
   const pending = queue.filter((i) => i.state === "SYNC_PENDING").length;
   // Locally recorded (unconfirmed) steps are shown ahead of the server status; a conflicted or failed step is not.
-  const statusOf = (s: OfflineStop) => {
-    const local = queue.filter((i) => i.event.type === "transition" && i.event.orderId === s.orderId && i.state === "SYNC_PENDING");
+  const statusOf = (s: OfflineStop, q = queue) => {
+    const local = q.filter((i) => i.event.type === "transition" && i.event.orderId === s.orderId && i.state === "SYNC_PENDING");
     const last = local.at(-1)?.event;
     return last?.type === "transition" ? last.to : s.status;
   };
@@ -129,16 +163,29 @@ export function OfflineSync({ stops }: { stops: OfflineStop[] }) {
         </div>
       </div>
       <p className="mt-1 text-xs text-quiet">Works without signal: each step is saved on this device with its capture time and sent automatically when you reconnect (accepted for 72 h).</p>
+      {(labels.length > 0 || code) && <div className="mt-4 grid gap-3 rounded-xl border border-cloud/15 p-4" data-scan>
+        <h3 className="font-semibold">Scan a parcel</h3>
+        <p className="text-sm text-soft">Scan the label when you take the parcel, and again when you hand it over. We tell you which of the two it is and whether the parcel is yours.</p>
+        <CameraScan onCode={(t) => void onCode(t)} />
+        <form action={scanLabel} onSubmit={(e) => { e.preventDefault(); const f = e.currentTarget; void onCode(String(new FormData(f).get("label") ?? "")).then(() => f.reset()); }} className="flex max-w-md items-end gap-2">
+          <label className="flex-1">Or type the code<input name="label" required defaultValue={code} autoComplete="off" autoCapitalize="characters" placeholder="ZL…-1" /></label>
+          <button className="min-h-11 rounded-xl border border-cloud/25 px-4 font-semibold hover:bg-cloud/5">Check</button>
+        </form>
+        <div role="status" aria-live="assertive">{said && <div data-scan-result={said.tone} className={`flex items-center gap-4 rounded-xl border-2 p-4 ${SAID[said.tone]}`}>
+          {said.stage && <StopPicture kind={said.stage} className="size-16" />}<div><p className="text-lg font-semibold">{said.title}</p>{said.detail && <p className="text-sm text-cloud">{said.detail}</p>}</div></div>}</div>
+      </div>}
       {stops.length === 0 ? <p className="mt-3 text-sm text-quiet">No active stops.</p> : (
         <ul className="mt-3 space-y-2">
           {stops.map((s) => {
-            const st = statusOf(s), nx = NEXT[st];
+            const st = statusOf(s), nx = NEXT[st], lab = labels.find((l) => l.orderId === s.orderId), got = lab ? scanned(lab, s.kind as LabelStage, queue).size : 0;
             const canStep = nx && ((s.kind === "pickup" && ["assigned", "arrived_pickup"].includes(st)) || (s.kind === "dropoff" && ["picked_up", "in_transit", "arrived_dropoff"].includes(st)));
             return (
               <li key={`${s.orderId}-${s.seq}`} data-offline-stop={`${s.kind}-${s.orderId}`} className="flex flex-wrap items-center gap-2 rounded-xl border border-cloud/10 p-2 text-sm">
-                <span className="w-16 text-quiet">#{s.seq} {s.kind}</span>
+                <span className="flex w-40 items-center gap-2 text-quiet">#{s.seq} <StopTag kind={s.kind === "pickup" ? "pickup" : "dropoff"} /></span>
                 <span className="min-w-40 flex-1">{s.address}{s.note && <span className="block text-xs text-quiet">{s.note}</span>}</span>
                 <span className="text-xs text-quiet" data-confirmed={st === s.status}>{st.replaceAll("_", " ")}{st !== s.status && <em className="ml-1 not-italic text-warn">on device · not yet confirmed</em>}</span>
+                {lab && stageOf(st) === s.kind && <span className="text-xs text-soft" data-scanned>{got} of {lab.packages} scanned</span>}
+                {lab && required && stageOf(st) === s.kind && got < lab.packages && <button type="button" className="rounded-lg border border-cloud/20 px-2 py-1 text-xs" onClick={() => void add({ type: "custody", orderId: s.orderId, kind: "label_problem", stage: s.kind as LabelStage })}>Label cannot be read</button>}
                 {canStep && <button type="button" className="rounded-lg bg-accent px-3 py-1 text-xs font-semibold text-carbon" onClick={() => void add({ type: "transition", orderId: s.orderId, from: st, to: nx })}>{nx.replaceAll("_", " ")} (offline-safe)</button>}
                 {s.kind === "pickup" && st === "arrived_pickup" && (
                   <label className="text-xs">Queue pickup photo<input type="file" aria-label="Offline pickup photo" accept="image/*" capture="environment" onChange={(e) => void onPhoto(s.orderId, "pickup_photo", e.target.files?.[0])} /></label>)}
@@ -159,7 +206,7 @@ export function OfflineSync({ stops }: { stops: OfflineStop[] }) {
           {queue.map((i) => (
             <li key={i.clientEventId} data-queue-item={i.state} className="flex gap-2 text-soft">
               <span className="font-mono">{i.state}</span>
-              <span>{i.event.type === "transition" ? `${i.event.from} → ${i.event.to}` : i.event.kind}</span>
+              <span>{i.event.type === "transition" ? `${i.event.from} → ${i.event.to}` : i.event.type === "label_scan" ? `${STAGE_WORD[i.event.stage].toLowerCase()} scan` : i.event.kind.replaceAll("_", " ")}</span>
               <span className="text-quiet">{new Date(i.capturedAt).toLocaleTimeString()}</span>
               {i.message && <span className="text-bad">{i.message}</span>}
             </li>))}

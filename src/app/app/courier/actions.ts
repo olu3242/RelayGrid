@@ -13,6 +13,7 @@ import { log } from "@/server/log";
 import { chicagoLocalToIso } from "@/lib/time";
 import { dbErrorMessage, withService } from "@/server/db";
 import { withFlash } from "@/lib/flash";
+import { STAGE_WORD, type LabelStage } from "@/domains/labels/label";
 import { hit } from "@/server/rate-limit";
 import { offerRescue } from "@/server/services/rescue";
 import type { Features } from "@/server/connection-settings";
@@ -99,12 +100,20 @@ export async function captureEvidence(f: FormData) {
         expectedSha256: str(f, "sha256") || undefined }));
       sha = stored.sha256; storagePath = stored.key;
       after(() => checkPhotos(3).catch((e: unknown) => log.warn("photo check not run", { error: (e as Error).message })));   // off unless switched on; the courier never waits
-    } else if (kind !== "pickup_scan" && kind !== "return_handoff") {
+    } else if (!["pickup_scan", "return_handoff", "label_problem"].includes(kind)) {
       throw new Error("A photo is required for this evidence type.");
     }
     await asUser((q) => q("select public.record_custody_event($1, $2, $3, $4, $5, $6, $7, $8, now())", [order, kind, clientEventId, sha, storagePath,
-      JSON.stringify({ barcode: str(f, "barcode") || undefined }), num(f, "lat"), num(f, "lng")]));
+      JSON.stringify({ barcode: str(f, "barcode") || undefined, stage: str(f, "stage") || undefined, note: str(f, "note").slice(0, 200) || undefined }), num(f, "lat"), num(f, "lng")]));
     return `${kind.replaceAll("_", " ")} recorded${sha ? ` (sha256 ${sha.slice(0, 12)}…)` : ""}.`;
+  });
+}
+
+/** The code of a parcel, typed or sent by a browser without scripts. The database finds the order and says whether this is the pickup or the drop-off. */
+export async function scanLabel(f: FormData) {
+  return act(P, async () => {
+    const r = (await asUser((q) => q<{ r: { stage: LabelStage; reference: string | null; scanned: number; packages: number } }>("select public.record_label_scan($1, $2) r", [str(f, "label"), `web-${randomUUID()}`])))[0]!.r;
+    return `${STAGE_WORD[r.stage]} scan recorded${r.reference ? ` for ${r.reference}` : ""}: ${r.scanned} of ${r.packages}.`;
   });
 }
 
