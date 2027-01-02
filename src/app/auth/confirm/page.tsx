@@ -15,12 +15,12 @@ export default async function Confirm({ searchParams }: { searchParams: Promise<
   const t = LINK[link.type];
   return (
     <AuthShell title={t.title} sp={{}}>
-      <p className="mt-4 text-sm text-cloud/70">{t.text}</p>
+      <p className="mt-4 text-sm text-soft">{t.text}</p>
       <form action={confirmLink} className="mt-6 grid gap-3">
         <input type="hidden" name="token_hash" value={link.hash} /><input type="hidden" name="type" value={link.type} />
         <Button type="submit">{t.button}</Button>
       </form>
-      <p className="mt-4 text-xs text-cloud/60">If you did not ask for this email, close this page.</p>
+      <p className="mt-4 text-xs text-quiet">If you did not ask for this email, close this page.</p>
     </AuthShell>
   );
 }

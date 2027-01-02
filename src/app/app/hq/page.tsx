@@ -80,14 +80,14 @@ export default async function HQ({ searchParams }: { searchParams: Promise<Recor
             <Stat label="Agent escalations" value={cc.agents.escalations_pending} tone={cc.agents.escalations_pending ? "warn" : "good"} />
             <Stat label="Held (economics)" value={cc.orders.held_for_economics} />
           </div>
-          <p className="mt-3 text-xs text-cloud/50">{actionCount === 0 ? "Nothing waiting on you." : `${actionCount} item(s) waiting.`} <Link className="text-signal" href="/app/ops">Open operations →</Link></p>
+          <p className="mt-3 text-xs text-quiet">{actionCount === 0 ? "Nothing waiting on you." : `${actionCount} item(s) waiting.`} <Link className="text-signal" href="/app/ops">Open operations →</Link></p>
           <div className="mt-4 grid gap-4 md:grid-cols-2">
             <Table head={["Exception", "Sev", "Order", "Due"]} empty="No open exceptions." rows={breaching.map((x) => [x.kind.replaceAll("_", " "), <StatusBadge key="s" s={x.severity} />, short(x.order_id), when(x.due_at)])} />
             <Table head={["Agent", "Proposal", "Conf."]} empty="No escalations." rows={escalations.map((e) => [e.agent_code, e.action, Number(e.confidence).toFixed(2)])} />
           </div>
         </Card>
         <Card title={`Interventions · ${interventions.length}`} className="lg:col-span-3" label="recorded">
-          {interventions.length === 0 ? <p className="text-sm text-cloud/50">Nothing needs a person right now.</p> : (
+          {interventions.length === 0 ? <p className="text-sm text-quiet">Nothing needs a person right now.</p> : (
             <ul className="grid gap-3 md:grid-cols-2">
               {interventions.map((i) => (
                 <li key={i.id} className="rounded-xl bg-carbon/40 p-3 ring-1 ring-cloud/10">
@@ -97,9 +97,9 @@ export default async function HQ({ searchParams }: { searchParams: Promise<Recor
                     {i.overdue && <Badge tone="bad">overdue</Badge>}
                     {i.status !== "open" && <Badge tone="info">{i.status}</Badge>}
                   </div>
-                  <p className="mt-1 text-xs text-cloud/70">{i.business_impact}</p>
-                  <p className="mt-1 text-xs text-cloud/50">{i.entity_kind} {short(i.entity_id)} · owner {i.owner_role} · due {when(i.due_at)}</p>
-                  <p className="mt-1 text-xs">→ {i.recommended_response} <span className="text-cloud/50">({i.recovery_action})</span></p>
+                  <p className="mt-1 text-xs text-soft">{i.business_impact}</p>
+                  <p className="mt-1 text-xs text-quiet">{i.entity_kind} {short(i.entity_id)} · owner {i.owner_role} · due {when(i.due_at)}</p>
+                  <p className="mt-1 text-xs">→ {i.recommended_response} <span className="text-quiet">({i.recovery_action})</span></p>
                   {i.escalation && <p className="mt-1 text-xs text-rose-300">{i.escalation}</p>}
                   <div className="mt-2 flex flex-wrap gap-2">
                     {i.status !== "acknowledged" && (
@@ -140,7 +140,7 @@ export default async function HQ({ searchParams }: { searchParams: Promise<Recor
             {cont.handover ? (
               <form action={continuityControl} className="mt-3 flex flex-wrap items-end gap-2">
                 <input type="hidden" name="op" value="restore" /><input type="hidden" name="id" value={cont.handover.id} />
-                <p className="w-full text-xs text-cloud/60">Absent until {when(new Date(cont.handover.unavailable_until))}{cont.handover.drill ? " (drill)" : ""}. Pending at start: {Object.entries(cont.handover.pending_snapshot).filter(([k]) => k !== "taken_at").map(([k, v]) => `${k.replaceAll("_", " ")} ${v}`).join(" · ")}</p>
+                <p className="w-full text-xs text-quiet">Absent until {when(new Date(cont.handover.unavailable_until))}{cont.handover.drill ? " (drill)" : ""}. Pending at start: {Object.entries(cont.handover.pending_snapshot).filter(([k]) => k !== "taken_at").map(([k, v]) => `${k.replaceAll("_", " ")} ${v}`).join(" · ")}</p>
                 <label className="min-w-60! flex-1">Restoration note<input name="note" required minLength={5} /></label>
                 <Button>Restore operations</Button>
               </form>
@@ -162,7 +162,7 @@ export default async function HQ({ searchParams }: { searchParams: Promise<Recor
               {cont.designation && (
                 <form action={continuityControl} className="mt-2 flex flex-wrap items-end gap-2">
                   <input type="hidden" name="op" value="revoke" /><input type="hidden" name="id" value={cont.designation.id} />
-                  <p className="w-full text-xs text-cloud/60">Responsibilities: {cont.designation.responsibilities.join(", ").replaceAll("_", " ")} · until {when(new Date(cont.designation.valid_until))}</p>
+                  <p className="w-full text-xs text-quiet">Responsibilities: {cont.designation.responsibilities.join(", ").replaceAll("_", " ")} · until {when(new Date(cont.designation.valid_until))}</p>
                   <label className="min-w-60! flex-1">Revocation reason<input name="reason" required minLength={5} /></label>
                   <Button variant="ghost">Revoke</Button>
                 </form>
@@ -172,13 +172,13 @@ export default async function HQ({ searchParams }: { searchParams: Promise<Recor
                 <label className="md:col-span-2">Person (platform dispatcher or admin with MFA)<select name="user" required>{staff.filter((m) => m.role === "dispatcher" || m.role === "admin").map((m) => <option key={m.user_id} value={m.user_id}>{m.display_name} ({m.role})</option>)}</select></label>
                 <label>Valid for (days)<input name="days" type="number" min={1} max={180} defaultValue={30} /></label>
                 <label>Designation reason<input name="reason" required minLength={5} /></label>
-                <fieldset className="md:col-span-4 flex flex-wrap gap-3 text-xs"><legend className="text-xs text-cloud/60">Delegated responsibilities (never finance, pricing, payouts or permissions)</legend>
+                <fieldset className="md:col-span-4 flex flex-wrap gap-3 text-xs"><legend className="text-xs text-quiet">Delegated responsibilities (never finance, pricing, payouts or permissions)</legend>
                   {["intervention_queue", "support_replies", "dispatch_planning", "exception_handling", "intake_control"].map((r) => <label key={r} className="flex-row! items-center gap-1"><input type="checkbox" name="responsibility" value={r} defaultChecked={r !== "intake_control"} className="w-auto!" /> {r.replaceAll("_", " ")}</label>)}
                 </fieldset>
                 <div><Button variant="ghost">Designate</Button></div>
               </form>
             </details>
-            <p className="mt-2 text-xs text-cloud/45">No backup operator is staffed unless one is designated here, and a designation is only proven by a drill with that real person (R10). Declaring an absence without one pauses new on-demand intake; recurring commitments, returns and operations-entered orders continue. Delegations end with the absence window.</p>
+            <p className="mt-2 text-xs text-quiet">No backup operator is staffed unless one is designated here, and a designation is only proven by a drill with that real person (R10). Declaring an absence without one pauses new on-demand intake; recurring commitments, returns and operations-entered orders continue. Delegations end with the absence window.</p>
           </Card>
         )}
         <Card title="Couriers & capacity" label="recorded">
@@ -204,13 +204,13 @@ export default async function HQ({ searchParams }: { searchParams: Promise<Recor
             <Stat label="Fixed costs (month)" value={usd(mtd.fixed_costs_monthly)} />
             <Stat label="Operating profit" value={usd(opProfit)} tone={opProfit >= 0 ? "good" : "bad"} hint={`target owner income ${usd(cc.targets.monthly_income_target_cents)}/mo`} />
           </div>
-          <p className="mt-3 text-xs text-cloud/50">Courier payable outstanding: {usd(mtd.courier_payable_outstanding)} · cash reserve floor {usd(cc.targets.min_cash_reserve_cents)}.
+          <p className="mt-3 text-xs text-quiet">Courier payable outstanding: {usd(mtd.courier_payable_outstanding)} · cash reserve floor {usd(cc.targets.min_cash_reserve_cents)}.
             Founder driving earnings are part of courier compensation and are not double-counted. <Link href="/app/simulator" className="text-signal">Model scenarios →</Link></p>
         </Card>
         <Card title="Daily briefing" className="lg:col-span-2" label={label}>
           <ul className="space-y-2 text-sm">{brief.map((b) => <li key={b.source} className="flex items-start gap-2"><Badge tone={TONE[b.tone]}>{b.tone}</Badge>
             <Link href={b.href} className="hover:text-signal">{b.text}</Link></li>)}</ul>
-          <p className="mt-3 text-[11px] text-cloud/45">Rule-based from live records ({ext.source}); no AI inference is used to write this briefing.</p>
+          <p className="mt-3 text-2xs text-quiet">Rule-based from live records ({ext.source}); no AI inference is used to write this briefing.</p>
         </Card>
         <Card title="Today's money" label={label}>
           <div className="grid grid-cols-2 gap-3">
@@ -235,7 +235,7 @@ export default async function HQ({ searchParams }: { searchParams: Promise<Recor
         </Card>
         <Card title="Founder income" label={label}>
           <Stat label="Founder driving pay MTD" value={usd(ext.founder_income.founder_driving_mtd_cents)} hint={`target ${usd(cc.targets.monthly_income_target_cents)}/mo — a target, not an achievement`} />
-          <p className="mt-2 text-xs text-cloud/50">{ext.founder_income.basis}.</p>
+          <p className="mt-2 text-xs text-quiet">{ext.founder_income.basis}.</p>
           <Link href="/app/economics" className="mt-2 inline-block text-xs text-signal">Founder economics →</Link>
         </Card>
         <Card title="AI workforce" className="lg:col-span-2" label="recorded">
@@ -245,7 +245,7 @@ export default async function HQ({ searchParams }: { searchParams: Promise<Recor
         </Card>
         <Card title={`Weekly review · ${week.period}`} label={label}>
           <Table head={["Measure", "Value"]} rows={week.rows} />
-          <p className="mt-2 text-xs text-cloud/50">Success rate {week.successRate === null ? "—" : `${week.successRate}%`}; revenue − courier pay {usd(week.contributionBeforeVariableCents)} (before variable costs).</p>
+          <p className="mt-2 text-xs text-quiet">Success rate {week.successRate === null ? "—" : `${week.successRate}%`}; revenue − courier pay {usd(week.contributionBeforeVariableCents)} (before variable costs).</p>
         </Card>
         <Card title="4 · Pipeline" label="recorded">
           <Table head={["Stage", "Prospects"]} empty="No prospects yet." rows={Object.entries(cc.pipeline).map(([k, v]) => [<StatusBadge key={k} s={k} />, v])} />
@@ -255,7 +255,7 @@ export default async function HQ({ searchParams }: { searchParams: Promise<Recor
           <Link href="/app/readiness" className="mt-3 inline-block text-xs text-signal">Open register →</Link>
         </Card>
         <Card title="Methodology" className="lg:col-span-2">
-          <dl className="grid gap-2 text-xs text-cloud/60 md:grid-cols-2">{Object.entries(cc.methodology).map(([k, v]) => <div key={k}><dt className="font-semibold text-cloud/80">{k}</dt><dd>{v}</dd></div>)}</dl>
+          <dl className="grid gap-2 text-xs text-quiet md:grid-cols-2">{Object.entries(cc.methodology).map(([k, v]) => <div key={k}><dt className="font-semibold text-soft">{k}</dt><dd>{v}</dd></div>)}</dl>
         </Card>
       </div>
     </>

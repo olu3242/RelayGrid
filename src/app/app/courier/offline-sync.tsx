@@ -14,7 +14,7 @@ export interface OfflineStop { orderId: string; seq: number; kind: string; statu
 
 const DB = "relaygrid-courier", STORE = "queue", KEY = "items";
 const NEXT: Record<string, string> = { assigned: "arrived_pickup", arrived_pickup: "picked_up", picked_up: "in_transit", in_transit: "arrived_dropoff", arrived_dropoff: "delivered" };
-const TONE: Record<SyncState, string> = { ONLINE: "text-cloud/70 ring-cloud/20", OFFLINE: "text-amber-200 ring-amber-300/40", SYNC_PENDING: "text-amber-200 ring-amber-300/40",
+const TONE: Record<SyncState, string> = { ONLINE: "text-soft ring-cloud/20", OFFLINE: "text-amber-200 ring-amber-300/40", SYNC_PENDING: "text-amber-200 ring-amber-300/40",
   SYNCING: "text-sky-200 ring-sky-300/40", SYNC_FAILED: "text-rose-200 ring-rose-400/50", CONFLICT: "text-rose-200 ring-rose-400/50", SYNCED: "text-signal ring-signal/40" };
 
 function idb<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
@@ -125,21 +125,21 @@ export function OfflineSync({ stops }: { stops: OfflineStop[] }) {
         <h2 className="font-display text-lg font-semibold">Offline-ready controls</h2>
         <div className="flex items-center gap-2 text-xs">
           <span data-sync-state={state} role="status" aria-live="polite" className={`rounded-full px-2 py-0.5 font-semibold ring-1 ${TONE[state]}`}>{state.replace("_", " ")}</span>
-          <span data-pending={pending} className="text-cloud/60">{pending} queued</span>
+          <span data-pending={pending} className="text-quiet">{pending} queued</span>
           <button type="button" onClick={() => void sync(true)} disabled={!online} className="rounded-lg border border-cloud/20 px-2 py-1 font-semibold hover:bg-cloud/10 disabled:opacity-40">Sync now</button>
         </div>
       </div>
-      <p className="mt-1 text-xs text-cloud/50">Works without signal: each step is saved on this device with its capture time and sent automatically when you reconnect (accepted for 72 h).</p>
-      {stops.length === 0 ? <p className="mt-3 text-sm text-cloud/50">No active stops.</p> : (
+      <p className="mt-1 text-xs text-quiet">Works without signal: each step is saved on this device with its capture time and sent automatically when you reconnect (accepted for 72 h).</p>
+      {stops.length === 0 ? <p className="mt-3 text-sm text-quiet">No active stops.</p> : (
         <ul className="mt-3 space-y-2">
           {stops.map((s) => {
             const st = statusOf(s), nx = NEXT[st];
             const canStep = nx && ((s.kind === "pickup" && ["assigned", "arrived_pickup"].includes(st)) || (s.kind === "dropoff" && ["picked_up", "in_transit", "arrived_dropoff"].includes(st)));
             return (
               <li key={`${s.orderId}-${s.seq}`} data-offline-stop={`${s.kind}-${s.orderId}`} className="flex flex-wrap items-center gap-2 rounded-xl border border-cloud/10 p-2 text-sm">
-                <span className="w-16 text-cloud/60">#{s.seq} {s.kind}</span>
-                <span className="min-w-40 flex-1">{s.address}{s.note && <span className="block text-xs text-cloud/60">{s.note}</span>}</span>
-                <span className="text-xs text-cloud/60" data-confirmed={st === s.status}>{st.replaceAll("_", " ")}{st !== s.status && <em className="ml-1 not-italic text-amber-200">on device · not yet confirmed</em>}</span>
+                <span className="w-16 text-quiet">#{s.seq} {s.kind}</span>
+                <span className="min-w-40 flex-1">{s.address}{s.note && <span className="block text-xs text-quiet">{s.note}</span>}</span>
+                <span className="text-xs text-quiet" data-confirmed={st === s.status}>{st.replaceAll("_", " ")}{st !== s.status && <em className="ml-1 not-italic text-amber-200">on device · not yet confirmed</em>}</span>
                 {canStep && <button type="button" className="rounded-lg bg-signal px-3 py-1 text-xs font-semibold text-carbon" onClick={() => void add({ type: "transition", orderId: s.orderId, from: st, to: nx })}>{nx.replaceAll("_", " ")} (offline-safe)</button>}
                 {s.kind === "pickup" && st === "arrived_pickup" && (
                   <label className="text-xs">Queue pickup photo<input type="file" aria-label="Offline pickup photo" accept="image/*" capture="environment" onChange={(e) => void onPhoto(s.orderId, "pickup_photo", e.target.files?.[0])} /></label>)}
@@ -158,10 +158,10 @@ export function OfflineSync({ stops }: { stops: OfflineStop[] }) {
       {queue.length > 0 && (
         <ol className="mt-3 space-y-1 text-xs" aria-label="Sync queue">
           {queue.map((i) => (
-            <li key={i.clientEventId} data-queue-item={i.state} className="flex gap-2 text-cloud/70">
+            <li key={i.clientEventId} data-queue-item={i.state} className="flex gap-2 text-soft">
               <span className="font-mono">{i.state}</span>
               <span>{i.event.type === "transition" ? `${i.event.from} → ${i.event.to}` : i.event.kind}</span>
-              <span className="text-cloud/40">{new Date(i.capturedAt).toLocaleTimeString()}</span>
+              <span className="text-quiet">{new Date(i.capturedAt).toLocaleTimeString()}</span>
               {i.message && <span className="text-rose-200">{i.message}</span>}
             </li>))}
         </ol>)}

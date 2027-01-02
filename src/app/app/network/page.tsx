@@ -26,19 +26,19 @@ export default async function Network() {
       </PageHeader>
       <div className="grid gap-4 xl:grid-cols-3">
         <Card title="Service coverage" label="recorded">
-          <Table head={["Territory", "ZIPs"]} rows={d.coverage.map((c) => [c.territory_name, <span key="z" className="text-xs text-cloud/60">{c.postal_codes.join(", ")}</span>])} />
+          <Table head={["Territory", "ZIPs"]} rows={d.coverage.map((c) => [c.territory_name, <span key="z" className="text-xs text-quiet">{c.postal_codes.join(", ")}</span>])} />
         </Card>
         <Card title={`7-day demand forecast (confidence ${forecast.confidence})`} className="xl:col-span-2" label="estimate">
-          {forecast.zones.length === 0 ? <p className="text-sm text-cloud/50">No order history yet — forecasting needs recorded orders.</p> :
+          {forecast.zones.length === 0 ? <p className="text-sm text-quiet">No order history yet — forecasting needs recorded orders.</p> :
             <Table head={["Zone", "Obs.", ...forecast.zones[0]!.forecast.map((f) => f.date.slice(5))]} rows={forecast.zones.map((z) => [z.zone, z.observations, ...z.forecast.map((f) => f.orders)])} />}
         </Card>
         <Card title="Capacity balance (last 7 days)" className="xl:col-span-2" label="estimate">
           <Table head={["Zone", "Merchants", "Delivered", "Capacity ratio", "Status"]} empty="No recent orders." rows={d.zones.map((z, i) => [z.zone, z.merchants, z.deliveries, gaps[i]!.capacityRatio ?? "—", <Badge key="s" tone={gaps[i]!.status === "shortage" ? "bad" : gaps[i]!.status === "balanced" ? "good" : "info"}>{gaps[i]!.status}</Badge>])} />
-          <p className="mt-2 text-xs text-cloud/45">Assumption: 35 courier-minutes per order; available courier minutes are allocated to zones in proportion to demand.</p>
+          <p className="mt-2 text-xs text-quiet">Assumption: 35 courier-minutes per order; available courier minutes are allocated to zones in proportion to demand.</p>
         </Card>
         <Card title="Expansion gates" label="recorded">
-          <ul className="space-y-1 text-sm">{exp.gates.map((g) => <li key={g.gate} className="flex justify-between gap-2"><span className="text-cloud/70">{g.gate}</span><Badge tone={g.pass ? "good" : "muted"}>{g.pass ? "pass" : "not met"}</Badge></li>)}</ul>
-          <p className="mt-3 text-xs text-cloud/50">Recommendation: <b>{exp.recommend ? "expand" : "do not expand"}</b>. Inputs without recorded evidence (committed volume, density, on-time, working capital) are treated as not met. Territory commercialization: {exp.territoryCommercialization}.</p>
+          <ul className="space-y-1 text-sm">{exp.gates.map((g) => <li key={g.gate} className="flex justify-between gap-2"><span className="text-soft">{g.gate}</span><Badge tone={g.pass ? "good" : "muted"}>{g.pass ? "pass" : "not met"}</Badge></li>)}</ul>
+          <p className="mt-3 text-xs text-quiet">Recommendation: <b>{exp.recommend ? "expand" : "do not expand"}</b>. Inputs without recorded evidence (committed volume, density, on-time, working capital) are treated as not met. Territory commercialization: {exp.territoryCommercialization}.</p>
         </Card>
       </div>
     </>

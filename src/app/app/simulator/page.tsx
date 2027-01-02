@@ -78,7 +78,7 @@ export default async function Simulator({ searchParams }: { searchParams: Promis
         </Card>
         <Card title="KPI targets" label="simulated">
           <Table head={["KPI", "Value", "Target", ""]} rows={kpi.rows.map((k) => [k.label, k.value, `${"min" in k ? k.min : ""}${"min" in k && "max" in k ? "–" : ""}${"max" in k ? k.max : ""}`, <Badge key="m" tone={k.met ? "good" : "bad"}>{k.met ? "met" : "unmet"}</Badge>])} />
-          <p className="mt-2 text-xs text-cloud/45">On-time is an assumption-driven estimate until real delivery data exists.</p>
+          <p className="mt-2 text-xs text-quiet">On-time is an assumption-driven estimate until real delivery data exists.</p>
         </Card>
         <Card title="Sensitivity: merchants × daily deliveries → monthly operating profit" className="xl:col-span-2" label="simulated">
           <Table head={["Merchants", "Deliveries/day", "Operating profit", "Founder income", "Courier net/h", "Unfulfilled"]} rows={grid.map((g) => [g.merchants, g.dailyDeliveries,

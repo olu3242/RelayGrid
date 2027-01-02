@@ -35,7 +35,7 @@ export default async function Orders({ searchParams }: { searchParams: Promise<R
         </form>
         <div className="mt-5"><Table label="Orders" head={["Order", "Status", "Business", "Price", "Recipient", "Drop-off", "Created"]} empty={filtered || f.before ? "No orders match." : "No orders yet."} rows={page.map((o) => [
           <a key="o" className={`${link} font-mono text-xs`} href={`/app/orders/${o.id}`}>{o.ref ?? short(o.id)}</a>, <StatusBadge key="s" s={o.status} />, o.org ?? "—", usd(o.price), o.recipient_name ?? "—",
-          <span key="d" className="text-cloud/70">{o.dropoff_address}</span>, when(o.created_at)])} /></div>
+          <span key="d" className="text-soft">{o.dropoff_address}</span>, when(o.created_at)])} /></div>
         {(more || f.before) && <nav aria-label="Pages" className="mt-4 flex gap-4 text-sm">
           {f.before && <a className={link} href={`/app/orders?${orderQuery(f)}`}>Newest</a>}
           {more && <a className={link} href={`/app/orders?${orderQuery(f, page.at(-1)!.id)}`}>Older orders</a>}

@@ -12,7 +12,7 @@ export function ShowOnce({ action, children, button, label, note }: { action: (p
       <div aria-live="polite">
         {r.error && <p role="alert" className="text-sm text-rose-300">{r.error}</p>}
         {r.secret && <div className="rounded-xl border border-signal/30 bg-signal/5 p-3"><p className="text-sm font-semibold">{label}</p><code className="mt-2 block text-xs break-all" data-testid="secret">{r.secret}</code>
-          <div className="mt-2"><CopyButton text={r.secret} /></div><p className="mt-2 text-xs text-cloud/60">{note}</p></div>}
+          <div className="mt-2"><CopyButton text={r.secret} /></div><p className="mt-2 text-xs text-quiet">{note}</p></div>}
       </div>
     </form>
   );

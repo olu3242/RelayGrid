@@ -54,10 +54,10 @@ select t.as_user('00000000-0000-0000-0000-0000000000f2');
 select t.ok((select contribution_cents = 210 and reasons = '{thin}' from public.route_margins() where route_id = :'r_id'), 'B106: staff read the margin through one function');
 
 -- ---------------------------------------------------------------- switches
-select t.ok((select bool_and(v::text = 'false') from jsonb_each(public.control_status()->'on') x(k, v)) and (select count(*) = 20 from jsonb_object_keys(public.control_status()->'on')), 'switches: all twenty are off after the migration');
+select t.ok((select bool_and(v::text = 'false') from jsonb_each(public.control_status()->'on') x(k, v)) and (select count(*) = 21 from jsonb_object_keys(public.control_status()->'on')), 'switches: all twenty-one are off after the migration');
 select t.as_user('00000000-0000-0000-0000-0000000000a1');
 select t.throws('select public.control_status()', 'operations only', 'switches: a merchant cannot read them');
-select t.ok(public.features_on() = '{"customer_updates": false, "card_payments_test": false, "screening_test": false, "payouts_test": false, "delivery_promise": false, "merchant_api": false, "merchant_webhooks": false, "time_pricing": false, "live_progress": false, "pickup_readiness": false, "pickup_photo": false}', 'switches: screens learn only on or off');
+select t.ok(public.features_on() = '{"customer_updates": false, "card_payments_test": false, "screening_test": false, "payouts_test": false, "delivery_promise": false, "merchant_api": false, "merchant_webhooks": false, "time_pricing": false, "live_progress": false, "pickup_readiness": false, "pickup_photo": false, "report_feed": false}', 'switches: screens learn only on or off');
 select t.throws($$select public.set_switch('customer_updates', false, 'merchant tries')$$, 'owner/admin only', 'switches: nor change them');
 select t.as_claims('00000000-0000-0000-0000-0000000000f2', '{"aal":"aal2"}');
 select t.throws($$select public.set_switch('automatic_dispatch', true, 'dispatcher tries')$$, 'owner/admin only', 'switches: a dispatcher cannot start anything');

@@ -32,7 +32,7 @@ export default async function Customer({ searchParams }: { searchParams: Promise
               : ["delivered", "settlement_pending", "settled"].includes(o.status)
                 ? <form key="c" action={customerTransition} className="flex gap-1"><input type="hidden" name="order" value={o.id} /><input type="hidden" name="to" value="disputed" /><input name="reason" placeholder="what went wrong" minLength={10} required aria-label="Issue description" /><Button variant="ghost">Report issue</Button></form>
                 : null])} />
-          <p className="mt-2 text-xs text-cloud/45">Cancellation is free before pickup. After delivery, report an issue: a person reviews it and decides any refund.</p>
+          <p className="mt-2 text-xs text-quiet">Cancellation is free before pickup. After delivery, report an issue: a person reviews it and decides any refund.</p>
         </Card>
         <Card title="Updates (in-app)" label="recorded">
           <Table head={["Update", "When"]} empty="No updates." rows={d.notes.map((n, i) => [<span key={i} className="text-xs">{n.subject ?? n.body}</span>, when(n.created_at)])} />
@@ -60,7 +60,7 @@ export default async function Customer({ searchParams }: { searchParams: Promise
             <div className="grid grid-cols-2 gap-2"><label>Quiet from<input name="quiet_from" type="time" defaultValue={d.prefs?.quiet?.start ?? ""} /></label><label>Quiet until<input name="quiet_until" type="time" defaultValue={d.prefs?.quiet?.end ?? ""} /></label></div>
             <Button>Save preferences</Button>
           </form>
-          <p className="mt-2 text-xs text-cloud/45">In-app updates always show here. External email and SMS are not connected in the pilot (no provider), so nothing is sent outside the app yet.</p>
+          <p className="mt-2 text-xs text-quiet">In-app updates always show here. External email and SMS are not connected in the pilot (no provider), so nothing is sent outside the app yet.</p>
         </Card>
         <Card title="Help with a delivery" className="xl:col-span-2" label="recorded">
           <form action={openSupport} className="grid gap-2 md:grid-cols-4">
@@ -71,7 +71,7 @@ export default async function Customer({ searchParams }: { searchParams: Promise
           </form>
           <Table label="My support requests" head={["Asked", "Topic", "Status", "Reply", ""]} empty="No support requests." rows={d.support.map((r) => [when(r.created_at), r.category.replaceAll("_", " "), <StatusBadge key="s" s={r.status} />,
             r.response ?? "—", r.status === "closed" ? "—" : <form key="c" action={closeSupport}><input type="hidden" name="id" value={r.id} /><Button variant="ghost">Close</Button></form>])} />
-          <p className="mt-2 text-xs text-cloud/45">A person answers within a day (damaged or missing items within 2 hours). Replies appear here and in Updates; nothing is sent by email or text in the pilot.</p>
+          <p className="mt-2 text-xs text-quiet">A person answers within a day (damaged or missing items within 2 hours). Replies appear here and in Updates; nothing is sent by email or text in the pilot.</p>
         </Card>
         <Card title="Saved addresses">
           <Table head={["Label", "Address", ""]} empty="No saved addresses." rows={d.addresses.map((a) => [a.label, `${a.address} ${a.postal_code}`, <form key="d" action={deleteAddress}><input type="hidden" name="id" value={a.id} /><Button variant="ghost">Remove</Button></form>])} />

@@ -59,7 +59,7 @@ export default async function Economics({ searchParams }: { searchParams: Promis
             <label>Starting cash (¢)<input name="startingCashCents" type="number" step="10000" defaultValue={base.startingCashCents} /></label>
             <Button className="col-span-2">Recalculate</Button>
           </form>
-          <p className="mt-3 text-xs text-cloud/50">Seed {base.seed} · {base.pricing?.version} · {base.compensation?.version} · fixed overhead {usd(fixedOverheadCents(assumptions))}/mo</p>
+          <p className="mt-3 text-xs text-quiet">Seed {base.seed} · {base.pricing?.version} · {base.compensation?.version} · fixed overhead {usd(fixedOverheadCents(assumptions))}/mo</p>
           <div className="mt-2 flex flex-wrap gap-2 text-xs">
             {["models", "sensitivity", "stress", "reconciliation", "routes"].map((k) => <a key={k} className="text-signal" href={exp(k)} download>CSV · {k}</a>)}
           </div>
@@ -67,7 +67,7 @@ export default async function Economics({ searchParams }: { searchParams: Promis
         <Card title="Operating models · 18 metrics (monthly)" className="xl:col-span-2" label="simulated">
           <Table head={["Metric", ...models.map((m) => m.label.split(" (")[0])]} rows={(Object.keys(METRIC_LABELS) as (keyof FounderMetrics)[]).map((k) => [
             METRIC_LABELS[k], ...models.map((m) => <span key={m.model} className={`tabular-nums ${m.model === model ? "text-signal" : ""}`}>{fmt(k, m.metrics[k] as number | null)}</span>)])} />
-          <div className="mt-3 grid grid-cols-3 gap-2 text-xs text-cloud/60">
+          <div className="mt-3 grid grid-cols-3 gap-2 text-xs text-quiet">
             {models.map((m) => <div key={m.model}>{m.model}: break-even {m.breakEvenDaily ?? "—"}/day · unfulfilled {pct(m.unfulfilledShare)} · {m.deliveriesPerHour} deliv/h · courier net {usd(m.courierNetHourlyCents)}/h</div>)}
           </div>
         </Card>
@@ -82,12 +82,12 @@ export default async function Economics({ searchParams }: { searchParams: Promis
             <Table head={["Founder income target", "Deliveries/day", "Per merchant/day"]} rows={calc.minimumMerchantCommitment.map((t) => [usd(t.targetCents), t.dailyDeliveries ?? "not reached ≤400", t.perMerchantDaily ?? "—"])} />
             <Table head={["Month", "Deliveries/day", "Contribution", "Op. profit", "Cash"]} rows={calc.contributionForecast.map((r) => [r.month, r.dailyDeliveries, usd(r.routeContributionCents), usd(r.operatingProfitCents), usd(r.cumulativeCashCents)])} />
           </div>
-          <p className="mt-2 text-xs text-cloud/50">Capacity: {calc.requiredCapacity.courierHoursPerDay} courier-hours/day, founder {calc.requiredCapacity.founderHoursPerDay} h/day, ≈{calc.requiredCapacity.couriersAt6hShifts} courier(s) on 6 h shifts; unfulfilled {pct(calc.requiredCapacity.unfulfilledShare)}.</p>
+          <p className="mt-2 text-xs text-quiet">Capacity: {calc.requiredCapacity.courierHoursPerDay} courier-hours/day, founder {calc.requiredCapacity.founderHoursPerDay} h/day, ≈{calc.requiredCapacity.couriersAt6hShifts} courier(s) on 6 h shifts; unfulfilled {pct(calc.requiredCapacity.unfulfilledShare)}.</p>
         </Card>
         <Card title="Reconciliation of reported results (L11)" label="simulated">
           <Table head={["Per day", "Reported", "Reproduced", "Founder econ. income"]} rows={recon.rows.map((r) => [r.daily, usd(r.reportedCents), <span key="r" className={r.withinOneDollar ? "text-signal" : "text-red-300"}>{usd(r.reproducedCents)}</span>, usd(r.founderEconomicIncomeCents)])} />
-          <p className="mt-3 text-xs text-cloud/70"><Badge tone={recon.claim50.holds ? "good" : "bad"}>{recon.claim50.holds ? "claim holds" : "claim does not hold"}</Badge> {recon.claim50.explanation}</p>
-          <p className="mt-2 text-[11px] text-cloud/45">{recon.basis}</p>
+          <p className="mt-3 text-xs text-soft"><Badge tone={recon.claim50.holds ? "good" : "bad"}>{recon.claim50.holds ? "claim holds" : "claim does not hold"}</Badge> {recon.claim50.explanation}</p>
+          <p className="mt-2 text-2xs text-quiet">{recon.basis}</p>
         </Card>
         <Card title={`Sensitivity · ${days} days · density ${density}`} className="xl:col-span-2" label="simulated">
           <form method="get" className="mb-3 flex flex-wrap items-end gap-2">
@@ -103,11 +103,11 @@ export default async function Economics({ searchParams }: { searchParams: Promis
               return [dd, <span key="p" className={c0.operatingProfitCents >= 0 ? "text-signal" : "text-red-300"}>{usd(c0.operatingProfitCents)}</span>, usd(c0.founderEconomicIncomeCents), c0.deliveriesPerHour,
                 ...row.map((c) => `${pct(c.topMerchantShare)} · ${Math.round((dd / c.merchants) * 10) / 10}/m`)];
             })} />
-          <p className="mt-2 text-xs text-cloud/50">Merchant columns show concentration (Zipf volume shares) and required orders per merchant per day. The full 12×8×4×5 matrix is in the sensitivity CSV.</p>
+          <p className="mt-2 text-xs text-quiet">Merchant columns show concentration (Zipf volume shares) and required orders per merchant per day. The full 12×8×4×5 matrix is in the sensitivity CSV.</p>
         </Card>
         <Card title="Stress scenarios" label="simulated">
           <Table head={["Scenario", "Op. profit", "Δ", "Founder income"]} rows={stress.map((s) => [s.label, usd(s.operatingProfitCents),
-            <span key="d" className={s.deltaOperatingProfitCents < 0 ? "text-red-300" : "text-cloud/70"}>{usd(s.deltaOperatingProfitCents)}</span>, usd(s.founderEconomicIncomeCents)])} />
+            <span key="d" className={s.deltaOperatingProfitCents < 0 ? "text-red-300" : "text-soft"}>{usd(s.deltaOperatingProfitCents)}</span>, usd(s.founderEconomicIncomeCents)])} />
         </Card>
         <Card title="Route density benchmark (B24, identical seed)" className="xl:col-span-2" label="simulated">
           <Table head={["Scenario", "Policy", "Op. profit", "Deliv/h", "Deadhead", "Courier net/h", "Approved", "Repriced", "Deferred", "Rejected", "Neg. routes (after failures)"]}
@@ -116,7 +116,7 @@ export default async function Economics({ searchParams }: { searchParams: Promis
               return [i === 0 ? "Base inputs" : "Under-priced on-demand ($11.99, 30% scheduled)", w === "before" ? "baseline" : "density v1", usd(x.operatingProfitCents), x.deliveriesPerHour, pct(x.deadheadRatio),
                 usd(x.courierNetHourlyCents), x.decisions.approvedRoutes, x.decisions.repricedRoutes, x.decisions.deferredOrders, x.decisions.rejectedOrders, x.negativeRoutesAfterFailures];
             }))} />
-          <p className="mt-2 text-xs text-cloud/50">Density v1 clusters by zone and hour slot, chains same-zone routes (backhaul), bills waiting beyond the included minutes and revalidates economics before dispatch. Repricing assumes the merchant accepts a quote up to 1.5× — unvalidated (BLK-006). Courier pay never falls below floors (min margin over floor: {usd(Math.min(bench[0]!.after.minPayOverFloorCents, bench[1]!.after.minPayOverFloorCents))}).</p>
+          <p className="mt-2 text-xs text-quiet">Density v1 clusters by zone and hour slot, chains same-zone routes (backhaul), bills waiting beyond the included minutes and revalidates economics before dispatch. Repricing assumes the merchant accepts a quote up to 1.5× — unvalidated (BLK-006). Courier pay never falls below floors (min margin over floor: {usd(Math.min(bench[0]!.after.minPayOverFloorCents, bench[1]!.after.minPayOverFloorCents))}).</p>
         </Card>
         <Card title={`Route drill-down · day ${drillDay} · model ${model}`} label="simulated">
           <form method="get" className="mb-2 flex items-end gap-2">
@@ -131,7 +131,7 @@ export default async function Economics({ searchParams }: { searchParams: Promis
             rows={targets.map((m) => [m.model, m.breakEvenDaily === null ? "not reached" : `${m.breakEvenDaily}/day`,
               ...m.targets.map((t) => t.reachable ? <span key={t.targetCents} className="text-xs">{t.daily}/day · {t.merchantsNeeded} merchants · {t.founderHoursPerMonth} h/mo · WC {usd(t.workingCapitalCents)}</span>
                 : <Badge key={t.targetCents} tone="bad">not reachable</Badge>)])} />
-          <p className="mt-2 text-xs text-cloud/50">Merchants assume {Math.round((base.dailyDeliveries / Math.max(base.merchants, 1)) * 10) / 10} orders per merchant per day (current inputs). No volume guarantees personal income: these are simulated thresholds under the assumptions below.</p>
+          <p className="mt-2 text-xs text-quiet">Merchants assume {Math.round((base.dailyDeliveries / Math.max(base.merchants, 1)) * 10) / 10} orders per merchant per day (current inputs). No volume guarantees personal income: these are simulated thresholds under the assumptions below.</p>
           <div className="mt-4"><Table label="Scenario comparison" head={["Daily", "Model", "Revenue", "Contribution / delivery", "Fixed cost / delivery", "Break-even price", "Operating profit", "Founder income", "Founder h/mo", "Unserved"]}
             rows={scen.filter((r) => r.model === model).map((r) => [r.daily, r.model, usd(r.revenueCents), usd(r.contributionPerDeliveryCents), usd(r.fixedCostPerDeliveryCents),
               r.breakEvenPriceCents === null ? "—" : usd(r.breakEvenPriceCents), usd(r.operatingProfitCents), usd(r.founderEconomicIncomeCents), r.founderWorkingHours,
@@ -140,7 +140,7 @@ export default async function Economics({ searchParams }: { searchParams: Promis
             rows={[...bridge.steps.map((b) => [b.step, usd(b.cents)]), [<strong key="t">Founder economic income</strong>, <strong key="v">{usd(bridge.founderEconomicIncomeCents)}</strong>]]} /></div>
         </Card>
         <Card title="Founder sustainability (B76)" className="xl:col-span-3" label="simulated">
-          <p className="mb-2 text-xs text-cloud/60">Sustainable = founder driving ≤ {SUSTAINABILITY_LIMITS.maxFounderDrivingHoursPerWeek} h/week, total ≤ {SUSTAINABILITY_LIMITS.maxFounderTotalHoursPerWeek} h/week (driving + administration, acquisition, support, reconciliation, intervention), unserved ≤ 2%, courier net ≥ $20/h, ≤ {SUSTAINABILITY_LIMITS.maxDeliveriesPerMerchantDay} deliveries/merchant/day, no operating loss. Founder drives first within the weekly budget.</p>
+          <p className="mb-2 text-xs text-quiet">Sustainable = founder driving ≤ {SUSTAINABILITY_LIMITS.maxFounderDrivingHoursPerWeek} h/week, total ≤ {SUSTAINABILITY_LIMITS.maxFounderTotalHoursPerWeek} h/week (driving + administration, acquisition, support, reconciliation, intervention), unserved ≤ 2%, courier net ≥ $20/h, ≤ {SUSTAINABILITY_LIMITS.maxDeliveriesPerMerchantDay} deliveries/merchant/day, no operating loss. Founder drives first within the weekly budget.</p>
           <Table label="Minimum sustainable configuration" head={["Income objective", ...DRIVING_HOURS_PER_WEEK.map((h) => `${h} h/wk driving`)]}
             rows={[300000, 500000, 650000, 800000, 1000000].map((t) => [`${usd(t)}/mo`, ...DRIVING_HOURS_PER_WEEK.map((h) => {
               const m = sustain.find((x) => x.targetCents === t && x.drivingHoursPerWeek === h)!;
@@ -154,13 +154,13 @@ export default async function Economics({ searchParams }: { searchParams: Promis
               x.sustainable ? <Badge key="s" tone="good">sustainable</Badge> : <span key="s" title={x.violations.join("; ")}><Badge tone="warn">over limits</Badge></span>])} /></div>
           <div className="mt-4"><Table label="What closes the $6,500 gap" head={[`Lever (from 45/day · 8 merchants · 22 days · ${SUSTAINABILITY_LIMITS.maxFounderDrivingHoursPerWeek} h/wk driving: ${usd(lever.reference.founderEconomicIncomeCents)}/mo)`, "Required change", "Blocked by"]}
             rows={lever.levers.map((l) => [l.lever.replace("_", " "), l.required, (l.blockedBy ?? []).join("; ") || "—"])} /></div>
-          <p className="mt-2 text-xs text-cloud/50">Founder driving pay is a business expense inside courier pay and is added back once in founder income; founder vehicle costs are founder-borne. Expense evidence: {EVIDENCE_CLASSES.map((c) => `${c} ${byEvidence[c].lines} line(s), ${usd(byEvidence[c].fixedMonthlyCents)}/mo fixed`).join(" · ")}. Courier pay is never a lever.</p>
+          <p className="mt-2 text-xs text-quiet">Founder driving pay is a business expense inside courier pay and is added back once in founder income; founder vehicle costs are founder-borne. Expense evidence: {EVIDENCE_CLASSES.map((c) => `${c} ${byEvidence[c].lines} line(s), ${usd(byEvidence[c].fixedMonthlyCents)}/mo fixed`).join(" · ")}. Courier pay is never a lever.</p>
         </Card>
         <Card title="Assumptions registry" className="xl:col-span-3" label="assumption">
-          <p className="mb-2 text-xs text-cloud/60">{assumptions.label} · <code>{assumptions.version}</code> · {issues.length === 0 ? <Badge tone="good">no double counting</Badge> : issues.map((i) => <Badge key={i.message} tone={i.severity === "error" ? "bad" : "warn"}>{i.message}</Badge>)}</p>
+          <p className="mb-2 text-xs text-quiet">{assumptions.label} · <code>{assumptions.version}</code> · {issues.length === 0 ? <Badge tone="good">no double counting</Badge> : issues.map((i) => <Badge key={i.message} tone={i.severity === "error" ? "bad" : "warn"}>{i.message}</Badge>)}</p>
           <Table head={["Category", "Scope", "Basis", "Evidence", "Amount", "Note"]} rows={assumptions.lines.map((l) => [l.category.replaceAll("_", " "), l.scope, l.basis.replaceAll("_", " "), evidenceOf(l, assumptions),
-            l.basis === "founder_per_mile" ? `${l.amountCents}¢/mi` : l.basis === "pricing_policy" ? "per pricing policy" : l.basis === "working_capital_rate" ? `${l.amountCents} bps/yr` : usd(l.amountCents), <span key="n" className="text-cloud/60">{l.note}</span>])} />
-          <p className="mt-2 text-xs text-cloud/50">Reserve target {assumptions.reserveMonthsOfFixedOverhead} months of overhead (built over {assumptions.reserveBuildMonths} months) · tax set-aside {assumptions.taxSetAsideBps / 100}% · tips {usd(assumptions.tipCentsPerDelivery)}/delivery (no data).
+            l.basis === "founder_per_mile" ? `${l.amountCents}¢/mi` : l.basis === "pricing_policy" ? "per pricing policy" : l.basis === "working_capital_rate" ? `${l.amountCents} bps/yr` : usd(l.amountCents), <span key="n" className="text-quiet">{l.note}</span>])} />
+          <p className="mt-2 text-xs text-quiet">Reserve target {assumptions.reserveMonthsOfFixedOverhead} months of overhead (built over {assumptions.reserveBuildMonths} months) · tax set-aside {assumptions.taxSetAsideBps / 100}% · tips {usd(assumptions.tipCentsPerDelivery)}/delivery (no data).
             Targets ($6,500/mo founder income, ≥$20/h courier net, ≥3 deliveries/h, ≤20% empty miles) are targets, not achievements. <Link className="text-signal" href="/app/hq">Command center →</Link></p>
         </Card>
       </div>

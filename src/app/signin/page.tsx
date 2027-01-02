@@ -21,7 +21,7 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<R
               <label>Email<input name="email" type="email" required placeholder="ops@relaygrid.test" /></label>
               <Button type="submit">Continue</Button>
             </form>
-            <details className="mt-6 text-xs text-cloud/50"><summary className="cursor-pointer">Synthetic demo accounts</summary>
+            <details className="mt-6 text-xs text-quiet"><summary className="cursor-pointer">Synthetic demo accounts</summary>
               <ul className="mt-2 space-y-1">{["hq@relaygrid.test (founder / HQ)","ops@relaygrid.test (operations)","finance@relaygrid.test","dispatch@alamo-florist.test (merchant)","customer@example.test","eve@couriers.test (courier)","owner@mission-fleet.test (fleet)"].map((e) => <li key={e}>{e}</li>)}</ul>
             </details>
           </>
@@ -33,7 +33,7 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<R
               <Button type="submit">Sign in</Button>
             </form>
             <p className="mt-4 text-sm"><a className="text-signal underline-offset-4 hover:underline" href="/auth/recover">Forgot your password?</a></p>
-            <p className="mt-2 text-sm text-cloud/60">New here? <a className="text-signal underline-offset-4 hover:underline" href="/auth/signup">Create an account</a></p>
+            <p className="mt-2 text-sm text-quiet">New here? <a className="text-signal underline-offset-4 hover:underline" href="/auth/signup">Create an account</a></p>
           </>
         )}
       </div>

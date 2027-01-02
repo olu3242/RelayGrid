@@ -7,12 +7,25 @@
   --color-cloud: #F5F5F0;
   --color-graphite: #737373;
   --color-steel: #D4D4D4;
-  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: Inter, ui-sans-serif, system-ui, sans-serif;
+  /* Text: three tones and one scale. Body is cloud, explanations are soft, labels and hints are quiet. Quiet is the faintest that is allowed:
+     about 6:1 or better on the surfaces here (AA asks 4.5). Nothing is smaller than 12px (2xs, badges only). */
+  --color-soft: #CFCFCA;
+  --color-quiet: #A9A9A4;
+  --text-2xs: 0.75rem; --text-2xs--line-height: 1.35;
+  --text-xs: 0.8125rem; --text-xs--line-height: 1.5;
+  --text-sm: 0.9375rem; --text-sm--line-height: 1.55;
+}
+/* inline: the font variables are set on <html> by layout.tsx */
+@theme inline {
+  --font-display: var(--font-grotesk), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 
 html { background: var(--rg-carbon); color: var(--rg-cloud); }
 body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; overflow-wrap: break-word; }
+h1, h2, h3 { text-wrap: balance; }
+p { text-wrap: pretty; }
+table { font-variant-numeric: tabular-nums; }
 .glass { background: rgb(245 245 240 / 0.04); border: 1px solid rgb(245 245 240 / 0.09); backdrop-filter: blur(14px); }
 .glow { box-shadow: 0 0 0 1px rgb(184 245 60 / 0.25), 0 10px 40px -12px rgb(184 245 60 / 0.25); }
 .grid-bg {
@@ -31,7 +44,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--rg-signal);
    narrow pages: clip horizontally at the label, with the select's focus ring drawn inset so it is never clipped */
 label:has(> select) { overflow-x: clip; }
 select:focus { outline-offset: -2px; }
-label { font-size: 0.8rem; color: rgb(245 245 240 / 0.7); display: flex; flex-direction: column; min-width: 0; gap: 0.25rem; }
+label { font-size: 0.875rem; color: var(--color-soft); display: flex; flex-direction: column; min-width: 0; gap: 0.25rem; }
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .rise { animation: rise .35s ease-out both; }
 @media (prefers-reduced-motion: reduce) {

@@ -54,35 +54,35 @@ export async function OrderDetail({ id, sp, back }: { id: string; sp: Record<str
       <p className="mb-4"><a className={a} href={back.href}>{back.label}</a></p>
       <div className="grid gap-4 xl:grid-cols-3">
         <Card title="Proof" className="xl:col-span-2" label="recorded">
-          {!d.photos.length && !missing.length && <p className="text-sm text-cloud/60">No photos yet. They appear here as soon as the courier takes them.</p>}
+          {!d.photos.length && !missing.length && <p className="text-sm text-quiet">No photos yet. They appear here as soon as the courier takes them.</p>}
           <ul className="grid gap-4 sm:grid-cols-2">{d.photos.map((p) => {
             const name = PROOF[p.kind ?? ""] ?? "Photo", src = `/app/orders/photo/${p.id}`;
             return <li key={p.id} className="min-w-0 space-y-2">
-              {p.status !== "active" ? <p className="text-sm text-cloud/60">Deleted at the end of its retention period.</p> : !seesPhotos ? <p className="text-sm text-cloud/60">On file. Your role cannot open photos.</p>
+              {p.status !== "active" ? <p className="text-sm text-quiet">Deleted at the end of its retention period.</p> : !seesPhotos ? <p className="text-sm text-quiet">On file. Your role cannot open photos.</p>
                 : p.content_type === "image/heic" ? <a className={a} href={src}>Open {name.toLowerCase()} (HEIC)</a>
                 // eslint-disable-next-line @next/next/no-img-element -- private, per-viewer bytes: the image optimizer must never cache them
                 : <a href={src}><img src={src} alt={`${name} for order ${o.ref ?? short(o.id)}`} loading="lazy" className="max-h-80 w-full rounded-xl border border-cloud/10 bg-cloud/5 object-contain" /></a>}
-              <div className="text-sm">{name}<div className="text-xs text-cloud/60">{when(p.captured_at ?? p.created_at)}</div></div>
+              <div className="text-sm">{name}<div className="text-xs text-quiet">{when(p.captured_at ?? p.created_at)}</div></div>
               {scope.governs && p.status === "active" && <form action={legalHold} className="grid gap-2">
                 <input type="hidden" name="order" value={o.id} /><input type="hidden" name="object" value={p.id} /><input type="hidden" name="hold" value={p.legal_hold ? "0" : "1"} />
-                <p className="text-xs text-cloud/60">{p.legal_hold ? `On hold: ${p.legal_hold_reason}` : p.retention_until ? `Kept until ${p.retention_until}.` : "No retention date."}</p>
+                <p className="text-xs text-quiet">{p.legal_hold ? `On hold: ${p.legal_hold_reason}` : p.retention_until ? `Kept until ${p.retention_until}.` : "No retention date."}</p>
                 <label>{p.legal_hold ? "Why release it" : "Why keep it longer"}<input name="reason" required minLength={10} /></label>
                 <div><Button variant="ghost">{p.legal_hold ? "Release hold" : "Place on hold"}</Button></div></form>}
-            </li>; })}{missing.map(([name, why]) => <li key={name} className="min-w-0 rounded-xl border border-dashed border-cloud/20 p-4 text-sm">{name}<p className="mt-1 text-xs text-cloud/60">{why}</p></li>)}</ul>
+            </li>; })}{missing.map(([name, why]) => <li key={name} className="min-w-0 rounded-xl border border-dashed border-cloud/20 p-4 text-sm">{name}<p className="mt-1 text-xs text-quiet">{why}</p></li>)}</ul>
         </Card>
         <Card title="Details" label="recorded">
-          <dl className="space-y-3 text-sm">{facts.filter(([, v]) => v).map(([k, v]) => <div key={k}><dt className="text-xs text-cloud/60">{k}</dt><dd className="break-words">{v}</dd></div>)}</dl>
+          <dl className="space-y-3 text-sm">{facts.filter(([, v]) => v).map(([k, v]) => <div key={k}><dt className="text-xs text-quiet">{k}</dt><dd className="break-words">{v}</dd></div>)}</dl>
         </Card>
         <Card title="History" className="xl:col-span-2" label="recorded">
-          <ol className="space-y-3 text-sm">{history.map((h) => <li key={h.k} className="grid gap-x-4 sm:grid-cols-[10rem_1fr]"><span className="text-xs text-cloud/60 sm:pt-0.5">{when(h.at)}</span><span><span className="first-letter:uppercase inline-block">{h.what}</span>{h.why && <span className="text-cloud/60">: {h.why}</span>}</span></li>)}</ol>
-          {!history.length && <p className="text-sm text-cloud/60">Nothing recorded yet.</p>}
+          <ol className="space-y-3 text-sm">{history.map((h) => <li key={h.k} className="grid gap-x-4 sm:grid-cols-[10rem_1fr]"><span className="text-xs text-quiet sm:pt-0.5">{when(h.at)}</span><span><span className="first-letter:uppercase inline-block">{h.what}</span>{h.why && <span className="text-quiet">: {h.why}</span>}</span></li>)}</ol>
+          {!history.length && <p className="text-sm text-quiet">Nothing recorded yet.</p>}
         </Card>
         <div className="min-w-0 space-y-4">
-          {d.problems.length > 0 && <Card title="Problems" label="recorded"><ul className="space-y-3 text-sm">{d.problems.map((x) => <li key={x.id}><span className="mr-2">{words(x.kind)}</span><StatusBadge s={x.status} /><div className="text-xs text-cloud/60">{when(x.created_at)}{x.resolution ? `: ${x.resolution}` : ""}</div></li>)}</ul></Card>}
+          {d.problems.length > 0 && <Card title="Problems" label="recorded"><ul className="space-y-3 text-sm">{d.problems.map((x) => <li key={x.id}><span className="mr-2">{words(x.kind)}</span><StatusBadge s={x.status} /><div className="text-xs text-quiet">{when(x.created_at)}{x.resolution ? `: ${x.resolution}` : ""}</div></li>)}</ul></Card>}
           {d.feedback.length > 0 && <Card title="Recipient feedback" label="recorded"><ul className="space-y-3 text-sm">{d.feedback.map((x, i) => <li key={i}><Badge tone={x.rating >= 4 ? "good" : "warn"}>{x.rating} of 5</Badge> {x.comment}</li>)}</ul></Card>}
         </div>
         {d.conflicts.length > 0 && <Card title="Late offline updates" className="xl:col-span-3" label="recorded">
-          <p className="mb-3 text-sm text-cloud/70">The courier&apos;s phone was offline and sent these after the order had already moved on.</p>
+          <p className="mb-3 text-sm text-soft">The courier&apos;s phone was offline and sent these after the order had already moved on.</p>
           <Table label="Late offline updates" head={["Recorded on phone", "Courier marked", "Order was", "Result", "Reviewed"]} rows={d.conflicts.map((c) => [when(c.captured_at), words(c.to_status), words(c.from_status), words(c.outcome), c.reviewed_at ? when(c.reviewed_at) : "no"])} />
           {open > 0 && <form action={reviewConflicts} className="mt-3 flex flex-wrap items-end gap-2"><input type="hidden" name="order" value={o.id} /><label className="min-w-60! flex-1">What you checked<input name="note" required minLength={5} /></label><Button variant="ghost">Mark {open} as reviewed</Button></form>}
         </Card>}

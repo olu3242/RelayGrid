@@ -75,7 +75,7 @@ export default async function Workflows({ searchParams }: { searchParams: Promis
           actions={code ? <a className="text-sm text-signal underline" href="/app/workflows">All workflows</a> : undefined}>
           <Table label="Workflows needing attention" head={["Workflow", "Aggregate", "Status", "Step", "Next action", "Owner", "Retries", "Age", "Last progress", ""]}
             empty="No failed, stuck or waiting workflows." rows={attention.map((i) => row(i, true))} />
-          <p className="mt-2 text-xs text-cloud/45">Requeue is owner/admin only (aal2) and audited; it replays the dead-lettered events, never edits them.</p>
+          <p className="mt-2 text-xs text-quiet">Requeue is owner/admin only (aal2) and audited; it replays the dead-lettered events, never edits them.</p>
         </Card>
         <Card title="Definitions" label="recorded">
           <Table label="Workflow definitions" head={["Code", "Workflow", "SLA", "Running", "Waiting", "Stuck", "Failed", "Completed"]}

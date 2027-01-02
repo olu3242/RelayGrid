@@ -13,7 +13,7 @@ export async function TeamMembers({ team, org, className }: { team: "hq" | "flee
           <input type="hidden" name="team" value={team} /><input type="hidden" name="org" value={org} /><input type="hidden" name="user" value={m.user_id} />
           <input name="reason" required minLength={5} placeholder="reason" aria-label={`Reason for ${m.email}`} className="w-40" />
           <Button name="status" value={m.status === "active" ? "suspended" : "active"} variant={m.status === "active" ? "danger" : "ghost"}>{m.status === "active" ? "Suspend access" : "Restore access"}</Button></form>])} />
-      <p className="mt-2 text-xs text-cloud/60">Suspending takes effect on the person&apos;s next click. Their past work stays on record.</p>
+      <p className="mt-2 text-xs text-quiet">Suspending takes effect on the person&apos;s next click. Their past work stays on record.</p>
     </Card>
   );
 }

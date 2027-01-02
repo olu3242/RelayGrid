@@ -8,5 +8,5 @@ export function NavLink({ href, children }: { href: string; children: ReactNode 
   const path = usePathname();
   const active = path === href || path.startsWith(`${href}/`);
   return <Link href={href} aria-current={active ? "page" : undefined}
-    className={`block whitespace-nowrap rounded-lg px-3 py-2 text-sm transition ${active ? "bg-signal/15 text-signal" : "text-cloud/70 hover:bg-cloud/5 hover:text-cloud"}`}>{children}</Link>;
+    className={`block whitespace-nowrap rounded-lg px-3 py-2 text-sm transition ${active ? "bg-signal/15 text-signal" : "text-soft hover:bg-cloud/5 hover:text-cloud"}`}>{children}</Link>;
 }

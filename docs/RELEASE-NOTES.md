@@ -1,5 +1,12 @@
 # Release notes
 
+## Insights, Power BI and clearer text (2027-01-02)
+
+- **Insights:** a dashboard for HQ and Finance. Deliveries, on-time share, revenue, margin, deliveries per courier hour and courier net, each against the period before and its target; charts over time, busy hours, merchants and ZIP codes. 7 days, 4 weeks, 13 weeks or 52 weeks.
+- **Power BI:** a read-only feed of the same figures, without personal data, behind a key the owner makes. Off until "Reports for Power BI" is turned on. See [POWER-BI.md](POWER-BI.md).
+- **Text:** the two brand fonts now load (before, each device used its own). Small text grew, the faintest greys are gone, and headings and table heads are in normal case. Three text tones and one size scale live in `globals.css`.
+- **Deployment:** one migration (`20270109000000`); apply it before this code runs. No new environment variables.
+
 ## Emailed links ask for a click (2027-01-02)
 
 - Confirmation, invitation and password-reset links open a page with one button. Before, opening the link already used its one-time code, so a mail scanner could spend it before the person did.

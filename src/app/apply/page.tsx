@@ -23,7 +23,7 @@ export default async function Apply({ searchParams }: { searchParams: Promise<Re
     <Site join="/apply" joinLabel="Apply">
       <div className="mx-auto max-w-2xl px-5 py-10">
         <h1 className="text-4xl!">Deliver with us</h1>
-        <p className="mt-2 text-cloud/75">Check your area, see what a delivery costs, and apply. Applying is free.</p>
+        <p className="mt-2 text-soft">Check your area, see what a delivery costs, and apply. Applying is free.</p>
         <div className="mt-6"><Flash sp={sp} /></div>
         {!done && <section className="glass mt-6 rounded-2xl p-6">
           <h2 className="font-display text-xl font-semibold">1. Where do we collect?</h2>
@@ -35,9 +35,9 @@ export default async function Apply({ searchParams }: { searchParams: Promise<Re
         {!done && area?.serviceable && <>
           <section className="glass mt-4 rounded-2xl p-6">
             <h2 className="font-display text-xl font-semibold">2. What it costs</h2>
-            <table className="mt-4 w-full text-sm"><caption className="sr-only">Sample prices</caption><thead><tr className="text-left text-cloud/60"><th className="pb-2 font-medium">Distance by road</th><th className="pb-2 text-right font-medium">One parcel</th></tr></thead>
+            <table className="mt-4 w-full text-sm"><caption className="sr-only">Sample prices</caption><thead><tr className="text-left text-quiet"><th className="pb-2 font-medium">Distance by road</th><th className="pb-2 text-right font-medium">One parcel</th></tr></thead>
               <tbody>{prices.map((p) => <tr key={p.miles} className="border-t border-cloud/10"><td className="py-2">{p.miles} miles</td><td className="py-2 text-right font-semibold">{usd(p.cents)}</td></tr>)}</tbody></table>
-            <p className="mt-3 text-xs text-cloud/60">Examples at today&apos;s prices. You see the exact price of every delivery before you book it.</p>
+            <p className="mt-3 text-xs text-quiet">Examples at today&apos;s prices. You see the exact price of every delivery before you book it.</p>
           </section>
           <section className="glass mt-4 rounded-2xl p-6">
             <h2 className="font-display text-xl font-semibold">3. Your business</h2>

@@ -10,7 +10,7 @@ export function AuthShell({ title, sp, children }: { title: string; sp: Record<s
         <div className="font-display text-xl font-bold">Zip<span className="text-signal">logistics</span></div>
         <h1 className="font-display mt-6 text-2xl font-semibold">{title}</h1>
         <Flash sp={sp} />
-        {hosted ? children : <p className="mt-4 text-sm text-cloud/60">This step belongs to hosted authentication, which is not enabled in this environment (AUTH_MODE=local).</p>}
+        {hosted ? children : <p className="mt-4 text-sm text-quiet">This step belongs to hosted authentication, which is not enabled in this environment (AUTH_MODE=local).</p>}
       </div>
     </main>
   );

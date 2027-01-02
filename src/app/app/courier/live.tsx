@@ -24,8 +24,8 @@ export function ShareLocation({ route, shared }: { route: string; shared: boolea
   const stop = async () => { end(); setBefore(false); await stopSharing().then(() => setNote("Sharing is off. Your last location was deleted."), () => setNote("Could not delete your last location. Try again.")); };
   return <div className="min-w-0 text-sm">
     <div className="flex flex-wrap items-center gap-2"><button type="button" disabled={!ready} className={button} aria-pressed={on} onClick={on || before ? stop : start}>{on || before ? "Stop sharing my location" : "Share my location"}</button>
-      <span role="status" className="text-cloud/75">{note}</span></div>
-    <p className="mt-1 text-xs text-cloud/60">Your choice, for this route only. Only operations sees it, to about 100 metres. We keep only the newest spot and delete it when the route ends.</p></div>;
+      <span role="status" className="text-soft">{note}</span></div>
+    <p className="mt-1 text-xs text-quiet">Your choice, for this route only. Only operations sees it, to about 100 metres. We keep only the newest spot and delete it when the route ends.</p></div>;
 }
 
 /** B132: the courier cannot go on. The place is where the phone is, if the courier allows it, or the last stop. */
@@ -36,8 +36,8 @@ export function CannotGoOn({ route }: { route: string }) {
     <form action={cannotGoOn} className="mt-3 grid gap-3">
       <input type="hidden" name="route" value={route} /><input type="hidden" name="lat" value={at?.lat ?? ""} /><input type="hidden" name="lng" value={at?.lng ?? ""} />
       <label>What happened<input name="reason" required minLength={3} maxLength={500} placeholder="Flat tyre, feeling ill…" /></label>
-      <div className="flex flex-wrap items-center gap-2"><button type="button" disabled={!ready} className={button} onClick={find}>Use where I am now</button><span role="status" className="text-cloud/75">{note || "Without it, the other courier comes to your last stop."}</span></div>
-      <p className="text-xs text-cloud/70">Another courier comes for the parcels you have. You are paid for what you delivered and carried, and never less than the hourly minimum for your time. It does not count against you.</p>
+      <div className="flex flex-wrap items-center gap-2"><button type="button" disabled={!ready} className={button} onClick={find}>Use where I am now</button><span role="status" className="text-soft">{note || "Without it, the other courier comes to your last stop."}</span></div>
+      <p className="text-xs text-soft">Another courier comes for the parcels you have. You are paid for what you delivered and carried, and never less than the hourly minimum for your time. It does not count against you.</p>
       <div><button className="rounded-lg border border-red-400/40 px-3 py-2 text-sm font-semibold text-red-200 hover:bg-red-400/10">Stop my route</button></div>
     </form></details>;
 }

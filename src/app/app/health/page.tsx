@@ -55,12 +55,12 @@ export default async function Health({ searchParams }: { searchParams: Promise<R
       </div>
       <div className="mt-4 grid gap-4 xl:grid-cols-2">
         <Card title="Readiness checks" label="recorded">
-          <Table head={["Check", "Result", "Detail"]} rows={d.ready.checks.map((c) => [c.name, <Badge key="r" tone={c.ok ? "good" : "bad"}>{c.ok ? "pass" : "fail"}</Badge>, <span key="d" className="text-xs text-cloud/60">{c.detail}</span>])} />
+          <Table head={["Check", "Result", "Detail"]} rows={d.ready.checks.map((c) => [c.name, <Badge key="r" tone={c.ok ? "good" : "bad"}>{c.ok ? "pass" : "fail"}</Badge>, <span key="d" className="text-xs text-quiet">{c.detail}</span>])} />
         </Card>
         <Card title="Alerts" label="recorded">
           <Table head={["Rule", "Severity", "Status", "Summary", ""]} empty="No alerts recorded." rows={d.alerts.map((a) => [a.rule,
             <Badge key="s" tone={a.severity === "critical" ? "bad" : a.severity === "warning" ? "warn" : "info"}>{a.severity}</Badge>, a.status,
-            <span key="m" className="text-xs">{a.summary}{a.ack_note && <em className="block not-italic text-cloud/50">ack: {a.ack_note}</em>}</span>,
+            <span key="m" className="text-xs">{a.summary}{a.ack_note && <em className="block not-italic text-quiet">ack: {a.ack_note}</em>}</span>,
             a.status === "open" ? <form key="f" action={acknowledge} className="flex gap-1"><input type="hidden" name="id" value={a.id} /><input name="note" aria-label={`Acknowledgement note for ${a.rule}`} placeholder="note" required className="w-24" /><Button variant="ghost" type="submit">Ack</Button></form> : null])} />
         </Card>
         <Card title="Background jobs" label="recorded" className="xl:col-span-2">
@@ -79,19 +79,19 @@ export default async function Health({ searchParams }: { searchParams: Promise<R
           {d.rt.in_flight.length > 0 && <Table label="In-flight leases" head={["Event", "Topic", "Owner", "Epoch", "Lease age", ""]} empty="" rows={d.rt.in_flight.map((f) => [f.id, f.topic, f.owner ?? "—", f.epoch, `${f.lease_age_seconds}s`, f.expired ? <Badge key="x" tone="warn">expired (held by a live transaction until reclaimed)</Badge> : null])} />}
           {d.rt.retrying.length > 0 && <Table label="Retrying events" head={["Event", "Topic", "Attempts", "Next attempt", "Last error", "Next action"]} empty="" rows={d.rt.retrying.map((r) => [r.id, r.topic, `${r.attempts}/${r.max_attempts}`, when(r.next_attempt_at), <span key="e" className="text-xs">{r.last_error}</span>, <span key="n" className="text-xs">{r.next_action}</span>])} />}
           <Table label="Recovery history" head={["When", "Kind", "Event", "Topic", "Worker", "Epoch", "Detail"]} empty="No recoveries recorded." rows={d.rt.recovery.map((r) => [when(r.at), <Badge key="k" tone={r.kind === "dead_lettered" ? "bad" : r.kind === "fenced" || r.kind === "lease_expired" ? "warn" : "info"}>{r.kind}</Badge>, r.outbox_id, r.topic ?? "—", r.worker ?? "—", r.epoch, <span key="d" className="text-xs">{r.detail}</span>])} />
-          <p className="mt-2 text-xs text-cloud/45">Each claim carries a lease epoch. A handler and its completion commit in one transaction; a worker that lost its lease is fenced and commits nothing (L21).</p>
+          <p className="mt-2 text-xs text-quiet">Each claim carries a lease epoch. A handler and its completion commit in one transaction; a worker that lost its lease is fenced and commits nothing (L21).</p>
         </Card>
         <Card title="Dead-lettered events" label="recorded" className="xl:col-span-2">
           <Table head={["Event", "Topic", "Attempts", "Last error", ""]} empty="No dead letters." rows={d.dead.map((e) => [e.id, e.topic, e.attempts, <span key="e" className="text-xs text-rose-200">{e.last_error}</span>,
             <form key="f" action={requeue} className="flex gap-1"><input type="hidden" name="id" value={e.id} /><input name="reason" aria-label={`Requeue reason for event ${e.id}`} placeholder="reason" required className="w-28" /><Button variant="ghost" type="submit">Requeue</Button></form>])} />
-          <p className="mt-2 text-xs text-cloud/45">Requeue is owner/admin only and audited. Events are never edited or dropped.</p>
+          <p className="mt-2 text-xs text-quiet">Requeue is owner/admin only and audited. Events are never edited or dropped.</p>
         </Card>
         {d.retention && (
           <Card title="Evidence retention sweep" label="recorded" className="xl:col-span-2">
             <div className="flex flex-wrap items-center gap-2 text-sm">
               <Badge tone={d.retention.enabled ? "warn" : "info"}>{d.retention.enabled ? "purge enabled" : "dry runs only"}</Badge>
               <Badge tone={d.retention.policy_recorded ? "good" : "warn"}>{d.retention.policy_recorded ? "R24 policy recorded" : "R24 policy not recorded"}</Badge>
-              <span className="text-cloud/70">{d.retention.candidates} object(s) past retention today · {d.retention.legal_holds} on legal hold (never purged)</span>
+              <span className="text-soft">{d.retention.candidates} object(s) past retention today · {d.retention.legal_holds} on legal hold (never purged)</span>
             </div>
             <Table head={["Started", "Day", "Mode", "Worker", "Candidates", "Purged", "Failed"]} empty="No sweep has run. The worker records one each evaluation tick."
               rows={d.runs.map((r) => [when(r.started_at), r.as_of, r.dry_run ? "dry run" : "purge", r.worker_id, r.candidates ?? "running", r.purged ?? "—",
@@ -102,7 +102,7 @@ export default async function Health({ searchParams }: { searchParams: Promise<R
               <Button variant={d.retention.enabled ? "ghost" : "danger"} disabled={!d.retention.enabled && !d.retention.policy_recorded}>
                 {d.retention.enabled ? "Disable purge" : "Enable purge"}</Button>
             </form>
-            {!d.retention.enabled && !d.retention.policy_recorded && <p className="mt-2 text-xs text-cloud/50">Enabling waits for the published record-retention policy (readiness R24). Until then every sweep is a dry run that deletes nothing.</p>}
+            {!d.retention.enabled && !d.retention.policy_recorded && <p className="mt-2 text-xs text-quiet">Enabling waits for the published record-retention policy (readiness R24). Until then every sweep is a dry run that deletes nothing.</p>}
           </Card>)}
         <Card title="Workers" label="recorded" className="xl:col-span-2">
           <Table head={["Worker", "Last heartbeat", "Processed", "Failed", "Version"]} empty="No worker has reported. Start one with npm run worker." rows={h.workers.map((w) => [w.worker_id, `${w.age_seconds}s ago`, w.processed, w.failed, w.version ?? "—"])} />

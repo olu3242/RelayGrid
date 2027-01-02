@@ -20,7 +20,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <nav aria-label="Workspaces" className="flex gap-1 overflow-x-auto md:block md:space-y-1">
           {[...nav, { href: "/app/account", label: "Account" }, { href: "/app/privacy", label: "Privacy & data" }].map((n) =>
             <NavLink key={n.href} href={n.href}>{n.label}</NavLink>)}</nav>
-        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-cloud/10 px-3 pt-3 text-xs text-cloud/60 md:mt-6 md:block md:pt-4">
+        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-cloud/10 px-3 pt-3 text-xs text-quiet md:mt-6 md:block md:pt-4">
           <div className="min-w-0 truncate">{email}</div>
           {orgs.length > 1 ? (
             <ul className="flex w-full flex-wrap gap-1 md:mt-2 md:block md:space-y-1" aria-label="Switch organization">
@@ -31,7 +31,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           ) : <div className="md:mt-1">{orgs.map((w) => `${w.organization_name} · ${w.role}`).join(", ")}</div>}
           <div className="ml-auto md:mt-2 md:ml-0"><SignOutCleanup action={doSignOut}><Button variant="ghost" type="submit">Sign out</Button></SignOutCleanup></div>
         </div>
-        <div className="mt-4 hidden rounded-lg border border-amber-300/20 bg-amber-300/5 p-3 text-[11px] text-amber-200/80 md:block">
+        <div className="mt-4 hidden rounded-lg border border-amber-300/20 bg-amber-300/5 p-3 text-2xs text-amber-200/80 md:block">
           Pilot safeguards: dispatch, payments and notifications run in simulation / capture mode.
         </div>
       </aside>

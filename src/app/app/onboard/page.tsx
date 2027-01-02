@@ -52,9 +52,9 @@ function Item({ r, now, today }: { r: BoardRow; now: Date; today: string }) {
       <div className="min-w-0">
         <p className="flex flex-wrap items-center gap-2"><span className="break-words font-semibold">{name}</span><Badge tone="info">{business ? KIND[r.kind] : r.role}</Badge>
           {r.courier && !["onboarding", "active"].includes(r.courier.status) && <Badge tone="warn">{r.courier.status}</Badge>}{r.verification === "rejected" && <Badge tone="bad">turned down</Badge>}</p>
-        <p className="mt-1 break-words text-xs text-cloud/60">{[business ? r.person ?? r.email : r.org_name, !business && r.person && r.email, r.courier?.screening && `background check ${r.courier.screening}`].filter(Boolean).join(" · ")}</p>
+        <p className="mt-1 break-words text-xs text-quiet">{[business ? r.person ?? r.email : r.org_name, !business && r.person && r.email, r.courier?.screening && `background check ${r.courier.screening}`].filter(Boolean).join(" · ")}</p>
         <ol className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs" aria-label={`Progress of ${name}`}>
-          {p.steps.map((s) => <li key={s.label} className={s.done ? "text-signal" : "text-cloud/60"}><span aria-hidden="true">{s.done ? "●" : "○"}</span> {s.label}<span className="sr-only">{s.done ? ", done" : ", not yet"}</span></li>)}
+          {p.steps.map((s) => <li key={s.label} className={s.done ? "text-signal" : "text-quiet"}><span aria-hidden="true">{s.done ? "●" : "○"}</span> {s.label}<span className="sr-only">{s.done ? ", done" : ", not yet"}</span></li>)}
         </ol>
       </div>
       <div className="grid min-w-0 content-start gap-3">
@@ -91,7 +91,7 @@ export default async function Onboard({ searchParams }: { searchParams: Promise<
             {(Object.keys(ADD) as AddKey[]).map((k) => <Link key={k} href={`/app/onboard?add=${k}`} scroll={false} aria-current={k === key ? "true" : undefined}
               className={`inline-flex min-h-11 items-center rounded-lg px-4 text-sm font-semibold transition ${k === key ? "bg-signal text-carbon" : "border border-cloud/20 hover:bg-cloud/10"}`}>{ADD[k].label}</Link>)}
           </nav>
-          <p className="mt-4 text-sm text-cloud/70">{a.what}</p>
+          <p className="mt-4 text-sm text-soft">{a.what}</p>
           {team && at.length === 0 ? <p className="mt-3 text-sm">Add {key === "fleet_team" ? "a fleet partner" : "a merchant"} first.</p> : (
             <form key={key} action={addSomeone} className="mt-3 flex flex-wrap items-end gap-3">
               <input type="hidden" name="add" value={key} />
@@ -102,15 +102,15 @@ export default async function Onboard({ searchParams }: { searchParams: Promise<
               <label className="min-w-52! flex-1">{a.org === "new" ? "Owner's email" : "Their email"}<input name="email" type="email" required autoComplete="off" /></label>
               <Button>Create link</Button>
             </form>)}
-          <p className="mt-3 text-xs text-cloud/60">You get a one-time link to send yourself. It works for seven days and only for that email address. People who receive or send a single parcel need no invitation.</p>
+          <p className="mt-3 text-xs text-quiet">You get a one-time link to send yourself. It works for seven days and only for that email address. People who receive or send a single parcel need no invitation.</p>
         </Card>
         <Card title={`In progress · ${open.length}`} label="recorded">
-          {open.length === 0 ? <p className="text-sm text-cloud/60">Nobody is waiting. People leave this list when they are ready to work.</p> : <>
-            <p className="mb-4 text-sm text-cloud/70">{yours === 0 ? "Nothing waits on you right now." : yours === 1 ? "One needs something from you." : `${yours} need something from you.`}</p>
+          {open.length === 0 ? <p className="text-sm text-quiet">Nobody is waiting. People leave this list when they are ready to work.</p> : <>
+            <p className="mb-4 text-sm text-soft">{yours === 0 ? "Nothing waits on you right now." : yours === 1 ? "One needs something from you." : `${yours} need something from you.`}</p>
             <ul className="divide-y divide-cloud/10">{open.map((r) => <Item key={`${r.invitation ?? r.user_id ?? ""}${r.org}${r.role}`} r={r} now={now} today={today} />)}</ul></>}
           {closed.length > 0 && <details className="mt-5"><summary className="cursor-pointer text-sm text-signal">Turned down · {closed.length}</summary>
             <ul className="mt-3 divide-y divide-cloud/10">{closed.map((r) => <li key={r.org} className="grid gap-2 py-4"><p className="font-semibold">{r.org_name}</p><Check r={r} /></li>)}</ul></details>}
-          <p className="mt-4 text-xs text-cloud/60">Checks here are your own word that you looked; no outside service confirms them. A courier is activated only with documents and insurance that are approved and have not expired.</p>
+          <p className="mt-4 text-xs text-quiet">Checks here are your own word that you looked; no outside service confirms them. A courier is activated only with documents and insurance that are approved and have not expired.</p>
         </Card>
       </div>
     </>

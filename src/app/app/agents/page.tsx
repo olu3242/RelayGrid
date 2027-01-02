@@ -25,21 +25,21 @@ export default async function Agents({ searchParams }: { searchParams: Promise<R
       <div className="grid gap-4">
         <Card title="Roster & kill switches" label="recorded">
           <Table head={["Agent", "Responsibility", "Capabilities", "Triggers", "Conf. ≥", "Cost cap", "State", ""]} rows={d.defs.map((a) => [
-            <span key="c" className="font-display font-semibold">{a.code}</span>, <span key="r" className="text-cloud/70">{a.name} — {a.responsibility}</span>,
-            <span key="cap" className="text-xs text-cloud/60">{a.capabilities.join(", ")}</span>, <span key="t" className="text-xs text-cloud/60">{a.triggers.join(", ")}</span>,
+            <span key="c" className="font-display font-semibold">{a.code}</span>, <span key="r" className="text-soft">{a.name} — {a.responsibility}</span>,
+            <span key="cap" className="text-xs text-quiet">{a.capabilities.join(", ")}</span>, <span key="t" className="text-xs text-quiet">{a.triggers.join(", ")}</span>,
             Number(a.confidence_threshold).toFixed(2), `${a.max_cost_cents}¢`,
-            a.enabled ? <Badge key="s" tone="good">enabled</Badge> : <span key="s"><Badge tone="bad">killed</Badge><div className="text-[11px] text-cloud/50">{a.kill_reason}</div></span>,
+            a.enabled ? <Badge key="s" tone="good">enabled</Badge> : <span key="s"><Badge tone="bad">killed</Badge><div className="text-2xs text-quiet">{a.kill_reason}</div></span>,
             <div key="a" className="flex gap-1">
               <form action={toggle} className="flex gap-1">{hidden("code", a.code)}{hidden("enabled", a.enabled ? "no" : "yes")}{a.enabled && <input name="reason" placeholder="kill reason" required className="w-32!" />}<Button variant={a.enabled ? "danger" : "primary"}>{a.enabled ? "Kill" : "Enable"}</Button></form>
               {["SAGE", "FINN", "PULSE"].includes(a.code) && <form action={runNow}>{hidden("code", a.code)}<Button variant="ghost">Run</Button></form>}
             </div>,
           ])} />
-          <p className="mt-3 text-xs text-cloud/50">Forbidden for every agent (enforced in runtime and by a database constraint): {FORBIDDEN_ACTIONS.join(", ")}.</p>
+          <p className="mt-3 text-xs text-quiet">Forbidden for every agent (enforced in runtime and by a database constraint): {FORBIDDEN_ACTIONS.join(", ")}.</p>
         </Card>
         <Card title="Run history (append-only)" label="recorded">
           <Table head={["When", "Agent", "Trigger", "Status", "Mode", "Proposal", "Conf.", "Evidence / reason", "Human review", "Outcome"]} empty="No runs yet." rows={d.runs.map((r) => [
             when(r.created_at), r.agent_code, <span key="t" className="text-xs">{r.trigger}</span>, <StatusBadge key="s" s={r.status} />, <span key="m" className="text-xs">{r.mode}</span>, r.action ?? "—", r.confidence ? Number(r.confidence).toFixed(2) : "—",
-            <span key="e" className="text-xs text-cloud/60">{r.denial_reason ?? r.evidence.join("; ")}</span>,
+            <span key="e" className="text-xs text-quiet">{r.denial_reason ?? r.evidence.join("; ")}</span>,
             r.review ? <StatusBadge key="rv" s={r.review} /> : ["proposed", "escalated"].includes(r.status) ? (
               <div key="rv" className="flex gap-1">
                 <form action={review}>{hidden("run", r.id)}{hidden("decision", "accepted")}<Button variant="ghost">Accept</Button></form>
@@ -62,18 +62,18 @@ export default async function Agents({ searchParams }: { searchParams: Promise<R
         <Card title="Performance by instruction version (B79)" label="recorded">
           <Table label="Agent performance" head={["Agent", "Version", "Mode", "Runs", "Recs", "Reviewed", "Accepted", "Rejected", "Outcomes", "Succeeded", "Failed", "Avg improvement", "Avg rating"]} empty="No runs yet."
             rows={d.perf.map((p) => [p.agent_code, p.instruction_version, <span key="m" className="text-xs">{p.mode}</span>, p.runs, p.recommendations, p.reviewed, p.accepted, p.rejected, p.outcomes, p.succeeded, p.outcome_failed, p.avg_improvement ?? "—", p.avg_rating ?? "—"])} />
-          <p className="mt-2 text-xs text-cloud/50">Mode separates deterministic runs (simulated, deterministic_fallback) from live-model runs. No live model is connected, so every run here is deterministic.</p>
+          <p className="mt-2 text-xs text-quiet">Mode separates deterministic runs (simulated, deterministic_fallback) from live-model runs. No live model is connected, so every run here is deterministic.</p>
         </Card>
         <Card title="Improvement proposals" label="recorded">
           <form action={evaluateNow} className="mb-3"><Button variant="ghost">Evaluate now</Button></form>
           <Table label="Improvement proposals" head={["Created", "Agent", "Kind", "Version", "Rationale", "By", "Status", ""]} empty="No proposals. The evaluator runs on each daily close."
             rows={d.props.map((p) => [when(p.created_at), p.agent_code, p.kind, p.proposed_version ? `${p.from_version ?? "—"} → ${p.proposed_version}` : "—", <span key="r" className="text-xs">{p.rationale}</span>,
-              <span key="b" className="text-xs">{p.proposed_by}</span>, <span key="s"><StatusBadge s={p.status} />{p.review_note && <div className="text-[11px] text-cloud/50">{p.review_note}</div>}</span>,
+              <span key="b" className="text-xs">{p.proposed_by}</span>, <span key="s"><StatusBadge s={p.status} />{p.review_note && <div className="text-2xs text-quiet">{p.review_note}</div>}</span>,
               p.status === "proposed" ? (
                 <form key="a" action={reviewImprovement} className="flex gap-1">{hidden("id", p.id)}<input name="note" aria-label={`Review note for ${p.agent_code} proposal`} placeholder="review note" required className="w-28!" />
                   <Button variant="ghost" name="decision" value="approved">Approve</Button><Button variant="danger" name="decision" value="rejected">Reject</Button></form>)
               : p.status === "approved" && p.kind === "instructions" ? <form key="a" action={activateImprovement}>{hidden("id", p.id)}<Button>Activate {p.proposed_version}</Button></form> : null])} />
-          <p className="mt-2 text-xs text-cloud/50">Only instructions change this way: a new version, approved by an owner or admin (MFA) who did not propose it. Governance findings go to the policy owner and are never activated here. Agents cannot change permissions, pricing, pay, payouts or governance.</p>
+          <p className="mt-2 text-xs text-quiet">Only instructions change this way: a new version, approved by an owner or admin (MFA) who did not propose it. Governance findings go to the policy owner and are never activated here. Agents cannot change permissions, pricing, pay, payouts or governance.</p>
         </Card>
       </div>
     </>

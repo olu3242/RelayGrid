@@ -19,17 +19,17 @@ export default async function Hours({ searchParams }: { searchParams: Promise<Re
     <>
       <PageHeader title="Courier hours" subtitle="See which hours need couriers and open places for them." />
       <Flash sp={sp} />
-      <nav aria-label="Day" className="mb-4 flex flex-wrap gap-2">{d.days.map((x) => <a key={x.d} href={`/app/hours?day=${x.d}`} aria-current={x.d === d.day ? "date" : undefined} className={`rounded-lg border px-3 py-1.5 text-sm font-semibold ${x.d === d.day ? "border-signal/50 bg-signal/10 text-signal" : "border-cloud/15 text-cloud/75 hover:bg-cloud/10"}`}>{x.l}</a>)}</nav>
+      <nav aria-label="Day" className="mb-4 flex flex-wrap gap-2">{d.days.map((x) => <a key={x.d} href={`/app/hours?day=${x.d}`} aria-current={x.d === d.day ? "date" : undefined} className={`rounded-lg border px-3 py-1.5 text-sm font-semibold ${x.d === d.day ? "border-signal/50 bg-signal/10 text-signal" : "border-cloud/15 text-soft hover:bg-cloud/10"}`}>{x.l}</a>)}</nav>
       <div className="grid gap-4 xl:grid-cols-3">
         <Card title="Couriers needed" className="xl:col-span-2" label="estimate">
           <Table label="Couriers needed" head={["Hours", "Booked", "From schedules", "Usual", "Couriers needed", "On shift", "Open places", ""]} empty="This day is over." rows={d.need.map((n) => [timeWords(n.starts_at, n.ends_at).split(", ")[2]!, n.booked, n.scheduled, Number(n.usual), n.needed, Number(n.on_shift), n.open_places,
             gap(n) === 0 ? <Badge key="g" tone="good">covered</Badge> : gap(n) <= n.open_places ? <Badge key="g" tone="warn">{gap(n)} still to fill</Badge> : <Badge key="g" tone="bad">{gap(n)} short</Badge>])} />
-          <p className="mt-3 text-xs text-cloud/60">Needed comes from what is booked and scheduled, or the usual number for that weekday if higher, at the planned deliveries per courier hour. “Usual” is the average of the last four weeks.</p>
+          <p className="mt-3 text-xs text-quiet">Needed comes from what is booked and scheduled, or the usual number for that weekday if higher, at the planned deliveries per courier hour. “Usual” is the average of the last four weeks.</p>
           {short > 0 && <form action={openNeeded} className="mt-4"><input type="hidden" name="day" value={d.day} /><Button>Open the missing places ({short})</Button></form>}
         </Card>
         <Card title="Open a shift"><form action={openShift} className="grid grid-cols-2 gap-2"><input type="hidden" name="day" value={d.day} />
           <label>From<input name="from" type="time" required defaultValue="12:00" /></label><label>Until<input name="until" type="time" required defaultValue="16:00" /></label><label className="col-span-2">Places to add<input name="places" type="number" required min={1} max={50} defaultValue={1} /></label><div className="col-span-2"><Button>Open shift</Button></div></form>
-          <p className="mt-3 text-xs text-cloud/60">Hours that are already open get more places. A shift promises no pay. Couriers are told that, and are paid for the routes they accept.</p></Card>
+          <p className="mt-3 text-xs text-quiet">Hours that are already open get more places. A shift promises no pay. Couriers are told that, and are paid for the routes they accept.</p></Card>
         <Card title="Shifts" className="xl:col-span-3" label="recorded"><Table label="Shifts" head={["When", "Places", "Taken by", ""]} empty="No shifts are open for this day." rows={d.shifts.map((s) => [timeWords(s.starts_at, s.ends_at), `${s.who.length} of ${s.places}`, s.who.join(", ") || "nobody yet",
           s.status === "open" ? <form key="c" action={closeShift}><input type="hidden" name="day" value={d.day} /><input type="hidden" name="id" value={s.id} /><Button variant="ghost">Close</Button></form> : <Badge key="c">closed</Badge>])} /></Card>
       </div>

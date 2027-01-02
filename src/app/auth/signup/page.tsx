@@ -16,7 +16,7 @@ export default async function SignUp({ searchParams }: { searchParams: Promise<R
         <label>Confirm password<input name="confirm" type="password" autoComplete="new-password" minLength={12} required /></label>
         <Button type="submit">Create account</Button>
       </form>
-      <p className="mt-4 text-sm text-cloud/60">Already have an account? <a className="text-signal underline-offset-4 hover:underline" href="/signin">Sign in</a></p>
+      <p className="mt-4 text-sm text-quiet">Already have an account? <a className="text-signal underline-offset-4 hover:underline" href="/signin">Sign in</a></p>
     </AuthShell>
   );
 }

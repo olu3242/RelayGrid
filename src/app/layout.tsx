@@ -1,6 +1,11 @@
 import type { Metadata, Viewport } from "next";
+import localFont from "next/font/local";
 import { connection } from "next/server";
 import "./globals.css";
+
+// Served from here, so no visitor's address goes to a font company. Both are under the SIL Open Font License (src/app/fonts).
+const body = localFont({ src: "./fonts/inter.woff2", weight: "100 900", variable: "--font-inter", display: "swap" });
+const display = localFont({ src: "./fonts/space-grotesk.woff2", weight: "300 700", variable: "--font-grotesk", display: "swap" });
 
 export const metadata: Metadata = {
   title: { default: "Ziplogistics — San Antonio local delivery", template: "%s · Ziplogistics" },
@@ -12,7 +17,7 @@ export const viewport: Viewport = { themeColor: "#101010", width: "device-width"
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   await connection();
   return (
-    <html lang="en">
+    <html lang="en" className={`${body.variable} ${display.variable}`}>
       <body className="min-h-dvh bg-carbon text-cloud">{children}</body>
     </html>
   );
