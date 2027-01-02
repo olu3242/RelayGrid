@@ -25,7 +25,7 @@ export default async function Connect({ searchParams }: { searchParams: Promise<
       <Flash sp={sp} />
       <div className="grid gap-4 xl:grid-cols-2">
         <Card title="Keys" label="recorded">
-          {!d.on.merchant_api && <p className="mb-3 text-sm text-amber-200/90">Connections are not switched on yet. Ask RelayGrid to turn them on.</p>}
+          {!d.on.merchant_api && <p className="mb-3 text-sm text-amber-200/90">Connections are not switched on yet. Ask Ziplogistics to turn them on.</p>}
           <Table label="Keys" head={["Name", "Ends in", "Made", "Last used", ""]} empty="No keys yet." rows={d.keys.map((k) => [k.name, <code key="h">…{k.hint}</code>, when(k.created_at), k.last_used_at ? when(k.last_used_at) : "never",
             <form key="e" action={endKey}>{org}<input type="hidden" name="id" value={k.id} /><Button variant="danger" aria-label={`Turn off ${k.name}`}>Turn off</Button></form>])} />
           {d.on.merchant_api && <div className="mt-4"><ShowOnce action={makeKey} button="Make a key" label="Your new key" note="Copy it now: it is shown only here and only once. Anyone who has it can send orders in your name.">

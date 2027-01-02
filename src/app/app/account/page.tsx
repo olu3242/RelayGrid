@@ -20,7 +20,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
             <label>Phone<input name="phone" type="tel" required maxLength={20} autoComplete="tel" defaultValue={d.p?.phone ?? ""} /></label>
             <div><Button>Save profile</Button></div>
           </form>
-          <p className="mt-3 text-xs text-cloud/60">Your team and RelayGrid see your name. To remove your phone number, ask for erasure under Privacy &amp; data.</p>
+          <p className="mt-3 text-xs text-cloud/60">Your team and Ziplogistics see your name. To remove your phone number, ask for erasure under Privacy &amp; data.</p>
         </Card>
         {d.hosted && <Card title="Sign-in">
           <ul className="space-y-3 text-sm">

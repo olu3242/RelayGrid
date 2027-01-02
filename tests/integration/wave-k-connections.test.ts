@@ -99,7 +99,7 @@ describe("B108 alerts outside the app", () => {
     await ask(ENV.UPTIME_SECRET!);
     const alerts = calls.filter((c) => c.path === "/emails").map((c) => JSON.parse(c.body) as { to: string[]; subject: string });
     expect(alerts.length).toBeGreaterThan(0); expect(new Set(alerts.map((a) => a.subject)).size).toBe(alerts.length);
-    expect(alerts.every((a) => a.to[0] === "on-call@example.test" && a.subject.startsWith("RelayGrid alert:"))).toBe(true);
+    expect(alerts.every((a) => a.to[0] === "on-call@example.test" && a.subject.startsWith("Ziplogistics alert:"))).toBe(true);
     await flip("alert_messages", false);
     await tick("worker.k", { evaluate: true });
     await sql("update public.ops_alerts set status = 'resolved', resolved_at = now() where status <> 'resolved'");

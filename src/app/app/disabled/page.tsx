@@ -21,7 +21,7 @@ export default async function Disabled({ searchParams }: { searchParams: Promise
       </Card>
       <Card title="Your memberships" label="recorded">
         <ul className="space-y-2 text-sm">
-          {off.length === 0 ? <li className="text-cloud/60">No organization memberships yet. Ask RelayGrid operations for an invitation.</li> :
+          {off.length === 0 ? <li className="text-cloud/60">No organization memberships yet. Ask Ziplogistics operations for an invitation.</li> :
             off.map((w) => <li key={`${w.organization_id}-${w.role}`}><strong>{w.organization_name}</strong> · {w.role} · {w.persona === "territory" ? "Territory operator mode is disabled for the San Antonio pilot (D-003): no territory sales, licensing or independent dispatch." : "This workspace is disabled."}</li>)}
         </ul>
       </Card>

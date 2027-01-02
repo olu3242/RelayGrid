@@ -6,12 +6,12 @@ export interface ClaimedMessage { id: string; kind: "recipient_update" | "alert"
 /** The words of one message. Plain text, no courier name, no address, no PIN: a message can be read by someone else. */
 export function composeMessage(m: ClaimedMessage, site: string): { subject: string; text: string } {
   const sms = m.channel === "sms";
-  if (m.kind === "test") return { subject: "RelayGrid test message", text: "This is a test. Alerts from RelayGrid will reach you here." };
+  if (m.kind === "test") return { subject: "Ziplogistics test message", text: "This is a test. Alerts from Ziplogistics will reach you here." };
   if (m.kind === "alert") {
     const again = m.template === "alert_reminder" ? "Still open: " : "";
-    return { subject: `RelayGrid alert: ${again}${m.alert}`.slice(0, 150), text: `RelayGrid alert. ${again}${m.alert}${sms ? " " : "\n\n"}${site}/app/health` };
+    return { subject: `Ziplogistics alert: ${again}${m.alert}`.slice(0, 150), text: `Ziplogistics alert. ${again}${m.alert}${sms ? " " : "\n\n"}${site}/app/health` };
   }
-  if (m.kind === "report") return { subject: "RelayGrid: your week", text: `${m.alert}\n\n${site}/app/week` };
+  if (m.kind === "report") return { subject: "Ziplogistics: your week", text: `${m.alert}\n\n${site}/app/week` };
   const from = m.merchant ?? "the sender", by = m.window_end ? ` by ${at(m.window_end)}` : "";
   const said: Record<string, [string, string]> = {
     confirmed: ["Your delivery is booked", `Your delivery from ${from} is booked. Expect it${by}.`], picked_up: ["Your delivery is on its way", `Your delivery from ${from} is on its way. Expect it${by}.`],

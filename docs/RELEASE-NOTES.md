@@ -1,5 +1,13 @@
 # Release notes
 
+## One site (2027-01-01)
+
+- The landing page of the branch `preview/ziplogistics-landing` is now the home page. Coverage check, interest form and merchant sign-up work as before.
+- **Name:** people see Ziplogistics everywhere: screens, messages, invoices, the phone app. The repository, settings and the headers of the merchant connection (`RelayGrid-Signature`) keep their names.
+- **Deployment:** one migration (`20270106000000`, texts only). Any order with the code is safe.
+- The hosting project builds `main` only. Branch previews are switched off; CI still checks every pull request.
+- Node is 22 in the site, CI and the worker. The host used to pick the newest version by itself.
+
 ## B126–B135 (break-even map, fuller routes, live times, rescues, sign-up, daily go/no-go; local/CI scope)
 
 Everything that changes how the business works today is **off** until an owner turns it on in Settings. Courier pay floors did not change. No real message, payment or order was used.

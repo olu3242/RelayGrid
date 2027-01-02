@@ -26,7 +26,7 @@ export class StripeTest {
   /** One hosted payment page per payment; asking again for the same payment returns the same page. */
   async checkout(p: { id: string; amountCents: number; invoiceNumber: string; startedAt: Date; returnUrl: string }) {
     const r = await this.post("checkout/sessions", { mode: "payment", "payment_method_types[0]": "card", "line_items[0][quantity]": 1,
-      "line_items[0][price_data][currency]": "usd", "line_items[0][price_data][unit_amount]": p.amountCents, "line_items[0][price_data][product_data][name]": `RelayGrid invoice ${p.invoiceNumber}`,
+      "line_items[0][price_data][currency]": "usd", "line_items[0][price_data][unit_amount]": p.amountCents, "line_items[0][price_data][product_data][name]": `Ziplogistics invoice ${p.invoiceNumber}`,
       "metadata[invoice_payment_id]": p.id, "payment_intent_data[metadata][invoice_payment_id]": p.id, success_url: `${p.returnUrl}?paid=1`, cancel_url: p.returnUrl,
       expires_at: Math.floor(p.startedAt.getTime() / 1000) + 3600 }, `invoice_payment:${p.id}`);
     return { ref: String(r.id), url: String(r.url) };

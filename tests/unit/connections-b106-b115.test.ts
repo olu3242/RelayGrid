@@ -51,7 +51,7 @@ describe("B107 messages", () => {
     expect(composeMessage({ ...m, token: null }, "https://app.test").text).not.toContain("/track/");
     const text = composeMessage({ ...m, channel: "sms" }, "https://app.test").text;
     expect(text).toMatch(/Reply STOP to end\.$/); expect(text.length).toBeLessThan(320);
-    expect(composeMessage({ ...m, kind: "alert", template: "alert_reminder", alert: "the worker stopped" }, "https://app.test")).toMatchObject({ subject: "RelayGrid alert: Still open: the worker stopped" });
+    expect(composeMessage({ ...m, kind: "alert", template: "alert_reminder", alert: "the worker stopped" }, "https://app.test")).toMatchObject({ subject: "Ziplogistics alert: Still open: the worker stopped" });
   });
   it("is off unless named, and says what is missing by name", () => {
     expect(messengerFromEnv({})).toEqual({});

@@ -27,7 +27,7 @@ export async function accountStatus(f: FormData) {
     const status = str(f, "status");
     if (!["active", "suspended"].includes(status)) throw new Error("Choose suspend or restore.");
     await asUser((q) => q("select public.set_account_status($1, $2, $3)", [str(f, "user"), status, str(f, "reason")]));
-    return status === "active" ? "Account restored." : "Account suspended everywhere in RelayGrid.";
+    return status === "active" ? "Account restored." : "Account suspended everywhere in Ziplogistics.";
   });
 }
 

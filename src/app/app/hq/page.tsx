@@ -192,7 +192,7 @@ export default async function HQ({ searchParams }: { searchParams: Promise<Recor
             <form key="a" action={courierStatus} className="flex flex-wrap items-center gap-1"><input type="hidden" name="user" value={c.user_id} />
               <select name="status" defaultValue={c.status === "active" ? "suspended" : "active"} aria-label={`Status for ${c.display_name}`}>{["active", "inactive", "suspended"].filter((x) => x !== c.status).map((x) => <option key={x}>{x}</option>)}</select>
               <input name="reason" required minLength={3} placeholder="reason" aria-label={`Status reason for ${c.display_name}`} className="w-24" /><Button variant="ghost">Set</Button></form>])} />
-          <p className="mt-2 text-xs text-cloud/45">Reviews here are manual attestations by RelayGrid staff (no provider is connected, BLK-004). Activation requires verified documents and insurance that have not expired.</p>
+          <p className="mt-2 text-xs text-cloud/45">Reviews here are manual attestations by Ziplogistics staff (no provider is connected, BLK-004). Activation requires verified documents and insurance that have not expired.</p>
           <details className="mt-3"><summary className="cursor-pointer text-sm text-signal">Create partner organization</summary>
             <form action={createPartner} className="mt-2 flex flex-wrap items-end gap-2">
               <label>Organization name<input name="name" required minLength={2} maxLength={120} /></label>

@@ -1,20 +1,21 @@
 # Resume point
 
-**Latest:** PRs #1–#15 are merged into `main` (B01–B125). B126–B135 (break-even map, one more order, prices by time, live times, plan and real days, pickup readiness, rescues, merchant sign-up, daily go/no-go) are summarised in `docs/RELEASE-NOTES.md`. Everything below the staging section is history.
+**Latest:** PRs #1–#16 are merged into `main` (B01–B135), summarised in `docs/RELEASE-NOTES.md`. Everything below the staging section is history.
 
-## Hosted staging: parked on 2027-01-01 (founder's decision)
+## Hosted staging: resumed on 2027-01-01
 
 Done:
-- Database: 60 migrations applied (up to `20261231050000`), row-level security on all 94 public tables, private `evidence` bucket. The old pilot app's tables were moved to the private schema `legacy_pilot` with their data.
-- Site: deploys from `main` and opens behind the hosting login. `/api/health` is 200; `/api/ready` is 503.
+- Database: 65 migrations applied (up to `20270105000000`), row-level security on all 110 public tables, private `evidence` bucket. The old pilot app's tables were moved to the private schema `legacy_pilot` with their data.
+- Site: one project, built from `main` only (branch previews are off). It opens behind the hosting login. `/api/health` is 200; `/api/ready` is 503.
 
-To resume, in this order:
+Still to do, in this order:
 1. Add `DATABASE_URL` (transaction pooler, port 6543), `DATABASE_CA_CERT`, `SUPABASE_SERVICE_ROLE_KEY`, `SESSION_SECRET` and `RATE_LIMIT_SALT` to the hosting project's Production settings. The host's own list shows none of the five has arrived.
-2. Apply the migrations after `20261231050000`, rehearsed with a rollback first. Code newer than the database reports not ready.
+2. Apply any migration newer than `20270105000000`, rehearsed with a rollback first. Code newer than the database reports not ready.
 3. Redeploy and check that `/api/ready` is 200.
 4. Set the sign-in site address and email sender; the owner signs in, is made HQ by the bootstrap command, and turns on two-factor verification.
 5. Run `npx tsx scripts/hosted/preflight.ts` with the same settings: it names what is still missing.
-6. Decide the worker host, and when to lift the hosting login: it blocks merchants, couriers and tracking links.
+6. The free database pauses after about a week without use; restoring it takes some minutes. A running worker keeps it awake.
+7. Decide the worker host, and when to lift the hosting login: it blocks merchants, couriers and tracking links.
 
 **Branches:**
 - B02: `claude/compassionate-planck-v9ou2b`, PR olu3242/RelayGrid#1 (draft).

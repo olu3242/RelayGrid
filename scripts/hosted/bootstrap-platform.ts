@@ -5,13 +5,13 @@
  *
  *   BOOTSTRAP_DATABASE_URL=… DATABASE_CA_CERT="$(cat ca.crt)" SUPABASE_EXPECTED_REF=<project ref> \
  *     npx tsx scripts/hosted/bootstrap-platform.ts --email <owner> --zips 78201,78205 --reason "<why>" [--apply]
- * Optional: --org "RelayGrid HQ" --territory "San Antonio Central"
+ * Optional: --org "Ziplogistics HQ" --territory "San Antonio Central"
  */
 import { parseArgs } from "node:util";
 import { targetClient } from "./target";
 
 const { values: a } = parseArgs({ options: { email: { type: "string" }, zips: { type: "string" }, reason: { type: "string" },
-  org: { type: "string", default: "RelayGrid HQ" }, territory: { type: "string", default: "San Antonio Central" }, apply: { type: "boolean", default: false } } });
+  org: { type: "string", default: "Ziplogistics HQ" }, territory: { type: "string", default: "San Antonio Central" }, apply: { type: "boolean", default: false } } });
 
 async function main() {
   const url = process.env.BOOTSTRAP_DATABASE_URL;
