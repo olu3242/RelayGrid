@@ -100,6 +100,7 @@ describe("B128 through a merchant's own system", () => {
     const moved = await send({ action: "move", start: at(0), end: at(1) });
     expect(moved.order.status).toBe("quoted"); expect(moved.order.price_cents).toBeGreaterThan(made.order.price_cents);       // dearer, and not booked until they say so
     expect((await send({ action: "confirm", up_to_cents: 5000 })).order).toMatchObject({ status: "confirmed", price_cents: moved.order.price_cents });
+    await sql("delete from public.courier_availability where courier_user_id = $1", [U.ezra]);                                  // the seeded shift (now + 13 h) reaches into tomorrow's when this runs in the evening
     await flip("delivery_promise", true); await sql("insert into public.courier_availability (courier_user_id, during) select $1, tstzrange(d + interval '8 hours', d + interval '20 hours') from (select (((now() at time zone 'America/Chicago')::date + 1)::timestamp at time zone 'America/Chicago') d) x", [U.ezra]);
     const t = (await (await times(api("GET", "/api/v1/times"))).json()) as B; expect(t.times.length).toBeGreaterThan(0); for (const x of t.times) expect(x.price_change_percent).toBeTypeOf("number");
     await flip("pickup_readiness", true); await send({ action: "pickup", ready_in_minutes: 25 });

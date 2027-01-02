@@ -33,6 +33,7 @@ describe("B73 capacity-aware dispatch: event -> replan request -> worker -> held
 
   let autoOrder = "";
   it("in auto mode the worker plans for a free courier, holds the route for them and offers it to them only", async () => {
+    await admin.query("update app_private.settings set value = value || '{\"from\":\"00:00\",\"until\":\"23:59\"}' where key = 'dispatch_limits'");   // its hours (07:00-20:00) are tested in wave-k; this must pass at night too
     await mode("auto");
     const id = autoOrder = await bookReady(ORG.alamo, U.alamo, uniq("B73-AUTO"));
     await tick("itest-b73");
