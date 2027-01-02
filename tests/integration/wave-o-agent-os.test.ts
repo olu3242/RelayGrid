@@ -112,6 +112,11 @@ describe("the agent operating system", () => {
     const jpg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.from(uniq("photo"))]);
     await as(r!.courier)((q) => storeEvidence(q, store, { orderId: order, kind: "pickup_photo", bytes: jpg, contentType: "image/jpeg" }));
     const was = await svc<{ status: string }>("select status from public.delivery_orders where id = $1", [order]);
+    // two wait and there is room for one: the newest goes first, so a backlog never holds up today's
+    const newer = Buffer.concat([jpg, Buffer.from("newer")]);
+    await as(r!.courier)((q) => storeEvidence(q, store, { orderId: order, kind: "pickup_photo", bytes: newer, contentType: "image/jpeg" }));
+    expect(await checkPhotos(1, () => store)).toEqual({ checked: 1, flagged: 1 });
+    expect(await svc("select (e.created_at = (select max(created_at) from public.evidence_objects where order_id = $1)) newest from public.photo_checks c join public.evidence_objects e on e.id = c.evidence_id where c.order_id = $1", [order])).toEqual([{ newest: true }]);
     expect(await checkPhotos(5, () => store)).toEqual({ checked: 1, flagged: 1 });
     expect(await checkPhotos(5, () => store)).toEqual({ checked: 0, flagged: 0 });
     const [c] = await as(U.ops)((q) => q<{ id: string; verdict: string }>("select evidence_id::text id, verdict from public.photo_checks where order_id = $1", [order]));

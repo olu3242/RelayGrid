@@ -99,7 +99,7 @@ test("the AI is set up in order, helps in four places, and stops with one switch
 
 test("a suggestion and a photo flag wait for operations, who decide", async ({ browser }) => {
   test.setTimeout(120_000);
-  const order = await assignedOrder("AI-PHOTO");
+  const order = await assignedOrder("AI-PHOTO", U.courier, 5);                       // later than the routes other files leave with this courier
   await as(U.courier)((q) => q("select public.transition_order($1, 'arrived_pickup')", [order]));
   await readyOrder("AI-PLAN");
   const hq = await (await browser.newContext()).newPage(), ops = await (await browser.newContext()).newPage(), eve = await (await browser.newContext()).newPage();
@@ -123,7 +123,7 @@ test("a suggestion and a photo flag wait for operations, who decide", async ({ b
   await pickup.getByRole("button", { name: "Save pickup photo" }).click();
   await expect(ok(eve)).toContainText("pickup photo recorded");
   await expect(async () => { await ops.goto("/app/agents"); await expect(ops.getByText("Unclear photo: order AI-PHOTO")).toBeVisible({ timeout: 1_000 }); }).toPass({ timeout: 15_000 });
-  await ops.getByRole("button", { name: "It is fine" }).click(); await expect(ok(ops)).toBeVisible();
+  await ops.getByRole("listitem").filter({ hasText: "order AI-PHOTO" }).getByRole("button", { name: "It is fine" }).click(); await expect(ok(ops)).toBeVisible();
   await expect(ops.getByText("Unclear photo: order AI-PHOTO")).toHaveCount(0);
 
   // operations can stop all AI alone

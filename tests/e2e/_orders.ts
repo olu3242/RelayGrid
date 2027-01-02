@@ -16,9 +16,9 @@ export async function readyOrder(ref: string) {
 }
 
 /** An order created, quoted, planned and accepted by `courier` through the same services the UI uses. */
-export async function assignedOrder(ref: string, courier = U.courier) {
+export async function assignedOrder(ref: string, courier = U.courier, inHours = 1) {
   const id = await readyOrder(ref);
-  const plan = await withService(U.ops, (q) => planTerritory(q, TERRITORY, new Date(Date.now() + 3600e3)));
+  const plan = await withService(U.ops, (q) => planTerritory(q, TERRITORY, new Date(Date.now() + inHours * 3600e3)));
   const { offers } = await withService(U.ops, (q) => dispatchRoute(q, plan.created[0]!.routeId, 3));
   await as(courier)((q) => q("select public.accept_offer($1)", [offers.find((o) => o.courier === courier)!.offerId]));
   return id;

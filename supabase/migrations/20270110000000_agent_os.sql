@@ -232,7 +232,7 @@ begin
 end; $$;
 
 -- ---------------------------------------------------------------- photos
--- Claims photos of the last three days, two attempts each. HEIC cannot be read by the model and is marked as skipped.
+-- Claims photos of the last three days, two attempts each, the newest first: older ones from before the switch was on must not hold up today's. HEIC cannot be read by the model and is marked as skipped.
 create function public.claim_photo_checks(p_limit int) returns table (evidence_id uuid, storage_path text, content_type text, kind text) language plpgsql security definer set search_path = '' as $$
 begin
   perform app_private.require((select auth.uid()) is null, 'service only');
@@ -240,7 +240,7 @@ begin
   return query with due as (
       select e.id, e.order_id, e.content_type, e.storage_path from public.evidence_objects e left join public.photo_checks c on c.evidence_id = e.id
        where e.status = 'active' and e.created_at > now() - interval '3 days' and (c.evidence_id is null or (c.verdict in ('checking','failed') and c.attempts < 2 and c.updated_at < now() - interval '10 minutes'))
-       order by e.created_at limit least(p_limit, 20) for update of e skip locked),
+       order by e.created_at desc limit least(p_limit, 20) for update of e skip locked),
     taken as (insert into public.photo_checks as p (evidence_id, order_id, verdict, what) select d.id, d.order_id, case when d.content_type = 'image/heic' then 'skipped' else 'checking' end, case when d.content_type = 'image/heic' then 'This photo format cannot be checked.' end from due d
       on conflict on constraint photo_checks_pkey do update set verdict = 'checking', attempts = p.attempts + 1, updated_at = now() returning p.evidence_id, p.verdict)
     select d.id, d.storage_path, d.content_type, coalesce((select v.kind from public.custody_events v where v.storage_path = d.storage_path limit 1), 'photo') from due d join taken t on t.evidence_id = d.id where t.verdict = 'checking';
