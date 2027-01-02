@@ -1,5 +1,10 @@
 # Release notes
 
+## Emailed links ask for a click (2027-01-02)
+
+- Confirmation, invitation and password-reset links open a page with one button. Before, opening the link already used its one-time code, so a mail scanner could spend it before the person did.
+- The email templates and link addresses stay the same. No migration, no new environment variables.
+
 ## Onboarding from the command center (2027-01-02)
 
 - **One page for everyone:** *Command center* → *Onboarding* adds a merchant, fleet partner, courier, dispatcher, finance person, administrator, a merchant's staff or a fleet's driver. Each gets a one-time link, valid for seven days and only for their email address.

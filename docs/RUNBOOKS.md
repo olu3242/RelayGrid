@@ -35,7 +35,7 @@
    2. Rehearse with `scripts/hosted/bootstrap-platform.ts` (usage in the file). Without `--apply` it rolls back.
    3. With founder approval, repeat with `--apply`. It is audited and refuses to run twice.
    4. The owner enrols in MFA, which every privileged action still requires.
-   5. Supabase Auth settings: *Confirm email* on, and the confirmation and recovery email links pointing to `/auth/confirm?token_hash={{ .TokenHash }}&type=signup` (or `type=recovery`).
+   5. Supabase Auth settings: *Confirm email* on, and the confirmation and recovery email links pointing to `/auth/confirm?token_hash={{ .TokenHash }}&type=signup` (or `type=recovery`). Opening such a link changes nothing; its button spends the one-time code, so a mail scanner cannot use it up.
    6. Onboard from *Command center* → *Onboarding* (`/app/onboard`) (rehearsed by `npm run test:launch`):
       - Merchant: *Add merchant*, then send the owner the one-time link and record your check.
       - Courier: *Add courier*, then send the link. After the courier saves a vehicle profile, record the review and press *Activate*.

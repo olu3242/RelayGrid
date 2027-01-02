@@ -10,6 +10,7 @@ const fail = (path: string, e: unknown): never => {
   redirect(`${path}?error=${encodeURIComponent(msg)}`);
 };
 import { PENDING } from "./pending";
+import { readLink } from "./confirm/link";
 
 export async function signInHosted(f: FormData) {
   try {
@@ -29,6 +30,14 @@ export async function signUpHosted(f: FormData) {
     await hostedIdentity().signUp(str(f, "email"), p);
   } catch (e) { fail("/auth/signup", e); }
   redirect("/signin?ok=" + encodeURIComponent("Check your email for a link to verify your address. If you already have an account, sign in."));
+}
+
+/** The button on an emailed link. Invitation and recovery continue to the password step; the provider verifies the code. */
+export async function confirmLink(f: FormData) {
+  const link = readLink(f.get("token_hash"), f.get("type"));
+  if (!link) redirect("/signin?error=" + encodeURIComponent("This link is not valid."));
+  try { await hostedIdentity().confirm(await cookieJar(), link.hash, link.type); } catch (e) { fail("/signin", e); }
+  redirect(link.type === "signup" ? "/app?ok=" + encodeURIComponent("Email verified.") : "/auth/password");
 }
 
 export async function requestRecovery(f: FormData) {

@@ -27,6 +27,14 @@ async function usable(page: Page, shot: string) {
   await page.setViewportSize({ width: 1280, height: 720 });
 }
 
+/** Opens the newest emailed link, after a mail scanner has opened it twice: that must not use it up. */
+async function openMail(page: Page, email: string, type: "signup" | "recovery") {
+  const mail = (await (await page.request.get(`${process.env.LAUNCH_FAKE_URL}/outbox`)).json()) as { to: string; link: string }[];
+  const link = mail.filter((m) => m.to === email && m.link.endsWith(`type=${type}`)).at(-1)!.link;
+  for (let i = 0; i < 2; i++) expect((await page.request.get(link)).status()).toBe(200);
+  await page.goto(link); return link;
+}
+
 async function person(browser: Browser, email: string, invite?: string) {
   const page = await (await browser.newContext()).newPage();
   if (invite) { await page.goto(invite); await expect(page.getByText("You have an invitation")).toBeVisible(); }
@@ -36,8 +44,7 @@ async function person(browser: Browser, email: string, invite?: string) {
   await page.getByLabel("Confirm password").fill(PW);
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(flash(page)).toContainText("Check your email");
-  const mail = (await (await page.request.get(`${process.env.LAUNCH_FAKE_URL}/outbox`)).json()) as { to: string; link: string }[];
-  await page.goto(mail.find((m) => m.to === email)!.link);
+  await openMail(page, email, "signup"); await page.getByRole("button", { name: "Confirm my email" }).click();
   await page.waitForURL(/\/app\/[a-z]/);
   return page;
 }
@@ -787,4 +794,22 @@ test("day three: a prospect becomes a merchant, orders are found with their proo
   await f.getByLabel("Reference").fill("L-003"); await f.getByLabel("Pickup address").fill("1100 S Alamo St"); await f.getByLabel("Pickup ZIP").fill("78210");
   await f.getByLabel("Drop-off address").fill("6000 Broadway"); await f.getByLabel("Drop-off ZIP").fill("78209"); await f.getByLabel("Recipient", { exact: true }).fill("Rosa M"); await f.getByLabel("Recipient phone").fill("+1 210 555 0142");
   await f.getByRole("button", { name: "Create & quote" }).click(); await expect(flash(merchant)).toContainText("quoted but held");
+});
+
+test("a forgotten password: the emailed link survives a mail scanner, works once, and the old password stops working", async ({ browser }) => {
+  const email = "forgetful@example.test", page = await person(browser, email), next = `${PW}-new`;
+  await page.getByRole("button", { name: "Sign out" }).click(); await page.waitForURL((u) => u.pathname === "/"); await page.goto("/signin");
+  await page.getByRole("link", { name: "Forgot your password?" }).click();
+  await page.getByLabel("Email").fill(email); await page.getByRole("button", { name: "Send reset link" }).click(); await expect(flash(page)).toContainText("a reset link is on its way");
+  const link = await openMail(page, email, "recovery");
+  await usable(page, "confirm-phone");
+  await page.getByRole("button", { name: "Choose a new password" }).click(); await expect(page).toHaveURL(/\/auth\/password/);
+  await page.getByLabel("New password").fill(next); await page.getByLabel("Confirm password").fill(next); await page.getByRole("button", { name: "Save password" }).click();
+  await page.waitForURL(/\/app/);
+  const again = await (await browser.newContext()).newPage();
+  await again.goto(link); await again.getByRole("button", { name: "Choose a new password" }).click(); await expect(again.getByText("This link has expired. Request a new one.")).toBeVisible();
+  const signIn = async (pw: string) => { await again.getByLabel("Email").fill(email); await again.getByLabel("Password").fill(pw); await again.getByRole("button", { name: "Sign in" }).click(); };
+  await signIn(PW); await expect(again.getByText("Email or password is incorrect.")).toBeVisible();
+  await signIn(next); await again.waitForURL(/\/app/);
+  await again.goto("/auth/confirm?token_hash=short&type=signup"); await expect(again.getByText("This link is not valid.")).toBeVisible();
 });
