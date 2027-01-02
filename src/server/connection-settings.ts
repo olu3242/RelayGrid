@@ -22,11 +22,13 @@ export const SWITCHES = {
   live_progress: { name: "Live arrival times", says: "Every scan moves the arrival times after it, and recipients see when and how many stops come first. Couriers can choose to share their location during a route; recipients and merchants never see it." },
   pickup_readiness: { name: "Is the parcel ready?", says: "Merchants can say that a pickup is ready or will be late. The courier, the plan and the arrival times follow." },
   merchant_signup: { name: "Merchant sign-up", says: "Opens the page where a business applies. Nothing happens until you approve it on the merchants page." },
+  pickup_photo: { name: "Photo at every pickup", says: "A courier cannot leave the shop with a parcel before taking a photo of it. While this is off, a scan is enough and the photo is optional." },
+  tracking_photo: { name: "Drop-off photo on the tracking page", says: "After delivery, anyone with the tracking link sees the photo taken at the door. Pickup photos are never shown there." },
   intake_limits: { name: "Limits that pause new orders", says: "Pauses new orders by itself when a limit below is passed, and opens them again when it is fine. Booked orders go on." },
 } as const;
 export type SwitchKey = keyof typeof SWITCHES;
 
-export type Features = Record<"customer_updates" | "card_payments_test" | "screening_test" | "payouts_test" | "delivery_promise" | "merchant_api" | "merchant_webhooks" | "time_pricing" | "live_progress" | "pickup_readiness", boolean>;
+export type Features = Record<"customer_updates" | "card_payments_test" | "screening_test" | "payouts_test" | "delivery_promise" | "merchant_api" | "merchant_webhooks" | "time_pricing" | "live_progress" | "pickup_readiness" | "pickup_photo", boolean>;
 export const channelsReady = (env: Env = process.env) => ({ email: messagingMissing(env, "email")?.length === 0, sms: messagingMissing(env, "sms")?.length === 0 });
 
 export function switchMissing(key: SwitchKey, env: Env = process.env): string[] {

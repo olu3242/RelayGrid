@@ -9,7 +9,7 @@ import type { ServerResult } from "@/domains/offline/queue";
 const Base = { clientEventId: z.string().regex(/^[A-Za-z0-9_-]{8,100}$/), capturedAt: z.iso.datetime() };
 export const SyncEvent = z.discriminatedUnion("type", [
   z.object({ ...Base, type: z.literal("transition"), orderId: z.uuid(), from: z.string().max(30), to: z.string().max(30), reason: z.string().max(500).optional() }),
-  z.object({ ...Base, type: z.literal("custody"), orderId: z.uuid(), kind: z.enum(["pickup_scan", "delivery_photo", "failed_attempt_photo", "return_handoff"]),
+  z.object({ ...Base, type: z.literal("custody"), orderId: z.uuid(), kind: z.enum(["pickup_scan", "pickup_photo", "delivery_photo", "failed_attempt_photo", "return_handoff"]),
     barcode: z.string().max(120).optional(), lat: z.number().optional(), lng: z.number().optional(),
     photo: z.object({ base64: z.string().max(Math.ceil(MAX_PHOTO_BYTES / 3) * 4), contentType: z.string().max(40), sha256: z.string().regex(/^[0-9a-f]{64}$/) }).optional() }),
 ]);

@@ -1,5 +1,13 @@
 # Release notes
 
+## Photo proof and the public pages (2027-01-02)
+
+- **Pickup photo:** couriers can photograph the parcel at the shop, with or without signal. Before, they could only scan or type a reference.
+- **Order page:** shows both photos with their time, and says so when one was never taken.
+- **Two new switches in Settings, both off:** *Photo at every pickup* stops a parcel from leaving the shop without a photo. *Drop-off photo on the tracking page* shows the door photo to anyone with a working tracking link, after delivery. Pickup photos are never shown there; every view is logged.
+- **Landing and `/apply`:** one navbar that stays on top (a menu on phones and tablets), footer, photo proof section, longer FAQ, motion while scrolling (none for people who ask for less motion), controls at least 44 px high. The people in the pictures and the times on them are examples and labelled as such.
+- **Deployment:** one migration (`20270107000000`); apply it before this code runs. No new environment variables.
+
 ## One site (2027-01-01)
 
 - The landing page of the branch `preview/ziplogistics-landing` is now the home page. Coverage check, interest form and merchant sign-up work as before.

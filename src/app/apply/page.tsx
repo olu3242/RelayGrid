@@ -4,6 +4,7 @@ import { withAnon, withService } from "@/server/db";
 import { clientAddress, hit, requestHeaders } from "@/server/rate-limit";
 import { loadPolicies } from "@/server/services/operations";
 import { samplePrices } from "@/domains/pricing/samples";
+import { Site } from "../_ui/site";
 import { Button, Flash, usd } from "../_ui/ui";
 import { apply } from "./actions";
 
@@ -19,10 +20,9 @@ export default async function Apply({ searchParams }: { searchParams: Promise<Re
   const area = zip && !limited ? (await withAnon((q) => q<{ serviceable: boolean; territory_name: string | null }>("select * from public.check_service_availability($1)", [zip])))[0] ?? null : null;
   const prices = area?.serviceable ? await withService(null, async (q) => { const p = await loadPolicies(q); return samplePrices(p.pricing, p.compensation); }) : [];
   return (
-    <main className="grid-bg min-h-dvh px-4 py-8 sm:px-6">
-      <div className="mx-auto max-w-2xl">
-        <Link href="/" className="font-display text-lg font-bold tracking-tight">Zip<span className="text-signal">logistics</span></Link>
-        <h1 className="font-display mt-8 text-3xl font-semibold">Deliver with us</h1>
+    <Site join="/apply" joinLabel="Apply">
+      <div className="mx-auto max-w-2xl px-5 py-10">
+        <h1 className="text-4xl!">Deliver with us</h1>
         <p className="mt-2 text-cloud/75">Check your area, see what a delivery costs, and apply. Applying is free.</p>
         <div className="mt-6"><Flash sp={sp} /></div>
         {!done && <section className="glass mt-6 rounded-2xl p-6">
@@ -51,6 +51,6 @@ export default async function Apply({ searchParams }: { searchParams: Promise<Re
               <div><Button>Apply</Button></div></form>
           </section></>}
       </div>
-    </main>
+    </Site>
   );
 }

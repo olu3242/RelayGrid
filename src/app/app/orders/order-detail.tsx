@@ -43,6 +43,9 @@ export async function OrderDetail({ id, sp, back }: { id: string; sp: Record<str
     ["Recipient", [o.recipient_name, o.recipient_phone].filter(Boolean).join(" · ") || "—"], ["Packages", `${o.package_count}${o.weight_grams ? ` · ${(o.weight_grams / 453.592).toFixed(1)} lb` : ""}`],
     ["Service", o.service_level], ["Window", o.window_start || o.window_end ? `${when(o.window_start)} to ${when(o.window_end)}` : "none"], ["Price", usd(o.price)],
     ["Pickup instructions", o.pickup_instructions], ["Drop-off instructions", o.dropoff_instructions], ["Recipient's note", o.recipient_note], ["On hold", o.hold_reason], ["Cancelled because", o.cancel_reason]];
+  // what should be there by now and is not: said out loud instead of leaving a gap
+  const has = (kind: string) => d.photos.some((p) => p.kind === kind), done = ["delivered", "settlement_pending", "settled", "closed"].includes(o.status), left = done || ["picked_up", "in_transit", "arrived_dropoff"].includes(o.status);
+  const missing = [left && !has("pickup_photo") && ["Pickup photo", "None was taken. The courier scanned or noted the parcel instead."], done && !has("delivery_photo") && ["Delivery photo", "None was taken."]].filter((x): x is string[] => !!x);
   const open = d.conflicts.filter((c) => !c.reviewed_at).length;
   return (
     <>
@@ -51,7 +54,7 @@ export async function OrderDetail({ id, sp, back }: { id: string; sp: Record<str
       <p className="mb-4"><a className={a} href={back.href}>{back.label}</a></p>
       <div className="grid gap-4 xl:grid-cols-3">
         <Card title="Proof" className="xl:col-span-2" label="recorded">
-          {!d.photos.length && <p className="text-sm text-cloud/60">No photos yet. They appear here as soon as the courier takes them.</p>}
+          {!d.photos.length && !missing.length && <p className="text-sm text-cloud/60">No photos yet. They appear here as soon as the courier takes them.</p>}
           <ul className="grid gap-4 sm:grid-cols-2">{d.photos.map((p) => {
             const name = PROOF[p.kind ?? ""] ?? "Photo", src = `/app/orders/photo/${p.id}`;
             return <li key={p.id} className="min-w-0 space-y-2">
@@ -65,7 +68,7 @@ export async function OrderDetail({ id, sp, back }: { id: string; sp: Record<str
                 <p className="text-xs text-cloud/60">{p.legal_hold ? `On hold: ${p.legal_hold_reason}` : p.retention_until ? `Kept until ${p.retention_until}.` : "No retention date."}</p>
                 <label>{p.legal_hold ? "Why release it" : "Why keep it longer"}<input name="reason" required minLength={10} /></label>
                 <div><Button variant="ghost">{p.legal_hold ? "Release hold" : "Place on hold"}</Button></div></form>}
-            </li>; })}</ul>
+            </li>; })}{missing.map(([name, why]) => <li key={name} className="min-w-0 rounded-xl border border-dashed border-cloud/20 p-4 text-sm">{name}<p className="mt-1 text-xs text-cloud/60">{why}</p></li>)}</ul>
         </Card>
         <Card title="Details" label="recorded">
           <dl className="space-y-3 text-sm">{facts.filter(([, v]) => v).map(([k, v]) => <div key={k}><dt className="text-xs text-cloud/60">{k}</dt><dd className="break-words">{v}</dd></div>)}</dl>

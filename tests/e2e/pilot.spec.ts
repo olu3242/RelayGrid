@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import { test, expect, type Page } from "@playwright/test";
 import { MAX_PHOTO_BYTES } from "@/domains/evidence/photo";
+import { closePool } from "@/server/db";
+import { as } from "./_orders";
 import { largePng } from "./_photo";
 
 // End-to-end pilot day through the real UI against a seeded local database (synthetic data only).
@@ -18,6 +20,28 @@ async function signIn(page: Page, email: string) {
 // Scoped to the app's flash element: Next's route announcer also carries role="alert".
 const flash = (page: Page) => page.locator('[data-flash="ok"][role="status"]');
 const alert = (page: Page) => page.locator('[data-flash="error"][role="alert"]');
+
+test.afterAll(async () => { await closePool(); });
+
+test("landing: fits every screen, with a navbar, a menu on small ones and nothing left hidden by the scroll motion", async ({ page }) => {
+  await page.goto("/");
+  for (const width of [320, 390, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `sideways scroll at ${width}`).toBe(0);
+    const bar = page.getByRole("navigation", { name: "Main" }), menu = page.locator("summary", { hasText: "Menu" });
+    if (width >= 1100) { await expect(bar).toBeVisible(); await expect(menu).toBeHidden(); continue; }
+    await expect(bar).toBeHidden(); await menu.click();
+    const links = page.getByRole("navigation", { name: "Menu" });
+    for (const name of ["How it works", "Photo proof", "For merchants", "Coverage", "FAQ", "Sign in"]) expect((await links.getByRole("link", { name }).boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await links.getByRole("link", { name: "FAQ" }).click(); await expect(links).toBeHidden(); await expect(page.getByRole("heading", { name: "Common questions" })).toBeInViewport();
+    await menu.click(); await page.keyboard.press("Escape"); await expect(links).toBeHidden();
+  }
+  const waiting = page.locator(".zwait");
+  await page.reload(); await expect(waiting).not.toHaveCount(0);
+  for (const h of await page.locator("[data-reveal]").all()) await h.scrollIntoViewIfNeeded();
+  await expect(waiting).toHaveCount(0);
+  await page.emulateMedia({ reducedMotion: "reduce" }); await page.reload(); await expect(page.getByRole("contentinfo")).toBeVisible(); await expect(waiting).toHaveCount(0);
+});
 
 test("landing: live coverage check and consent-gated interest capture", async ({ page }) => {
   await page.goto("/");
@@ -93,6 +117,10 @@ test("G01 through the UI: merchant → ops → courier → finance → HQ → tr
   await expect(page.getByText(/1 route\(s\) · guaranteed \$/)).toBeVisible();
   const step = async (name: string) => { await page.getByRole("button", { name, exact: true }).click(); await expect(flash(page)).toContainText("Marked"); };
   await step("arrived pickup");
+  const pickup = page.locator("form", { has: page.getByRole("button", { name: "Save pickup photo" }) });
+  await pickup.getByLabel("Pickup photo").setInputFiles({ name: "counter.png", mimeType: "image/png", buffer: PNG });
+  await pickup.getByRole("button", { name: "Save pickup photo" }).click();
+  await expect(flash(page)).toContainText("pickup photo recorded (sha256");
   await page.getByPlaceholder("scan / reference").fill("E2E-001");
   await page.getByRole("button", { name: "Scan" }).click();
   await expect(flash(page)).toContainText("pickup scan recorded");
@@ -124,12 +152,25 @@ test("G01 through the UI: merchant → ops → courier → finance → HQ → tr
 
   // merchant issues a tracking link; recipient leaves feedback anonymously
   await signIn(page, "dispatch@alamo-florist.test");
+  await page.locator("tr", { hasText: "E2E-001" }).getByRole("link", { name: "E2E-001" }).click();
+  for (const name of ["Pickup photo", "Delivery photo"]) {
+    const shot = page.getByRole("img", { name: new RegExp(`^${name}`) }); await shot.scrollIntoViewIfNeeded();
+    await expect.poll(() => shot.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+  }
+  await page.goto("/app/merchant");
   await page.locator("tr", { hasText: "E2E-001" }).getByRole("button", { name: "Tracking link" }).click();
   const link = /\/track\/[0-9a-f]{48}/.exec((await flash(page).textContent()) ?? "")![0];
   await page.context().clearCookies();
   await page.goto(link);
   await expect(page.getByRole("heading", { name: /Delivery from Alamo Florist/ })).toBeVisible();
   await expect(page.locator("main")).not.toContainText("Rosa");
+  // the recipient sees the door photo only once the switch is on, and never the one from the shop
+  const door = page.getByRole("img", { name: "Your parcel at the door" }), share = (on: boolean) => as("00000000-0000-0000-0000-0000000000f1")((q) => q("select public.set_switch('tracking_photo', $1, 'end-to-end test')", [on]));
+  await expect(door).toHaveCount(0); expect((await page.request.get(`${link}/photo`)).status()).toBe(404);
+  await share(true); await page.reload();
+  await expect.poll(() => door.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(1);      // the pickup photo is 1 pixel wide
+  expect((await page.request.get(`/track/${"0".repeat(48)}/photo`)).status()).toBe(404);
+  await share(false); expect((await page.request.get(`${link}/photo`)).status()).toBe(404);
   await page.getByRole("button", { name: "Send feedback" }).click();
   await expect(flash(page)).toContainText("Thank you");
 });

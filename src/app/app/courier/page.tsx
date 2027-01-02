@@ -167,6 +167,7 @@ export default async function Courier({ searchParams }: { searchParams: Promise<
                 NEXT[s.status] && ((s.kind === "pickup" && ["assigned", "arrived_pickup"].includes(s.status)) || (s.kind === "dropoff" && ["picked_up", "in_transit", "arrived_dropoff"].includes(s.status)))
                   ? <form key="n" action={advance}>{hidden("order", s.order_id)}{hidden("to", NEXT[s.status]!)}<Button>{NEXT[s.status]!.replaceAll("_", " ")}</Button></form> : null,
                 <div key="e" className="flex min-w-72 flex-col gap-1">
+                  {s.kind === "pickup" && s.status === "arrived_pickup" && <form action={captureEvidence} className="flex gap-1">{hidden("order", s.order_id)}{hidden("kind", "pickup_photo")}<PhotoInput label={d.on.pickup_photo ? "Pickup photo (needed)" : "Pickup photo"} /><Button variant="ghost">Save pickup photo</Button></form>}
                   {s.kind === "pickup" && s.status === "arrived_pickup" && <form action={captureEvidence} className="flex gap-1">{hidden("order", s.order_id)}{hidden("kind", "pickup_scan")}<input name="barcode" placeholder="scan / reference" required /><Button variant="ghost">Scan</Button></form>}
                   {s.kind === "dropoff" && s.status === "arrived_dropoff" && <>
                     <form action={captureEvidence} className="flex gap-1">{hidden("order", s.order_id)}{hidden("kind", "delivery_photo")}<PhotoInput label="Delivery photo" /><Button variant="ghost">Photo</Button></form>

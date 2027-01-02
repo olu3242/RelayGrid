@@ -102,7 +102,7 @@ export function OfflineSync({ stops }: { stops: OfflineStop[] }) {
     await persist(q);
     void sync();
   };
-  const onPhoto = async (orderId: string, kind: "delivery_photo" | "failed_attempt_photo", file: File | undefined) => {
+  const onPhoto = async (orderId: string, kind: "pickup_photo" | "delivery_photo" | "failed_attempt_photo", file: File | undefined) => {
     if (!file) return;
     let ready: File;
     try { ready = await preparePhoto(file); } catch (e) { alert(e instanceof Error ? e.message : "This photo could not be prepared."); return; }
@@ -141,6 +141,8 @@ export function OfflineSync({ stops }: { stops: OfflineStop[] }) {
                 <span className="min-w-40 flex-1">{s.address}{s.note && <span className="block text-xs text-cloud/60">{s.note}</span>}</span>
                 <span className="text-xs text-cloud/60" data-confirmed={st === s.status}>{st.replaceAll("_", " ")}{st !== s.status && <em className="ml-1 not-italic text-amber-200">on device · not yet confirmed</em>}</span>
                 {canStep && <button type="button" className="rounded-lg bg-signal px-3 py-1 text-xs font-semibold text-carbon" onClick={() => void add({ type: "transition", orderId: s.orderId, from: st, to: nx })}>{nx.replaceAll("_", " ")} (offline-safe)</button>}
+                {s.kind === "pickup" && st === "arrived_pickup" && (
+                  <label className="text-xs">Queue pickup photo<input type="file" aria-label="Offline pickup photo" accept="image/*" capture="environment" onChange={(e) => void onPhoto(s.orderId, "pickup_photo", e.target.files?.[0])} /></label>)}
                 {s.kind === "pickup" && st === "arrived_pickup" && (
                   <form className="flex gap-1" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); void add({ type: "custody", orderId: s.orderId, kind: "pickup_scan", barcode: String(f.get("barcode") ?? "") }); e.currentTarget.reset(); }}>
                     <input name="barcode" aria-label="Offline scan reference" placeholder="scan ref" required className="w-28" />
