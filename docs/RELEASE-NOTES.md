@@ -1,5 +1,13 @@
 # Release notes
 
+## Onboarding from the command center (2027-01-02)
+
+- **One page for everyone:** *Command center* → *Onboarding* adds a merchant, fleet partner, courier, dispatcher, finance person, administrator, a merchant's staff or a fleet's driver. Each gets a one-time link, valid for seven days and only for their email address.
+- **Progress list:** everyone who is not ready, what is done and what comes next, with the button for it. This includes couriers who joined but saved no vehicle, and HQ staff without two-factor sign-in, who were not visible before.
+- **New link, Withdraw:** HQ can replace a lost, expired or misaddressed link, also a partner owner's. Before, an expired owner link could not be renewed. HQ cannot add a second owner to a business, and does not see or change invitations a merchant made itself.
+- The verification queue and invitation form moved here from the command center; the rules behind them did not change.
+- **Deployment:** one migration (`20270108000000`); apply it before this code runs. No new environment variables.
+
 ## Photo proof and the public pages (2027-01-02)
 
 - **Pickup photo:** couriers can photograph the parcel at the shop, with or without signal. Before, they could only scan or type a reference.

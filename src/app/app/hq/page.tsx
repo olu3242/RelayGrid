@@ -1,11 +1,10 @@
 import Link from "next/link";
 import { asUser } from "@/server/auth";
-import { myWorkspaces } from "@/server/workspaces";
-import { TeamInvites } from "../team-invites";
 import { optional } from "@/server/db";
 import { Badge, Button, Card, Flash, PageHeader, Stat, Table, StatusBadge, usd, short, when, DataLabel } from "../../_ui/ui";
+import { ADD, progress, type AddKey, type BoardRow } from "@/domains/onboarding/steps";
 import { dailyBriefing, weeklyReview, type CommandCenterExtended } from "@/domains/economics/briefing";
-import { acknowledgeIntervention, assignIntervention, continuityControl, courierStatus, createPartner, resolveIntervention, verifyCourier, verifyOrganization } from "./actions";
+import { acknowledgeIntervention, assignIntervention, continuityControl, resolveIntervention } from "./actions";
 
 type Iv = { id: string; source: string; severity: string; summary: string; business_impact: string; entity_kind: string; entity_id: string;
   owner_role: string; recommended_response: string; recovery_action: string; due_at: Date; overdue: boolean; status: string; escalation: string | null };
@@ -29,13 +28,9 @@ export default async function HQ({ searchParams }: { searchParams: Promise<Recor
   type Cont = { staffed: boolean; designation: { id: string; user_id: string; name: string | null; responsibilities: string[]; valid_until: string; last_drill_at: string | null } | null;
     handover: { id: string; status: string; unavailable_until: string; ack_due_at: string | null; drill: boolean; intake_restricted: boolean; pending_snapshot: Record<string, number> } | null;
     last_restored: { id: string; restored_at: string; drill: boolean; summary: { final_status: string; backup_actions: number } } | null; intake: { active: boolean; reason?: string } };
-  const { hqOrg, cc, ext, escalations, breaching, interventions, orgQueue, couriers, staffRows, continuity } = await asUser(async (q) => ({
-    hqOrg: (await myWorkspaces(q)).find((w) => w.persona === "hq")?.organization_id ?? null,
+  const { cc, ext, escalations, breaching, interventions, board, staffRows, continuity } = await asUser(async (q) => ({
     continuity: await optional(q, "hq.continuity_status", null, (o) => o<{ c: Cont | null }>("select public.continuity_status() c")),
-    orgQueue: await q<{ id: string; name: string; kind: string; verification_status: string; created_at: Date }>(
-      "select id::text, name, kind, verification_status, created_at from public.organizations where kind in ('merchant','fleet','enterprise') and verification_status <> 'verified' order by created_at limit 20"),
-    couriers: await optional(q, "hq.courier_onboarding_queue", null, (o) => o<{ user_id: string; display_name: string; organization_name: string; status: string; document_status: string; insurance_status: string; eligibility_expires_on: string | null; screening_status: string | null }>(
-      "select user_id::text, display_name, organization_name, status, document_status, insurance_status, eligibility_expires_on::text, screening_status from public.courier_onboarding_queue() limit 20")),
+    board: await optional(q, "hq.onboarding_board", null, (o) => o<{ b: BoardRow[] }>("select public.onboarding_board() b")),
     staffRows: await optional(q, "hq.staff", null, (o) => o<{ user_id: string; display_name: string; role: string }>(
       "select user_id::text, display_name, role from public.org_members((select id from public.organizations where kind = 'platform' order by created_at limit 1)) where status = 'active'")),
     interventions: await q<Iv>(
@@ -48,9 +43,11 @@ export default async function HQ({ searchParams }: { searchParams: Promise<Recor
     breaching: await q<{ id: string; kind: string; severity: string; order_id: string; due_at: Date }>(
       "select id::text, kind, severity, order_id::text, due_at from public.exceptions where status in ('open','acknowledged') order by due_at limit 6"),
   }));
-  const cont = continuity?.[0]?.c ?? null, courierQueue = couriers ?? [], staff = staffRows ?? [];
+  const cont = continuity?.[0]?.c ?? null, staff = staffRows ?? [];
   // A section that failed to load must not read as an empty one.
-  const unavailable = [!continuity && "business continuity", !couriers && "courier onboarding queue", !staffRows && "staff list"].filter(Boolean);
+  const unavailable = [!continuity && "business continuity", !board && "onboarding", !staffRows && "staff list"].filter(Boolean);
+  const now = new Date(), today0 = now.toLocaleDateString("en-CA", { timeZone: "America/Chicago" });
+  const joining = board?.[0]?.b.filter((r) => r.verification !== "rejected") ?? null, yours = joining?.filter((r) => ["check", "review", "activate"].includes(progress(r, now, today0).action)).length ?? 0;
   const mtd = cc.finance_mtd_cents, today = cc.finance_today_cents;
   const contributionToday = today.revenue! - today.courier_comp! - today.processing_and_insurance!;
   const contributionMtd = mtd.revenue! - mtd.courier_comp! - mtd.processing_and_insurance!;
@@ -68,6 +65,13 @@ export default async function HQ({ searchParams }: { searchParams: Promise<Recor
       {unavailable.length > 0 && <p role="alert" className="mb-4 text-sm text-red-300">Could not be loaded: {unavailable.join(", ")}. The rest of this page is current.</p>}
       <Flash sp={sp} />
       <div className="grid gap-4 lg:grid-cols-3">
+        <Card title="Onboarding" className="lg:col-span-3" label="recorded">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <p className="text-sm">{joining === null ? "Who is being onboarded could not be loaded." : joining.length === 0 ? "Nobody is being onboarded. Add a merchant, a courier or a teammate." : `${joining.length} in progress, ${yours} waiting on you.`} <Link className="text-signal" href="/app/onboard">Open onboarding →</Link></p>
+            <nav aria-label="Add someone" className="flex flex-wrap gap-2">{(["merchant", "courier", "fleet", "dispatcher", "finance", "admin"] as AddKey[]).map((k) =>
+              <Link key={k} href={`/app/onboard?add=${k}`} className="inline-flex min-h-11 items-center rounded-lg border border-cloud/20 px-4 text-sm font-semibold transition hover:bg-cloud/10">Add {ADD[k].label.toLowerCase()}</Link>)}</nav>
+          </div>
+        </Card>
         <Card title="1 · Needs you now" className="lg:col-span-2" label="recorded">
           <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
             <Stat label="SLA breaches" value={cc.exceptions.breaching_sla} tone={cc.exceptions.breaching_sla ? "bad" : "good"} />
@@ -177,32 +181,6 @@ export default async function HQ({ searchParams }: { searchParams: Promise<Recor
             <p className="mt-2 text-xs text-cloud/45">No backup operator is staffed unless one is designated here, and a designation is only proven by a drill with that real person (R10). Declaring an absence without one pauses new on-demand intake; recurring commitments, returns and operations-entered orders continue. Delegations end with the absence window.</p>
           </Card>
         )}
-        <Card title="Verification queue" className="lg:col-span-3" label="recorded">
-          <Table head={["Organization", "Kind", "Status", "Since", "Decision"]} empty="No organizations awaiting verification." rows={orgQueue.map((o) => [o.name, o.kind, <StatusBadge key="s" s={o.verification_status} />, when(o.created_at),
-            <form key="f" action={verifyOrganization} className="flex flex-wrap items-center gap-1"><input type="hidden" name="org" value={o.id} />
-              <select name="status" defaultValue="verified" aria-label={`Outcome for ${o.name}`}><option value="verified">verified</option><option value="pending">pending</option><option value="rejected">rejected</option></select>
-              <input name="note" required minLength={5} placeholder="what was checked" aria-label={`Verification note for ${o.name}`} /><Button variant="ghost">Record</Button></form>])} />
-          <h3 className="mt-4 text-sm font-medium text-cloud/70">Couriers</h3>
-          <Table head={["Courier", "Organization", "Status", "Documents", "Insurance", "Expires", "Screening", "Review", "Lifecycle"]} empty={couriers ? "No couriers awaiting review." : "The courier onboarding queue could not be loaded."} rows={courierQueue.map((c) => [c.display_name, c.organization_name,
-            <StatusBadge key="s" s={c.status} />, c.document_status, c.insurance_status, c.eligibility_expires_on ?? "—", c.screening_status ?? "none",
-            <form key="v" action={verifyCourier} className="flex flex-wrap items-center gap-1"><input type="hidden" name="user" value={c.user_id} />
-              <select name="document" defaultValue="verified" aria-label={`Documents for ${c.display_name}`}>{["verified", "pending", "rejected"].map((x) => <option key={x}>{x}</option>)}</select>
-              <select name="insurance" defaultValue="verified" aria-label={`Insurance for ${c.display_name}`}>{["verified", "pending", "rejected"].map((x) => <option key={x}>{x}</option>)}</select>
-              <input name="expires" type="date" required aria-label={`Verification expires for ${c.display_name}`} /><Button variant="ghost">Record review</Button></form>,
-            <form key="a" action={courierStatus} className="flex flex-wrap items-center gap-1"><input type="hidden" name="user" value={c.user_id} />
-              <select name="status" defaultValue={c.status === "active" ? "suspended" : "active"} aria-label={`Status for ${c.display_name}`}>{["active", "inactive", "suspended"].filter((x) => x !== c.status).map((x) => <option key={x}>{x}</option>)}</select>
-              <input name="reason" required minLength={3} placeholder="reason" aria-label={`Status reason for ${c.display_name}`} className="w-24" /><Button variant="ghost">Set</Button></form>])} />
-          <p className="mt-2 text-xs text-cloud/45">Reviews here are manual attestations by Ziplogistics staff (no provider is connected, BLK-004). Activation requires verified documents and insurance that have not expired.</p>
-          <details className="mt-3"><summary className="cursor-pointer text-sm text-signal">Create partner organization</summary>
-            <form action={createPartner} className="mt-2 flex flex-wrap items-end gap-2">
-              <label>Organization name<input name="name" required minLength={2} maxLength={120} /></label>
-              <label>Kind<select name="kind" defaultValue="merchant"><option value="merchant">merchant</option><option value="fleet">fleet</option></select></label>
-              <label>Owner email<input name="email" type="email" required /></label>
-              <Button>Create organization</Button>
-            </form>
-          </details>
-        </Card>
-        {hqOrg && <TeamInvites team="hq" org={hqOrg} className="lg:col-span-3" />}
         <Card title="Couriers & capacity" label="recorded">
           <div className="grid grid-cols-2 gap-3">
             <Stat label="Eligible couriers" value={cc.couriers.eligible} />

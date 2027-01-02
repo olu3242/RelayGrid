@@ -20,6 +20,7 @@ async function usable(page: Page, shot: string) {
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
   await page.evaluate(() => Promise.allSettled(document.getAnimations().map((a) => a.finished)));   // cards fade in; contrast is judged once they have
+  await expect(page).toHaveTitle(/./);                                                                    // a page that swaps in place has no title for an instant; one that never gets it fails here
   const bad = (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze()).violations.filter((v) => ["serious", "critical"].includes(v.impact ?? ""));
   expect(bad.map((v) => `${v.id}: ${v.nodes.map((n) => n.html.slice(0, 160)).join(" | ")}`)).toEqual([]);
   if (process.env.LAUNCH_SHOTS) await page.screenshot({ path: `${process.env.LAUNCH_SHOTS}/${shot}.png` });
@@ -46,15 +47,16 @@ const localTime = (h: number) => new Date(Date.now() + h * 3600e3).toLocaleStrin
 
 test.describe.configure({ mode: "serial" });
 let hq: Page, merchant: Page, courier: Page, stranger: Page, worker: ChildProcess | undefined;
+const entry = (name: string) => section(hq, /^In progress/).getByRole("listitem").filter({ has: hq.getByRole("list", { name: `Progress of ${name}` }) });
 const crew: Page[] = [];                                                                                // couriers who stay signed in for the later days
 test.afterAll(() => { worker?.kill("SIGTERM"); });
 
 /** Invited by HQ, saves a profile from a street address, sets hours, is reviewed and activated: every step on a screen. */
 async function onboardCourier(browser: Browser, email: string, name: string) {
   await hq.goto("/app/hq");
-  const team = section(hq, "Invite couriers & staff");
-  await team.getByLabel("Invitee email").fill(email);
-  await team.getByRole("button", { name: "Create invitation" }).click();
+  await section(hq, "Onboarding").getByRole("link", { name: "Add courier" }).click();
+  await hq.getByLabel("Their email").fill(email);
+  await hq.getByRole("button", { name: "Create link" }).click();
   await expect(flash(hq)).toContainText("Invitation created");
   const courier = await person(browser, email, await linkIn(hq));
   await join(courier);
@@ -71,13 +73,12 @@ async function onboardCourier(browser: Browser, email: string, name: string) {
   await courier.getByLabel("End", { exact: true }).fill(localTime(9));
   await courier.getByRole("button", { name: "Add window" }).click();
   await expect(flash(courier)).toContainText("Availability added");
-  await hq.goto("/app/hq");
-  const cq = () => section(hq, "Verification queue").locator("tr", { hasText: name }).filter({ has: hq.getByRole("button", { name: "Record review" }) });
-  await cq().getByLabel(/^Verification expires/).fill(new Date(Date.now() + 200 * 86400e3).toISOString().slice(0, 10));
+  await hq.goto("/app/onboard");
+  const cq = () => entry(name);
+  await cq().getByLabel(/^First expiry date/).fill(new Date(Date.now() + 200 * 86400e3).toISOString().slice(0, 10));
   await cq().getByRole("button", { name: "Record review" }).click();
-  await expect(flash(hq)).toContainText("Verification recorded");
-  await cq().getByLabel(/^Status reason/).fill("reviewed for launch");
-  await cq().getByRole("button", { name: "Set", exact: true }).click();
+  await expect(flash(hq)).toContainText("Review recorded");
+  await cq().getByRole("button", { name: "Activate" }).click();
   await expect(flash(hq)).toContainText("Courier activated");
   await courier.reload();
   await expect(courier.getByText("eligible for offers")).toBeVisible();
@@ -110,21 +111,22 @@ test("an empty database becomes a working delivery business: HQ, merchant and co
   await hq.waitForURL(/\/app\/hq/);
 
   // merchant: created by HQ, joins through the link, verified by HQ
-  await hq.getByText("Create partner organization").click();
-  await hq.getByLabel("Organization name").fill("Southtown Books");
-  await hq.getByLabel("Owner email").fill("owner@southtown.test");
-  await hq.getByRole("button", { name: "Create organization" }).click();
-  await expect(flash(hq)).toContainText("Organization created");
+  await section(hq, "Onboarding").getByRole("link", { name: "Add merchant" }).click();
+  await hq.getByLabel("Business name").fill("Southtown Books");
+  await hq.getByLabel("Owner's email").fill("owner@southtown.test");
+  await hq.getByRole("button", { name: "Create link" }).click();
+  await expect(flash(hq)).toContainText("Southtown Books added");
+  await usable(hq, "onboard-phone");
   const merchantLink = await linkIn(hq);
   merchant = await person(browser, "owner@southtown.test", merchantLink);
   await usable(merchant, "join");
   await join(merchant);
   await expect(merchant.getByRole("heading", { level: 1 })).toHaveText("Southtown Books");
-  await hq.goto("/app/hq");
-  const org = section(hq, "Verification queue").locator("tr", { hasText: "Southtown Books" });
-  await org.getByLabel("Verification note for Southtown Books").fill("registration checked");
-  await org.getByRole("button", { name: "Record" }).click();
-  await expect(flash(hq)).toContainText("Organization verified");
+  await hq.goto("/app/onboard");
+  const org = entry("Southtown Books");
+  await org.getByLabel("What you checked for Southtown Books").fill("registration checked");
+  await org.getByRole("button", { name: "Record check" }).click();
+  await expect(flash(hq)).toContainText("Business approved");
 
   const visitor = await (await browser.newContext()).newPage();
   await visitor.goto("/auth/signup"); await usable(visitor, "signup"); await visitor.context().close();
@@ -135,7 +137,6 @@ test("an empty database becomes a working delivery business: HQ, merchant and co
   await expect(problem(stranger)).toBeVisible();
 
   // courier: invited by HQ, saves a profile from a street address, is reviewed and activated, sets hours
-  if (process.env.LAUNCH_SHOTS) await section(hq, "Invite couriers & staff").screenshot({ path: `${process.env.LAUNCH_SHOTS}/invite.png` });
   courier = await onboardCourier(browser, "cora@couriers.test", "Cora Diaz");
 
   // an hour later the session has lapsed: it is renewed without signing in again
@@ -734,9 +735,8 @@ test("day three: a prospect becomes a merchant, orders are found with their proo
   await terms.getByLabel("Return they asked for or caused ($)").fill("7.25"); await terms.getByLabel("Where the signed agreement is kept").fill("PC-001");
   await terms.getByRole("button", { name: "Save agreement" }).click(); await expect(flash(hq)).toContainText("Agreement version 1");
   await expect(terms.locator("tr", { hasText: "Pearl Cakes" })).toContainText("$7.25");
-  await hq.goto("/app/hq");
-  const unverified = section(hq, "Verification queue").locator("tr", { hasText: "Pearl Cakes" });
-  await unverified.getByLabel("Verification note for Pearl Cakes").fill("registration checked"); await unverified.getByRole("button", { name: "Record" }).click();
+  await hq.goto("/app/onboard");
+  await entry("Pearl Cakes").getByLabel("What you checked for Pearl Cakes").fill("registration checked"); await entry("Pearl Cakes").getByRole("button", { name: "Record check" }).click(); await expect(flash(hq)).toContainText("Business approved");
   await hq.goto("/app/crm"); await hq.getByRole("link", { name: "Pearl Cakes" }).first().click();
   await expect(card).toContainText("Ready. The first delivery is still to come.");
   await card.getByRole("button", { name: "Record active merchant" }).click(); await expect(card).toContainText("Every step is recorded.");

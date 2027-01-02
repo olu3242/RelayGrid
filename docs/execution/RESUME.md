@@ -1,21 +1,21 @@
 # Resume point
 
-**Latest:** PRs #1–#17 are merged into `main` (B01–B135 and the Ziplogistics name), summarised in `docs/RELEASE-NOTES.md`. Everything below the staging section is history.
+**Latest:** PRs #1–#18 are merged into `main` (B01–B135, the Ziplogistics name, photo proof), summarised in `docs/RELEASE-NOTES.md`. Everything below the staging section is history.
 
 ## Hosted staging: resumed on 2027-01-01
 
 Done:
-- Database: 66 migrations applied (up to `20270106000000`; `20270107000000` waits for its pull request), row-level security on all 110 public tables, private `evidence` bucket. The old pilot app's tables were moved to the private schema `legacy_pilot` with their data.
-- Site: one project, built from `main` only (branch previews are off). It opens behind the hosting login. `/api/health` is 200; `/api/ready` is 503.
+- Database: 67 migrations applied (up to `20270107000000`; `20270108000000` waits for its pull request), row-level security on all public tables, private `evidence` bucket. The old pilot app's tables are in the private schema `legacy_pilot` with their data.
+- Site: one project, built from `main` only, behind the hosting login. All settings are in; `/api/ready` passes everything except the worker (503 until one runs).
+- Head office *Ziplogistics HQ*, its owner and 12 ZIP codes exist.
 
-Still to do, in this order:
-1. Add `DATABASE_URL` (transaction pooler, port 6543), `DATABASE_CA_CERT`, `SUPABASE_SERVICE_ROLE_KEY`, `SESSION_SECRET` and `RATE_LIMIT_SALT` to the hosting project's Production settings. The host's own list shows none of the five has arrived.
-2. Apply any migration newer than `20270106000000`, rehearsed with a rollback first. Code newer than the database reports not ready.
-3. Redeploy and check that `/api/ready` is 200.
-4. Set the sign-in site address and email sender; the owner signs in, is made HQ by the bootstrap command, and turns on two-factor verification.
-5. Run `npx tsx scripts/hosted/preflight.ts` with the same settings: it names what is still missing.
-6. The free database pauses after about a week without use; restoring it takes some minutes. A running worker keeps it awake.
-7. Decide the worker host, and when to lift the hosting login: it blocks merchants, couriers and tracking links.
+Still to do:
+1. The owner signs in and turns on two-factor sign-in.
+2. An email sender for the sign-in provider, and its confirmation and recovery links (runbook §1): invited people cannot confirm their address without it.
+3. Lift the hosting login when outsiders should get in: it blocks merchants, couriers and tracking links.
+4. Host the worker (decided on 2027-01-02: not yet).
+5. Apply any migration newer than `20270107000000`, rehearsed with a rollback first.
+6. The free database pauses after about a week without use. A running worker keeps it awake.
 
 **Branches:**
 - B02: `claude/compassionate-planck-v9ou2b`, PR olu3242/RelayGrid#1 (draft).

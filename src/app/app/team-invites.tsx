@@ -3,7 +3,7 @@ import { Button, Card, StatusBadge, Table, when } from "../_ui/ui";
 import { inviteMember, revokeMemberInvite } from "./team-actions";
 import { TEAM, type TeamPersona } from "./team-roles";
 
-/** Open invitations and the invite form for a platform or fleet organization (owner/admin; enforced in SQL). */
+/** Open invitations and the invite form for a fleet organization (owner/admin; enforced in SQL). HQ invites from the Onboarding page. */
 export async function TeamInvites({ team, org, className }: { team: TeamPersona; org: string; className?: string }) {
   const rows = await asUser((q) => q<{ id: string; email: string; role: string; expires_at: Date; expired: boolean }>(
     "select id::text, email, role, expires_at, expires_at <= now() expired from public.invitations where organization_id = $1 and accepted_at is null and revoked_at is null order by created_at desc limit 20", [org]));
