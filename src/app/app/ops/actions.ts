@@ -11,6 +11,7 @@ import { geocoderFromEnv } from "@/server/adapters/routing";
 import { chicagoLocalToIso } from "@/lib/time";
 import { offerRescue } from "@/server/services/rescue";
 import { planCapacityAwareTerritory } from "@/server/services/capacity-dispatch";
+import { supportReply } from "@/server/services/drafts";
 import { recommendRecovery, type ExceptionKind } from "@/domains/recovery/recommend";
 
 const P = "/app/ops";
@@ -183,7 +184,13 @@ export async function closeDay(f: FormData) {
 // B82: answer a support request (reply captured in-app for the requester; audited)
 export async function respondSupport(f: FormData) {
   return act("/app/ops", async () => {
-    await asUser((q) => q("select public.respond_support_request($1, $2, $3)", [str(f, "id"), str(f, "response"), f.get("close") === "on"]));
+    const draft = str(f, "draft"), text = str(f, "response");
+    await asUser(async (q) => {
+      const from = draft ? (await q<{ a: { kind: string; subject: string; body: string } }>("select public.begin_agent_action($1) a", [draft]))[0]!.a : null;
+      if (from && (from.kind !== "reply_support" || from.subject !== str(f, "id"))) throw new Error("That draft belongs to another request.");
+      await q("select public.respond_support_request($1, $2, $3)", [str(f, "id"), text, f.get("close") === "on"]);
+      if (from) await q("select public.finish_agent_action($1, 'done', 'Reply sent.', $2)", [draft, from.body.replace(/\s+/g, " ").trim() !== text.replace(/\s+/g, " ").trim()]);
+    });
     return "Reply recorded; the requester sees it in the app.";
   });
 }
@@ -225,5 +232,19 @@ export async function moveRequest(f: FormData) {
     const [s, e] = str(f, "free_time").split("/");
     if (!s || !e) throw new Error("Choose a free time.");
     return moveAndConfirm(asUser, await requirePlatformRole(OPS), str(f, "order"), chicagoLocalToIso(s), chicagoLocalToIso(e), false);
+  });
+}
+
+/** A first version of a reply. It waits in the reply field; nobody gets it until a person sends it. */
+export async function draftReply(f: FormData) {
+  return act("/app/ops", async () => {
+    const user = await requirePlatformRole(OPS), id = str(f, "id");
+    const [r] = await asUser((q) => q<{ category: string; message: string; order: string | null }>(
+      `select s.category, s.message, case when o.id is not null then coalesce(o.merchant_reference, left(o.id::text, 8)) || ', ' || replace(o.status, '_', ' ') end "order"
+         from public.support_requests s left join public.delivery_orders o on o.id = s.order_id where s.id = $1 and s.status <> 'closed'`, [id]));
+    if (!r) throw new Error("That request is closed.");
+    const body = await supportReply(r, { user });
+    await withService(user, (q) => q("select public.propose_agent_action('CLARA', 'reply_support', $1, $2, $3, $4, $5)", [id, `Reply about ${r.category.replaceAll("_", " ")}`, "A support request waits for an answer.", body, user]));
+    return "Draft written. Check it in the reply field, then send it.";
   });
 }

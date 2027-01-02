@@ -7,11 +7,13 @@ import { liveMap } from "@/server/services/live-map";
 import { DeliveryMap } from "../../_ui/map";
 import { TimeSelect, type FreeTime } from "../../_ui/times";
 import type { Controls } from "../settings/switches";
-import { assessReturn, customerRequest, moveRequest, handoverControl, closeDay, dispatch, exceptionAction, housekeeping, decideSuggestion, planRoutes, recoverFailed, rescue, respondSupport, routeControl, planCapacity, stopAutomatic } from "./actions";
+import { assessReturn, customerRequest, moveRequest, handoverControl, closeDay, dispatch, exceptionAction, housekeeping, decideSuggestion, planRoutes, recoverFailed, rescue, draftReply, respondSupport, routeControl, planCapacity, stopAutomatic } from "./actions";
 
 type Rec = { action: string; requiresHuman: boolean };
 
 const orderLink = (id: string | null, ref?: string | null) => (id ? <a key="order" className="text-accent underline-offset-4 hover:underline" href={`/app/orders/${id}`}>{ref ?? short(id)}</a> : "—");
+
+export const maxDuration = 90;
 
 export default async function Ops({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
@@ -48,6 +50,8 @@ export default async function Ops({ searchParams }: { searchParams: Promise<Reco
       "select run_key, status, attempts, last_error from public.scheduled_job_runs where job = 'wf20_day_close' and status <> 'succeeded' order by run_key desc limit 5"),
     replan: await q<{ territory_id: string; reasons: string[]; status: string; last_reason_at: Date; result: { created?: number; offered?: number; needsPerson?: { orders: number; reason: string }[] } | null }>(
       "select territory_id::text, reasons, status, last_reason_at, result from public.replan_requests order by last_reason_at desc limit 5"),
+    replies: await q<{ id: string; subject: string; body: string }>("select id::text, subject, body from public.agent_actions where kind = 'reply_support' and status = 'pending' and expires_at > now()"),
+    drafts: (await q<{ on: boolean }>("select (public.features_on()->>'ai_drafts')::boolean \"on\""))[0]!.on,
     support: await q<{ id: string; category: string; priority: string; status: string; message: string; order_id: string | null; due_at: Date; created_at: Date }>(
       "select id::text, category, priority, status, message, order_id::text, due_at, created_at from public.support_requests where status = 'open' order by due_at limit 30"),
     // one per route and one per area, newest first, and only while there is still something to do
@@ -216,13 +220,14 @@ export default async function Ops({ searchParams }: { searchParams: Promise<Reco
           </Card>
         )}
         <Card title="Support requests" fold={!d.support.length} note={`${d.support.length} open`} className="xl:col-span-3" label="recorded">
-          <Table label="Support requests" head={["Asked", "Topic", "Priority", "Order", "Due", "Message", "Reply"]} empty="No open support requests." rows={d.support.map((r) => [when(r.created_at), r.category.replaceAll("_", " "),
+          <Table label="Support requests" head={["Asked", "Topic", "Priority", "Order", "Due", "Message", "Reply"]} empty="No open support requests." rows={d.support.map((r) => { const draft = d.replies.find((x) => x.subject === r.id); return [when(r.created_at), r.category.replaceAll("_", " "),
             <StatusBadge key="p" s={r.priority === "urgent" ? "urgent" : "normal"} />, orderLink(r.order_id), <span key="d" className={r.due_at < new Date() ? "text-bad" : ""}>{when(r.due_at)}</span>,
             <span key="m" className="text-soft">{r.message}</span>,
-            <form key="r" action={respondSupport} className="flex min-w-72 flex-wrap items-end gap-1">{hidden("id", r.id)}
-              <label className="min-w-48! flex-1">Reply<input name="response" required minLength={5} maxLength={2000} /></label>
+            <form key={`r${draft?.id ?? ""}`} action={respondSupport} className="flex min-w-72 flex-wrap items-end gap-1">{hidden("id", r.id)}{draft && hidden("draft", draft.id)}
+              {draft ? <label className="w-full!">Reply, drafted by AI: check it before you send it<textarea name="response" required minLength={5} maxLength={2000} rows={5} defaultValue={draft.body} /></label>
+                : <label className="min-w-48! flex-1">Reply<input name="response" required minLength={5} maxLength={2000} /></label>}
               <label className="flex-row! items-center gap-1 text-xs"><input type="checkbox" name="close" className="w-auto!" /> close</label>
-              <Button variant="ghost">Send reply</Button></form>])} />
+              <Button variant="ghost">Send reply</Button>{d.drafts && <Button variant="ghost" formAction={draftReply} formNoValidate aria-label={`${draft ? "New draft" : "Draft a reply"} to: ${r.message.slice(0, 60)}`}>{draft ? "New draft" : "Draft a reply"}</Button>}</form>]; })} />
           <p className="mt-2 text-xs text-quiet">Replies are delivered in the requester&apos;s app only. A request past its deadline (24 h, or 2 h for damaged or missing items) opens a support intervention.</p>
         </Card>
         <Card title="Exceptions" fold={!d.exceptions.length} note={`${d.exceptions.length} open`} className="xl:col-span-3" label="recorded">

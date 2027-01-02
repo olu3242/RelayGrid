@@ -38,8 +38,9 @@ test("G27: steps captured with no signal survive a reload and sync on reconnect,
   await stop.getByLabel("Offline pickup photo").setInputFiles({ name: "counter.png", mimeType: "image/png", buffer: largePng(60, 40) });
   await expect(page.locator("[data-pending]")).toHaveAttribute("data-pending", "2");
   await stop.getByLabel("Offline scan reference").fill("OFF-SCAN-1");
-  await stop.getByRole("button", { name: "Queue ref" }).click();
-  await stop.getByRole("button", { name: /picked up \(offline-safe\)/ }).click();
+  // two taps in the same instant: neither may overwrite the other
+  const ref = await stop.getByRole("button", { name: "Queue ref" }).elementHandle(), picked = await stop.getByRole("button", { name: /picked up \(offline-safe\)/ }).elementHandle();
+  await page.evaluate(([a, b]) => { (a as HTMLElement).click(); (b as HTMLElement).click(); }, [ref, picked]);
   await expect(page.locator("[data-pending]")).toHaveAttribute("data-pending", "4");
   expect(await orderStatus(o)).toBe("assigned");                                          // nothing reached the server
 

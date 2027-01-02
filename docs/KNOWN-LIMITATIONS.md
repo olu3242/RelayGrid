@@ -26,7 +26,7 @@
 | L3 | Evidence files stored on local disk (`EVIDENCE_DIR`) | Not durable; single host | Private object storage bucket |
 | L4 | Payments, payouts and background checks are simulated | No real money or screening | BLK-003/004 |
 | L5 | Notifications captured only, never delivered | Recipients get no SMS/email | Provider + consent review (NO-GO now) |
-| L6 | Agents use deterministic simulated brains | No model reasoning | R29 evaluation |
+| L6 | AI features are built and off; until the owner sets an account, a budget and the switches, agents use fixed rules | No model reasoning yet. Tests use a local stand-in, so answer quality with a real model is unproven | Answer test on the real account, then R29 |
 | L7 | No offline-first courier client; the server contract (idempotent client event ids, 72 h window) exists | Couriers need connectivity in the web workspace | PWA |
 | L8 | Merchant billing for returns undecided | Returns earn no revenue | D-020 |
 | L9 | Accessibility, mobile and performance not audited | Unknown | Audits (R-items NOT_TESTED) |
@@ -44,7 +44,7 @@ Every row's verification plan and closure condition is in `docs/execution/GAP-CL
 | L3 | Engineering closed (B26 private storage adapters); hosted bucket BLOCKED |
 | L4 | SIMULATED provider seams (B28); real providers BLOCKED (BLK-003/004) |
 | L5 | Consent and duplicate prevention added (B31); still capture-only by mandate |
-| L6 | Governed inference adapter with budgets (B30); deterministic fallback by default |
+| L6 | Governed inference adapter with budgets (B30) and the agent operating system ([AGENT-GOVERNANCE.md](AGENT-GOVERNANCE.md)); off by default. Open: email cannot arrive by itself (needs a mail provider, so a person pastes or uploads); photos and background agents need the worker for a steady run; a background agent holds its database transaction while the model answers; the budget has to be renewed each month; arrival times and demand are not learned (no delivery history yet) |
 | L7 | Closed: offline PWA (B25), verified in a real browser (Chromium, CI) |
 | L8 | Closed in engineering: responsibility-based return billing (D-023); counsel review open |
 | L9 | Automated persona/a11y/mobile suite (B34) in Chromium, Firefox and WebKit (CI); manual assistive-technology UAT and load testing NOT_TESTED |

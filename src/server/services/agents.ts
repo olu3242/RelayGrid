@@ -30,7 +30,8 @@ export async function runGovernedAgent(q: Q, code: string, ctx: Omit<AgentContex
     if (!base) throw new Error(`no deterministic brain for ${code}`);
     const [ins] = await q<{ version: string; instructions: string }>("select version, instructions from public.agent_instruction_versions where agent_code = $1 and status = 'active'", [code]);
     ({ brain, meta } = governedBrain(base, o.inference ?? inferenceFromEnv(), ins ? { version: ins.version, text: ins.instructions } : null,
-      async (cents) => (await q<{ ok: boolean }>("select public.reserve_inference_spend($1) ok", [cents]))[0]!.ok));
+      async (cents) => (await q<{ ok: boolean }>("select case when app_private.switch_on('ai_agents') then public.reserve_inference_spend($1) else false end ok", [cents]))[0]!.ok,
+      (reserved, actual) => q("select public.settle_inference_spend($1, $2)", [reserved, actual])));
   }
   let runId = "";
   const rec = await runAgent(def, { ...ctx, now: new Date() }, brain, {

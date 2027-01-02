@@ -54,7 +54,7 @@ Operating-expense figures are planning estimates for the pilot scale of about 60
 | Evidence storage | `SupabaseStorageStore` / `LocalFsStore` | `EVIDENCE_*` | VERIFIED_LOCAL (LocalFs) | NOT_STARTED | BLOCKED | storage + egress (small) | upload refused, custody step blocked | retry upload | BLK-001 |
 | Email | capture-only notifications | none | VERIFIED_LOCAL (capture) | NOT_STARTED | NO-GO | per-message (small) | captured, never sent | n/a | provider + approval for external comms |
 | SMS | capture-only notifications | none | VERIFIED_LOCAL (capture) | NOT_STARTED | NO-GO | per-segment + number rental | captured, never sent | n/a | provider, 10DLC registration, approval |
-| AI inference | `inference.ts` | `INFERENCE_*` | VERIFIED_LOCAL (deterministic fallback, budget guard) | NOT_TESTED | NOT_DEPLOYED | token-metered within budget | over budget or timeout → deterministic fallback | automatic | approved spend |
+| AI inference | `inference.ts` | `INFERENCE_*` | VERIFIED_LOCAL (fixed rules, budget guard, and the whole path against the local stand-in `tests/fake-model.mjs`) | NOT_TESTED | NOT_DEPLOYED | token-metered within budget | over budget or timeout → deterministic fallback | automatic | approved spend |
 | Accounting exports | `export_journal` | none | VERIFIED_LOCAL (rows carry `simulated`) | n/a | NOT_DEPLOYED | none | finance-only | n/a | accounting system mapping (founder) |
 
 ## Callback handling (B66)

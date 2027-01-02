@@ -13,6 +13,9 @@ import { settled } from "./_settled";
 const PERSONAS = [
   { persona: "Platform HQ", email: "hq@relaygrid.test", path: "/app/hq", heading: "Good morning." },
   { persona: "Onboarding (HQ)", email: "hq@relaygrid.test", path: "/app/onboard", heading: "Onboarding" },
+  { persona: "Assistant (HQ)", email: "hq@relaygrid.test", path: "/app/assistant", heading: "Assistant" },
+  { persona: "Agents (HQ)", email: "hq@relaygrid.test", path: "/app/agents", heading: "Agents" },
+  { persona: "Orders from a message (merchant)", email: "dispatch@alamo-florist.test", path: "/app/merchant/intake", heading: "Orders from a message" },
   { persona: "Insights (HQ)", email: "hq@relaygrid.test", path: "/app/insights", heading: "Insights" },
   { persona: "Power BI (HQ)", email: "hq@relaygrid.test", path: "/app/insights/power-bi", heading: "Power BI" },
   { persona: "Founder", email: "hq@relaygrid.test", path: "/app/economics", heading: "Founder economics" },
