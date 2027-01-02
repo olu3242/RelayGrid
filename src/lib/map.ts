@@ -22,12 +22,16 @@ export function within(b: Box, ratio: number): Box {
   const most = Math.min(WORLD.w, WORLD.h * ratio), w = clamp(b.w, CLOSEST, most), h = w / ratio, cx = b.x + b.w / 2, cy = b.y + b.h / 2;
   return { w, h, x: clamp(cx - w / 2, 0, WORLD.w - w), y: clamp(cy - h / 2, 0, WORLD.h - h) };
 }
-/** The closest view that shows every place with room around it; the middle of the city when there is none. */
-export function fit(places: { x: number; y: number }[], ratio: number): Box {
+/** Kept free at the edges, in pixels: half a pin, and on the right the zoom buttons, below the map credit. */
+const EDGE = { left: 26, top: 26, right: 78, bottom: 58 };
+/** The closest view that shows every place clear of the buttons; the middle of the city when there is none. */
+export function fit(places: { x: number; y: number }[], size: { w: number; h: number }): Box {
+  const ratio = size.w / size.h || 1.6;
   if (!places.length) { const c = place(29.4252, -98.4946); return within({ x: c.x - 4000, y: c.y - 4000 / ratio, w: 8000, h: 8000 / ratio }, ratio); }
   const xs = places.map((p) => p.x), ys = places.map((p) => p.y), x = Math.min(...xs), y = Math.min(...ys), cw = Math.max(...xs) - x, ch = Math.max(...ys) - y;
-  const w = Math.max(cw * 1.3, ch * 1.45 * ratio, 900);
-  return within({ x: x + cw / 2 - w / 2, y: y + ch / 2 - w / ratio / 2, w, h: w / ratio }, ratio);
+  const free = { w: Math.max(.3, 1 - (EDGE.left + EDGE.right) / (size.w || 1)), h: Math.max(.3, 1 - (EDGE.top + EDGE.bottom) / (size.h || 1)) };
+  const w = Math.max((cw * 1.08) / free.w, ((ch * 1.08) / free.h) * ratio, 900), h = w / ratio;
+  return within({ x: x + cw / 2 - w * (EDGE.left / (size.w || 1) + free.w / 2), y: y + ch / 2 - h * (EDGE.top / (size.h || 1) + free.h / 2), w, h }, ratio);
 }
 /** The street tiles a view needs. None from far away, where small streets would only be noise. */
 export function tilesFor(b: Box, px: number): string[] {

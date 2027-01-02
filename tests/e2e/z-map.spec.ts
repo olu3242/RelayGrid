@@ -4,7 +4,7 @@ import pg from "pg";
 
 /** The street map: who sees what on it, and that a mouse, a keyboard and a reader of plain text all get there. Runs last: it adds its own route. */
 test.use({ storageState: { cookies: [], origins: [] }, viewport: { width: 1280, height: 900 } });
-const DROPS = [["MAP-1", "5500 Broadway", 29.4705, -98.463], ["MAP-2", "7300 Callaghan Rd", 29.5085, -98.575], ["MAP-3", "14000 Blanco Rd", 29.556, -98.493]] as const;
+const DROPS = [["MAP-1", "5500 Broadway", 29.4705, -98.463], ["MAP-2", "7300 Callaghan Rd", 29.5085, -98.575], ["MAP-3", "14000 Blanco Rd", 29.556, -98.493], ["MAP-4", "2000 Austin Hwy", 29.5, -98.42]] as const;
 test.beforeAll(async () => {
   const db = new pg.Client({ connectionString: process.env.DATABASE_URL }); await db.connect();
   try {
@@ -17,7 +17,7 @@ test.beforeAll(async () => {
       values ($1, 'in_progress', now(), 60, 12, 'approximate', 3000, 2000, $2, 2000) returning id`, [area, eve]);
     for (const [i, [ref, to, lat, lng]] of DROPS.entries()) {
       const onRoute = i < 2, order = await one(`insert into public.delivery_orders(requested_by, organization_id, territory_id, status, merchant_reference, pickup_address, pickup_postal_code, pickup_lat, pickup_lng, dropoff_address, dropoff_postal_code, dropoff_lat, dropoff_lng, quoted_price_cents, route_id)
-        values ($1, $2, $3, $4, $5, $10, '78215', $11, $12, $6, '78209', $7, $8, 1500, $9) returning id`, [eve, org, area, onRoute ? "picked_up" : "ready_for_pickup", ref, to, lat, lng, onRoute ? route : null, ...(onRoute ? ["1130 Broadway", 29.4378, -98.4795] : ["900 S Zarzamora St", 29.405, -98.535])]);
+        values ($1, $2, $3, $4, $5, $10, '78215', $11, $12, $6, '78209', $7, $8, 1500, $9) returning id`, [eve, org, area, onRoute ? "picked_up" : "ready_for_pickup", ref, to, lat, lng, onRoute ? route : null, ...(onRoute ? ["1130 Broadway", 29.4378, -98.4795] : ref === "MAP-3" ? ["900 S Zarzamora St", 29.405, -98.535] : ["5000 Walzem Rd", 29.58, -98.39])]);
       if (onRoute) await db.query(`insert into public.route_stops(route_id, seq, order_id, kind, address, postal_code, lat, lng, completed_at) values ($1, $2, $3, 'pickup', '1130 Broadway', '78215', 29.4378, -98.4795, now()), ($1, $4, $3, 'dropoff', $5, '78209', $6, $7, null)`, [route, i + 1, order, i + 3, to, lat, lng]);
     }
     await db.query("insert into public.courier_positions(courier_user_id, route_id, lat, lng) values ($1, $2, 29.489, -98.515) on conflict (courier_user_id) do update set route_id = excluded.route_id, lat = excluded.lat, lng = excluded.lng, at = now()", [eve, route]);
@@ -75,4 +75,12 @@ test("on a phone the map fits, passes the accessibility rules, and the page stil
   const bad = (await new AxeBuilder({ page }).include("figure").withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze()).violations;
   expect(bad.map((v) => `${v.id}: ${v.nodes.map((n) => n.html.slice(0, 200)).join(" | ")}`)).toEqual([]);
   await page.route("**/map/**", (r) => r.abort()); await page.reload(); await expect(m.getByText("The streets did not load.")).toBeVisible(); await expect(m.getByRole("button", { name: "Drop-off 4: MAP-2" })).toBeVisible();
+});
+
+test("no stop starts under the zoom buttons or another pin, whatever the phone", async ({ page }) => {
+  await signIn(page, "ops@relaygrid.test", "/app/ops");
+  for (const [width, height] of [[360, 800], [390, 844], [768, 1024], [1366, 768]] as const) {                     // MAP-4 is collected in the top right corner, where the buttons are
+    await page.setViewportSize({ width, height }); const m = map(page, /^Map of routes/), pins = m.locator("button[aria-expanded]"); await expect(m.getByRole("button", { name: /MAP-4/ })).toBeVisible(); await m.evaluate((e) => e.scrollIntoView({ block: "center" }));
+    await expect.poll(() => pins.evaluateAll((all) => all.filter((b) => { const r = b.getBoundingClientRect(); return [[.15, .5], [.85, .5], [.5, .15], [.5, .85]].some(([x, y]) => !b.contains(document.elementFromPoint(r.left + r.width * x!, r.top + r.height * y!))); }).map((b) => b.getAttribute("aria-label"))), { message: `${width}x${height}` }).toEqual([]);
+  }
 });

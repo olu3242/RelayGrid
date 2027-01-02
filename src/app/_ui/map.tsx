@@ -64,7 +64,7 @@ export function DeliveryMap({ label, points, lines = [], empty = "Nothing to sho
 
   const here = useMemo(() => points.filter((p) => onMap(p.lat, p.lng)).map((p) => ({ ...p, ...place(p.lat, p.lng) })), [points]);
   const shown = here.filter((p) => !route || p.line === route), ratio = size.w / size.h || 1.6, px = size.w || 1;
-  const box = view ? within(view, ratio) : fit(shown, ratio), u = box.w / px, need = size.w ? tilesFor(box, px) : [], wanted = need.join();
+  const box = view ? within(view, ratio) : fit(shown, size), u = box.w / px, need = size.w ? tilesFor(box, px) : [], wanted = need.join();
   useEffect(() => { if (size.w) load<Base>("base").then(setBase, () => setLost(true)); }, [size.w]);
   useEffect(() => {
     let on = true;
@@ -98,7 +98,7 @@ export function DeliveryMap({ label, points, lines = [], empty = "Nothing to sho
     if (act) { e.preventDefault(); act(); }
   };
 
-  const pins = gather(shown, 26 * u).map((g) => ({ ...g, id: g.all.map((p) => p.id).join() })), chosen = pins.find((g) => g.id === open);
+  const pins = gather(shown, 32 * u).map((g) => ({ ...g, id: g.all.map((p) => p.id).join() })), chosen = pins.find((g) => g.id === open);
   const away = points.length - here.length, kinds = (Object.keys(KINDS) as (keyof typeof KINDS)[]).filter((k) => here.some((p) => p.kind === k));
   const control = "grid h-11 w-11 place-items-center bg-white text-xl font-semibold text-cloud hover:bg-page";
   const left = (x: number) => `${((x - box.x) / box.w) * 100}%`, top = (y: number) => `${((y - box.y) / box.h) * 100}%`;

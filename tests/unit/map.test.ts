@@ -13,8 +13,11 @@ describe("street map", () => {
     expect(MAP_CREDIT).toContain("OpenStreetMap");                                                           // the licence asks for it
   });
   it("a view shows every place, stays on the map and asks only for files that exist", () => {
-    const at = [place(29.42, -98.49), place(29.61, -98.6)], b = fit(at, 1.5);
-    for (const p of at) { expect(p.x).toBeGreaterThan(b.x); expect(p.x).toBeLessThan(b.x + b.w); expect(p.y).toBeGreaterThan(b.y); expect(p.y).toBeLessThan(b.y + b.h); }
+    const at = [place(29.42, -98.49), place(29.61, -98.39)];
+    for (const size of [{ w: 262, h: 480 }, { w: 280, h: 320 }, { w: 1000, h: 500 }]) {                                          // in pixels: clear of the zoom buttons (right) and the credit (below)
+      const b = fit(at, size), u = b.w / size.w;
+      for (const p of at) { expect((p.x - b.x) / u).toBeGreaterThan(20); expect((b.x + b.w - p.x) / u).toBeGreaterThan(72); expect((p.y - b.y) / u).toBeGreaterThan(20); expect((b.y + b.h - p.y) / u).toBeGreaterThan(50); }
+    }
     for (const v of [{ x: -5000, y: -5000, w: 10, h: 10 }, { x: 99999, y: 99999, w: 99999, h: 99999 }]) { const w = within(v, 1.5); expect(w.x).toBeGreaterThanOrEqual(0); expect(w.x + w.w).toBeLessThanOrEqual(WORLD.w + 1); expect(w.y + w.h).toBeLessThanOrEqual(WORLD.h + 1); expect(w.w / w.h).toBeCloseTo(1.5); }
     expect(tilesFor(within({ x: 0, y: 0, w: 99999, h: 1 }, 1.5), 800)).toEqual([]);
     const corners = [[0, 0], [WORLD.w, WORLD.h], [12000, 15000]].flatMap(([x, y]) => tilesFor(within({ x: x! - 500, y: y! - 500, w: 1000, h: 700 }, 1.5), 800));
