@@ -1,6 +1,7 @@
 import { withAnon } from "@/server/db";
 import { clientAddress, hit, requestHeaders } from "@/server/rate-limit";
 import { Button, Flash, StatusBadge, when } from "../../_ui/ui";
+import { Logo } from "../../_ui/logo";
 import { feedback, leaveNote, stopUpdates } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +18,7 @@ export default async function Track({ params, searchParams }: { params: Promise<
   return (
     <main className="grid-bg grid min-h-dvh place-items-center px-4 py-10">
       <div className="glass w-full max-w-lg rounded-2xl p-6">
-        <div className="font-display text-lg font-bold">Zip<span className="text-signal">logistics</span></div>
+        <Logo />
         {limited ? <p role="status" className="mt-6 text-sm text-soft">Too many tracking lookups from this connection. Try again in a few minutes.</p>
           : !t ? <p className="mt-6 text-sm text-soft">This tracking link is invalid, expired or was revoked.</p> : (
           <>

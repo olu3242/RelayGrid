@@ -5,6 +5,7 @@
 - **Insights:** a dashboard for HQ and Finance. Deliveries, on-time share, revenue, margin, deliveries per courier hour and courier net, each against the period before and its target; charts over time, busy hours, merchants and ZIP codes. 7 days, 4 weeks, 13 weeks or 52 weeks.
 - **Power BI:** a read-only feed of the same figures, without personal data, behind a key the owner makes. Off until "Reports for Power BI" is turned on. See [POWER-BI.md](POWER-BI.md).
 - **Text:** the two brand fonts now load (before, each device used its own). Small text grew, the faintest greys are gone, and headings and table heads are in normal case. Three text tones and one size scale live in `globals.css`.
+- **Logo:** a new mark, a Z drawn as a route that ends at its drop-off point, on every page, the browser tab, the phone's home screen and invoices. It always opens the landing page, where someone who is signed in now sees "Open app" instead of "Sign in".
 - **Deployment:** one migration (`20270109000000`); apply it before this code runs. No new environment variables.
 
 ## Emailed links ask for a click (2027-01-02)

@@ -38,6 +38,11 @@ export async function getSession(): Promise<SessionClaims | null> {
   return readSession(await cookieJar(), env().SESSION_SECRET, env().AUTH_MODE);
 }
 
+/** Only for what a public page offers: true also when the short access token ran out but can be renewed. Never a permission. */
+export async function signedIn(): Promise<boolean> {
+  return !!(await getSession()) || (env().AUTH_MODE === "supabase" && !!(await cookieJar()).get(COOKIES.refresh));
+}
+
 export async function requireSession(): Promise<SessionClaims> {
   const s = await getSession();
   if (s) return s;
