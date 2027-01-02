@@ -12,6 +12,7 @@ import { settled } from "./_settled";
  */
 const PERSONAS = [
   { persona: "Platform HQ", email: "hq@relaygrid.test", path: "/app/hq", heading: "Good morning." },
+  { persona: "Onboarding (HQ)", email: "hq@relaygrid.test", path: "/app/onboard", heading: "Onboarding" },
   { persona: "Founder", email: "hq@relaygrid.test", path: "/app/economics", heading: "Founder economics" },
   { persona: "Operations", email: "ops@relaygrid.test", path: "/app/ops", heading: "Operations" },
   { persona: "Merchant", email: "dispatch@alamo-florist.test", path: "/app/merchant", heading: "Alamo Florist" },

@@ -36,10 +36,10 @@
    3. With founder approval, repeat with `--apply`. It is audited and refuses to run twice.
    4. The owner enrols in MFA, which every privileged action still requires.
    5. Supabase Auth settings: *Confirm email* on, and the confirmation and recovery email links pointing to `/auth/confirm?token_hash={{ .TokenHash }}&type=signup` (or `type=recovery`).
-   6. Onboard from `/app/hq` (rehearsed by `npm run test:launch`):
-      - Merchant: *Create partner organization*, then send the owner the one-time link and record the verification.
-      - Courier: *Invite couriers & staff*, then send the link. After the courier saves a vehicle profile, record the review and set them `active`.
-      - Dispatcher and finance staff are invited the same way. Until then the owner can use Operations and Finance.
+   6. Onboard from *Command center* → *Onboarding* (`/app/onboard`) (rehearsed by `npm run test:launch`):
+      - Merchant: *Add merchant*, then send the owner the one-time link and record your check.
+      - Courier: *Add courier*, then send the link. After the courier saves a vehicle profile, record the review and press *Activate*.
+      - Dispatchers, finance, administrators, fleet partners and the staff of a partner are added the same way. A lost, expired or misaddressed link gets *New link*; the earlier one stops working. Until then the owner can use Operations and Finance.
    7. Choose `GEOCODER`. While it is off, merchants and couriers must type coordinates.
    8. Optional: `DIRECTIONS=google` or `apple` gives couriers a Directions button, which opens that company's app with the stop's address.
    9. RelayGrid sends no email or SMS itself (D-017/D-018). Invitation and tracking links have *Copy*, *Email it* and *Text it* buttons that use the sender's own apps.

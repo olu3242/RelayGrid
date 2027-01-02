@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import pg from "pg";
 
 /** HQ and Operations keep rendering when an optional query fails, and say what is unknown. Database changes are undone afterwards. */
-const BROKEN = ["continuity_status", "courier_onboarding_queue"];
+const BROKEN = ["continuity_status", "onboarding_board"];
 let db: pg.Client;
 test.beforeAll(async () => { db = new pg.Client({ connectionString: process.env.DATABASE_URL }); await db.connect(); });
 test.afterAll(async () => { await db.end(); });
@@ -25,9 +25,9 @@ test("HQ renders with failed optional sections named, not shown as empty", async
   try {
     await page.goto("/app/hq");
     await expect(page.getByRole("heading", { level: 1, name: "Good morning." })).toBeVisible();
-    await expect(notice).toContainText("business continuity, courier onboarding queue.");
-    await expect(page.getByText("The courier onboarding queue could not be loaded.")).toBeVisible();
-    await expect(page.getByText("No couriers awaiting review.")).toHaveCount(0);
+    await expect(notice).toContainText("business continuity, onboarding.");
+    await expect(page.getByText("Who is being onboarded could not be loaded.")).toBeVisible();
+    await expect(page.getByText("Nobody is being onboarded.")).toHaveCount(0);
   } finally {
     for (const f of BROKEN) await db.query(`alter function public.${f}_e2e_off() rename to ${f}`);
   }
