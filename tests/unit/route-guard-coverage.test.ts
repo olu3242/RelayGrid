@@ -29,7 +29,7 @@ const PUBLIC: Record<string, string> = {
   "/auth/mfa": "MFA challenge for the signed-in session",
   "/auth/password": "password change for the signed-in session (or recovery link)",
   "/auth/recover": "recovery request; never discloses whether an account exists",
-  "/auth/confirm": "hosted auth confirmation (token exchange)",
+  "/auth/confirm": "emailed link; opening it changes nothing, the button exchanges the one-time code",
   "/auth/refresh": "hosted session rotation",
   "/track/[token]": "unguessable, expiring tracking token; coverage only (D-006)",
   "/track/[token]/photo": "door photo for a valid tracking link of a finished delivery, off by default; rate limited, each view logged",

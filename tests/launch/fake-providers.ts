@@ -80,6 +80,11 @@ async function handle(method: string, url: URL, body: Record<string, string>, au
     outbox.push({ to: email, link: `${FAKE_SITE}/auth/confirm?token_hash=${hash}&type=signup` });
     return [200, { id: u.id }];
   }
+  if (path === "/recover") {
+    const u = users.get(body.email!.toLowerCase()), hash = randomBytes(24).toString("hex");
+    if (u) { otps.set(hash, u); outbox.push({ to: u.email, link: `${FAKE_SITE}/auth/confirm?token_hash=${hash}&type=recovery` }); }
+    return [200, {}];
+  }
   if (path === "/verify") {
     const u = otps.get(body.token_hash!); otps.delete(body.token_hash!);
     if (!u) return [403, { error_code: "otp_expired" }];
@@ -94,6 +99,7 @@ async function handle(method: string, url: URL, body: Record<string, string>, au
   if (path === "/token") { const r = refresh.get(body.refresh_token!); refresh.delete(body.refresh_token!); return r ? [200, session(r.u, r.aal)] : [400, { error_code: "invalid_grant" }]; }
   if (path === "/logout") return [204, null];
   if (path === "/user" && method === "GET") return [200, { id: me().id, email: me().email, factors: me().factors }];
+  if (path === "/user" && method === "PUT") { me().password = body.password!; return [200, { id: me().id }]; }
   if (path === "/factors") {
     if (me().factors.some((f) => f.friendly_name === body.friendly_name)) return [422, { error_code: "mfa_factor_name_conflict" }];
     const f = { id: randomUUID(), friendly_name: body.friendly_name!, factor_type: "totp" as const, status: "unverified" as const };
