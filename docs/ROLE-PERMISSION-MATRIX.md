@@ -71,6 +71,11 @@ Personas:
 | `apply_offline_transition` / `/api/courier/sync` | — | ✓ (ops scope) | — | — | — | assigned only; former assignee gets `conflict:reassigned` | — | — | — |
 | `record_identity_event` | — | — | — | — | — | — | — | — | ✓ only |
 | `session_gate` | any signed-in user (own account) | | | | | | | — | |
+| `start_work`, `end_work` (own courier hours) | — | — | — | — | eligible to start | — | — | — | — |
+| `start_work`, `end_work` (own dispatch hours) | ✓ | ✓ | — | — | — | — | — | — | — |
+| `end_courier_work`, `work_board`, `zone_board` | ✓ | ✓ | — | — | — | — | — | — | — |
+| `save_zone`, `add_proposed_zones`, `record_zone_quote`, `pause_zone` (privileged) | ✓ | — | — | — | — | — | — | — | — |
+| `open_zone` (privileged) | owner only | — | — | — | — | — | — | — | — |
 | `/api/health`, `/api/ready` | public liveness/readiness (no data) | | | | | | | ✓ | |
 
 **Route guard (D-028):** a workspace page under `/app/*` renders only if the route is in the signed-in persona's navigation. Otherwise the page shows "This workspace is not available to you". RLS and the RPC guards above remain the enforcement layer.

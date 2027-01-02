@@ -7,7 +7,7 @@ export const MAP_CREDIT = "© OpenStreetMap contributors, Overture Maps Foundati
 export interface MapPoint {
   id: string; lat: number; lng: number; title: string; detail?: string; href?: string;
   /** pickup square, drop-off circle, waiting for a route, a courier who shares where they are */
-  kind: "pickup" | "dropoff" | "waiting" | "courier"; n?: number; done?: boolean; line?: string;
+  kind: "pickup" | "dropoff" | "waiting" | "courier" | "zone"; n?: number; done?: boolean; line?: string;
 }
 /** Joins places in the order they are visited. Straight lines: the order, not the streets driven. */
 export interface MapLine { id: string; name: string; points: [lat: number, lng: number][] }

@@ -1,6 +1,8 @@
 import { PhotoInput } from "./photo-input";
 import { asUser } from "@/server/auth";
 import { directionsLink, geocoderFromEnv } from "@/server/adapters/routing";
+import { WorkCard } from "../../_ui/work";
+import { myWork } from "@/server/services/work";
 import { CopyButton } from "../../_ui/share";
 import { DeliveryMap } from "../../_ui/map";
 import { Badge, Button, Card, Carousel, Flash, PageHeader, Stat, StatusBadge, Table, usd, short, when } from "../../_ui/ui";
@@ -29,6 +31,7 @@ export default async function Courier({ searchParams }: { searchParams: Promise<
       "select status, vehicle_type, capacity_parcels, max_weight_grams, service_radius_miles, home_lat, home_lng, vehicle_cost_cents_per_mile, document_status, insurance_status, verification_source from public.courier_profiles where user_id = $1", [s.sub]))[0],
     eligibility: (await q<{ e: string[] }>("select public.my_courier_eligibility() e"))[0]?.e ?? [],
     availability: await q<{ id: string; starts: Date; ends: Date }>("select id::text, lower(during) starts, upper(during) ends from public.courier_availability where courier_user_id = $1 and upper(during) > now() order by lower(during)", [s.sub]),
+    work: await myWork(q, "courier"),
     offers: await q<{ id: string; route_id: string; disclosure: Disclosure; economics: Econ; expires_at: Date }>("select o.id::text, o.route_id::text, o.disclosure, b.economics, o.expires_at from public.route_offers o join public.my_offer_breakdowns() b on b.offer_id = o.id where o.courier_user_id = $1 and o.status = 'open' and o.expires_at > now() order by o.expires_at", [s.sub]),
     additions: await q<{ id: string; old_pay_cents: number; new_pay_cents: number; added_minutes: number; added_miles: string; pickup: string; dropoff: string; expires_at: Date }>(
       `select a.id::text, a.old_pay_cents, a.new_pay_cents, a.added_minutes, a.added_miles, n->'pickup'->>'address' pickup, n->'dropoff'->>'address' dropoff, a.expires_at from public.route_additions a, lateral public.addition_stops(a.id) n
@@ -74,6 +77,7 @@ export default async function Courier({ searchParams }: { searchParams: Promise<
       <PageHeader title="Courier" subtitle="Every offer shows guaranteed pay, miles and time before you accept. Tips are always yours and never count toward minimum pay." />
       <Flash sp={sp} />
       <div className="grid gap-4 xl:grid-cols-3">
+        <WorkCard kind="courier" {...d.work} back="/app/courier" blocked={d.eligibility} className="xl:col-span-3" />
         {d.additions.map((x) => <Card key={x.id} title="One more order for your route?" className="xl:col-span-3" label="recorded">
           <p className="text-sm"><span className="font-display text-3xl font-semibold text-accent">{usd(x.new_pay_cents)}</span> for the whole route, {usd(x.new_pay_cents - x.old_pay_cents)} more than now</p>
           <p className="mt-2 text-sm text-soft">About {x.added_minutes} more minutes and {Number(x.added_miles) < 0.05 ? "no extra miles" : `${Number(x.added_miles).toFixed(1)} more miles`}. From {x.pickup} to {x.dropoff}.</p>
@@ -123,7 +127,7 @@ export default async function Courier({ searchParams }: { searchParams: Promise<
           <p className="mt-2 text-xs text-quiet">{d.on.screening_test ? "This is the provider's test page: use made-up details, never your own. A test result is not a background check." : "No screening provider is contracted (BLK-004). Results in the pilot are simulated and never count on a hosted deployment."}</p>
         </Card>
         <Card title="Open offers" className="xl:col-span-2" label="recorded">
-          {d.offers.length === 0 && <p className="text-sm text-quiet">No open offers. Keep availability current to receive routes.</p>}
+          {d.offers.length === 0 && <p className="text-sm text-quiet">{d.work.open ? "No open offers right now. New ones show here." : "No open offers. Start working to get them."}</p>}
           {d.offers.length > 0 && <Carousel label="Open offers">
             {d.offers.map((o) => (
               <div key={o.id} className="glow rounded-xl border border-accent/20 p-4">
@@ -207,7 +211,7 @@ export default async function Courier({ searchParams }: { searchParams: Promise<
           <ul className="divide-y divide-cloud/10 text-sm">{d.shifts.map((x) => <li key={x.id} className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0"><span>{timeWords(x.starts_at, x.ends_at)}{x.mine && <span className="ml-2"><Badge tone="good">yours</Badge></span>}</span>
             {(!x.mine || x.starts_at > new Date()) && <form action={shift}>{hidden("id", x.id)}{hidden("op", x.mine ? "release" : "claim")}<Button variant={x.mine ? "ghost" : "primary"} aria-label={`${x.mine ? "Give back" : "Take"} ${timeWords(x.starts_at, x.ends_at)}`}>{x.mine ? "Give back" : "Take it"}</Button></form>}</li>)}</ul>
           <p className="mt-2 text-xs text-quiet">These are hours when we expect deliveries. They are not a promise of work or pay: you are paid for the routes you accept, and you can decline any offer.</p></Card>}
-        <Card title="Availability">
+        <Card title="Plan hours ahead">
           <Table head={["Window", ""]} empty="No upcoming availability." rows={d.availability.map((a) => [<span key="w" className="text-xs">{when(a.starts)} → {when(a.ends)}</span>, <form key="c" action={clearAvailability}>{hidden("id", a.id)}<Button variant="ghost">Remove</Button></form>])} />
           <form action={addAvailability} className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
             <label>Start<input name="start" type="datetime-local" required /></label><label>End<input name="end" type="datetime-local" required /></label>

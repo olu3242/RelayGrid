@@ -6,10 +6,10 @@ export const myWorkspaces = (q: Q) => q<Workspace>("select organization_id::text
 
 export const PERSONA_ROUTES: Record<string, { href: string; label: string }[]> = {
   // HQ owners/admins hold the operations and finance commands in SQL; a founder starting alone needs both pages.
-  hq: [{ href: "/app/hq", label: "Command center" }, { href: "/app/assistant", label: "Assistant" }, { href: "/app/onboard", label: "Onboarding" }, { href: "/app/pilot", label: "Today" }, { href: "/app/insights", label: "Insights" }, { href: "/app/week", label: "Weekly report" }, { href: "/app/ops", label: "Operations" }, { href: "/app/hours", label: "Courier hours" }, { href: "/app/orders", label: "Orders" }, { href: "/app/finance", label: "Finance" }, { href: "/app/economics", label: "Founder economics" }, { href: "/app/simulator", label: "Pilot simulator" }, { href: "/app/network", label: "Network" },
+  hq: [{ href: "/app/hq", label: "Command center" }, { href: "/app/assistant", label: "Assistant" }, { href: "/app/onboard", label: "Onboarding" }, { href: "/app/pilot", label: "Today" }, { href: "/app/insights", label: "Insights" }, { href: "/app/week", label: "Weekly report" }, { href: "/app/ops", label: "Operations" }, { href: "/app/hours", label: "Courier hours" }, { href: "/app/zones", label: "Delivery zones" }, { href: "/app/orders", label: "Orders" }, { href: "/app/finance", label: "Finance" }, { href: "/app/economics", label: "Founder economics" }, { href: "/app/simulator", label: "Pilot simulator" }, { href: "/app/network", label: "Network" },
        { href: "/app/agents", label: "Agents" }, { href: "/app/crm", label: "Merchant CRM" }, { href: "/app/readiness", label: "Readiness" }, { href: "/app/health", label: "System health" },
        { href: "/app/workflows", label: "Workflows" }, { href: "/app/audit", label: "Audit trail" }, { href: "/app/settings", label: "Settings" }],
-  operations: [{ href: "/app/ops", label: "Operations" }, { href: "/app/assistant", label: "Assistant" }, { href: "/app/hours", label: "Courier hours" }, { href: "/app/orders", label: "Orders" }, { href: "/app/agents", label: "Agents" }, { href: "/app/crm", label: "Merchant CRM" }, { href: "/app/workflows", label: "Workflows" }, { href: "/app/health", label: "System health" }],
+  operations: [{ href: "/app/ops", label: "Operations" }, { href: "/app/assistant", label: "Assistant" }, { href: "/app/hours", label: "Courier hours" }, { href: "/app/zones", label: "Delivery zones" }, { href: "/app/orders", label: "Orders" }, { href: "/app/agents", label: "Agents" }, { href: "/app/crm", label: "Merchant CRM" }, { href: "/app/workflows", label: "Workflows" }, { href: "/app/health", label: "System health" }],
   finance: [{ href: "/app/finance", label: "Finance" }, { href: "/app/assistant", label: "Assistant" }, { href: "/app/insights", label: "Insights" }, { href: "/app/week", label: "Weekly report" }, { href: "/app/orders", label: "Orders" }, { href: "/app/economics", label: "Founder economics" }, { href: "/app/simulator", label: "Pilot simulator" }],
   merchant: [{ href: "/app/merchant", label: "Deliveries" }, { href: "/app/orders", label: "Orders" }, { href: "/app/connect", label: "Connect your system" }],
   courier: [{ href: "/app/courier", label: "Courier" }],
@@ -18,7 +18,7 @@ export const PERSONA_ROUTES: Record<string, { href: string; label: string }[]> =
 };
 
 /** The menu group of a page of our own staff. Everyone else has few pages: theirs stand under their own name. */
-const GROUPS: Record<string, string[]> = { Home: ["hq", "assistant", "pilot", "onboard"], Deliveries: ["ops", "orders", "hours", "network"], Money: ["finance", "economics", "simulator"], Reports: ["insights", "week"],
+const GROUPS: Record<string, string[]> = { Home: ["hq", "assistant", "pilot", "onboard"], Deliveries: ["ops", "orders", "hours", "zones", "network"], Money: ["finance", "economics", "simulator"], Reports: ["insights", "week"],
   Growth: ["crm"], Automation: ["agents", "workflows"], System: ["settings", "health", "audit", "readiness"] };
 const groupOf = (persona: string, href: string) => (["hq", "operations", "finance"].includes(persona) && Object.keys(GROUPS).find((g) => GROUPS[g]!.includes(href.slice(5)))) || (persona === "customer" ? "My parcels" : isPersona(persona) ? PERSONAS[persona] : "More");
 

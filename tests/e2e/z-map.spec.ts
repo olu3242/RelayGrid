@@ -72,6 +72,7 @@ test("courier, shop and recipient pages show only their own places", async ({ pa
 test("on a phone the map fits, passes the accessibility rules, and the page still shows places when streets cannot load", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 }); await signIn(page, "ops@relaygrid.test", "/app/ops"); const m = map(page, /^Map of routes/);
   await expect(m.getByText("San Antonio", { exact: true })).toBeAttached(); expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  await page.locator("figure").first().scrollIntoViewIfNeeded(); await m.evaluate((e) => e.scrollIntoView({ block: "center" }));                      // colours are judged where they are read: cards fade in while they scroll into view
   const bad = (await new AxeBuilder({ page }).include("figure").withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze()).violations;
   expect(bad.map((v) => `${v.id}: ${v.nodes.map((n) => n.html.slice(0, 200)).join(" | ")}`)).toEqual([]);
   await page.route("**/map/**", (r) => r.abort()); await page.reload(); await expect(m.getByText("The streets did not load.")).toBeVisible(); await expect(m.getByRole("button", { name: "Drop-off 4: MAP-2" })).toBeVisible();

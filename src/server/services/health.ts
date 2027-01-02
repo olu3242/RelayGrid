@@ -11,7 +11,7 @@ export const appVersion = () => process.env.GIT_SHA ?? process.env.npm_package_v
 /** Tables, views or functions introduced by migrations; a missing one means the DB is behind this build. The newest migration must
  *  be represented (tests/unit/schema-sentinels.test.ts). */
 export const SCHEMA_SENTINELS = ["public.courier_sync_receipts", "public.route_rescues", "public.identity_events", "public.ops_alerts", "public.evidence_objects", "public.payment_intents", "public.readiness_gate_decisions", "public.evidence_retention_runs",
-  "public.scheduled_job_runs", "public.agent_improvement_proposals", "public.support_requests", "public.continuity_handovers", "app_private.bootstrap_platform", "public.fill_draft_coordinates", "public.organization_locations", "public.account_overview", "public.runtime_incidents", "public.outbound_messages", "public.late_risks", "public.tracking_photo", "public.onboarding_board", "public.insights", "public.ai_calls", "public.record_label_scan"];
+  "public.scheduled_job_runs", "public.agent_improvement_proposals", "public.support_requests", "public.continuity_handovers", "app_private.bootstrap_platform", "public.fill_draft_coordinates", "public.organization_locations", "public.account_overview", "public.runtime_incidents", "public.outbound_messages", "public.late_risks", "public.tracking_photo", "public.onboarding_board", "public.insights", "public.ai_calls", "public.record_label_scan", "public.work_sessions"];
 
 export function migrationFiles(root = process.cwd()) {
   try { return readdirSync(path.join(root, "supabase/migrations")).filter((f) => f.endsWith(".sql")).sort(); } catch { return []; }
