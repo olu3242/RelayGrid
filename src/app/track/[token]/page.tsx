@@ -6,7 +6,7 @@ import { feedback, leaveNote, stopUpdates } from "./actions";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Track your delivery", robots: { index: false } };
 
-type T = { reference: string; merchant: string; status: string; window_start: string | null; window_end: string | null; dropoff_area: string; timeline: { status: string; at: string }[]; feedback_open: boolean; note_open: boolean; note_left: boolean; updates_on: boolean; late_eta: string | null; arrival: { at: string; stops_before: number } | null; changed: boolean };
+type T = { reference: string; merchant: string; status: string; window_start: string | null; window_end: string | null; dropoff_area: string; timeline: { status: string; at: string }[]; feedback_open: boolean; note_open: boolean; note_left: boolean; updates_on: boolean; photo: boolean; late_eta: string | null; arrival: { at: string; stops_before: number } | null; changed: boolean };
 
 export default async function Track({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { token } = await params;
@@ -27,6 +27,9 @@ export default async function Track({ params, searchParams }: { params: Promise<
             {t.arrival && !t.late_eta && <p role="status" className="mt-2 text-sm text-signal">Arriving around <b>{when(t.arrival.at)}</b>, {t.arrival.stops_before === 0 ? "you are next" : `${t.arrival.stops_before} stop${t.arrival.stops_before === 1 ? "" : "s"} before you`}.</p>}
             {t.changed && <p role="status" className="mt-2 text-sm text-amber-200/90">Your parcel is changing to another courier and stays on its way.</p>}
             {t.late_eta && <p role="status" className="mt-2 text-sm text-amber-200/90">Running late. Now expected around <b>{when(t.late_eta)}</b>.</p>}
+            {t.photo && <figure className="mt-5">
+              {/* eslint-disable-next-line @next/next/no-img-element -- private bytes: the image optimizer must never cache them */}
+              <img src={`/track/${token}/photo`} alt="Your parcel at the door" className="max-h-96 w-full rounded-xl border border-cloud/10 bg-cloud/5 object-contain" /><figcaption className="mt-2 text-xs text-cloud/60">Photo taken by the courier at drop-off</figcaption></figure>}
             <ol className="mt-6 space-y-3 border-l border-cloud/15 pl-4">
               {t.timeline.map((e, i) => <li key={i} className="text-sm"><span className="mr-2 inline-block h-2 w-2 -translate-x-[21px] rounded-full bg-signal" />{e.status.replaceAll("_", " ")} <span className="text-cloud/50">· {when(e.at)}</span></li>)}
             </ol>

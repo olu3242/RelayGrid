@@ -12,7 +12,7 @@ export type ItemState = "SYNC_PENDING" | "SYNCING" | "SYNC_FAILED" | "CONFLICT" 
 
 export type CourierEvent =
   | { type: "transition"; orderId: string; from: string; to: string; reason?: string }
-  | { type: "custody"; orderId: string; kind: "pickup_scan" | "delivery_photo" | "failed_attempt_photo" | "return_handoff"; barcode?: string;
+  | { type: "custody"; orderId: string; kind: "pickup_scan" | "pickup_photo" | "delivery_photo" | "failed_attempt_photo" | "return_handoff"; barcode?: string;
       photo?: { base64: string; contentType: string; sha256: string }; lat?: number; lng?: number };
 
 export interface QueueItem { clientEventId: string; capturedAt: string; event: CourierEvent; state: ItemState; attempts: number; nextAttemptAt: number; message?: string }

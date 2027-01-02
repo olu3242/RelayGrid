@@ -32,6 +32,7 @@ const PUBLIC: Record<string, string> = {
   "/auth/confirm": "hosted auth confirmation (token exchange)",
   "/auth/refresh": "hosted session rotation",
   "/track/[token]": "unguessable, expiring tracking token; coverage only (D-006)",
+  "/track/[token]/photo": "door photo for a valid tracking link of a finished delivery, off by default; rate limited, each view logged",
   "/api/health": "liveness, no data",
   "/api/ready": "readiness, schema sentinels only",
   "/api/webhooks/payments": "HMAC-signed provider events; refuses without a secret",
@@ -46,7 +47,7 @@ const PUBLIC: Record<string, string> = {
   "/api/courier/sync": "signed-in courier session; every mutation re-authorized in SQL",
 };
 // A handler must show one of these server-side checks in its own source (layouts do not wrap handlers).
-const AUTH_CHECKS = /\b(requirePlatformRole|asUser|getSession|verifyWebhook|verifyStripeSignature|verifyCheckrSignature|verifyTwilioSignature|merchantApi|verifyUptimeKey|verifyEvidenceLink|hostedIdentity)\s*\(/;
+const AUTH_CHECKS = /\b(requirePlatformRole|asUser|getSession|verifyWebhook|verifyStripeSignature|verifyCheckrSignature|verifyTwilioSignature|tracking_photo|merchantApi|verifyUptimeKey|verifyEvidenceLink|hostedIdentity)\s*\(/;
 const UNAUTHENTICATED_HANDLERS = ["/api/health", "/api/ready"];        // return no tenant data
 
 describe("B38 route-guard coverage", () => {

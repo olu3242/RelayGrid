@@ -35,21 +35,23 @@ test("G27: steps captured with no signal survive a reload and sync on reconnect,
   await context.setOffline(true);
   await expect(syncState(page)).toHaveText("OFFLINE");
   await stop.getByRole("button", { name: /arrived pickup \(offline-safe\)/ }).click();
+  await stop.getByLabel("Offline pickup photo").setInputFiles({ name: "counter.png", mimeType: "image/png", buffer: largePng(60, 40) });
+  await expect(page.locator("[data-pending]")).toHaveAttribute("data-pending", "2");
   await stop.getByLabel("Offline scan reference").fill("OFF-SCAN-1");
   await stop.getByRole("button", { name: "Queue ref" }).click();
   await stop.getByRole("button", { name: /picked up \(offline-safe\)/ }).click();
-  await expect(page.locator("[data-pending]")).toHaveAttribute("data-pending", "3");
+  await expect(page.locator("[data-pending]")).toHaveAttribute("data-pending", "4");
   expect(await orderStatus(o)).toBe("assigned");                                          // nothing reached the server
 
   await page.reload();                                                                   // no signal: served from the SW cache
   await expect(page.getByRole("heading", { name: "Offline-ready controls" })).toBeVisible();
-  await expect(page.locator("[data-pending]")).toHaveAttribute("data-pending", "3");     // queue persisted in IndexedDB
+  await expect(page.locator("[data-pending]")).toHaveAttribute("data-pending", "4");     // queue persisted in IndexedDB
 
   await context.setOffline(false);
   await expect(syncState(page)).toHaveText(/SYNCED|ONLINE/, { timeout: 15_000 });
   await expect.poll(() => orderStatus(o), { timeout: 10_000 }).toBe("picked_up");
-  const custody = await withService(null, (q) => q<{ n: string }>("select count(*) n from public.custody_events where order_id = $1 and kind = 'pickup_scan'", [o]));
-  expect(Number(custody[0]!.n)).toBe(1);
+  const custody = await withService(null, (q) => q<{ n: string }>("select count(*) n from public.custody_events where order_id = $1 and kind in ('pickup_scan','pickup_photo')", [o]));
+  expect(Number(custody[0]!.n)).toBe(2);                                                  // the scan and the photo
 
   // G17 upgrade: the device replays its whole queue after a lost response -> every step is a duplicate, nothing doubles.
   const replay = await page.evaluate(async () => {
@@ -61,7 +63,7 @@ test("G27: steps captured with no signal survive a reload and sync on reconnect,
       body: JSON.stringify({ events: items.map((i) => ({ clientEventId: i.clientEventId, capturedAt: i.capturedAt, ...i.event })) }) });
     return ((await res.json()) as { results: { status: string }[] }).results.map((x) => x.status);
   });
-  expect(replay).toEqual(["duplicate", "duplicate", "duplicate"]);
+  expect(replay).toEqual(["duplicate", "duplicate", "duplicate", "duplicate"]);
   // left at picked_up (not ready_for_pickup), so later planning suites are unaffected
 });
 
@@ -85,7 +87,7 @@ test("offline photos: an oversized one is shrunk on the device, and several sync
   }
   await context.setOffline(false);
   await expect(page.locator("[data-pending]")).toHaveAttribute("data-pending", "0", { timeout: 30_000 });
-  const stored = await withService(null, (q) => q<{ t: string; n: number }>("select content_type t, size_bytes::int n from public.evidence_objects where order_id = $1 order by content_type", [o]));
+  const stored = await withService(null, (q) => q<{ t: string; n: number }>("select content_type t, size_bytes::int n from public.evidence_objects where order_id = $1 and storage_path in (select storage_path from public.custody_events where kind = 'delivery_photo') order by content_type", [o]));
   expect(stored.map((s) => s.t)).toEqual(["image/jpeg", "image/png", "image/png"]);
   expect(stored.filter((s) => s.t === "image/png").map((s) => s.n).sort()).toEqual(fits.map((b) => b.length).sort());
   expect(stored[0]!.n).toBeLessThanOrEqual(MAX_PHOTO_BYTES);
