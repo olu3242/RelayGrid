@@ -54,6 +54,12 @@ Every rule below is enforced in the database unless marked TS. The TS engines pr
 - **BR-N1:** notifications are captured, never sent. There is no `sent` status; marketing exists only as `draft`.
 - **BR-N2:** merchant interest requires consent. Responses never reveal whether an email already exists. Submissions are capped globally per minute.
 
+## Working hours and zones
+- **BR-W1:** a turn at work (`work_sessions`) is over at its planned end or when ended, whichever is first; no background job is needed. A courier's turn and their published hours are kept in step.
+- **BR-W2:** only the courier starts their hours. Dispatch may end them, with a reason. Ending expires open offers and keeps accepted routes.
+- **BR-W3:** one ZIP code is served by one open zone. Only the owner opens a zone; opening one with something missing needs a written reason of 15 characters or more.
+- **BR-W4:** a zone with a plan refuses an order outside its hours, beyond its longest distance (road-mile estimate, when both places are known) or above its daily limit. Returns are exempt, and a booked order is never stopped by a later change.
+
 ## Certification
 - **BR-R1:** readiness PASS requires at least 20 characters of evidence plus a verifier. Missing evidence never becomes PASS.
 - **BR-R2:** independent territory licensing and sales are disabled (D-003).

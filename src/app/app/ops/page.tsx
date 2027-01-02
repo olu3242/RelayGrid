@@ -5,6 +5,8 @@ import type { RoutingConfidence } from "@/server/services/operations";
 import { Badge, Button, Card, Flash, PageHeader, StatusBadge, Table, usd, short, when, Stat } from "../../_ui/ui";
 import { liveMap } from "@/server/services/live-map";
 import { DeliveryMap } from "../../_ui/map";
+import { WhoIsWorking, WorkCard, type WorkBoard } from "../../_ui/work";
+import { myWork } from "@/server/services/work";
 import { TimeSelect, type FreeTime } from "../../_ui/times";
 import type { Controls } from "../settings/switches";
 import { assessReturn, customerRequest, moveRequest, handoverControl, closeDay, dispatch, exceptionAction, housekeeping, decideSuggestion, planRoutes, recoverFailed, rescue, draftReply, respondSupport, routeControl, planCapacity, stopAutomatic } from "./actions";
@@ -24,7 +26,7 @@ export default async function Ops({ searchParams }: { searchParams: Promise<Reco
     // null = unknown (query failed or no recorded state): never presented as open. Pausing is idempotent, so it stays available.
     intakePaused: (await optional(q, "ops.intake_status", [], (o) => o<{ p: boolean | null }>("select (public.continuity_status() -> 'intake' ->> 'active')::boolean p")))[0]?.p ?? null,
     territories: await q<{ id: string; name: string; ready: number }>(
-      "select t.id::text, t.name, (select count(*)::int from public.delivery_orders o where o.territory_id = t.id and o.status = 'ready_for_pickup' and o.route_id is null) ready from public.territories t where t.status in ('pilot','active') order by name"),
+      "select t.id::text, t.name, (select count(*)::int from public.delivery_orders o where o.territory_id = t.id and o.status = 'ready_for_pickup' and o.route_id is null) ready from public.territories t where t.status in ('pilot','active') or exists (select 1 from public.delivery_orders o where o.territory_id = t.id and o.status = 'ready_for_pickup' and o.route_id is null) order by name"),
     map: await liveMap(q),
     requests: await q<{ id: string; status: string; pickup_address: string; dropoff_address: string; quoted_price_cents: number | null; created_at: Date; recipient_name: string | null }>(
       "select id::text, status, pickup_address, dropoff_address, quoted_price_cents, created_at, recipient_name from public.delivery_orders where customer_user_id is not null and status in ('draft','quoted','confirmed') order by created_at limit 30"),
@@ -83,6 +85,8 @@ export default async function Ops({ searchParams }: { searchParams: Promise<Reco
     waits: await q<{ merchant: string; pickups: number; typical_minutes: number; long_waits: number; repeated: boolean }>("select merchant, pickups, typical_minutes, long_waits, repeated from public.pickup_waits(30) where long_waits > 0 limit 10"),
     joining: await q<{ route: string; pay: number }>("select route_id::text route, new_pay_cents pay from public.route_additions where status = 'open' and expires_at > now()"),
     holds: (await q<{ n: number }>("select count(*)::int n from public.dispatch_holds where status = 'active' and expires_at > now()"))[0]!.n,
+    work: (await q<{ b: WorkBoard }>("select public.work_board() b"))[0]!.b,
+    duty: await myWork(q, "dispatch"),
     today: (await q<{ d: string }>("select (now() at time zone 'America/Chicago')::date::text d"))[0]!.d,
   }));
   const hidden = (n: string, v: string) => <input type="hidden" name={n} value={v} />;
@@ -91,6 +95,7 @@ export default async function Ops({ searchParams }: { searchParams: Promise<Reco
       <PageHeader title="Operations" subtitle="Plan routes under hard constraints, offer them to eligible couriers at floor-safe pay, and work exceptions to resolution." />
       <Flash sp={sp} />
       <div className="grid gap-4 xl:grid-cols-3">
+        <WorkCard kind="dispatch" {...d.duty} back="/app/ops" className="xl:col-span-3" />
         {d.suggestions.length > 0 && <Card title="Suggestions" className="xl:col-span-3" label="recorded">
           <ul className="grid gap-3">{d.suggestions.map((x) => (
             <li key={x.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-cloud/10 pb-3 last:border-0 last:pb-0">
@@ -107,6 +112,7 @@ export default async function Ops({ searchParams }: { searchParams: Promise<Reco
             x.reason === "no_courier" && x.territory ? <form key="p" action={planCapacity}>{hidden("territory", x.territory)}<Button>Plan for free couriers</Button></form> : <span key="p" className="text-xs text-soft">{x.reason === "not_started" ? "Call the courier, or reassign the route below." : "Call the courier. The recipient is told if they get updates."}</span>])} />
           <p className="mt-2 text-xs text-quiet">An order leaves this list once it is expected on time again.</p></Card>}
         <Card title="Map" className="xl:col-span-3" note={d.map.lines.length ? `${d.map.lines.length} ${d.map.lines.length === 1 ? "route" : "routes"}` : undefined}><DeliveryMap label="Map of routes and waiting orders" tall points={d.map.points} lines={d.map.lines} empty="No routes or waiting orders right now." /></Card>
+        <WhoIsWorking board={d.work} className="xl:col-span-3" />
         <Card title="Plan" label="recorded">
           {d.auto.on.automatic_dispatch && <div role="status" className="mb-4 rounded-xl border border-accent/30 bg-accent/5 p-3 text-sm">
             <p className="font-semibold">Automatic dispatch is on</p>

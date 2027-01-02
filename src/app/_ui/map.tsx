@@ -12,8 +12,8 @@ function load<T>(file: string): Promise<T> {
   kept.set(file, p); p.catch(() => kept.delete(file)); return p;
 }
 
-const KINDS = { pickup: "Pickup", dropoff: "Drop-off", waiting: "Waiting for a route", courier: "Courier, shared place" } as const;
-const PIN = { pickup: "rounded-md bg-cloud text-white", dropoff: "rounded-full bg-accent text-white", waiting: "rounded-full bg-warn text-white", courier: "rounded-full bg-lime text-cloud" } as const;
+const KINDS = { pickup: "Pickup", dropoff: "Drop-off", waiting: "Waiting for a route", courier: "Courier, shared place", zone: "Delivery zone, about its middle" } as const;
+const PIN = { pickup: "rounded-md bg-cloud text-white", dropoff: "rounded-full bg-accent text-white", waiting: "rounded-full bg-warn text-white", courier: "rounded-full bg-lime text-cloud", zone: "rounded-full bg-info text-white" } as const;
 
 /** Streets, drawn once; moving the map only changes the frame around them. */
 const pick = (wanted: string, all: Record<string, Tile>) => (wanted ? wanted.split(",") : []).flatMap((t) => (all[t] ? [all[t]] : []));
@@ -118,7 +118,7 @@ export function DeliveryMap({ label, points, lines = [], empty = "Nothing to sho
         {size.w > 0 && pins.map((g) => { const p = g.all[0]!, many = g.all.length > 1, done = g.all.every((x) => x.done), name = many ? `${g.all.length} places: ${g.all.map((x) => x.title).join("; ")}` : `${KINDS[p.kind]}${p.n ? ` ${p.n}` : ""}: ${p.title}${done ? ", done" : ""}`;
           return <button key={g.id} type="button" aria-label={name} aria-expanded={open === g.id} onClick={() => setOpen(open === g.id ? null : g.id)} style={{ left: left(g.x), top: top(g.y) }}
             className={`absolute z-10 grid h-7 min-w-7 -translate-x-1/2 -translate-y-1/2 place-items-center border-2 border-white px-1 text-xs font-bold shadow-md transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cloud ${done ? "rounded-full bg-white text-signal ring-1 ring-signal" : PIN[p.kind]} ${open === g.id ? "z-20 scale-110" : ""}`}>
-            {many ? <span>{g.all.length}<span className="font-normal">×</span></span> : done ? "✓" : p.kind === "courier" ? "●" : p.n ?? (p.kind === "pickup" ? "P" : p.kind === "dropoff" ? "D" : "!")}</button>; })}
+            {many ? <span>{g.all.length}<span className="font-normal">×</span></span> : done ? "✓" : p.kind === "courier" ? "●" : p.n ?? (p.kind === "pickup" ? "P" : p.kind === "dropoff" ? "D" : p.kind === "zone" ? "Z" : "!")}</button>; })}
         {chosen && <div data-note className="absolute inset-x-3 bottom-8 z-30 max-h-[55%] cursor-auto select-text overflow-y-auto rounded-xl border border-cloud/15 bg-white p-3 pr-12 text-sm shadow-xl sm:right-auto sm:max-w-sm">
           <ul className="space-y-2">{chosen.all.map((p) => <li key={p.id}><p className="font-semibold">{p.href ? <a href={p.href} className="text-accent underline underline-offset-4">{p.title}</a> : p.title}</p><p className="text-soft">{KINDS[p.kind]}{p.n ? ` · stop ${p.n}` : ""}{p.done ? " · done" : ""}{p.detail ? ` · ${p.detail}` : ""}</p></li>)}</ul>
           <button type="button" aria-label="Close" onClick={() => setOpen(null)} className="absolute right-1 top-1 grid h-10 w-10 place-items-center rounded-full text-lg hover:bg-page">×</button></div>}

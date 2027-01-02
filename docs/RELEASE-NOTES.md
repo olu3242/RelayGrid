@@ -1,5 +1,16 @@
 # Release notes
 
+## Working hours on and off, and delivery zones (2027-01-02)
+
+- **Start and end working hours:** one button at the top of *Courier* and of *Operations*. A courier picks an end time (15 minutes to 14 hours ahead) and presses *Start working*; offers come until then. *End working hours* stops new offers at once: unanswered offers go back to be offered to others, an accepted route stays to be finished, and hours planned for other days stay.
+- **Dispatch hours:** the same button for platform dispatchers, so the team sees who is on duty. It changes no permissions.
+- **Who is working** (Operations): dispatchers on duty; couriers working, planned but not started, or off and finishing a route; who ended in the last day. Dispatch can end a courier's hours with a reason the courier's record keeps. It can never start them.
+- **Delivery zones** (new page): the proposed pilot zones, added with one button as plans: Medical Center (phase 1), Brooks / City Base and Stone Oak (2), Downtown / Pearl (3). Each has ZIP codes, hours (10 AM to 3 PM), a longest delivery (5 road miles), a daily limit (50), a goal, and the merchants and partner price it needs first. **No zone opens by itself.**
+- **Opening a zone** is the owner's, needs the second factor and a reason, and says what is missing (anchor merchants, a valid price from a delivery partner). It can pause the area open now; orders booked there are still delivered.
+- **A zone's limits** hold for every new order in it: hours, distance and orders a day. San Antonio Central has no plan, so nothing changes there unless you set limits.
+- **Partner prices** (OneRail or another) are typed in by head office. Nothing is sent to the partner.
+- **Deployment:** one migration (`20270112000000`); apply it before this code runs. No new settings or packages.
+
 ## Parcel labels, scanned at pickup and at drop-off (2027-01-02)
 
 - **Labels:** a shop, a private sender or operations prints one label per parcel from an order, or for all waiting orders at once. Letter paper (four per page) or a 4 × 6 in label printer. It shows the shop, the recipient's name, both addresses and the code; no phone number and no price.

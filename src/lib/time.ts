@@ -14,6 +14,13 @@ export function chicagoLocalToIso(local: string): string {
 /** The reverse: a value for a `datetime-local` input, in America/Chicago wall time. */
 export const toChicagoLocal = (d: Date | string | null) => (d ? new Date(d).toLocaleString("sv-SE", { timeZone: "America/Chicago" }).slice(0, 16).replace(" ", "T") : "");
 
+/** The next time the clock in San Antonio shows `hhmm`: today, or tomorrow when that is over. */
+export function nextChicago(hhmm: string, now = new Date()): string {
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(hhmm)) throw new Error("choose a time");
+  const day = (d: Date) => toChicagoLocal(d).slice(0, 10), today = chicagoLocalToIso(`${day(now)}T${hhmm}`);
+  return new Date(today) > now ? today : chicagoLocalToIso(`${new Date(Date.parse(`${day(now)}T12:00:00Z`) + 86400e3).toISOString().slice(0, 10)}T${hhmm}`);
+}
+
 /** "Tue, Jan 5, 1:00 PM to 3:00 PM" in San Antonio time. */
 export const timeWords = (s: Date, e: Date) => {
   const f = (d: Date, o: Intl.DateTimeFormatOptions) => d.toLocaleString("en-US", { timeZone: "America/Chicago", ...o });
