@@ -1,5 +1,17 @@
 # Release notes
 
+## The agent operating system and its AI features (2027-01-02)
+
+- **Everything is off** until the owner connects an AI account, approves a month's budget, turns on the AI model and passes the answer test. *Agents* walks through the five steps.
+- **Assistant:** six ready questions answer from the records without AI. With AI on, staff ask in their own words and get suggestions such as planning an area or offering a route; operations presses *Do it*.
+- **Orders from a message:** a shop pastes an email or uploads a PDF or photo and gets filled-in forms to check. What the message lacks stays empty.
+- **Drafts:** support replies, merchant follow-ups and the day's summary. A person edits and sends.
+- **Photo check:** marks an unclear pickup or delivery photo for operations. It never holds up a courier.
+- **Cost:** budget, use and requests per feature on *Agents*. One button, for operations and head office, stops all AI at once.
+- **Fix, courier without signal:** a step could show as saved before the phone had stored it, and two quick taps could overwrite each other. A step now counts only once it is stored, and a phone that cannot store it says so.
+- **Not in this release:** orders arriving by email on their own, and learned arrival times, which need weeks of real deliveries.
+- **Deployment:** one migration (`20270110000000`); apply it before this code runs. New use of existing settings `INFERENCE_*` and `ANTHROPIC_API_KEY`; none is needed while AI is off.
+
 ## A bright look and a street map (2027-01-02)
 
 - **Bright everywhere:** white cards on a light page, dark text, on every page including the landing page, sign-in and tracking. Text and status colours are at least 5.5:1 against both backgrounds (the rule asks for 4.5:1), checked by a test. Persona colours stay, in darker shades; the lime is now only the brand's.

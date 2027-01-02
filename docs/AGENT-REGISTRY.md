@@ -16,6 +16,8 @@ The names are founder-approved working names (D-015). Agents **propose**; determ
 | SAGE | Business intelligence | KPI summaries for founder briefings | read.metrics, read.orders, read.ledger | DAILY_OPERATIONS_CLOSED | briefings reviewed by the founder | 0.60 | 30¢ |
 | NEXUS | Merchant onboarding and retention | Propose follow-ups (drafts only) | read.prospects, propose.merchant_followup, propose.message_draft | MERCHANT_INTEREST_RECEIVED | follow-up drafts approved within 48 h | 0.70 | 30¢ |
 
+**AI features:** SAGE answers in the assistant and writes the day's summary, CLARA reads orders from messages and drafts support replies, NEXUS drafts follow-ups, GUARDIAN checks photos, ATLAS and RELAY own suggestions to plan and to offer. See [AGENT-GOVERNANCE.md](AGENT-GOVERNANCE.md#the-agent-operating-system).
+
 **Subscriptions (B64):** every agent above is reachable from a real upstream event; see [EVENT-SUBSCRIPTIONS.md](EVENT-SUBSCRIPTIONS.md). Before B64 only ATLAS (planning), CLARA and NEXUS were.
 
 **Forbidden for every agent:** pricing-policy change, ledger transfer, payout, agent-policy change, live dispatch. A forbidden proposal can only be stored as `denied` (table constraint).

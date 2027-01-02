@@ -14,6 +14,7 @@ import { hostname } from "node:os";
 import { log } from "./log";
 import { appVersion } from "./services/health";
 import { runRetention } from "./services/evidence";
+import { checkPhotos } from "./services/photo-check";
 import { storeFromEnv } from "./adapters/storage";
 import { identityAdminFromEnv } from "./adapters/identity-admin";
 import { processErasureTasks } from "./services/erasure";
@@ -296,6 +297,8 @@ export async function tick(workerId: string, opts: { evaluate?: boolean } = {}) 
     await step("late_risk_sweep", "late risk sweep failed", () => withService(null, (q) => q("select public.late_risk_sweep()")));
     await step("weekly_report", "weekly report failed", () => withService(null, (q) => q("select public.run_weekly_report()")));
     await step("alert_messages", "queueing alert messages failed", () => withService(null, (q) => q("select public.queue_alert_messages()")));
+    await step("photo_checks", "checking photos failed", () => checkPhotos());
+    await step("ai_retention", "clearing old AI text failed", () => withService(null, (q) => q("select app_private.ai_sweep()")));
     await step("replan_waiting", "replanning waiting orders failed", () => withService(null, (q) => q("select public.replan_waiting_orders()")));
   }
   // B36: the retention sweep is attempted with each alert evaluation; the database grants at most one real sweep per day,

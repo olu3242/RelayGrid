@@ -6,7 +6,7 @@ import { DeliveryMap } from "../../_ui/map";
 import { Badge, Button, Card, Carousel, Flash, PageHeader, Stat, Stats, Table, StatusBadge, usd, short, when, DataLabel } from "../../_ui/ui";
 import { ADD, progress, type AddKey, type BoardRow } from "@/domains/onboarding/steps";
 import { dailyBriefing, weeklyReview, type CommandCenterExtended } from "@/domains/economics/briefing";
-import { acknowledgeIntervention, assignIntervention, continuityControl, resolveIntervention } from "./actions";
+import { acknowledgeIntervention, assignIntervention, continuityControl, resolveIntervention, summarize } from "./actions";
 
 type Iv = { id: string; source: string; severity: string; summary: string; business_impact: string; entity_kind: string; entity_id: string;
   owner_role: string; recommended_response: string; recovery_action: string; due_at: Date; overdue: boolean; status: string; escalation: string | null };
@@ -22,6 +22,8 @@ type CC = {
   methodology: Record<string, string>;
 };
 
+export const maxDuration = 90;
+
 export default async function HQ({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
   // B68: opening the page refreshes the queue (idempotent), so a stopped worker is noticed even with no worker running. Its own
@@ -30,9 +32,11 @@ export default async function HQ({ searchParams }: { searchParams: Promise<Recor
   type Cont = { staffed: boolean; designation: { id: string; user_id: string; name: string | null; responsibilities: string[]; valid_until: string; last_drill_at: string | null } | null;
     handover: { id: string; status: string; unavailable_until: string; ack_due_at: string | null; drill: boolean; intake_restricted: boolean; pending_snapshot: Record<string, number> } | null;
     last_restored: { id: string; restored_at: string; drill: boolean; summary: { final_status: string; backup_actions: number } } | null; intake: { active: boolean; reason?: string } };
-  const { cc, ext, escalations, breaching, interventions, board, staffRows, continuity, map } = await asUser(async (q) => ({
+  const { cc, ext, escalations, breaching, interventions, board, staffRows, continuity, map, summary, drafts } = await asUser(async (q) => ({
     continuity: await optional(q, "hq.continuity_status", null, (o) => o<{ c: Cont | null }>("select public.continuity_status() c")),
     map: await liveMap(q),
+    summary: (await q<{ body: string; created_at: Date }>("select body, created_at from public.agent_actions where kind = 'briefing' and subject = (now() at time zone 'America/Chicago')::date::text order by created_at desc limit 1"))[0],
+    drafts: (await q<{ on: boolean }>("select (public.features_on()->>'ai_drafts')::boolean \"on\""))[0]!.on,
     board: await optional(q, "hq.onboarding_board", null, (o) => o<{ b: BoardRow[] }>("select public.onboarding_board() b")),
     staffRows: await optional(q, "hq.staff", null, (o) => o<{ user_id: string; display_name: string; role: string }>(
       "select user_id::text, display_name, role from public.org_members((select id from public.organizations where kind = 'platform' order by created_at limit 1)) where status = 'active'")),
@@ -212,9 +216,11 @@ export default async function HQ({ searchParams }: { searchParams: Promise<Recor
             Founder driving earnings are part of courier compensation and are not double-counted. <Link href="/app/simulator" className="text-accent">Model scenarios →</Link></p>
         </Card>
         <Card title="Daily briefing" className="lg:col-span-2" label={label}>
+          {summary && <div className="mb-4 rounded-xl border border-cloud/10 bg-cloud/[0.03] p-4"><p className="text-sm whitespace-pre-wrap">{summary.body}</p><p className="mt-2 flex items-center gap-2 text-xs text-quiet"><Badge tone="info">Written by AI, check it</Badge>{when(summary.created_at)}</p></div>}
+          {drafts && <form action={summarize} className="mb-4"><Button variant="ghost">{summary ? "Write it again" : "Write a summary"}</Button></form>}
           <ul className="space-y-2 text-sm">{brief.map((b) => <li key={b.source} className="flex items-start gap-2"><Badge tone={TONE[b.tone]}>{b.tone}</Badge>
             <Link href={b.href} className="hover:text-accent">{b.text}</Link></li>)}</ul>
-          <p className="mt-3 text-2xs text-quiet">Rule-based from live records ({ext.source}); no AI inference is used to write this briefing.</p>
+          <p className="mt-3 text-2xs text-quiet">The list follows fixed rules from live records ({ext.source}).</p>
         </Card>
         <Card title="Today's money" fold label={label}>
           <Stats label="Key figures" cols="md:grid-cols-2">

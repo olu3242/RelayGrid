@@ -1,6 +1,9 @@
 "use server";
 import { act, str, num } from "@/server/action";
 import { asUser } from "@/server/auth";
+import { withService } from "@/server/db";
+import { requirePlatformRole } from "@/server/guards";
+import { merchantFollowup } from "@/server/services/drafts";
 import { inviteLink } from "@/server/invite";
 import { EVIDENCE, mergeTerms, TERMS } from "@/domains/commercial/evidence";
 import { UUID } from "@/domains/orders/search";
@@ -102,4 +105,19 @@ export async function saveAgreement(f: FormData) {
     await q("select public.set_merchant_agreement($1, $2, $3)", [org, JSON.stringify(terms), str(f, "notes") || null]);
     return `Agreement version ${(a?.version ?? 0) + 1} is in force.`;
   }));
+}
+
+/** A first email to a shop that agreed to hear from us. It joins the work queue; a person personalises and sends it. */
+export async function draftFollowup(f: FormData) {
+  return act(P, async () => {
+    const user = await requirePlatformRole(["owner", "admin", "dispatcher"]), id = str(f, "id");
+    const [p] = await asUser((q) => q<{ name: string; category: string | null; perDay: number | null; stage: string; consent: boolean }>(
+      `select business_name name, category, est_daily_orders "perDay", pipeline_stage stage, consent_to_contact consent from public.merchant_prospects where id = $1`, [id]));
+    if (!p?.consent) throw new Error("This business has not agreed to be contacted.");
+    const [open] = await asUser((q) => q("select 1 from public.prospect_tasks where prospect_id = $1 and kind = 'review_followup_draft' and status = 'open'", [id]));
+    if (open) throw new Error("A draft for this business already waits in the work queue.");
+    const reason = p.stage === "AT_RISK" ? "at_risk" as const : "interest" as const, d = await merchantFollowup({ ...p, reason }, { user });
+    await withService(user, (q) => q("select public.record_followup_draft($1, $2, $3, $4)", [id, reason, d.subject, d.body]));
+    return `Draft added to the work queue${d.ai ? "" : ", from the standard text"}. Nothing was sent.`;
+  });
 }

@@ -4,6 +4,9 @@ import { defineConfig, devices } from "@playwright/test";
 const PORT = Number(process.env.E2E_PORT ?? 3100);
 // The simulated provider webhook refuses without a secret (503). E2E signs its own test callbacks with this local-only value.
 process.env.PAYMENTS_WEBHOOK_SECRET ??= "e2e-local-webhook-secret";
+// The AI features reach a stand-in on this machine (tests/fake-model.mjs). They stay off until a test turns them on, as in a real installation.
+const MODEL = PORT + 400;
+const AI = { INFERENCE_PROVIDER: "anthropic", INFERENCE_MODEL: "test-model", INFERENCE_INPUT_USD_PER_MTOK: "1", INFERENCE_OUTPUT_USD_PER_MTOK: "5", ANTHROPIC_API_KEY: "test", ANTHROPIC_BASE_URL: `http://127.0.0.1:${MODEL}` };
 export default defineConfig({
   testDir: "tests/e2e",
   fullyParallel: false,
@@ -19,5 +22,5 @@ export default defineConfig({
     ...(process.env.E2E_BROWSERS ?? "").split(",").map((b) => b.trim()).filter((b) => b === "firefox" || b === "webkit")
       .map((b) => ({ name: b, testMatch: /x-(personas|photo)\.spec\.ts/, use: { ...devices[b === "firefox" ? "Desktop Firefox" : "Desktop Safari"] } })),
   ],
-  webServer: { command: `npx next start -p ${PORT} -H 127.0.0.1`, url: `http://127.0.0.1:${PORT}/`, reuseExistingServer: false, timeout: 60_000, stdout: "pipe", stderr: "pipe" },
+  webServer: [{ command: `node tests/fake-model.mjs ${MODEL}`, url: `http://127.0.0.1:${MODEL}/`, reuseExistingServer: false, timeout: 20_000 }, { env: AI, command: `npx next start -p ${PORT} -H 127.0.0.1`, url: `http://127.0.0.1:${PORT}/`, reuseExistingServer: false, timeout: 60_000, stdout: "pipe", stderr: "pipe" }],
 });

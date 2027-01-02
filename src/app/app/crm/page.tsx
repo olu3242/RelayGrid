@@ -2,10 +2,12 @@ import { asUser } from "@/server/auth";
 import { Button, Card, Flash, PageHeader, StatusBadge, Table, usd, when } from "../../_ui/ui";
 import { UUID } from "@/domains/orders/search";
 import { EVIDENCE, nextEvidence, TERMS } from "@/domains/commercial/evidence";
-import { decideApplication, openMerchantAccount, recordEvidence, saveAgreement, addProspect, advance, closeTask, qualify, recordLegacyEvidence } from "./actions";
+import { decideApplication, openMerchantAccount, recordEvidence, saveAgreement, addProspect, advance, closeTask, draftFollowup, qualify, recordLegacyEvidence } from "./actions";
 import { PIPELINE_STAGES } from "@/domains/commercial/pipeline";
 
 const STAGES = ["lead", "contacted", "qualified", "pilot_offered", "onboarding", "won", "lost"];
+
+export const maxDuration = 90;
 
 export default async function CRM({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
@@ -103,7 +105,7 @@ export default async function CRM({ searchParams }: { searchParams: Promise<Reco
         <Card title="Prospects" className="xl:col-span-2" label="recorded">
           <Table head={["Business", "Contact", "ZIP", "Est./day", "Stage", "Pipeline", "Source", "Last touch", "Move"]} empty="No prospects." rows={d.prospects.map((p) => [
             <span key="b"><a className="font-semibold text-accent underline-offset-4 hover:underline" href={`/app/crm?prospect=${p.id}#prospect`}>{p.business_name}</a><div className="text-2xs text-quiet">{p.category}</div></span>,
-            <span key="c" className="text-xs">{p.contact_name}<div className="text-quiet">{p.contact_email}</div>{!p.consent_to_contact && <div className="text-warn">no contact consent</div>}</span>,
+            <span key="c" className="text-xs">{p.contact_name}<div className="text-quiet">{p.contact_email}</div>{!p.consent_to_contact ? <div className="text-warn">no contact consent</div> : p.stage !== "lost" && <form action={draftFollowup} className="mt-1">{hidden("id", p.id)}<Button variant="ghost" aria-label={`Draft an email to ${p.business_name}`}>Draft an email</Button></form>}</span>,
             p.postal_code ?? "—", p.est_daily_orders ?? "—", <StatusBadge key="s" s={p.stage} />,
             <span key="pl" className="text-xs">{p.pipeline_stage.replaceAll("_", " ")}{["PROSPECT", "INTEREST_RECEIVED", "QUALIFIED", "INTERVIEWED"].includes(p.pipeline_stage) && (
               <details className="mt-1"><summary className="cursor-pointer text-quiet">{p.qualified ? `re-qualify (${p.qualified.replace("_", " ")})` : "qualify"}</summary>

@@ -17,23 +17,24 @@ const NEXT: Record<string, string> = { assigned: "arrived_pickup", arrived_picku
 const TONE: Record<SyncState, string> = { ONLINE: "text-soft ring-cloud/20", OFFLINE: "text-warn ring-warn/40", SYNC_PENDING: "text-warn ring-warn/40",
   SYNCING: "text-info ring-info/40", SYNC_FAILED: "text-bad ring-bad/50", CONFLICT: "text-bad ring-bad/50", SYNCED: "text-signal ring-signal/40" };
 
-function idb<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+/** Reads the queue or, with `change`, replaces it in the same transaction, so two quick taps cannot overwrite each other. Resolves once the device has stored it. */
+function stored(change?: (q: QueueItem[]) => QueueItem[]): Promise<QueueItem[]> {
   return new Promise((resolve, reject) => {
     const open = indexedDB.open(DB, 1);
     open.onupgradeneeded = () => open.result.createObjectStore(STORE);
     open.onerror = () => reject(open.error);
     open.onsuccess = () => {
-      const tx = open.result.transaction(STORE, mode); const r = fn(tx.objectStore(STORE));
-      r.onsuccess = () => resolve(r.result); r.onerror = () => reject(r.error);
-      tx.oncomplete = () => open.result.close();
+      const tx = open.result.transaction(STORE, change ? "readwrite" : "readonly"), s = tx.objectStore(STORE), r = s.get(KEY);
+      let q: QueueItem[] = [];
+      r.onsuccess = () => { q = r.result ?? []; if (change) { q = change(q); s.put(q, KEY); } };
+      tx.oncomplete = () => { open.result.close(); resolve(q); };
+      tx.onabort = () => { open.result.close(); reject(tx.error); };
     };
   });
 }
-const load = async () => ((await idb<QueueItem[] | undefined>("readonly", (s) => s.get(KEY))) ?? []);
-const save = (q: QueueItem[]) => idb("readwrite", (s) => s.put(q, KEY));
 
-/** Capture time is the moment the courier acted on the device (event handler, never during render). */
-async function enqueueNow(event: CourierEvent) { return enqueue(await load(), event, crypto.randomUUID(), Date.now()); }
+/** Capture time is the moment the courier acted on the device, taken before the queue is opened. */
+function enqueueNow(event: CourierEvent) { const id = crypto.randomUUID(), at = Date.now(); return stored((q) => enqueue(q, event, id, at)); }
 
 async function sha256Hex(buf: ArrayBuffer) {
   return [...new Uint8Array(await crypto.subtle.digest("SHA-256", buf))].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -52,13 +53,11 @@ export function OfflineSync({ stops }: { stops: OfflineStop[] }) {
   const busy = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
-  const persist = useCallback(async (q: QueueItem[]) => { setQueue(q); await save(q); }, []);
-
   const sync = useCallback(async (force = false) => {
     if (busy.current || !navigator.onLine) return;
     busy.current = true; setSyncing(true);
     try {
-      let q = await load();
+      let q = await stored();
       if (force) q = retryNow(q, Date.now());
       const { send, queue: q2 } = due(q, Date.now()); q = q2;
       if (send.length) {
@@ -76,20 +75,20 @@ export function OfflineSync({ stops }: { stops: OfflineStop[] }) {
       }
       // merge with anything enqueued while the request was in flight
       const done = new Map(q.map((x) => [x.clientEventId, x]));
-      const merged = prune((await load()).map((c) => done.get(c.clientEventId) ?? c), Date.now());
-      await persist(merged);
+      const at = Date.now(), merged = await stored((now) => prune(now.map((c) => done.get(c.clientEventId) ?? c), at));
+      setQueue(merged);
       // retry backed-off items when they fall due (transport hiccup right after reconnect), not only on the 15 s tick
       const nextDue = Math.min(...merged.filter((i) => i.state === "SYNC_PENDING").map((i) => i.nextAttemptAt));
       clearTimeout(timer.current);
       if (Number.isFinite(nextDue)) timer.current = setTimeout(() => void syncRef.current(), Math.max(250, nextDue - Date.now()));
     } finally { busy.current = false; setSyncing(false); }
-  }, [persist, router]);
+  }, [router]);
   const syncRef = useRef(sync);
   useEffect(() => { syncRef.current = sync; }, [sync]);
 
   useEffect(() => {
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
-    void load().then(setQueue);
+    void stored().then(setQueue);
     const up = () => { setOnline(navigator.onLine); if (navigator.onLine) void sync(true); };
     up();
     window.addEventListener("online", up); window.addEventListener("offline", up);
@@ -98,8 +97,8 @@ export function OfflineSync({ stops }: { stops: OfflineStop[] }) {
   }, [sync]);
 
   const add = async (event: CourierEvent) => {
-    const q = await enqueueNow(event);
-    await persist(q);
+    try { setQueue(await enqueueNow(event)); }                                   // shown as saved only once it is
+    catch { alert("This phone could not save the step. Free some space, then try again."); return; }
     void sync();
   };
   const onPhoto = async (orderId: string, kind: "pickup_photo" | "delivery_photo" | "failed_attempt_photo", file: File | undefined) => {

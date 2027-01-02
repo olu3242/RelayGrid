@@ -150,7 +150,7 @@ export default async function Merchant({ searchParams }: { searchParams: Promise
           </Card></div>
         )}
         {canWrite && (
-          <div id="new-delivery" className="xl:col-span-2"><Card title="New delivery">
+          <div id="new-delivery" className="xl:col-span-2"><Card title="New delivery" actions={on.ai_intake && <Link href={`/app/merchant/intake?org=${org.organization_id}`} className="rounded-lg border border-cloud/20 px-3 py-1.5 text-sm font-semibold hover:bg-cloud/10">Fill in from an email, PDF or photo</Link>}>
             <form key={`${from?.id}-${to?.id}`} action={createOrder} className="grid gap-3 md:grid-cols-4">
               <input type="hidden" name="org" value={org.organization_id!} /><input type="hidden" name="idem" value={`ui-${randomUUID()}`} />
               <label>Reference<input name="merchant_reference" maxLength={80} /></label>

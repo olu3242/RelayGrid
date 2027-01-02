@@ -1,6 +1,9 @@
 "use server";
 import { act, str } from "@/server/action";
 import { asUser } from "@/server/auth";
+import { requirePlatformRole } from "@/server/guards";
+import { dailyBriefing, type CommandCenterExtended } from "@/domains/economics/briefing";
+import { writeBriefing } from "@/server/services/drafts";
 
 const P = "/app/hq";
 
@@ -59,5 +62,16 @@ export async function continuityControl(f: FormData) {
       return pause ? "New on-demand intake paused." : "Intake reopened.";
     }
     throw new Error("Unknown continuity action.");
+  });
+}
+
+/** The day's figures as a few sentences, kept with today's date. The list it is written from stays on the page beside it. */
+export async function summarize() {
+  return act(P, async () => {
+    const user = await requirePlatformRole(["owner", "admin"]);
+    const { cc, x, day } = await asUser(async (q) => (await q<{ cc: { orders: Record<string, number>; finance_today_cents: Record<string, number>; targets: { monthly_income_target_cents: number } }; x: CommandCenterExtended; day: string }>(
+      "select public.command_center() cc, public.command_center_extended() x, (now() at time zone 'America/Chicago')::date::text \"day\""))[0]!);
+    await writeBriefing(dailyBriefing(x, { delivered: cc.orders.delivered_today!, revenueCents: cc.finance_today_cents.revenue!, incomeTargetCents: cc.targets.monthly_income_target_cents }), { user }, day);
+    return "Summary written. Check it against the list below.";
   });
 }

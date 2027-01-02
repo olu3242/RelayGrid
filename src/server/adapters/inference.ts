@@ -17,12 +17,21 @@ export class InferenceFailure extends Error { constructor(public reason: string,
 type MessagesClient = Pick<Anthropic, "messages">;
 export interface TokenPrices { inputUsdPerMTok: number; outputUsdPerMTok: number }
 
+export const costCents = (p: TokenPrices, inTok: number, outTok: number) => Math.ceil(((inTok * p.inputUsdPerMTok + outTok * p.outputUsdPerMTok) / 1_000_000) * 100);
+
+export function inferenceFailure(e: unknown): InferenceFailure {
+  if (e instanceof Anthropic.APIConnectionTimeoutError) return new InferenceFailure("timeout", "model call timed out");
+  if (e instanceof Anthropic.RateLimitError) return new InferenceFailure("rate_limited", "provider rate limit");
+  if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) return new InferenceFailure("auth", "provider rejected credentials");
+  if (e instanceof Anthropic.APIConnectionError) return new InferenceFailure("unreachable", "provider could not be reached");
+  if (e instanceof Anthropic.APIError) return new InferenceFailure("provider_error", `provider error ${e.status ?? ""}`.trim());
+  return new InferenceFailure("unknown", e instanceof Error ? e.message : String(e));
+}
+
 export class AnthropicInference implements InferenceProvider {
   readonly id: string;
   constructor(private client: MessagesClient, private model: string, private prices: TokenPrices) { this.id = `anthropic:${model}`; }
-  private cents(inTok: number, outTok: number) {
-    return Math.ceil(((inTok * this.prices.inputUsdPerMTok + outTok * this.prices.outputUsdPerMTok) / 1_000_000) * 100);
-  }
+  private cents(inTok: number, outTok: number) { return costCents(this.prices, inTok, outTok); }
   estimateMaxCostCents(r: InferenceRequest) { return this.cents(Math.ceil((r.system.length + r.prompt.length) / 3), r.maxTokens); }
   async complete(r: InferenceRequest): Promise<InferenceResult> {
     try {
@@ -33,27 +42,33 @@ export class AnthropicInference implements InferenceProvider {
       return { text, inputTokens: res.usage.input_tokens, outputTokens: res.usage.output_tokens,
         costCents: this.cents(res.usage.input_tokens, res.usage.output_tokens), stop: res.stop_reason ?? "unknown" };
     } catch (e) {
-      if (e instanceof Anthropic.APIConnectionTimeoutError) throw new InferenceFailure("timeout", "model call timed out");
-      if (e instanceof Anthropic.RateLimitError) throw new InferenceFailure("rate_limited", "provider rate limit");
-      if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) throw new InferenceFailure("auth", "provider rejected credentials");
-      if (e instanceof Anthropic.APIError) throw new InferenceFailure("provider_error", `provider error ${e.status ?? ""}`.trim());
-      throw new InferenceFailure("unknown", e instanceof Error ? e.message : String(e));
+      throw inferenceFailure(e);
     }
   }
 }
 
 export type InferenceConfig = { provider: InferenceProvider; timeoutMs: number; maxTokens: number } | { provider: null; reason: string };
 
-/** Fails closed: any missing piece -> no provider, with the reason that will be recorded on each fallback run. */
-export function inferenceFromEnv(env: Record<string, string | undefined> = process.env, client?: MessagesClient): InferenceConfig {
-  if ((env.INFERENCE_PROVIDER ?? "none") === "none") return { provider: null, reason: "inference provider not configured (disabled by default)" };
-  if (env.INFERENCE_PROVIDER !== "anthropic") return { provider: null, reason: `unsupported inference provider ${env.INFERENCE_PROVIDER}` };
-  if (!env.INFERENCE_MODEL) return { provider: null, reason: "INFERENCE_MODEL not set" };
+/** What a model call needs, in the order it is checked. Names only: shown on the Agents page and next to the switches. */
+export const INFERENCE_ENV = ["INFERENCE_PROVIDER", "INFERENCE_MODEL", "INFERENCE_INPUT_USD_PER_MTOK", "INFERENCE_OUTPUT_USD_PER_MTOK", "ANTHROPIC_API_KEY"] as const;
+export type ModelConfig = { client: Anthropic; model: string; prices: TokenPrices } | { client: null; reason: string };
+
+/** Fails closed: any missing piece -> no model, with the reason that will be recorded or shown. */
+export function modelFromEnv(env: Record<string, string | undefined> = process.env, client?: MessagesClient): ModelConfig {
+  const no = (reason: string) => ({ client: null, reason });
+  if ((env.INFERENCE_PROVIDER ?? "none") === "none") return no("inference provider not configured (disabled by default)");
+  if (env.INFERENCE_PROVIDER !== "anthropic") return no(`unsupported inference provider ${env.INFERENCE_PROVIDER}`);
+  if (!env.INFERENCE_MODEL) return no("INFERENCE_MODEL not set");
   const inP = Number(env.INFERENCE_INPUT_USD_PER_MTOK), outP = Number(env.INFERENCE_OUTPUT_USD_PER_MTOK);
-  if (!(inP > 0 && outP > 0)) return { provider: null, reason: "token prices not configured: spend cannot be bounded" };
-  if (!client && !env.ANTHROPIC_API_KEY) return { provider: null, reason: "provider credential missing" };
-  return { provider: new AnthropicInference(client ?? new Anthropic({ apiKey: env.ANTHROPIC_API_KEY }), env.INFERENCE_MODEL, { inputUsdPerMTok: inP, outputUsdPerMTok: outP }),
-    timeoutMs: Number(env.INFERENCE_TIMEOUT_MS ?? 8000), maxTokens: Number(env.INFERENCE_MAX_TOKENS ?? 1024) };
+  if (!(inP > 0 && outP > 0)) return no("token prices not configured: spend cannot be bounded");
+  if (!client && !env.ANTHROPIC_API_KEY) return no("provider credential missing");
+  return { client: (client as Anthropic | undefined) ?? new Anthropic({ apiKey: env.ANTHROPIC_API_KEY }), model: env.INFERENCE_MODEL, prices: { inputUsdPerMTok: inP, outputUsdPerMTok: outP } };
+}
+
+export function inferenceFromEnv(env: Record<string, string | undefined> = process.env, client?: MessagesClient): InferenceConfig {
+  const m = modelFromEnv(env, client);
+  if (!m.client) return { provider: null, reason: m.reason };
+  return { provider: new AnthropicInference(m.client, m.model, m.prices), timeoutMs: Number(env.INFERENCE_TIMEOUT_MS ?? 8000), maxTokens: Number(env.INFERENCE_MAX_TOKENS ?? 1024) };
 }
 
 const ModelProposal = z.object({
@@ -77,7 +92,7 @@ export interface RunMeta { mode: "simulated" | "live_model" | "deterministic_fal
  * read by the recorder. Budget is reserved for the worst case BEFORE calling; actual cost is reported on the proposal.
  */
 export function governedBrain(fallback: AgentBrain, cfg: InferenceConfig, instructions: { version: string; text: string } | null,
-  reserve: (cents: number) => Promise<boolean>): { brain: AgentBrain; meta: RunMeta } {
+  reserve: (cents: number) => Promise<boolean>, settle: (reserved: number, actual: number) => Promise<unknown> = async () => {}): { brain: AgentBrain; meta: RunMeta } {
   const meta: RunMeta = { mode: "simulated", costCents: 0, instructionVersion: instructions?.version };
   const fall = async (reason: string, def: Parameters<AgentBrain>[0], ctx: Parameters<AgentBrain>[1]) => {
     meta.mode = "deterministic_fallback"; meta.fallbackReason = reason;
@@ -94,6 +109,7 @@ export function governedBrain(fallback: AgentBrain, cfg: InferenceConfig, instru
     try {
       const out = await cfg.provider.complete(req);
       meta.costCents = out.costCents;
+      await settle(est, out.costCents);
       if (out.stop === "refusal") return fall("model declined the request", def, ctx);
       const p = parseModelProposal(out.text);
       if (!p) return fall("model output failed schema validation", def, ctx);

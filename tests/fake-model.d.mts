@@ -1,0 +1,1 @@
+export function startFakeModel(port?: number): Promise<{ url: string; seen: { url: string; body: { system?: string; messages: { role: string; content: unknown }[]; tools?: unknown[] } }[]; stop: () => Promise<void> }>;

@@ -10,7 +10,7 @@ One deployable Next.js application, one PostgreSQL database (Supabase in hosted 
 |---|---|---|
 | Data and rules | Tables with RLS on every table. Every write is a `security definer` RPC with `search_path=''` that re-checks role, tenant, state and money invariants. There are append-only histories (orders, custody, ledger, audit, identity, readiness decisions). | `supabase/migrations/` (canonical, D-007) |
 | Domain engines | Pure TypeScript with no I/O: pricing, routing planner, dispatch ranking, simulation, founder economics, offline queue, recovery recommendations, network analytics | `src/domains/` |
-| Adapters | Provider seams with fail-closed configuration: Supabase Auth, routing (approximate or OSRM), storage (local FS or Supabase Storage), payments/payouts/screening (simulated or sandbox), inference (deterministic fallback or `INFERENCE_MODEL`) | `src/server/adapters/` |
+| Adapters | Provider seams with fail-closed configuration: Supabase Auth, routing (approximate or OSRM), storage (local FS or Supabase Storage), payments/payouts/screening (simulated or sandbox), inference (deterministic fallback or `INFERENCE_MODEL`, every feature through the one gate in `services/ai.ts`) | `src/server/adapters/` |
 | Services | Orchestrate adapters and RPCs: operations, identity, evidence, notifications, agents, courier sync, health, economics | `src/server/services/` |
 | Interface | App Router persona workspaces under `/app/*`, plus `/auth/*`, `/track/[token]`, `/api/*` (health, ready, courier sync, evidence, payment webhooks) | `src/app/` |
 | Edge | `src/proxy.ts` adds `x-correlation-id` and `x-rg-pathname`. The layout guard renders only routes in the persona's navigation (D-028). | `src/proxy.ts`, `src/app/app/layout.tsx` |

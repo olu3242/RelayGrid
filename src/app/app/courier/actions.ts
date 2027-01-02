@@ -1,12 +1,15 @@
 "use server";
 import { randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { act, str, num } from "@/server/action";
 import { asUser } from "@/server/auth";
 import { geocoderFromEnv } from "@/server/adapters/routing";
 import { locateAddress } from "@/server/services/locate";
 import { storeFromEnv } from "@/server/adapters/storage";
 import { storeEvidence } from "@/server/services/evidence";
+import { checkPhotos } from "@/server/services/photo-check";
+import { log } from "@/server/log";
 import { chicagoLocalToIso } from "@/lib/time";
 import { dbErrorMessage, withService } from "@/server/db";
 import { withFlash } from "@/lib/flash";
@@ -95,6 +98,7 @@ export async function captureEvidence(f: FormData) {
       const stored = await asUser((q) => storeEvidence(q, storeFromEnv(), { orderId: order, kind, bytes, contentType: file.type,
         expectedSha256: str(f, "sha256") || undefined }));
       sha = stored.sha256; storagePath = stored.key;
+      after(() => checkPhotos(3).catch((e: unknown) => log.warn("photo check not run", { error: (e as Error).message })));   // off unless switched on; the courier never waits
     } else if (kind !== "pickup_scan" && kind !== "return_handoff") {
       throw new Error("A photo is required for this evidence type.");
     }

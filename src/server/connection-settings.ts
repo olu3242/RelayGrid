@@ -1,3 +1,4 @@
+import { INFERENCE_ENV, modelFromEnv } from "./adapters/inference";
 import { CHECKR_ENV } from "./adapters/checkr-test";
 import { messagingMissing } from "./adapters/messaging";
 import { STRIPE_ENV } from "./adapters/stripe-test";
@@ -26,10 +27,16 @@ export const SWITCHES = {
   tracking_photo: { name: "Drop-off photo on the tracking page", says: "After delivery, anyone with the tracking link sees the photo taken at the door. Pickup photos are never shown there." },
   report_feed: { name: "Reports for Power BI", says: "An owner can make a key with which Power BI reads the figures. Read-only, without any customer name, phone number or address. Turning this off stops every key at once." },
   intake_limits: { name: "Limits that pause new orders", says: "Pauses new orders by itself when a limit below is passed, and opens them again when it is fine. Booked orders go on." },
+  ai_model: { name: "AI model", says: "The main switch for everything below that uses AI. Needs a monthly budget, set on the Agents page; when it is used up, AI stops and the rest goes on. What a feature reads is sent to the AI company." },
+  ai_assistant: { name: "AI answers in the assistant", says: "Staff ask in their own words. It reads only what that person may see, courier names are replaced before anything is sent, and it can suggest but not act." },
+  ai_intake: { name: "Orders from an email, PDF or photo", says: "A merchant pastes or uploads a message and gets filled-in order forms to check. Names, phone numbers and addresses in it go to the AI company; we do not keep the message." },
+  ai_drafts: { name: "AI drafts", says: "Writes a first version of support replies, merchant follow-ups and the day’s summary. A person reads, changes and sends every one." },
+  ai_photo_check: { name: "AI photo check", says: "Looks at new pickup and drop-off photos and flags the unclear ones for Operations. Never stops a courier. The photos go to the AI company." },
+  ai_agents: { name: "AI in the background agents", says: "The eight agents think with the AI model instead of fixed rules when something happens. They still only suggest. Needs the background worker." },
 } as const;
 export type SwitchKey = keyof typeof SWITCHES;
 
-export type Features = Record<"customer_updates" | "card_payments_test" | "screening_test" | "payouts_test" | "delivery_promise" | "merchant_api" | "merchant_webhooks" | "time_pricing" | "live_progress" | "pickup_readiness" | "pickup_photo" | "report_feed", boolean>;
+export type Features = Record<"customer_updates" | "card_payments_test" | "screening_test" | "payouts_test" | "delivery_promise" | "merchant_api" | "merchant_webhooks" | "time_pricing" | "live_progress" | "pickup_readiness" | "pickup_photo" | "report_feed" | "ai_assistant" | "ai_intake" | "ai_drafts" | "ai_photo_check" | "ai_agents", boolean>;
 export const channelsReady = (env: Env = process.env) => ({ email: messagingMissing(env, "email")?.length === 0, sms: messagingMissing(env, "sms")?.length === 0 });
 
 export function switchMissing(key: SwitchKey, env: Env = process.env): string[] {
@@ -40,6 +47,7 @@ export function switchMissing(key: SwitchKey, env: Env = process.env): string[] 
   }
   if (key === "card_payments_test" || key === "payouts_test") return lacks(STRIPE_ENV);
   if (key === "screening_test") return lacks(CHECKR_ENV);
+  if (key.startsWith("ai_")) return modelFromEnv(env).client ? [] : env.INFERENCE_PROVIDER && env.INFERENCE_PROVIDER !== "anthropic" && env.INFERENCE_PROVIDER !== "none" ? ["INFERENCE_PROVIDER"] : lacks([...INFERENCE_ENV]).concat(env.INFERENCE_PROVIDER === "none" ? ["INFERENCE_PROVIDER"] : []);
   if (key === "merchant_webhooks") return lacks(["WEBHOOK_SIGNING_KEY"]);
   if (key === "weekly_report") { const m = messagingMissing(env, "email"); return m ?? ["EMAIL_PROVIDER"]; }
   return [];
