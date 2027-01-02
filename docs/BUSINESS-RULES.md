@@ -33,7 +33,7 @@ Every rule below is enforced in the database unless marked TS. The TS engines pr
 
 ## Orders and custody
 - **BR-O1:** order status changes follow `app_private.order_transitions` with actor scopes. Reason-required transitions are enforced.
-- **BR-O2:** picked_up requires a pickup scan or photo.
+- **BR-O2:** picked_up requires a pickup scan or photo. With *Scan at pickup and drop-off* on, an order with labels also needs every parcel scanned at pickup, and what was scanned there scanned again before delivered; a photo with a note replaces a label that cannot be read.
 - **BR-O3:** delivered requires the order's proof policy to be satisfied: a photo by default, plus a signature or PIN if configured.
 - **BR-O4:** a failed attempt at the door requires a failed-attempt photo. A return requires a hand-off record (D-019).
 - **BR-O5:** evidence is SHA-256 hashed with an order-scoped storage path. Capture is idempotent per client event id and accepted within a 72-hour offline window.

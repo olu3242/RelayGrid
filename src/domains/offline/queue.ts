@@ -1,3 +1,5 @@
+import type { LabelStage } from "../labels/label";
+
 /**
  * B25 offline-first courier queue (pure logic; the browser stores the queue in IndexedDB).
  * Every courier action is an event with a client_event_id generated on the device at capture time, so replays are
@@ -12,8 +14,9 @@ export type ItemState = "SYNC_PENDING" | "SYNCING" | "SYNC_FAILED" | "CONFLICT" 
 
 export type CourierEvent =
   | { type: "transition"; orderId: string; from: string; to: string; reason?: string }
-  | { type: "custody"; orderId: string; kind: "pickup_scan" | "pickup_photo" | "delivery_photo" | "failed_attempt_photo" | "return_handoff"; barcode?: string;
-      photo?: { base64: string; contentType: string; sha256: string }; lat?: number; lng?: number };
+  | { type: "custody"; orderId: string; kind: "pickup_scan" | "pickup_photo" | "delivery_photo" | "failed_attempt_photo" | "return_handoff" | "label_problem"; barcode?: string; stage?: LabelStage;
+      photo?: { base64: string; contentType: string; sha256: string }; lat?: number; lng?: number }
+  | { type: "label_scan"; orderId: string; label: string; stage: LabelStage };
 
 export interface QueueItem { clientEventId: string; capturedAt: string; event: CourierEvent; state: ItemState; attempts: number; nextAttemptAt: number; message?: string }
 export type ServerResult = { clientEventId: string; status: "applied" | "duplicate" | "conflict" | "rejected" | "retry"; message?: string };
@@ -37,6 +40,7 @@ export function due(queue: QueueItem[], now: number): { send: QueueItem[]; queue
   });
   const send: QueueItem[] = [];
   for (const i of next) {
+    if (i.event.type === "label_scan" && i.state === "SYNC_FAILED") continue;      // a refused scan changed nothing, so it holds nothing up
     if (i.state === "SYNC_FAILED" || i.state === "CONFLICT") { blocked.add(i.event.orderId); continue; }
     if (i.state !== "SYNC_PENDING") continue;
     if (blocked.has(i.event.orderId)) continue;
@@ -92,6 +96,6 @@ export function aggregateState(online: boolean, queue: QueueItem[], syncing: boo
   return "ONLINE";
 }
 
-/** Synced items are kept briefly for the courier's confirmation, then pruned; failed/conflict items stay until resolved. */
+/** Synced items are kept briefly for the courier's confirmation, then pruned, as is a refused scan; other failed/conflict items stay until resolved. */
 export const prune = (queue: QueueItem[], now: number, keepMs = 10 * 60_000) =>
-  queue.filter((i) => i.state !== "SYNCED" || now - Date.parse(i.capturedAt) < keepMs);
+  queue.filter((i) => (i.state !== "SYNCED" && !(i.state === "SYNC_FAILED" && i.event.type === "label_scan")) || now - Date.parse(i.capturedAt) < keepMs);

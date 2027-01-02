@@ -4,7 +4,9 @@ import { directionsLink, geocoderFromEnv } from "@/server/adapters/routing";
 import { CopyButton } from "../../_ui/share";
 import { DeliveryMap } from "../../_ui/map";
 import { Badge, Button, Card, Carousel, Flash, PageHeader, Stat, StatusBadge, Table, usd, short, when } from "../../_ui/ui";
-import { OfflineSync } from "./offline-sync";
+import { OfflineSync, type RouteLabel } from "./offline-sync";
+import { StopTag } from "../../_ui/stop-picture";
+import { readLabel, labelText, stageOf } from "@/domains/labels/label";
 import { CannotGoOn, ShareLocation } from "./live";
 import { timeWords } from "@/lib/time";
 import type { Features } from "@/server/connection-settings";
@@ -42,6 +44,11 @@ export default async function Courier({ searchParams }: { searchParams: Promise<
               case s.kind when 'dropoff' then o.recipient_note end recipient_note
          from public.route_stops s join public.routes r on r.id = s.route_id join public.delivery_orders o on o.id = s.order_id and o.route_id = r.id left join public.pickup_readiness y on y.order_id = o.id and s.kind = 'pickup'
         where r.courier_user_id = $1 and r.status in ('assigned','in_progress') order by s.route_id, s.seq`, [s.sub]),
+    labels: await q<RouteLabel>('select order_id::text "orderId", fingerprint, packages, pickup, dropoff from public.my_route_labels()'),
+    parcels: await q<{ id: string; order_id: string }>(
+      `select distinct on (c.order_id) e.id::text, c.order_id::text from public.routes r join public.delivery_orders o on o.route_id = r.id join public.custody_events c on c.order_id = o.id and c.kind = 'pickup_photo'
+         join public.evidence_objects e on e.order_id = c.order_id and e.storage_path = c.storage_path and e.status = 'active' and e.content_type <> 'image/heic'
+        where r.courier_user_id = $1 and r.status in ('assigned','in_progress') and o.status in ('picked_up','in_transit','arrived_dropoff') order by c.order_id, c.captured_at desc`, [s.sub]),
     payouts: await q<{ id: string; amount_cents: number; status: string; hold_reason: string | null; created_at: Date }>(
       "select id::text, amount_cents, status, hold_reason, created_at from public.payout_instructions where courier_user_id = $1 order by created_at desc limit 10", [s.sub]),
     shifts: await q<{ id: string; starts_at: Date; ends_at: Date; mine: boolean }>(
@@ -58,7 +65,7 @@ export default async function Courier({ searchParams }: { searchParams: Promise<
     statement: (await q<{ s: { route_pay_cents: number; tips_cents: number; paid_cents: number; owed_to_fleet_cents: number; balance_owed_cents: number; note: string | null } }>(
       "select public.my_courier_statement((now() at time zone 'America/Chicago')::date - 30, (now() at time zone 'America/Chicago')::date) s"))[0]!.s,
   }));
-  const p = d.profile;
+  const p = d.profile, typed = typeof sp.scan === "string" ? readLabel(sp.scan) : null;
   const earned = (code: string) => Number(d.earnings.find((e) => e.account_code === code)?.total ?? 0);
   const routeIds = [...new Set(d.stops.map((s) => s.route_id))];
   const hidden = (n: string, v: string) => <input type="hidden" name={n} value={v} />;
@@ -147,7 +154,7 @@ export default async function Courier({ searchParams }: { searchParams: Promise<
             ))}
           </Carousel>}
         </Card>
-        <div className="xl:col-span-3"><OfflineSync stops={d.stops.map((s) => ({ orderId: s.order_id, seq: s.seq, kind: s.kind, status: s.status, address: s.address, note: [s.contact, s.phone, s.instructions, s.recipient_note].filter(Boolean).join(" · ") }))} /></div>
+        <div className="xl:col-span-3"><OfflineSync labels={d.labels} required={d.on.label_scan} code={typed ? labelText(typed.code, typed.package) : ""} stops={d.stops.map((s) => ({ orderId: s.order_id, seq: s.seq, kind: s.kind, status: s.status, address: s.address, note: [s.contact, s.phone, s.instructions, s.recipient_note].filter(Boolean).join(" · ") }))} /></div>
         <Card title="Active route" className="xl:col-span-3" label="recorded">
           {routeIds.length === 0 && <p className="text-sm text-quiet">No active route.</p>}
           {routeIds.map((rid) => (
@@ -158,14 +165,17 @@ export default async function Courier({ searchParams }: { searchParams: Promise<
                 ...d.stops.filter((s) => s.route_id === rid).map((s) => ({ id: `${s.seq}`, kind: s.kind as "pickup" | "dropoff", n: s.seq, done: s.done, lat: Number(s.lat), lng: Number(s.lng), title: s.address, detail: s.contact ?? undefined }))]}
                 lines={[{ id: rid, name: "Your route", points: d.stops.filter((s) => s.route_id === rid).map((s) => [Number(s.lat), Number(s.lng)]) }]} /></div>
               {d.stops.find((s) => s.route_id === rid)!.running && <div className="mb-3 grid gap-3 lg:grid-cols-2">{d.on.live_progress && <ShareLocation route={rid} shared={d.sharing?.r === rid} />}<CannotGoOn route={rid} /></div>}
-              <Table head={["#", "Stop", "Address", "ETA", "Order", "Next step", "Evidence"]} rows={d.stops.filter((s) => s.route_id === rid).map((s) => [
-                s.seq, s.kind, <div key="a" className="min-w-56 space-y-1">
+              <Table head={["#", "Stop", "Address", "ETA", "Order", "Next step", "Evidence"]} rows={d.stops.filter((s) => s.route_id === rid).map((s) => ({ ...s, label: d.labels.find((l) => l.orderId === s.order_id), parcel: d.parcels.find((x) => x.order_id === s.order_id)?.id })).map((s) => [
+                s.seq, <div key="k" className="space-y-2"><StopTag kind={s.kind === "pickup" ? "pickup" : "dropoff"} className="size-12" />{s.label && stageOf(s.status) === s.kind && <span className="block text-xs text-soft">{s.label[s.kind as "pickup" | "dropoff"].length} of {s.label.packages} scanned</span>}</div>, <div key="a" className="min-w-56 space-y-1">
                   <div>{s.address}{s.zip && !s.address.includes(s.zip) ? `, ${s.zip}` : ""}</div>
                   <div className="text-xs text-soft">{s.contact && <>{s.contact} · </>}{s.phone && <><a className="text-accent underline underline-offset-4" href={`tel:${s.phone.replace(/[^+\d]/g, "")}`}>{s.phone}</a> · </>}{s.package_count} package(s){s.reference ? ` · ref ${s.reference}` : ""}</div>
                   {s.instructions && <div className="text-xs text-warn">Instructions: {s.instructions}</div>}
                   {s.recipient_note && <div className="text-xs text-warn">Recipient says: {s.recipient_note}</div>}
                   <div className="flex gap-2"><CopyButton text={[s.address, s.zip].filter(Boolean).join(", ")} label="Copy address" />
                     {directionsLink(s.address, s.zip) && <a className="rounded-lg border border-cloud/20 px-2 py-1 text-xs font-semibold hover:bg-cloud/10" href={directionsLink(s.address, s.zip)!} target="_blank" rel="noreferrer">Directions</a>}</div>
+                  {s.kind === "dropoff" && s.parcel && <a href={`/app/orders/photo/${s.parcel}`} className="flex items-center gap-2 text-xs text-soft">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- private, per-viewer bytes: the image optimizer must never cache them */}
+                    <img src={`/app/orders/photo/${s.parcel}`} alt="The parcel, as photographed at pickup" loading="lazy" className="size-20 rounded-lg border border-cloud/15 object-cover" />This is the parcel, as it left the shop</a>}
                   {s.ready_at && ["assigned", "arrived_pickup"].includes(s.status) && <div className="text-xs text-warn">{s.ready_at > new Date() ? `Ready at ${when(s.ready_at)}` : "The shop says it is ready"}{s.ready_note ? `: ${s.ready_note}` : ""}</div>}
                 </div>, <span key="eta">{when(d.on.live_progress && s.expected_at ? s.expected_at : s.planned_eta)}{d.on.live_progress && s.expected_at && <span className="block text-xs text-quiet">planned {when(s.planned_eta)}</span>}</span>, <StatusBadge key="st" s={s.status} />,
                 NEXT[s.status] && ((s.kind === "pickup" && ["assigned", "arrived_pickup"].includes(s.status)) || (s.kind === "dropoff" && ["picked_up", "in_transit", "arrived_dropoff"].includes(s.status)))
@@ -173,6 +183,8 @@ export default async function Courier({ searchParams }: { searchParams: Promise<
                 <div key="e" className="flex min-w-72 flex-col gap-1">
                   {s.kind === "pickup" && s.status === "arrived_pickup" && <form action={captureEvidence} className="flex gap-1">{hidden("order", s.order_id)}{hidden("kind", "pickup_photo")}<PhotoInput label={d.on.pickup_photo ? "Pickup photo (needed)" : "Pickup photo"} /><Button variant="ghost">Save pickup photo</Button></form>}
                   {s.kind === "pickup" && s.status === "arrived_pickup" && <form action={captureEvidence} className="flex gap-1">{hidden("order", s.order_id)}{hidden("kind", "pickup_scan")}<input name="barcode" placeholder="scan / reference" required /><Button variant="ghost">Scan</Button></form>}
+                  {d.on.label_scan && s.label && stageOf(s.status) === s.kind && s.label[s.kind as "pickup" | "dropoff"].length < s.label.packages && <form action={captureEvidence} className="flex gap-1">{hidden("order", s.order_id)}{hidden("kind", "label_problem")}{hidden("stage", s.kind)}
+                    <input name="note" aria-label="Why the label cannot be read" placeholder="label torn, wet…" required maxLength={200} /><Button variant="ghost">Label cannot be read</Button></form>}
                   {s.kind === "dropoff" && s.status === "arrived_dropoff" && <>
                     <form action={captureEvidence} className="flex gap-1">{hidden("order", s.order_id)}{hidden("kind", "delivery_photo")}<PhotoInput label="Delivery photo" /><Button variant="ghost">Photo</Button></form>
                     <form action={captureEvidence} className="flex gap-1">{hidden("order", s.order_id)}{hidden("kind", "failed_attempt_photo")}<PhotoInput label="Attempt photo" /><Button variant="ghost">Attempt photo</Button></form>

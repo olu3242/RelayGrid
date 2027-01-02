@@ -25,6 +25,7 @@ export const SWITCHES = {
   merchant_signup: { name: "Merchant sign-up", says: "Opens the page where a business applies. Nothing happens until you approve it on the merchants page." },
   pickup_photo: { name: "Photo at every pickup", says: "A courier cannot leave the shop with a parcel before taking a photo of it. While this is off, a scan is enough and the photo is optional." },
   tracking_photo: { name: "Drop-off photo on the tracking page", says: "After delivery, anyone with the tracking link sees the photo taken at the door. Pickup photos are never shown there." },
+  label_scan: { name: "Scan at pickup and drop-off", says: "An order with printed labels leaves the shop only when every parcel was scanned, and is delivered only when each was scanned again. If a label cannot be read, a photo and a note do. While this is off, scanning is offered but not needed." },
   report_feed: { name: "Reports for Power BI", says: "An owner can make a key with which Power BI reads the figures. Read-only, without any customer name, phone number or address. Turning this off stops every key at once." },
   intake_limits: { name: "Limits that pause new orders", says: "Pauses new orders by itself when a limit below is passed, and opens them again when it is fine. Booked orders go on." },
   ai_model: { name: "AI model", says: "The main switch for everything below that uses AI. Needs a monthly budget, set on the Agents page; when it is used up, AI stops and the rest goes on. What a feature reads is sent to the AI company." },
@@ -36,7 +37,7 @@ export const SWITCHES = {
 } as const;
 export type SwitchKey = keyof typeof SWITCHES;
 
-export type Features = Record<"customer_updates" | "card_payments_test" | "screening_test" | "payouts_test" | "delivery_promise" | "merchant_api" | "merchant_webhooks" | "time_pricing" | "live_progress" | "pickup_readiness" | "pickup_photo" | "report_feed" | "ai_assistant" | "ai_intake" | "ai_drafts" | "ai_photo_check" | "ai_agents", boolean>;
+export type Features = Record<"customer_updates" | "card_payments_test" | "screening_test" | "payouts_test" | "delivery_promise" | "merchant_api" | "merchant_webhooks" | "time_pricing" | "live_progress" | "pickup_readiness" | "pickup_photo" | "label_scan" | "report_feed" | "ai_assistant" | "ai_intake" | "ai_drafts" | "ai_photo_check" | "ai_agents", boolean>;
 export const channelsReady = (env: Env = process.env) => ({ email: messagingMissing(env, "email")?.length === 0, sms: messagingMissing(env, "sms")?.length === 0 });
 
 export function switchMissing(key: SwitchKey, env: Env = process.env): string[] {

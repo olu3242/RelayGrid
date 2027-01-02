@@ -69,4 +69,18 @@ describe("G27/G28 offline replay through the sync service (B25)", () => {
     expect((await withService(null, (q) => q<{ status: string }>("select status from public.delivery_orders where id = $1", [o])))[0]!.status).toBe("on_hold");
     await as(U.ops)((q) => q("select public.transition_order($1, 'cancelled', 'scenario cleanup')", [o])).catch(() => {});
   });
+  it("parcel labels: scans made without signal arrive once each, at the end they were made, and a wrong one is refused", async () => {
+    const store = new LocalFsStore(await mkdtemp(path.join(tmpdir(), "rg-sync3-"))), o = await assignedOrder("LABEL-SYNC"), at = new Date(Date.now() - 600e3).toISOString();
+    const [{ code }] = await as(U.alamo)((q) => q<{ code: string }>("select code from public.issue_labels(array[$1]::uuid[])", [o])) as [{ code: string }];
+    const scan = (stage: "pickup" | "dropoff", label = `${code}-1`): SyncEvent => ({ type: "label_scan", clientEventId: cid(), capturedAt: at, orderId: o, label, stage });
+    const step = (from: string, to: string): SyncEvent => ({ type: "transition", clientEventId: cid(), capturedAt: at, orderId: o, from, to });
+    const seq = [scan("pickup"), step("assigned", "arrived_pickup"), step("arrived_pickup", "picked_up"), scan("dropoff"), scan("dropoff", "ZL2222222222-1")];
+    const run = async () => { const out = []; for (const e of seq) out.push(await as(U.courier)((q) => applyCourierEvent(q, store, U.courier, e))); return out; };
+    const first = await run();
+    expect(first.map((r) => r.status)).toEqual(["applied", "applied", "applied", "applied", "rejected"]);
+    expect(first[4]!.message).toContain("not on your route");
+    expect((await run()).map((r) => r.status)).toEqual(["duplicate", "duplicate", "duplicate", "duplicate", "rejected"]);
+    const kinds = await withService(null, (q) => q<{ kind: string }>("select kind from public.custody_events where order_id = $1 order by kind", [o]));
+    expect(kinds.map((k) => k.kind)).toEqual(["dropoff_scan", "pickup_scan"]);
+  });
 });

@@ -85,6 +85,21 @@ details[open] > .nav-items > * { animation: unfold .25s ease-out both; } details
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
 
+.labels { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 4in), 1fr)); gap: 1rem; justify-items: center; }
+.label { box-sizing: border-box; width: 100%; max-width: 4in; min-height: 5in; padding: .16in; display: flex; flex-direction: column; gap: .09in; overflow: hidden; background: #fff; color: #000; border: 1px dashed #8a8f83; font-size: 11pt; line-height: 1.25; overflow-wrap: anywhere; }
+.label header { display: flex; justify-content: space-between; gap: .1in; font-size: 12pt; } .label header span { white-space: nowrap; }
+.label section { display: flex; align-items: flex-start; gap: .12in; padding-top: .09in; border-top: 2px solid #000; }
+.label section > div { min-width: 0; } .label section p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.label h2 { font-size: 15pt; font-weight: 800; line-height: 1.1; }
+.label-code { flex: 1; min-height: 0; display: flex; align-items: center; gap: .1in; padding-top: .05in; border-top: 2px solid #000; font-weight: 600; } .label-code svg { width: 2in; flex: none; }
+.label-code small { display: block; margin-top: .1in; font: 600 9.5pt/1.3 ui-monospace, monospace; }
+.label footer { font-size: 8pt; text-align: right; }
+@media print {
+  html, body { background: #fff; } aside, .no-print { display: none !important; }
+  main:has(.labels) { padding: 0 !important; background: none; } .grid:has(> main) { display: block; min-height: 0; }
+  .labels { grid-template-columns: repeat(auto-fill, 4in); gap: 0; justify-content: start; } .label { width: 4in; min-height: 0; break-inside: avoid; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}
+
 /* iPhones zoom into a field with text under 16px and leave the page wider than the screen */
 @media (pointer: coarse) { input, select, textarea { font-size: 16px; } }
 

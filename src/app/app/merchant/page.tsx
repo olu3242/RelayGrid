@@ -1,3 +1,5 @@
+import { LABEL_STATUSES, MAX_LABEL_ORDERS } from "@/domains/labels/label";
+import { makeLabels } from "../orders/label-actions";
 import Link from "next/link";
 import { randomUUID } from "node:crypto";
 import { asUser } from "@/server/auth";
@@ -16,7 +18,7 @@ const NEXT: Record<string, { to: string; label: string }[]> = {
   confirmed: [{ to: "ready_for_pickup", label: "Mark ready" }, { to: "cancelled", label: "Cancel" }],
   draft: [{ to: "cancelled", label: "Cancel" }],
 };
-const WAITING = ["confirmed", "ready_for_pickup", "planned", "offered", "assigned", "arrived_pickup"];
+const WAITING = LABEL_STATUSES;                                                // not handed over yet
 const CORRECTABLE = ["draft", "quoted", "confirmed", "ready_for_pickup"];
 type Location = { id: string; label: string; address: string; postal_code: string; lat: string | null; lng: string | null; contact_name: string | null; contact_phone: string | null; instructions: string | null };
 type Editable = { id: string; version: number; status: string; pickup_address: string; pickup_postal_code: string; dropoff_address: string; dropoff_postal_code: string; recipient_name: string | null; recipient_phone: string | null;
@@ -76,13 +78,14 @@ export default async function Merchant({ searchParams }: { searchParams: Promise
   const from = locations.find((l) => l.id === sp.pickup), to = locations.find((l) => l.id === sp.dropoff);
   const use = (side: "pickup" | "dropoff", id: string) => `/app/merchant?${new URLSearchParams({ org: org.organization_id!, ...(from ? { pickup: from.id } : {}), ...(to ? { dropoff: to.id } : {}), [side]: id })}#new-delivery`;
   const a = "text-sm font-semibold text-accent underline-offset-4 hover:underline";
+  const waiting = orders.filter((o) => WAITING.includes(o.status)).slice(0, MAX_LABEL_ORDERS);
   const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   return (
     <>
       <PageHeader title={org.organization_name ?? "Deliveries"} subtitle="Create deliveries, review transparent quotes, and track proof of delivery." />
       <Flash sp={sp} />
       <div className="grid gap-4 xl:grid-cols-3">
-        <Card title="Orders" className="xl:col-span-2" label="recorded" actions={<Link className={a} href="/app/orders">Search all orders</Link>}>
+        <Card title="Orders" className="xl:col-span-2" label="recorded" actions={<div className="flex flex-wrap items-center gap-4">{canWrite && waiting.length > 1 && <form action={makeLabels}><input type="hidden" name="from" value="merchant" />{waiting.map((o) => <input key={o.id} type="hidden" name="order" value={o.id} />)}<Button variant="ghost">Print {waiting.length} labels</Button></form>}<Link className={a} href="/app/orders">Search all orders</Link></div>}>
           <Table head={["Ref", "Status", "Price", "Drop-off", "Window end", ""]} rows={orders.map((o) => [
             <a key="r" className="font-mono text-xs text-accent underline-offset-4 hover:underline" href={`/app/orders/${o.id}`}>{o.merchant_reference ?? short(o.id)}</a>,
             <span key="s" className="space-y-1"><StatusBadge s={o.status} />{o.hold_reason && <div className="text-2xs text-warn">{o.hold_reason}</div>}{o.recipient_note && <div className="text-2xs text-quiet">Recipient: {o.recipient_note}</div>}</span>,
@@ -91,6 +94,7 @@ export default async function Merchant({ searchParams }: { searchParams: Promise
               {o.status === "draft" && <form action={requote}><input type="hidden" name="order" value={o.id} /><Button variant="ghost">Quote</Button></form>}
               {(NEXT[o.status] ?? []).map((n) => <form key={n.to} action={transition}><input type="hidden" name="order" value={o.id} /><input type="hidden" name="to" value={n.to} /><input type="hidden" name="reason" value={n.to === "cancelled" ? "merchant cancelled" : ""} /><Button variant={n.to === "cancelled" ? "danger" : "primary"}>{n.label}</Button></form>)}
               {o.status === "quoted" && times.length > 0 && <form action={moveTime} className="flex gap-1"><input type="hidden" name="order" value={o.id} /><TimeSelect times={times} label="Another delivery time" empty="another time…" required /><Button variant="ghost">Book this time</Button></form>}
+              {WAITING.includes(o.status) && <form action={makeLabels}><input type="hidden" name="order" value={o.id} /><input type="hidden" name="from" value="merchant" /><Button variant="ghost">Label</Button></form>}
               {on.pickup_readiness && WAITING.includes(o.status) && <form action={pickupReady} className="flex flex-wrap items-center gap-1"><input type="hidden" name="order" value={o.id} />
                 <select name="minutes" aria-label="When it is ready" defaultValue="0" className="w-auto!"><option value="0">ready now</option>{[10, 20, 30, 45, 60, 90].map((n) => <option key={n} value={n}>ready in {n} min</option>)}</select><Button variant="ghost">Tell the courier</Button>
                 {ready.some((r) => r.id === o.id) && <span className="text-xs text-soft">{ready.find((r) => r.id === o.id)!.at > new Date() ? `you said ${when(ready.find((r) => r.id === o.id)!.at)}` : "you said it is ready"}</span>}</form>}

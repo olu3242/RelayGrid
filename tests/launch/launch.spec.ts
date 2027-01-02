@@ -453,7 +453,7 @@ test("the connected day: updates, automatic dispatch, card payment, screening an
     await press("picked up");
   }
   for (const ref of ["L-010", "L-011"]) {
-    const stop = () => route.getByRole("row").filter({ hasText: ref }).filter({ hasText: "dropoff" });
+    const stop = () => route.getByRole("row").filter({ hasText: ref }).filter({ hasText: "Drop-off" });
     for (const s of ["in transit", "arrived dropoff"]) { await stop().getByRole("button", { name: s, exact: true }).click(); await expect(flash(courier)).toContainText(`Marked ${s}.`); }
     const photo = stop().locator("form", { has: courier.getByRole("button", { name: "Photo", exact: true }) });
     await photo.locator('input[type="file"]').setInputFiles({ name: "door.png", mimeType: "image/png", buffer: PNG }); await photo.getByRole("button", { name: "Photo", exact: true }).click(); await expect(flash(courier)).toContainText("delivery photo recorded");
