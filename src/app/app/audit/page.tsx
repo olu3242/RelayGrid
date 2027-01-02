@@ -48,7 +48,7 @@ export default async function AuditTrail({ searchParams }: { searchParams: Promi
           <label>Entity id<input name="entity" defaultValue={entity} /></label>
           <div className="sm:col-span-3"><Button type="submit">Search</Button></div>
         </form>
-        {badCorr && <p id="corr-err" role="alert" className="mt-2 text-sm text-rose-200">A correlation id is 8–80 letters, digits, dots, dashes or underscores.</p>}
+        {badCorr && <p id="corr-err" role="alert" className="mt-2 text-sm text-bad">A correlation id is 8–80 letters, digits, dots, dashes or underscores.</p>}
       </Card>
       <div className="mt-4 grid gap-4">
         <Card title={`Audit events (${rows.length}${rows.length === 100 ? ", newest 100" : ""})`} label="recorded">
@@ -56,7 +56,7 @@ export default async function AuditTrail({ searchParams }: { searchParams: Promi
             rows={rows.map((r) => [when(r.occurred_at), r.organization ?? "platform", r.actor ?? "—", <code key="a" className="text-xs">{r.action}</code>,
               <span key="e" className="text-xs">{r.entity_type}{r.entity_id ? ` · ${r.entity_id}` : ""}</span>,
               r.correlation_id
-                ? <a key="c" className="text-xs text-signal underline" href={`/app/audit?correlation=${encodeURIComponent(r.correlation_id)}`}>{r.correlation_id}</a>
+                ? <a key="c" className="text-xs text-accent underline" href={`/app/audit?correlation=${encodeURIComponent(r.correlation_id)}`}>{r.correlation_id}</a>
                 : <Badge key="c" tone="info">none</Badge>])} />
         </Card>
         {corr && UUID.test(corr) && (

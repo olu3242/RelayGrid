@@ -23,21 +23,21 @@ export default async function Apply({ searchParams }: { searchParams: Promise<Re
     <Site join="/apply" joinLabel="Apply">
       <div className="mx-auto max-w-2xl px-5 py-10">
         <h1 className="text-4xl!">Deliver with us</h1>
-        <p className="mt-2 text-cloud/75">Check your area, see what a delivery costs, and apply. Applying is free.</p>
+        <p className="mt-2 text-soft">Check your area, see what a delivery costs, and apply. Applying is free.</p>
         <div className="mt-6"><Flash sp={sp} /></div>
         {!done && <section className="glass mt-6 rounded-2xl p-6">
           <h2 className="font-display text-xl font-semibold">1. Where do we collect?</h2>
           <form method="get" className="mt-4 flex flex-wrap items-end gap-3"><label className="min-w-40! flex-1">ZIP code of your shop<input name="zip" inputMode="numeric" pattern="\d{5}" required defaultValue={zip ?? ""} /></label><Button variant={area?.serviceable ? "ghost" : "primary"}>Check</Button></form>
-          {limited && <p role="status" className="mt-3 text-sm text-amber-200">Too many checks from this connection. Try again in a few minutes.</p>}
-          {zip && !limited && !area?.serviceable && <p role="status" className="mt-3 text-sm text-amber-200">We do not collect in {zip} yet. <Link className="underline underline-offset-4" href="/#interest">Leave your details</Link> and we will tell you when we do.</p>}
-          {area?.serviceable && <p role="status" className="mt-3 text-sm text-signal">We collect in {zip}.</p>}
+          {limited && <p role="status" className="mt-3 text-sm text-warn">Too many checks from this connection. Try again in a few minutes.</p>}
+          {zip && !limited && !area?.serviceable && <p role="status" className="mt-3 text-sm text-warn">We do not collect in {zip} yet. <Link className="underline underline-offset-4" href="/#interest">Leave your details</Link> and we will tell you when we do.</p>}
+          {area?.serviceable && <p role="status" className="mt-3 text-sm text-accent">We collect in {zip}.</p>}
         </section>}
         {!done && area?.serviceable && <>
           <section className="glass mt-4 rounded-2xl p-6">
             <h2 className="font-display text-xl font-semibold">2. What it costs</h2>
-            <table className="mt-4 w-full text-sm"><caption className="sr-only">Sample prices</caption><thead><tr className="text-left text-cloud/60"><th className="pb-2 font-medium">Distance by road</th><th className="pb-2 text-right font-medium">One parcel</th></tr></thead>
+            <table className="mt-4 w-full text-sm"><caption className="sr-only">Sample prices</caption><thead><tr className="text-left text-quiet"><th className="pb-2 font-medium">Distance by road</th><th className="pb-2 text-right font-medium">One parcel</th></tr></thead>
               <tbody>{prices.map((p) => <tr key={p.miles} className="border-t border-cloud/10"><td className="py-2">{p.miles} miles</td><td className="py-2 text-right font-semibold">{usd(p.cents)}</td></tr>)}</tbody></table>
-            <p className="mt-3 text-xs text-cloud/60">Examples at today&apos;s prices. You see the exact price of every delivery before you book it.</p>
+            <p className="mt-3 text-xs text-quiet">Examples at today&apos;s prices. You see the exact price of every delivery before you book it.</p>
           </section>
           <section className="glass mt-4 rounded-2xl p-6">
             <h2 className="font-display text-xl font-semibold">3. Your business</h2>

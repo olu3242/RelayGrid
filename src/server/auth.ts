@@ -38,11 +38,16 @@ export async function getSession(): Promise<SessionClaims | null> {
   return readSession(await cookieJar(), env().SESSION_SECRET, env().AUTH_MODE);
 }
 
-export async function requireSession(): Promise<SessionClaims> {
+/** Only for what a public page offers: true also when the short access token ran out but can be renewed. Never a permission. */
+export async function signedIn(): Promise<boolean> {
+  return !!(await getSession()) || (env().AUTH_MODE === "supabase" && !!(await cookieJar()).get(COOKIES.refresh));
+}
+
+export async function requireSession(next = "/app"): Promise<SessionClaims> {
   const s = await getSession();
   if (s) return s;
   // Hosted access tokens are short-lived: rotate through the refresh handler (cookies can only be written there).
-  if (env().AUTH_MODE === "supabase" && (await cookieJar()).get(COOKIES.refresh)) redirect("/auth/refresh?next=/app");
+  if (env().AUTH_MODE === "supabase" && (await cookieJar()).get(COOKIES.refresh)) redirect(`/auth/refresh?next=${encodeURIComponent(next)}`);
   redirect("/signin");
 }
 

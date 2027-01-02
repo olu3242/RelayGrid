@@ -25,7 +25,7 @@ export function PhotoInput({ label }: { label: string }) {
   return (
     <span className="flex flex-col">
       <input type="file" name="file" aria-label={label} accept="image/*" capture="environment" required onChange={(e) => void onChange(e.currentTarget)} />
-      {note && <span role="status" className="text-xs text-cloud/70">{note}</span>}
+      {note && <span role="status" className="text-xs text-soft">{note}</span>}
     </span>
   );
 }

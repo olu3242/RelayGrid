@@ -1,5 +1,33 @@
 # Release notes
 
+## A bright look and a street map (2027-01-02)
+
+- **Bright everywhere:** white cards on a light page, dark text, on every page including the landing page, sign-in and tracking. Text and status colours are at least 5.5:1 against both backgrounds (the rule asks for 4.5:1), checked by a test. Persona colours stay, in darker shades; the lime is now only the brand's.
+- **Map:** streets of San Antonio with routes, stops and waiting orders on Operations and the command center, the numbered stops on a courier's route, a shop's open deliveries, and each order's own page. Pick one route from the list, click a pin for the order, zoom and drag; on a phone one finger scrolls the page and two move the map.
+- **Who sees what:** the same as before. Only operations and head office see where a courier is, and only when the courier shares it, to about 100 m. The public tracking page has no map.
+- **Our own files:** the map is served by the app (`public/map`), with no map company, key or cost, and no address leaves the app. Streets are from Overture Maps 2026-12-16; `scripts/map/build.py` makes a newer set. A courier's phone keeps the parts it has shown, for use without signal.
+- **Not navigation:** dotted lines show the order of stops, not the streets to drive. There are no turn-by-turn directions and no live traffic.
+- **Deployment:** no migration, no new environment variables, about 3.5 MB of static files.
+
+## Two-factor set-up, calmer pages, a colour per persona (2027-01-02)
+
+- **Fix, two-factor set-up:** "Set up an authenticator app" seemed to do nothing. The provider's QR picture was kept in a cookie too large for browsers, which dropped it without a word. The page now draws the code itself from the short key. A wrong code keeps it on screen, a button starts again, and a set-up that was never finished is cleared first.
+- **Less on each page:** every card folds. Cards needed now and then start closed; what waits on a person stays open. The app remembers what someone opened while the tab is open. Long tables show eight rows, then the rest on request.
+- **Menu:** grouped (Home, Deliveries, Money, and so on) and opens group by group; on a phone, one button. Account, privacy and sign-out are under *My account*, with *Show everything on each page* for anyone who prefers the old way.
+- **Cards side by side:** interventions and courier offers, and longer rows of figures on a phone, are swiped or stepped through. Nothing moves by itself.
+- **Persona colours:** head office lime, operations blue, finance violet, merchant orange, courier teal, fleet partner pink, customer sand, always with the name beside it. Green, amber and red keep meaning good, waiting and wrong.
+- "Recorded" is no longer printed on every card: figures come from records unless a card says simulated, estimate or assumption.
+- **Deployment:** no migration, no new environment variables. One small new package, `qrcode-generator`, without dependencies of its own.
+
+## Insights, Power BI and clearer text (2027-01-02)
+
+- **Insights:** a dashboard for HQ and Finance. Deliveries, on-time share, revenue, margin, deliveries per courier hour and courier net, each against the period before and its target; charts over time, busy hours, merchants and ZIP codes. 7 days, 4 weeks, 13 weeks or 52 weeks.
+- **Power BI:** a read-only feed of the same figures, without personal data, behind a key the owner makes. Off until "Reports for Power BI" is turned on. See [POWER-BI.md](POWER-BI.md).
+- **Text:** the two brand fonts now load (before, each device used its own). Small text grew, the faintest greys are gone, and headings and table heads are in normal case. Three text tones and one size scale live in `globals.css`.
+- **Logo:** a new mark, a Z drawn as a route that ends at its drop-off point, on every page, the browser tab, the phone's home screen and invoices. It always opens the landing page, where someone who is signed in now sees "Open app" instead of "Sign in".
+- **Fix, live arrival times:** a courier who shares their location keeps sharing when they mark a step. Before, sharing stopped without a word and the button still said it was on.
+- **Deployment:** one migration (`20270109000000`); apply it before this code runs. No new environment variables.
+
 ## Emailed links ask for a click (2027-01-02)
 
 - Confirmation, invitation and password-reset links open a page with one button. Before, opening the link already used its one-time code, so a mail scanner could spend it before the person did.

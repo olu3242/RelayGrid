@@ -9,7 +9,7 @@ const fail = (path: string, e: unknown): never => {
   const msg = e instanceof AuthError || e instanceof RateLimitedError ? e.message : "Something went wrong. Try again.";
   redirect(`${path}?error=${encodeURIComponent(msg)}`);
 };
-import { PENDING } from "./pending";
+import { PENDING, type PendingFactor } from "./pending";
 import { readLink } from "./confirm/link";
 
 export async function signInHosted(f: FormData) {
@@ -59,8 +59,8 @@ export async function startMfaEnrollment() {
   const jar = await cookieJar();
   try {
     const f = await hostedIdentity().enrollTotp(jar);
-    // Short-lived, httpOnly, server-read only: lets the next page render the QR code without putting the secret in a URL.
-    jar.set(PENDING, JSON.stringify({ id: f.id, qr: f.totp.qr_code, secret: f.totp.secret }), 600);
+    // Short-lived, httpOnly, server-read only: lets the next page draw the QR code without putting the key in a URL.
+    jar.set(PENDING, JSON.stringify({ id: f.id, secret: f.totp.secret } satisfies PendingFactor), 600);
   } catch (e) { fail("/auth/mfa", e); }
   redirect("/auth/mfa");
 }

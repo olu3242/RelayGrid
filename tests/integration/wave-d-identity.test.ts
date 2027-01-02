@@ -17,7 +17,7 @@ const U = { ops: { id: "00000000-0000-0000-0000-0000000000f2", email: "ops@relay
 function fakeGoTrue() {
   const users = new Map(Object.values(U).map((u) => [u.email, { ...u, password: "correct horse battery" }]));
   const refresh = new Map<string, { id: string; email: string; aal: string }>(), otps = new Map<string, { id: string; email: string }>();
-  const factors = new Map<string, string>(); const challenges = new Set<string>(); const log: string[] = [];
+  const factors = new Map<string, string>(); const challenges = new Set<string>(), verified = new Set<string>(); const log: string[] = [];
   const session = (u: { id: string; email: string }, aal = "aal1") => {
     const rt = randomUUID(); refresh.set(rt, { ...u, aal });
     return { access_token: jwt({ sub: u.id, email: u.email, aud: "authenticated", role: "authenticated", aal, exp: Math.floor(Date.now() / 1000) + 3600 }), refresh_token: rt, expires_in: 3600, user: u };
@@ -37,16 +37,18 @@ function fakeGoTrue() {
     if (path === "/logout") { const w = who(init); for (const [k, v] of refresh) if (v.id === w.sub) refresh.delete(k); return json(204, {}); }
     if (path === "/verify") { const o = otps.get(body.token_hash); otps.delete(body.token_hash); return o ? json(200, session(o)) : json(403, { error_code: "otp_expired" }); }
     if (path === "/user" && init?.method === "PUT") { const w = who(init); users.get(w.email)!.password = body.password; return json(200, { id: w.sub }); }
+    if (path === "/user") { const w = who(init); return json(200, { id: w.sub, email: w.email, factors: [...factors].filter(([, u]) => u === w.sub).map(([id]) => ({ id, factor_type: "totp", status: verified.has(id) ? "verified" : "unverified" })) }); }
+    if (init?.method === "DELETE" && path.startsWith("/factors/")) { factors.delete(path.slice(9)); return json(200, {}); }
     if (path === "/factors") { const id = randomUUID(); factors.set(id, who(init).sub); return json(200, { id, type: "totp", totp: { qr_code: "data:image/svg+xml;base64,AA", secret: "JBSWY3DPEHPK3PXP", uri: "otpauth://x" } }); }
     const m = path.match(/^\/factors\/([^/]+)\/(challenge|verify)$/);
     if (m && m[2] === "challenge") { const id = randomUUID(); challenges.add(id); return json(200, { id, expires_at: 0 }); }
     if (m && m[2] === "verify") {
-      const w = who(init);
-      return factors.get(m[1]!) === w.sub && challenges.delete(body.challenge_id) && body.code === "246810" ? json(200, session({ id: w.sub, email: w.email }, "aal2")) : json(422, { error_code: "mfa_verification_failed" });
+      const w = who(init), ok = factors.get(m[1]!) === w.sub && challenges.delete(body.challenge_id) && body.code === "246810"; if (ok) verified.add(m[1]!);
+      return ok ? json(200, session({ id: w.sub, email: w.email }, "aal2")) : json(422, { error_code: "mfa_verification_failed" });
     }
     return json(404, {});
   };
-  return { impl: impl as typeof fetch, otps, log, refresh };
+  return { impl: impl as typeof fetch, otps, log, refresh, factors };
 }
 
 function jar(): Jar & { m: Map<string, string> } {
@@ -99,12 +101,14 @@ describe("G22 MFA enrollment and privileged action challenge", () => {
       } catch (e) { return (e as Error).message; } finally { await c.query("rollback"); }
     });
     expect(await privileged(first.claims.aal)).toMatch(/aal2\) required/);
-    const f = await id.enrollTotp(j);
+    const abandoned = await id.enrollTotp(j), f = await id.enrollTotp(j);
+    expect([...g.factors.keys()]).toEqual([f.id]); expect(f.id).not.toBe(abandoned.id);             // starting again replaces a set-up that was never finished
     await expect(id.verifyTotp(j, f.id, "000000")).rejects.toThrow("That code was not accepted.");
     const up = await id.verifyTotp(j, f.id, "246810");
     expect(up.claims.aal).toBe("aal2");
     expect(readSession(j, SESSION_SECRET, "supabase")?.aal).toBe("aal2");
     expect(await privileged(up.claims.aal)).toBe("allowed");
+    await id.enrollTotp(j); expect([...g.factors.keys()]).toContain(f.id);                          // one that works is never removed
     expect(await events(U.ops.id)).toEqual(expect.arrayContaining(["sign_in", "mfa_enrolled", "mfa_failed", "mfa_verified"]));
     await id.signOut(j);
   });

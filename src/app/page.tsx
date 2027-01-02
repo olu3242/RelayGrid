@@ -59,7 +59,7 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
       <section className="zw zforms">
         <div id="coverage" className="glass rounded-2xl p-6">
           <h2 className="font-display text-2xl font-semibold">Do we deliver to you?</h2>
-          <p className="mt-1 text-sm text-cloud/60">Enter a five-digit ZIP code to check the pilot area.</p>
+          <p className="mt-1 text-sm text-quiet">Enter a five-digit ZIP code to check the pilot area.</p>
           {(sp.zip !== undefined) && <div className="mt-4"><Flash sp={sp} /></div>}
           <form action={checkCoverage} className="mt-4 flex gap-2">
             <input name="postal_code" required maxLength={5} inputMode="numeric" pattern="\d{5}" placeholder="78210" aria-label="ZIP code" defaultValue={typeof sp.zip === "string" ? sp.zip : ""} />
@@ -68,7 +68,7 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
         </div>
         <div id="interest" className="glass rounded-2xl p-6">
           <h2 className="font-display text-2xl font-semibold">Merchant pilot interest</h2>
-          <p className="mt-1 text-sm text-cloud/60">We onboard a small number of anchor merchants personally.</p>
+          <p className="mt-1 text-sm text-quiet">We onboard a small number of anchor merchants personally.</p>
           {sp.zip === undefined && <div className="mt-4"><Flash sp={sp} /></div>}
           <form action={submitInterest} className="mt-4 grid gap-3 sm:grid-cols-2">
             <label className="sm:col-span-2">Business name<input name="business_name" required minLength={2} /></label>

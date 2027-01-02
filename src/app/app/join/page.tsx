@@ -15,7 +15,7 @@ export default async function Join({ searchParams }: { searchParams: Promise<Rec
           <label className="min-w-60! flex-1">Invitation code<input name="code" required minLength={16} autoComplete="off" defaultValue={INVITE_CODE.test(code) ? code : ""} /></label>
           <Button>Join organization</Button>
         </form>
-        <p className="mt-2 text-xs text-cloud/50">The code works once, only for the email address it was issued to, and only before it expires or is revoked.</p>
+        <p className="mt-2 text-xs text-quiet">The code works once, only for the email address it was issued to, and only before it expires or is revoked.</p>
       </Card>
     </>
   );

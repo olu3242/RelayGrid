@@ -15,6 +15,7 @@ One deployable Next.js application, one PostgreSQL database (Supabase in hosted 
 | Interface | App Router persona workspaces under `/app/*`, plus `/auth/*`, `/track/[token]`, `/api/*` (health, ready, courier sync, evidence, payment webhooks) | `src/app/` |
 | Edge | `src/proxy.ts` adds `x-correlation-id` and `x-rg-pathname`. The layout guard renders only routes in the persona's navigation (D-028). | `src/proxy.ts`, `src/app/app/layout.tsx` |
 | Worker | Drains `app_private.outbox` with retries and dead letters; reports heartbeats; evaluates alerts every 15 ticks | `src/server/worker.ts` |
+| Street map | Static SVG paths cut into tiles by `scripts/map/build.py` from Overture Maps (© OpenStreetMap contributors, ODbL: keep the credit on the map); drawn by the browser, places come from the reader's own row rules | `public/map`, `src/lib/map.ts`, `src/app/_ui/map.tsx`, `src/server/services/live-map.ts` |
 | Offline client | Service worker plus IndexedDB queue; replays through `/api/courier/sync` into `apply_offline_transition` (receipts give exactly-once) | `public/sw.js`, `src/app/app/courier/offline-sync.tsx` |
 
 ## Request path

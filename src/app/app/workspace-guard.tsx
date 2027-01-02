@@ -12,6 +12,6 @@ export async function WorkspaceGuard({ route, children }: { route: string; child
   return allowed ? children : (
     <div role="alert" className="glass max-w-xl rounded-2xl p-6">
       <h1 className="font-display text-2xl font-semibold">This workspace is not available to you</h1>
-      <p className="mt-2 text-sm text-cloud/70">This workspace belongs to a role you do not hold. Use the navigation to open your own workspaces.</p>
+      <p className="mt-2 text-sm text-soft">This workspace belongs to a role you do not hold. Use the navigation to open your own workspaces.</p>
     </div>);
 }

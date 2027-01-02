@@ -59,7 +59,7 @@ test("B21: finance exports a balanced journal; a merchant owner downloads a stat
   expect(m && m[1] === m[2]).toBe(true);
   expect(jt).toContain("entry_date,entry_id,entry_kind,account_code");
 
-  await page.context().clearCookies();
+  await page.context().clearCookies({ name: /^rg_(?!view$)/ });
   await signIn(page, "owner@alamo-florist.test");
   await page.goto("/app/merchant");
   const href = await page.getByRole("link", { name: "Download this month's statement" }).getAttribute("href");
@@ -67,7 +67,7 @@ test("B21: finance exports a balanced journal; a merchant owner downloads a stat
   expect(s.status()).toBe(200);
   expect(await s.text()).toMatch(/^# Statement .* opening -?\d+ cents; closing -?\d+ cents/);
 
-  await page.context().clearCookies();
+  await page.context().clearCookies({ name: /^rg_(?!view$)/ });
   await signIn(page, "dispatch@alamo-florist.test");
   await expect(page.getByRole("link", { name: "Download this month's statement" })).toHaveCount(0);
   const d = await page.request.get(href!);

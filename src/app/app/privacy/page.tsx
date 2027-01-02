@@ -24,13 +24,13 @@ export default async function Privacy({ searchParams }: { searchParams: Promise<
       <Flash sp={sp} />
       <div className="grid gap-4 xl:grid-cols-2">
         <Card title="Download your data" label="recorded">
-          <p className="text-sm text-cloud/70">A JSON file with your account, profile, memberships, your own deliveries, notification choices, sign-in history and, for couriers, eligibility and payouts. The download is logged; its contents are not stored.</p>
-          <a className="mt-4 inline-block rounded-lg bg-signal px-4 py-2 text-sm font-semibold text-carbon" href="/app/privacy/export" download>Download my data (JSON)</a>
+          <p className="text-sm text-soft">A JSON file with your account, profile, memberships, your own deliveries, notification choices, sign-in history and, for couriers, eligibility and payouts. The download is logged; its contents are not stored.</p>
+          <a className="mt-4 inline-block rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-carbon" href="/app/privacy/export" download>Download my data (JSON)</a>
         </Card>
         <Card title="Erase my personal data" label="recorded">
-          {openErasure ? <p role="status" className="text-sm text-cloud/70"><Badge tone="warn">in review</Badge> Your erasure request is being reviewed.</p> : (
+          {openErasure ? <p role="status" className="text-sm text-soft"><Badge tone="warn">in review</Badge> Your erasure request is being reviewed.</p> : (
             <form action={requestErasure} className="grid gap-3">
-              <p className="text-sm text-cloud/70">Your profile, delivery addresses and contact details are replaced; your account is closed and cannot be reopened. Open deliveries, routes or payouts must finish first.</p>
+              <p className="text-sm text-soft">Your profile, delivery addresses and contact details are replaced; your account is closed and cannot be reopened. Open deliveries, routes or payouts must finish first.</p>
               <label>Reason (optional)<textarea name="reason" rows={2} maxLength={500} /></label>
               <label className="flex-row! items-center gap-2"><input type="checkbox" name="confirm" className="w-auto!" /> I understand my account will be closed permanently</label>
               <Button variant="danger">Request erasure</Button>
@@ -50,7 +50,7 @@ export default async function Privacy({ searchParams }: { searchParams: Promise<
                   <Button name="decision" value="approve" disabled={r.blockers.length > 0}>Erase</Button>
                   <Button name="decision" value="refuse" variant="ghost">Refuse</Button>
                 </form>) : "—"])} />
-            <p className="mt-2 text-xs text-cloud/50">Decisions need a privileged session and a note; nobody decides their own request. Approval queues the identity-provider account and evidence files as erasure tasks below.</p>
+            <p className="mt-2 text-xs text-quiet">Decisions need a privileged session and a note; nobody decides their own request. Approval queues the identity-provider account and evidence files as erasure tasks below.</p>
           </Card>)}
         {reviewing && (
           <Card title="Erasure tasks (owner/admin)" className="xl:col-span-2" label="recorded">
@@ -63,7 +63,7 @@ export default async function Privacy({ searchParams }: { searchParams: Promise<
                     <label className="min-w-40! flex-1">Note<input name="note" required minLength={10} /></label>
                     <Button variant="ghost">Retry</Button>
                   </form>) : "—"])} />
-            <p className="mt-2 text-xs text-cloud/50">The worker runs these: evidence under legal hold, on an open order or case, or inside its retention window is held and resumes when the hold ends. Failed tasks retry with backoff and, after 5 attempts, open a privacy intervention.</p>
+            <p className="mt-2 text-xs text-quiet">The worker runs these: evidence under legal hold, on an open order or case, or inside its retention window is held and resumes when the hold ends. Failed tasks retry with backoff and, after 5 attempts, open a privacy intervention.</p>
           </Card>)}
       </div>
     </>

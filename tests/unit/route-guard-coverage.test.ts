@@ -41,13 +41,14 @@ const PUBLIC: Record<string, string> = {
   "/api/webhooks/twilio": "provider-signed text replies (STOP, START); refuses without its token",
   "/api/v1/orders": "B121: a merchant's revocable key, off by default; every command runs as the person who made the key",
   "/api/v1/orders/[id]": "B121: as /api/v1/orders; an order of another merchant is answered as not found",
+  "/api/reports/[table]": "a revocable report key made by an HQ owner, off by default; read-only figures without personal data",
   "/api/v1/times": "B121: as /api/v1/orders; free delivery times only",
   "/api/uptime": "secret key compared in constant time; answers 404 without it; returns check names only",
   "/api/evidence": "signed, expiring link AND authorize_evidence_access (RLS) on every read",
   "/api/courier/sync": "signed-in courier session; every mutation re-authorized in SQL",
 };
 // A handler must show one of these server-side checks in its own source (layouts do not wrap handlers).
-const AUTH_CHECKS = /\b(requirePlatformRole|asUser|getSession|verifyWebhook|verifyStripeSignature|verifyCheckrSignature|verifyTwilioSignature|tracking_photo|merchantApi|verifyUptimeKey|verifyEvidenceLink|hostedIdentity)\s*\(/;
+const AUTH_CHECKS = /\b(requirePlatformRole|asUser|getSession|verifyWebhook|verifyStripeSignature|verifyCheckrSignature|verifyTwilioSignature|tracking_photo|merchantApi|reportFeed|verifyUptimeKey|verifyEvidenceLink|hostedIdentity)\s*\(/;
 const UNAUTHENTICATED_HANDLERS = ["/api/health", "/api/ready"];        // return no tenant data
 
 describe("B38 route-guard coverage", () => {

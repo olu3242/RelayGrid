@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 
 async function signIn(page: Page, email: string) {
-  await page.context().clearCookies();
+  await page.context().clearCookies({ name: /^rg_(?!view$)/ });
   await page.goto("/signin");
   await page.getByLabel("Email").fill(email);
   await page.getByRole("button", { name: "Continue" }).click();
@@ -32,9 +32,11 @@ test("B48: skip link, current-page marker and focus on form outcomes", async ({ 
 
   const nav = page.getByRole("navigation", { name: "Workspaces" });
   await expect(nav.getByRole("link", { name: "My deliveries" })).toHaveAttribute("aria-current", "page");
-  await nav.getByRole("link", { name: "Privacy & data" }).click();
+  const own = page.locator("aside details", { has: page.getByText("My account") });
+  await own.locator("summary").click(); await own.getByRole("link", { name: "Privacy & data" }).click();
   await expect(page.getByRole("heading", { name: "Privacy & your data" })).toBeVisible();
-  await expect(nav.getByRole("link", { name: "Privacy & data" })).toHaveAttribute("aria-current", "page");     // updated on soft navigation
+  await expect(own.locator("summary + div")).toBeHidden(); await own.locator("summary").click();                                 // a chosen page closes the menu
+  await expect(own.getByRole("link", { name: "Privacy & data" })).toHaveAttribute("aria-current", "page");     // updated on soft navigation
   await expect(nav.getByRole("link", { name: "My deliveries" })).not.toHaveAttribute("aria-current", "page");
 
   // a refused form posts back an error; focus lands on it so keyboard and screen-reader users hear the outcome

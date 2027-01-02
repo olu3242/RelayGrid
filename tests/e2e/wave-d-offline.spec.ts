@@ -12,7 +12,7 @@ const orderStatus = async (id: string) => (await withService(null, (q) => q<{ st
 const syncState = (page: Page) => page.locator("[data-sync-state]");
 
 async function signInCourier(page: Page, email = "eve@couriers.test") {
-  await page.context().clearCookies();
+  await page.context().clearCookies({ name: /^rg_(?!view$)/ });
   await page.goto("/signin");
   await page.getByLabel("Email").fill(email);
   await page.getByRole("button", { name: "Continue" }).click();
@@ -110,7 +110,7 @@ test("G28: an offline step the order has moved past is shown as a conflict, neve
   // sign-out cleanup: an unresolved step triggers a warning; accepting removes the queue and the cached shell (PII)
   let warned = "";
   page.once("dialog", (d) => { warned = d.message(); void d.accept(); });
-  await page.getByRole("button", { name: "Sign out" }).click();
+  await page.getByText("My account").click(); await page.getByRole("button", { name: "Sign out" }).click();
   await page.waitForURL((u) => !u.pathname.startsWith("/app"));
   expect(warned).toContain("not confirmed by the server");
   const left = await page.evaluate(async () => ({ dbs: (await indexedDB.databases()).map((d) => d.name), caches: await caches.keys() }));

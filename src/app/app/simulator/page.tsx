@@ -1,7 +1,7 @@
 import { asUser } from "@/server/auth";
 import { loadPolicies } from "@/server/services/operations";
 import { DEFAULT_SCENARIO, assessTargets, breakEven, simulate, sweep, type ScenarioConfig } from "@/domains/simulation/sim";
-import { Badge, Button, Card, Flash, PageHeader, Stat, Table, usd } from "../../_ui/ui";
+import { Badge, Button, Card, Flash, PageHeader, Stat, Stats, Table, usd } from "../../_ui/ui";
 import { saveRun } from "./actions";
 import { BreakEvenMap } from "./break-even";
 
@@ -60,7 +60,7 @@ export default async function Simulator({ searchParams }: { searchParams: Promis
           </form>
         </Card>
         <Card title="Monthly result" className="xl:col-span-2" label="simulated">
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          <Stats label="Key figures" cols="md:grid-cols-4">
             <Stat label="Revenue" value={usd(r.monthly.revenueCents)} />
             <Stat label="Courier compensation" value={usd(r.monthly.courierCompCents)} hint={`incl. founder driving ${usd(r.monthly.founderDrivingCents)}`} />
             <Stat label="Route contribution" value={usd(r.monthly.routeContributionCents)} tone={r.monthly.routeContributionCents >= 0 ? "good" : "bad"} />
@@ -69,7 +69,7 @@ export default async function Simulator({ searchParams }: { searchParams: Promis
             <Stat label="Courier est. net / h" value={usd(r.courier.netHourlyCents)} tone={r.courier.netHourlyCents >= 2000 ? "good" : "bad"} hint="after vehicle cost, before tips" />
             <Stat label="Break-even volume" value={be.breakEvenDailyDeliveries === null ? "not reached" : `${be.breakEvenDailyDeliveries}/day`} />
             <Stat label="Income-target volume" value={be.incomeTargetDailyDeliveries === null ? "not reached" : `${be.incomeTargetDailyDeliveries}/day`} hint={be.requiredMerchantsForIncome ? `≈ ${be.requiredMerchantsForIncome} merchants at ${be.ordersPerMerchantAssumed}/day each` : undefined} />
-          </div>
+          </Stats>
           <div className="mt-4 grid gap-3 md:grid-cols-3">
             <Stat label="Deliveries / courier hour" value={r.courier.deliveriesPerHour} />
             <Stat label="Deadhead share" value={`${Math.round(r.courier.deadheadRatio * 100)}%`} tone={r.courier.deadheadRatio <= 0.2 ? "good" : "warn"} />
@@ -78,14 +78,14 @@ export default async function Simulator({ searchParams }: { searchParams: Promis
         </Card>
         <Card title="KPI targets" label="simulated">
           <Table head={["KPI", "Value", "Target", ""]} rows={kpi.rows.map((k) => [k.label, k.value, `${"min" in k ? k.min : ""}${"min" in k && "max" in k ? "–" : ""}${"max" in k ? k.max : ""}`, <Badge key="m" tone={k.met ? "good" : "bad"}>{k.met ? "met" : "unmet"}</Badge>])} />
-          <p className="mt-2 text-xs text-cloud/45">On-time is an assumption-driven estimate until real delivery data exists.</p>
+          <p className="mt-2 text-xs text-quiet">On-time is an assumption-driven estimate until real delivery data exists.</p>
         </Card>
-        <Card title="Sensitivity: merchants × daily deliveries → monthly operating profit" className="xl:col-span-2" label="simulated">
+        <Card title="Sensitivity: merchants × daily deliveries → monthly operating profit" fold className="xl:col-span-2" label="simulated">
           <Table head={["Merchants", "Deliveries/day", "Operating profit", "Founder income", "Courier net/h", "Unfulfilled"]} rows={grid.map((g) => [g.merchants, g.dailyDeliveries,
-            <span key="p" className={g.monthlyOperatingProfitCents >= 0 ? "text-signal" : "text-rose-300"}>{usd(g.monthlyOperatingProfitCents)}</span>, usd(g.founderIncomeCents), usd(g.courierNetHourlyCents), `${Math.round(g.unfulfilledShare * 100)}%`])} />
+            <span key="p" className={g.monthlyOperatingProfitCents >= 0 ? "text-signal" : "text-bad"}>{usd(g.monthlyOperatingProfitCents)}</span>, usd(g.founderIncomeCents), usd(g.courierNetHourlyCents), `${Math.round(g.unfulfilledShare * 100)}%`])} />
         </Card>
         <BreakEvenMap />
-        <Card title="Saved scenarios" className="xl:col-span-3" label="simulated">
+        <Card title="Saved scenarios" fold note={runs.length} className="xl:col-span-3" label="simulated">
           <Table head={["Name", "Saved", "Operating profit", "Courier net/h", "Break-even/day"]} empty="No saved scenarios." rows={runs.map((x) => [x.name, x.created_at.toISOString().slice(0, 16).replace("T", " "), usd(x.summary.operatingProfitCents), usd(x.summary.courierNetHourlyCents), x.summary.breakEvenDaily ?? "—"])} />
         </Card>
       </div>

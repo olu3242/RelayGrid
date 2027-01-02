@@ -8,7 +8,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
   const sp = await searchParams;
   const d = await asUser(async (q, s) => ({ email: s.email, hosted: s.mode === "supabase", verified: s.aal === "aal2",
     p: (await q<{ display_name: string | null; phone: string | null }>("select display_name, phone from public.profiles where id = $1", [s.sub]))[0] }));
-  const a = "font-semibold text-signal underline-offset-4 hover:underline";
+  const a = "font-semibold text-accent underline-offset-4 hover:underline";
   return (
     <>
       <PageHeader title="Your account" subtitle={d.email} />
@@ -20,7 +20,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
             <label>Phone<input name="phone" type="tel" required maxLength={20} autoComplete="tel" defaultValue={d.p?.phone ?? ""} /></label>
             <div><Button>Save profile</Button></div>
           </form>
-          <p className="mt-3 text-xs text-cloud/60">Your team and Ziplogistics see your name. To remove your phone number, ask for erasure under Privacy &amp; data.</p>
+          <p className="mt-3 text-xs text-quiet">Your team and Ziplogistics see your name. To remove your phone number, ask for erasure under Privacy &amp; data.</p>
         </Card>
         {d.hosted && <Card title="Sign-in">
           <ul className="space-y-3 text-sm">

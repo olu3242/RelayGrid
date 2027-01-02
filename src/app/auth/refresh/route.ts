@@ -6,7 +6,7 @@ import { redirectLocal } from "@/server/redirect";
 // Rotates the hosted session (server components cannot write cookies). Suspension is re-checked by the session gate.
 export async function GET(req: NextRequest) {
   const next = req.nextUrl.searchParams.get("next") ?? "/app";
-  const safe = next.startsWith("/app") ? next : "/app";
+  const safe = next.startsWith("/app") || next === "/auth/mfa" ? next : "/app";
   try {
     await hostedIdentity().refresh(await cookieJar());
   } catch (e) {

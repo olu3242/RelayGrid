@@ -17,15 +17,15 @@ export default async function Disabled({ searchParams }: { searchParams: Promise
           <label>Invitation code<input name="code" required minLength={16} autoComplete="off" /></label>
           <Button>Join organization</Button>
         </form>
-        <p className="mt-2 text-xs text-cloud/50">The code works once, only for the email address it was issued to, and only before it expires or is revoked.</p>
+        <p className="mt-2 text-xs text-quiet">The code works once, only for the email address it was issued to, and only before it expires or is revoked.</p>
       </Card>
       <Card title="Your memberships" label="recorded">
         <ul className="space-y-2 text-sm">
-          {off.length === 0 ? <li className="text-cloud/60">No organization memberships yet. Ask Ziplogistics operations for an invitation.</li> :
+          {off.length === 0 ? <li className="text-quiet">No organization memberships yet. Ask Ziplogistics operations for an invitation.</li> :
             off.map((w) => <li key={`${w.organization_id}-${w.role}`}><strong>{w.organization_name}</strong> · {w.role} · {w.persona === "territory" ? "Territory operator mode is disabled for the San Antonio pilot (D-003): no territory sales, licensing or independent dispatch." : "This workspace is disabled."}</li>)}
         </ul>
       </Card>
-      <p className="mt-4 text-sm text-cloud/60">You can still book and track your own deliveries as a customer: <a className="text-signal underline-offset-4 hover:underline" href="/app/customer">My deliveries</a>.</p>
+      <p className="mt-4 text-sm text-quiet">You can still book and track your own deliveries as a customer: <a className="text-accent underline-offset-4 hover:underline" href="/app/customer">My deliveries</a>.</p>
     </>
   );
 }

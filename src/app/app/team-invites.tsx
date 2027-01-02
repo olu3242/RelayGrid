@@ -18,7 +18,7 @@ export async function TeamInvites({ team, org, className }: { team: TeamPersona;
         <label>Role<select name="role" defaultValue="courier">{TEAM[team].roles.map((r) => <option key={r} value={r}>{r}</option>)}</select></label>
         <Button>Create invitation</Button>
       </form>
-      <p className="mt-2 text-xs text-cloud/45">A courier can receive offers only after they save a vehicle profile and Ziplogistics records their document and insurance review and activates them.</p>
+      <p className="mt-2 text-xs text-quiet">A courier can receive offers only after they save a vehicle profile and Ziplogistics records their document and insurance review and activates them.</p>
     </Card>
   );
 }

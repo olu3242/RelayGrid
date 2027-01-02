@@ -4,7 +4,7 @@ import { asUser } from "@/server/auth";
 import { Badge, Button, Card, Flash, PageHeader, StatusBadge, Table, usd, short, when } from "../../_ui/ui";
 import { adjudicateReturn, adjustment, billReturn, issueInvoice, payoutControl, reconcileProviderNow, recordFinding, resolveProviderFinding, voidInvoice, reverseEntry, reconcile, recordTip, resolveDispute, resolveProviderEvent, runBatch, saveFixedCost, settle, settleReturn } from "./actions";
 
-const orderLink = (o: { id: string; merchant_reference: string | null }) => <a key="order" className="text-signal underline-offset-4 hover:underline" href={`/app/orders/${o.id}`}>{o.merchant_reference ?? short(o.id)}</a>;
+const orderLink = (o: { id: string; merchant_reference: string | null }) => <a key="order" className="text-accent underline-offset-4 hover:underline" href={`/app/orders/${o.id}`}>{o.merchant_reference ?? short(o.id)}</a>;
 
 export default async function Finance({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
@@ -51,10 +51,10 @@ export default async function Finance({ searchParams }: { searchParams: Promise<
       <PageHeader title="Finance" subtitle="Immutable double-entry ledger. Payments and payouts are simulated until a processor is certified — nothing here moves real money." />
       <Flash sp={sp} />
       <div className="grid gap-4 xl:grid-cols-3">
-        <Card title="Trial balance" label="recorded" actions={<Badge tone={net === 0 ? "good" : "bad"}>{net === 0 ? "balanced" : `off by ${usd(net)}`}</Badge>}>
+        <Card title="Trial balance" fold={net === 0} note={net === 0 ? "balanced" : `off by ${usd(net)}`} label="recorded">
           <Table head={["Account", "Name", "Balance"]} empty="No postings yet." rows={d.tb.map((r) => [r.account_code, r.account_name, <span key="b" className="tabular-nums">{usd(r.balance_cents)}</span>])} />
-          <p className="mt-2 text-xs text-cloud/45">Debits positive, credits negative.</p>
-          <a className="mt-2 inline-block text-sm font-semibold text-signal underline-offset-4 hover:underline" href="/app/finance/export">Export this month&apos;s journal (CSV)</a>
+          <p className="mt-2 text-xs text-quiet">Debits positive, credits negative.</p>
+          <a className="mt-2 inline-block text-sm font-semibold text-accent underline-offset-4 hover:underline" href="/app/finance/export">Export this month&apos;s journal (CSV)</a>
         </Card>
         <Card title="Delivered, awaiting settlement" className="xl:col-span-2" label="recorded">
           <Table head={["Order", "Price", "Delivered", "", "Tip"]} empty="Nothing to settle." rows={d.delivered.map((o) => [
@@ -66,11 +66,11 @@ export default async function Finance({ searchParams }: { searchParams: Promise<
         {d.returned.length > 0 && <Card title="Returned to merchant" className="xl:col-span-3" label="recorded">
           <Table head={["Order", "Returned", ""]} rows={d.returned.map((o) => [orderLink(o), when(o.updated_at),
             <form key="r" action={settleReturn}>{hidden("order", o.id)}<Button>Settle return</Button></form>])} />
-          <p className="mt-2 text-xs text-cloud/45">Courier route pay accrues for the attempt and return. Merchant billing is decided separately by responsibility (D-020) and never changes courier pay.</p>
+          <p className="mt-2 text-xs text-quiet">Courier route pay accrues for the attempt and return. Merchant billing is decided separately by responsibility (D-020) and never changes courier pay.</p>
         </Card>}
         {d.assessments.length > 0 && <Card title="Return & redelivery billing (D-020)" className="xl:col-span-3" label="recorded">
           <Table head={["Order", "Kind", "Scenario", "Decision", "Amount", "Basis", "Price source", ""]} rows={d.assessments.map((a) => [a.ref, a.charge_kind, a.scenario,
-            <StatusBadge key="d" s={a.decision} />, a.amount_cents ? usd(a.amount_cents) : "—", <span key="b" className="text-cloud/70">{a.basis}</span>, a.source ?? "—",
+            <StatusBadge key="d" s={a.decision} />, a.amount_cents ? usd(a.amount_cents) : "—", <span key="b" className="text-soft">{a.basis}</span>, a.source ?? "—",
             a.decision === "charge_merchant" ? <form key="x" action={billReturn}>{hidden("id", a.id)}<Button>Bill merchant</Button></form>
               : <form key="x" action={adjudicateReturn} className="grid min-w-64 gap-1">{hidden("id", a.id)}{hidden("nonce", randomUUID().slice(0, 8))}
                   <select name="responsibility" aria-label="Adjudicated responsibility" defaultValue="unclear">
@@ -88,7 +88,7 @@ export default async function Finance({ searchParams }: { searchParams: Promise<
             <Button>Run batch</Button>
           </form>
           <Table head={["Batch", "Period", "Status", "Totals", ""]} empty="No batches yet." rows={d.batches.map((b) => [
-            short(b.id), `${b.period_start} → ${b.period_end}`, <StatusBadge key="s" s={b.status} />, <code key="t" className="text-xs text-cloud/60">{JSON.stringify(b.totals)}</code>,
+            short(b.id), `${b.period_start} → ${b.period_end}`, <StatusBadge key="s" s={b.status} />, <code key="t" className="text-xs text-quiet">{JSON.stringify(b.totals)}</code>,
             b.status === "posted" ? <form key="r" action={reconcile}>{hidden("batch", b.id)}<Button variant="ghost">Reconcile</Button></form> : null,
           ])} />
         </Card>
@@ -102,12 +102,12 @@ export default async function Finance({ searchParams }: { searchParams: Promise<
           </form>
           <div className="mb-3 flex flex-wrap gap-2">{aging.map(([b, v]) => <Badge key={b} tone={b === "current" ? "info" : v > 0 ? "warn" : "muted"}>{b}: {usd(v)}</Badge>)}</div>
           <Table label="Receivables aging" head={["Invoice", "Merchant", "Period", "Total", "Collected", "Outstanding", "Due", "Aging", ""]} empty="No invoices issued yet." rows={d.invoices.map((i) => [
-            <a key="n" className="font-semibold text-signal underline-offset-4 hover:underline" href={`/app/invoices/${i.invoice_id}`}>{i.invoice_number}</a>, i.org, `${i.period_start} → ${i.period_end}`,
+            <a key="n" className="font-semibold text-accent underline-offset-4 hover:underline" href={`/app/invoices/${i.invoice_id}`}>{i.invoice_number}</a>, i.org, `${i.period_start} → ${i.period_end}`,
             usd(i.total_cents), usd(i.collected_cents), usd(i.outstanding_cents), i.due_on, <StatusBadge key="a" s={i.aging_bucket} />,
             i.status === "issued" ? <form key="v" action={voidInvoice} className="flex gap-1">{hidden("id", i.invoice_id)}<input name="reason" required minLength={5} placeholder="void reason" aria-label={`Void reason for ${i.invoice_number}`} className="w-28" /><Button variant="ghost">Void</Button></form> : null])} />
-          <p className="mt-2 text-xs text-cloud/45">Invoices are built from receivable journal lines (each entry is invoiced once), numbered and immutable. A merchant can pay by card only while the test switch in Settings is on; no real money moves (BLK-003).</p>
+          <p className="mt-2 text-xs text-quiet">Invoices are built from receivable journal lines (each entry is invoiced once), numbered and immutable. A merchant can pay by card only while the test switch in Settings is on; no real money moves (BLK-003).</p>
         </Card>
-        <Card title="Provider reconciliation" className="xl:col-span-3" label="simulated">
+        <Card title="Provider reconciliation" fold className="xl:col-span-3" label="simulated">
           <form action={reconcileProviderNow} className="mb-4 flex flex-wrap items-end gap-2">
             <label>Look back (hours)<input type="number" name="hours" min="1" max="168" defaultValue="48" className="w-24!" required /></label>
             {stripeTestFromEnv() && <label>Provider<select name="provider" defaultValue="stripe_test"><option value="stripe_test">Payment provider (test)</option><option value="simulated">Simulated</option></select></label>}
@@ -117,18 +117,18 @@ export default async function Finance({ searchParams }: { searchParams: Promise<
             short(r.id), r.source, `${when(r.window_from)} → ${when(r.window_to)}`, r.pulled, r.matched, r.in_flight, r.findings > 0 ? <Badge key="f" tone="bad">{r.findings}</Badge> : 0])} />
           <Table label="Open provider findings" head={["Kind", "Provider transaction", "Target", "Expected", "Actual", ""]} empty="No open findings." rows={d.findings.map((f) => [
             <StatusBadge key="k" s={f.kind} />, <code key="t" className="text-xs">{f.provider_txn_id}</code>, f.target_kind ?? "—",
-            <code key="e" className="text-xs text-cloud/60">{JSON.stringify(f.expected)}</code>, <code key="a" className="text-xs text-cloud/60">{JSON.stringify(f.actual)}</code>,
+            <code key="e" className="text-xs text-quiet">{JSON.stringify(f.expected)}</code>, <code key="a" className="text-xs text-quiet">{JSON.stringify(f.actual)}</code>,
             <form key="r" action={resolveProviderFinding} className="flex gap-1">{hidden("id", f.id)}<input name="note" required minLength={5} placeholder="what was checked" aria-label={`Resolution for ${f.provider_txn_id}`} /><Button variant="ghost">Resolve</Button>{f.recordable && <Button formAction={recordFinding} formNoValidate>Record it</Button>}</form>])} />
-          <p className="mt-2 text-xs text-cloud/45">Compares the provider&apos;s own transaction list with the events we received: missing, duplicate, delayed and mismatched transactions become findings and a finance intervention. Nothing changes payment state automatically.</p>
+          <p className="mt-2 text-xs text-quiet">Compares the provider&apos;s own transaction list with the events we received: missing, duplicate, delayed and mismatched transactions become findings and a finance intervention. Nothing changes payment state automatically.</p>
         </Card>
-        <Card title="Courier & fleet payouts" className="xl:col-span-3" label="simulated">
+        <Card title="Courier & fleet payouts" fold={!d.payouts.length} note={`${d.payouts.length} waiting`} className="xl:col-span-3" label="simulated">
           <Table head={["Payout", "Courier", "Amount", "Status", "Hold", "Created", ""]} empty="No payouts awaiting action. Settlement batches create them." rows={d.payouts.map((p) => [
-            short(p.id), p.courier, usd(p.amount_cents), <StatusBadge key="s" s={p.status.toLowerCase()} />, <span key="h" className="text-xs text-amber-200/70">{p.hold_reason ?? ""}</span>, when(p.created_at),
+            short(p.id), p.courier, usd(p.amount_cents), <StatusBadge key="s" s={p.status.toLowerCase()} />, <span key="h" className="text-xs text-warn">{p.hold_reason ?? ""}</span>, when(p.created_at),
             p.status === "ELIGIBLE" ? <form key="a" action={payoutControl}>{hidden("id", p.id)}{hidden("op", "approve")}<Button>Approve</Button></form>
               : p.status === "HELD" ? <form key="a" action={payoutControl}>{hidden("id", p.id)}{hidden("op", "release")}<Button variant="ghost">Release hold</Button></form>
-              : <span key="a" className="text-xs text-cloud/50">{p.status === "PENDING" ? "awaiting screening check" : p.status === "FAILED" ? "provider failed — see reconciliation" : "with the provider (no real money)"}</span>,
+              : <span key="a" className="text-xs text-quiet">{p.status === "PENDING" ? "awaiting screening check" : p.status === "FAILED" ? "provider failed — see reconciliation" : "with the provider (no real money)"}</span>,
           ])} />
-          <p className="mt-2 text-xs text-cloud/45">Fleet drivers&apos; route pay is owed to their fleet partner and paid to the fleet (held until the fleet is verified). A human finance approver signs off each payout; agents cannot. Payouts go to a simulated provider, or to the payment provider in test mode when that switch is on (BLK-003). No real money moves.</p>
+          <p className="mt-2 text-xs text-quiet">Fleet drivers&apos; route pay is owed to their fleet partner and paid to the fleet (held until the fleet is verified). A human finance approver signs off each payout; agents cannot. Payouts go to a simulated provider, or to the payment provider in test mode when that switch is on (BLK-003). No real money moves.</p>
         </Card>
         {d.disputed.length > 0 && <Card title="Disputes" className="xl:col-span-3" label="recorded">
           <Table head={["Order", "Price", "Since", "Resolution"]} rows={d.disputed.map((o) => [o.ref, usd(o.quoted_price_cents), when(o.updated_at),
@@ -139,10 +139,10 @@ export default async function Finance({ searchParams }: { searchParams: Promise<
         </Card>}
         {d.inbox.length > 0 && <Card title="Provider events needing review" className="xl:col-span-3" label="simulated">
           <Table head={["Event", "Provider", "Type", "Target", "Status", "Reason", "Received", ""]} rows={d.inbox.map((e) => [e.id, e.provider, e.event_type, e.target_kind, <StatusBadge key="s" s={e.status} />,
-            <span key="r" className="text-xs text-cloud/70">{e.reason ?? ""}</span>, when(e.received_at),
+            <span key="r" className="text-xs text-soft">{e.reason ?? ""}</span>, when(e.received_at),
             <form key="f" action={resolveProviderEvent} className="flex gap-1">{hidden("id", e.id)}<input name="note" placeholder="what was checked" minLength={10} required aria-label="Resolution note" /><Button variant="ghost">Resolve</Button></form>])} />
         </Card>}
-        <Card title="Fixed costs (founder economics)">
+        <Card title="Fixed costs (founder economics)" fold>
           <Table head={["Cost", "Monthly", ""]} empty="None recorded." rows={d.costs.map((c) => [c.label, usd(c.monthly_cents), c.active ? <Badge key="a" tone="good">active</Badge> : <Badge key="a">inactive</Badge>])} />
           <form action={saveFixedCost} className="mt-3 grid grid-cols-2 gap-2">
             <label className="col-span-2">Label<input name="label" required minLength={2} /></label>
@@ -151,13 +151,13 @@ export default async function Finance({ searchParams }: { searchParams: Promise<
             <Button className="col-span-2">Add cost</Button>
           </form>
         </Card>
-        <Card title="Recent journal entries" className="xl:col-span-3" label="recorded">
+        <Card title="Recent journal entries" fold className="xl:col-span-3" label="recorded">
           <Table head={["Entry", "Kind", "Memo", "Posted", "Amount", "", ""]} rows={d.entries.map((e) => [short(e.id), e.kind, e.memo ?? "", when(e.posted_at), usd(e.total),
             e.simulated ? <Badge key="s" tone="warn">simulated</Badge> : null,
             e.reversed ? <Badge key="r">reversed</Badge> : e.kind !== "reversal" ? <form key="r" action={reverseEntry} className="flex gap-1">{hidden("id", e.id)}
               <input name="reason" required minLength={5} placeholder="reason" aria-label={`Reversal reason for ${short(e.id)}`} className="w-28" /><Button variant="ghost">Reverse</Button></form> : null])} />
         </Card>
-        <Card title="Manual adjustment" className="xl:col-span-3" label="recorded">
+        <Card title="Manual adjustment" fold className="xl:col-span-3" label="recorded">
           <form action={adjustment} className="grid gap-2 md:grid-cols-5">
             {hidden("key", randomUUID())}
             <label>Debit<select name="debit" required>{d.accounts.map((a) => <option key={a.code} value={a.code}>{a.code} {a.name}</option>)}</select></label>
@@ -166,7 +166,7 @@ export default async function Finance({ searchParams }: { searchParams: Promise<
             <label>Memo<input name="memo" required minLength={5} /></label>
             <div className="flex items-end"><Button>Post adjustment</Button></div>
           </form>
-          <p className="mt-2 text-xs text-cloud/45">Entries are immutable: a mistake is corrected by reversal or a new adjustment, never by editing. Every posting is audited and balanced.</p>
+          <p className="mt-2 text-xs text-quiet">Entries are immutable: a mistake is corrected by reversal or a new adjustment, never by editing. Every posting is audited and balanced.</p>
         </Card>
       </div>
     </>
