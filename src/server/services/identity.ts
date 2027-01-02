@@ -123,6 +123,9 @@ export class HostedIdentity {
   }
   async enrollTotp(jar: Jar) {
     const s = readSession(jar, this.deps.secret, "supabase");
+    // set-ups that were started and never finished count toward the provider's limit per person: clear them first
+    const old = (await this.client.getUser(this.access(jar)).catch(() => null))?.factors?.filter((x) => x.status === "unverified") ?? [];
+    await Promise.allSettled(old.map((x) => this.client.unenroll(this.access(jar), x.id)));
     const f = await this.client.enrollTotp(this.access(jar), `Ziplogistics authenticator ${new Date().toISOString()}`);
     if (s) await record(this.deps, s.sub, "mfa_enrolled", "supabase", s.aal, { factor_id: f.id, status: "unverified" });
     return f;

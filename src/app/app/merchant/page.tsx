@@ -72,7 +72,7 @@ export default async function Merchant({ searchParams }: { searchParams: Promise
   const { ready, waits, times, on, contact, org, orders, onboarding, feedback, schedules, invitations, members, invoices, isAdmin, canWrite, pauses, locations, edit, skips, updates, support, me } = data;
   const from = locations.find((l) => l.id === sp.pickup), to = locations.find((l) => l.id === sp.dropoff);
   const use = (side: "pickup" | "dropoff", id: string) => `/app/merchant?${new URLSearchParams({ org: org.organization_id!, ...(from ? { pickup: from.id } : {}), ...(to ? { dropoff: to.id } : {}), [side]: id })}#new-delivery`;
-  const a = "text-sm font-semibold text-signal underline-offset-4 hover:underline";
+  const a = "text-sm font-semibold text-accent underline-offset-4 hover:underline";
   const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   return (
     <>
@@ -81,7 +81,7 @@ export default async function Merchant({ searchParams }: { searchParams: Promise
       <div className="grid gap-4 xl:grid-cols-3">
         <Card title="Orders" className="xl:col-span-2" label="recorded" actions={<Link className={a} href="/app/orders">Search all orders</Link>}>
           <Table head={["Ref", "Status", "Price", "Drop-off", "Window end", ""]} rows={orders.map((o) => [
-            <a key="r" className="font-mono text-xs text-signal underline-offset-4 hover:underline" href={`/app/orders/${o.id}`}>{o.merchant_reference ?? short(o.id)}</a>,
+            <a key="r" className="font-mono text-xs text-accent underline-offset-4 hover:underline" href={`/app/orders/${o.id}`}>{o.merchant_reference ?? short(o.id)}</a>,
             <span key="s" className="space-y-1"><StatusBadge s={o.status} />{o.hold_reason && <div className="text-2xs text-amber-200/70">{o.hold_reason}</div>}{o.recipient_note && <div className="text-2xs text-quiet">Recipient: {o.recipient_note}</div>}</span>,
             usd(o.quoted_price_cents), <span key="d" className="text-soft">{o.dropoff_address}</span>, when(o.window_end),
             canWrite ? <div key="a" className="flex min-w-64 flex-wrap gap-1">
@@ -106,18 +106,18 @@ export default async function Merchant({ searchParams }: { searchParams: Promise
           </Card>
           {waits && waits.long_waits > 0 && <Card title="Waiting at your door" label="recorded"><p className="text-sm">Couriers waited too long at {waits.long_waits} of {waits.pickups} pickups in the last 30 days. A typical wait is {waits.typical_minutes} minutes.</p>
             {waits.repeated && <p className="mt-2 text-sm text-amber-200/90">This happens often, and it makes deliveries late.{on.pickup_readiness ? " If a parcel needs longer, say so on the order." : " Please mark an order ready only when it is packed."}</p>}</Card>}
-          <Card title="Onboarding" label="recorded">
+          <Card title="Onboarding" fold={Object.values(onboarding).every(Boolean)} note={`${Object.values(onboarding).filter(Boolean).length} of ${Object.keys(onboarding).length}`} label="recorded">
             <ul className="space-y-1 text-sm">{Object.entries(onboarding).map(([k, v]) => <li key={k} className="flex justify-between"><span className="text-soft">{k.replaceAll("_", " ")}</span><Badge tone={v ? "good" : "muted"}>{v ? "done" : "pending"}</Badge></li>)}</ul>
           </Card>
-          {["owner", "admin", "finance"].includes(org.role ?? "") && <Card title="Statement" label="recorded">
+          {["owner", "admin", "finance"].includes(org.role ?? "") && <Card title="Statement" fold label="recorded">
             <p className="text-sm text-soft">Charges, credits and running balance for this month (CSV). Money is simulated until a processor is certified.</p>
-            <a className="mt-2 inline-block text-sm font-semibold text-signal underline-offset-4 hover:underline" href={`/app/merchant/statement?org=${org.organization_id}`}>Download this month&apos;s statement</a>
+            <a className="mt-2 inline-block text-sm font-semibold text-accent underline-offset-4 hover:underline" href={`/app/merchant/statement?org=${org.organization_id}`}>Download this month&apos;s statement</a>
             <Table label="Invoices" head={["Invoice", "Total", "Outstanding", "Due", "Status"]} empty="No invoices issued yet." rows={invoices.map((i) => [
-              <a key="n" className="text-signal underline-offset-4 hover:underline" href={`/app/invoices/${i.invoice_id}`}>{i.invoice_number}</a>, usd(i.total_cents), <div key="o">{usd(i.outstanding_cents)}{on.card_payments_test && Number(i.outstanding_cents) >= 50 && i.aging_bucket !== "void" && <form action={payInvoice} className="mt-1"><input type="hidden" name="invoice" value={i.invoice_id} /><Button aria-label={`Pay ${i.invoice_number} by card (test)`}>Pay by card (test)</Button></form>}</div>,
+              <a key="n" className="text-accent underline-offset-4 hover:underline" href={`/app/invoices/${i.invoice_id}`}>{i.invoice_number}</a>, usd(i.total_cents), <div key="o">{usd(i.outstanding_cents)}{on.card_payments_test && Number(i.outstanding_cents) >= 50 && i.aging_bucket !== "void" && <form action={payInvoice} className="mt-1"><input type="hidden" name="invoice" value={i.invoice_id} /><Button aria-label={`Pay ${i.invoice_number} by card (test)`}>Pay by card (test)</Button></form>}</div>,
               i.due_on, <StatusBadge key="s" s={i.aging_bucket} />])} />
             {on.card_payments_test && <p className="mt-2 text-xs text-quiet">Test payments: use the provider&apos;s test card. No real money moves. The invoice shows as paid once the provider confirms it.</p>}
           </Card>}
-          <Card title="Recent feedback" label="recorded">
+          <Card title="Recent feedback" fold note={feedback.length} label="recorded">
             <Table head={["Order", "Rating", "Comment"]} empty="No feedback yet." rows={feedback.map((f) => [short(f.order_id), "★".repeat(f.rating), f.comment ?? ""])} />
           </Card>
         </div>
@@ -178,7 +178,7 @@ export default async function Merchant({ searchParams }: { searchParams: Promise
           </Card></div>
         )}
         {canWrite && (
-          <Card title="Address book" label="recorded">
+          <Card title="Address book" fold note={locations.length} label="recorded">
             <Table label="Address book" head={["Address", ""]} empty="No saved addresses. Tick Remember on a delivery to save its pickup or drop-off." rows={locations.map((l) => [
               <span key="l">{l.label}<div className="text-xs text-quiet">{l.address}, {l.postal_code}</div></span>,
               <div key="u" className="flex flex-wrap items-center gap-2"><a className={a} href={use("pickup", l.id)}>Pick up here</a><a className={a} href={use("dropoff", l.id)}>Deliver here</a>
@@ -186,7 +186,7 @@ export default async function Merchant({ searchParams }: { searchParams: Promise
           </Card>
         )}
         {canWrite && (
-          <Card title="CSV import (all-or-nothing)">
+          <Card title="CSV import (all-or-nothing)" fold>
             <form action={importCsv} className="grid gap-3">
               <input type="hidden" name="org" value={org.organization_id!} />
               <label className="grid gap-1 text-sm">CSV file<input type="file" name="file" accept=".csv,text/csv" required /></label>
@@ -196,7 +196,7 @@ export default async function Merchant({ searchParams }: { searchParams: Promise
           </Card>
         )}
         {canWrite && (
-          <Card title="Recurring deliveries" className="xl:col-span-3" label="recorded">
+          <Card title="Recurring deliveries" fold={!schedules.length} note={schedules.length} className="xl:col-span-3" label="recorded">
             <Table head={["Schedule", "Days", "Window", "From", "Until", "Status", ""]} empty="No recurring schedules." rows={schedules.map((r) => [
               `${r.name} (v${r.version})`, r.days_of_week.map((x) => DAYS[x]).join(" "), `${r.window_start_local.slice(0, 5)}–${r.window_end_local.slice(0, 5)}`, r.starts_on, r.ends_on ?? "—",
               <StatusBadge key="s" s={!r.active ? "inactive" : r.paused_from ? "paused" : "active"} />,
@@ -204,7 +204,7 @@ export default async function Merchant({ searchParams }: { searchParams: Promise
                 <span className="text-xs text-quiet">paused {r.paused_from} → {r.paused_until ?? "until resumed"}</span><Button variant="ghost">Resume</Button></form>
               : <form key="p" action={pauseRecurring} className="flex flex-wrap gap-1"><input type="hidden" name="id" value={r.id} />
                 <input name="from" type="date" required aria-label="Pause from" /><input name="until" type="date" aria-label="Pause until" /><input name="reason" placeholder="reason" required minLength={3} aria-label="Pause reason" /><Button variant="ghost">Pause</Button></form>])} />
-            <details className="mt-3"><summary className="cursor-pointer text-sm font-semibold text-signal">New recurring schedule</summary>
+            <details className="mt-3"><summary className="cursor-pointer text-sm font-semibold text-accent">New recurring schedule</summary>
               <form action={saveRecurring} className="mt-3 grid gap-3 md:grid-cols-4">
                 <input type="hidden" name="org" value={org.organization_id!} />
                 <label className="md:col-span-2">Name<input name="name" required minLength={3} maxLength={80} /></label>
@@ -228,7 +228,7 @@ export default async function Merchant({ searchParams }: { searchParams: Promise
               </form>
             </details>
             <p className="mt-2 text-xs text-quiet">The worker creates each scheduled order once per day (America/Chicago, holiday overrides honoured). Changing a schedule creates a new version; generated orders keep the version they came from. Each order is priced automatically; you confirm it.</p>
-            {on.customer_updates && schedules.some((r) => r.active) && <details className="mt-3"><summary className="cursor-pointer text-sm font-semibold text-signal">Updates for recipients of a schedule</summary>
+            {on.customer_updates && schedules.some((r) => r.active) && <details className="mt-3"><summary className="cursor-pointer text-sm font-semibold text-accent">Updates for recipients of a schedule</summary>
               {schedules.filter((r) => r.active).map((r) => <form key={r.id} action={recurringUpdates} className="mt-3 grid gap-3 border-t border-cloud/10 pt-3 md:grid-cols-4"><input type="hidden" name="id" value={r.id} /><p className="font-medium md:col-span-4">{r.name}</p>
                 <UpdateFields email={r.updates_email} sms={r.updates_sms} /><div className="flex items-end"><Button variant="ghost" aria-label={`Save updates for ${r.name}`}>Save updates</Button></div></form>)}</details>}
             <h3 className="mt-4 text-sm font-medium text-soft">Dates to skip</h3>
@@ -240,7 +240,7 @@ export default async function Merchant({ searchParams }: { searchParams: Promise
               <label className="min-w-48! flex-1">Why skip<input name="reason" required minLength={3} maxLength={200} /></label><Button variant="ghost">Skip date</Button></form>
           </Card>
         )}
-        <Card title="Help" className="xl:col-span-3" label="recorded">
+        <Card title="Help" fold className="xl:col-span-3" label="recorded">
           <form action={askSupport} className="grid gap-2 md:grid-cols-4">
             <label>About order<select name="order"><option value="">(no specific order)</option>{orders.map((o) => <option key={o.id} value={o.id}>{o.merchant_reference ?? short(o.id)} · {o.status.replaceAll("_", " ")}</option>)}</select></label>
             <label>Topic<select name="category"><option value="delivery_status">Where is a delivery?</option><option value="change_request">Change a delivery</option><option value="damage_or_loss">Damaged or missing</option><option value="billing">Billing</option><option value="other">Something else</option></select></label>
@@ -251,7 +251,7 @@ export default async function Merchant({ searchParams }: { searchParams: Promise
             r.status === "closed" ? "—" : <form key="c" action={closeSupport}><input type="hidden" name="id" value={r.id} /><Button variant="ghost">Close</Button></form>])} />
         </Card>
         {isAdmin && (
-          <Card title="Contract pause" className="xl:col-span-3" label="recorded">
+          <Card title="Contract pause" fold={pauses.every((x) => x.ended_at)} className="xl:col-span-3" label="recorded">
             <Table label="Contract pauses" head={["From", "Until", "Reason", "Status", ""]} empty="The contract has never been paused." rows={pauses.map((x) => [x.paused_from, x.paused_until ?? "until ended", x.reason,
               <StatusBadge key="s" s={x.ended_at ? "ended" : "paused"} />,
               x.ended_at ? "—" : <form key="e" action={contractPause}><input type="hidden" name="op" value="end" /><input type="hidden" name="id" value={x.id} /><Button variant="ghost">End pause</Button></form>])} />
@@ -266,7 +266,7 @@ export default async function Merchant({ searchParams }: { searchParams: Promise
           </Card>
         )}
         {isAdmin && (
-          <Card title="Team" className="xl:col-span-3" label="recorded">
+          <Card title="Team" fold note={members.length} className="xl:col-span-3" label="recorded">
             <Table head={["Member", "Email", "Role", "Status", ""]} empty="No members." rows={members.map((m) => [m.display_name, m.email,
               <form key="r" action={memberControl} className="flex items-center gap-1"><input type="hidden" name="org" value={org.organization_id!} /><input type="hidden" name="user" value={m.user_id} /><input type="hidden" name="op" value="role" />
                 <select name="role" defaultValue={m.role} aria-label={`Role for ${m.email}`}>{["owner", "admin", "dispatcher", "finance", "viewer"].map((r) => <option key={r} value={r}>{r}</option>)}</select>

@@ -1,4 +1,5 @@
 import type { Q } from "./db";
+import { PERSONAS, isPersona } from "@/lib/personas";
 
 export interface Workspace { organization_id: string | null; organization_name: string | null; organization_kind: string | null; role: string | null; persona: string; enabled: boolean }
 export const myWorkspaces = (q: Q) => q<Workspace>("select organization_id::text, organization_name, organization_kind, role, persona, enabled from public.my_workspaces()");
@@ -16,9 +17,14 @@ export const PERSONA_ROUTES: Record<string, { href: string; label: string }[]> =
   customer: [{ href: "/app/customer", label: "My deliveries" }],
 };
 
+/** The menu group of a page of our own staff. Everyone else has few pages: theirs stand under their own name. */
+const GROUPS: Record<string, string[]> = { Home: ["hq", "pilot", "onboard"], Deliveries: ["ops", "orders", "hours", "network"], Money: ["finance", "economics", "simulator"], Reports: ["insights", "week"],
+  Growth: ["crm"], Automation: ["agents", "workflows"], System: ["settings", "health", "audit", "readiness"] };
+const groupOf = (persona: string, href: string) => (["hq", "operations", "finance"].includes(persona) && Object.keys(GROUPS).find((g) => GROUPS[g]!.includes(href.slice(5)))) || (persona === "customer" ? "My parcels" : isPersona(persona) ? PERSONAS[persona] : "More");
+
 export function navFor(ws: Workspace[]) {
-  const seen = new Set<string>(); const out: { href: string; label: string }[] = [];
-  for (const w of ws.filter((x) => x.enabled)) for (const r of PERSONA_ROUTES[w.persona] ?? []) if (!seen.has(r.href)) { seen.add(r.href); out.push(r); }
+  const seen = new Set<string>(); const out: { href: string; label: string; group: string; persona: string }[] = [];
+  for (const w of ws.filter((x) => x.enabled)) for (const r of PERSONA_ROUTES[w.persona] ?? []) if (!seen.has(r.href)) { seen.add(r.href); out.push({ ...r, group: groupOf(w.persona, r.href), persona: w.persona }); }
   return out;
 }
 

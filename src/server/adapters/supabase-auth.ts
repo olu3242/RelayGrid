@@ -122,6 +122,7 @@ export class SupabaseAuthClient {
   enrollTotp(accessToken: string, friendlyName: string) {
     return this.call<{ id: string; type: "totp"; totp: { qr_code: string; secret: string; uri: string } }>("POST", "/factors", { factor_type: "totp", friendly_name: friendlyName }, accessToken);
   }
+  unenroll(accessToken: string, factorId: string) { return this.call<object>("DELETE", `/factors/${encodeURIComponent(factorId)}`, undefined, accessToken); }
   challenge(accessToken: string, factorId: string) { return this.call<{ id: string; expires_at: number }>("POST", `/factors/${encodeURIComponent(factorId)}/challenge`, {}, accessToken); }
   /** Returns a new session whose access token carries aal2. */
   verifyFactor(accessToken: string, factorId: string, challengeId: string, code: string) {

@@ -11,7 +11,7 @@ test.describe.configure({ mode: "serial" });
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
 
 async function signIn(page: Page, email: string) {
-  await page.context().clearCookies();
+  await page.context().clearCookies({ name: /^rg_(?!view$)/ });
   await page.goto("/signin");
   await page.getByLabel("Email").fill(email);
   await page.getByRole("button", { name: "Continue" }).click();
@@ -61,7 +61,7 @@ test("landing: live coverage check and consent-gated interest capture", async ({
 });
 
 test("unauthenticated users are sent to sign-in; merchants cannot open HQ", async ({ page }) => {
-  await page.context().clearCookies();
+  await page.context().clearCookies({ name: /^rg_(?!view$)/ });
   await page.goto("/app/hq");
   await expect(page).toHaveURL(/\/signin/);
   await signIn(page, "dispatch@alamo-florist.test");
@@ -160,7 +160,7 @@ test("G01 through the UI: merchant → ops → courier → finance → HQ → tr
   await page.goto("/app/merchant");
   await page.locator("tr", { hasText: "E2E-001" }).getByRole("button", { name: "Tracking link" }).click();
   const link = /\/track\/[0-9a-f]{48}/.exec((await flash(page).textContent()) ?? "")![0];
-  await page.context().clearCookies();
+  await page.context().clearCookies({ name: /^rg_(?!view$)/ });
   await page.goto(link);
   await expect(page.getByRole("heading", { name: /Delivery from Alamo Florist/ })).toBeVisible();
   await expect(page.locator("main")).not.toContainText("Rosa");

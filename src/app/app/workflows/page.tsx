@@ -1,5 +1,5 @@
 import { asUser } from "@/server/auth";
-import { Badge, Button, Card, Flash, PageHeader, Stat, Table, when } from "../../_ui/ui";
+import { Badge, Button, Card, Flash, PageHeader, Stat, Stats, Table, when } from "../../_ui/ui";
 import { requeueWorkflow } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -49,7 +49,7 @@ export default async function Workflows({ searchParams }: { searchParams: Promis
   }));
   const tot = (k: keyof Summary) => summary.reduce((a, r) => a + Number(r[k]), 0);
   const row = (i: Instance, act: boolean) => [
-    <a key="w" className="text-signal underline" href={`/app/workflows?wf=${i.definition_code}`}>{i.definition_code}</a>,
+    <a key="w" className="text-accent underline" href={`/app/workflows?wf=${i.definition_code}`}>{i.definition_code}</a>,
     <span key="a" className="text-xs">{i.aggregate_kind} · <code>{i.aggregate_id.slice(0, 13)}</code></span>,
     <Badge key="s" tone={TONE[i.display_status] ?? "muted"}>{i.display_status}</Badge>,
     i.current_step ?? "—", i.next_action ?? (i.outcome ? `outcome: ${i.outcome}` : "—"), i.owner_role ?? "—",
@@ -63,23 +63,23 @@ export default async function Workflows({ searchParams }: { searchParams: Promis
     <>
       <PageHeader title="Workflows" subtitle="WF01–WF25 as they actually execute: every instance is opened by a real transaction or event, never by this page." />
       <Flash sp={sp} />
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+      <Stats label="Key figures" cols="md:grid-cols-5">
         <Stat label="Running" value={tot("running")} />
         <Stat label="Waiting" value={tot("waiting")} tone={tot("waiting") ? "warn" : "default"} hint="approval, decision or external action" />
         <Stat label="Stuck (past SLA)" value={tot("stuck")} tone={tot("stuck") ? "bad" : "good"} />
         <Stat label="Failed (dead letter)" value={tot("failed")} tone={tot("failed") ? "bad" : "good"} />
         <Stat label="Completed" value={tot("completed")} tone="good" hint={`${tot("cancelled")} cancelled`} />
-      </div>
+      </Stats>
       <div className="mt-4 grid gap-4">
         <Card title={`Needs attention${code ? ` · ${code}` : ""} (${attention.length})`} label="recorded"
-          actions={code ? <a className="text-sm text-signal underline" href="/app/workflows">All workflows</a> : undefined}>
+          actions={code ? <a className="text-sm text-accent underline" href="/app/workflows">All workflows</a> : undefined}>
           <Table label="Workflows needing attention" head={["Workflow", "Aggregate", "Status", "Step", "Next action", "Owner", "Retries", "Age", "Last progress", ""]}
             empty="No failed, stuck or waiting workflows." rows={attention.map((i) => row(i, true))} />
           <p className="mt-2 text-xs text-quiet">Requeue is owner/admin only (aal2) and audited; it replays the dead-lettered events, never edits them.</p>
         </Card>
-        <Card title="Definitions" label="recorded">
+        <Card title="Definitions" fold={!!code} label="recorded">
           <Table label="Workflow definitions" head={["Code", "Workflow", "SLA", "Running", "Waiting", "Stuck", "Failed", "Completed"]}
-            rows={summary.map((s) => [<a key="c" className="text-signal underline" href={`/app/workflows?wf=${s.code}`}>{s.code}</a>, s.name, dur(s.sla_minutes * 60),
+            rows={summary.map((s) => [<a key="c" className="text-accent underline" href={`/app/workflows?wf=${s.code}`}>{s.code}</a>, s.name, dur(s.sla_minutes * 60),
               s.running, s.waiting, s.stuck, s.failed, s.completed])} />
         </Card>
         {code && (

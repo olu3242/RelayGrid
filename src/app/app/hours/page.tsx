@@ -19,7 +19,7 @@ export default async function Hours({ searchParams }: { searchParams: Promise<Re
     <>
       <PageHeader title="Courier hours" subtitle="See which hours need couriers and open places for them." />
       <Flash sp={sp} />
-      <nav aria-label="Day" className="mb-4 flex flex-wrap gap-2">{d.days.map((x) => <a key={x.d} href={`/app/hours?day=${x.d}`} aria-current={x.d === d.day ? "date" : undefined} className={`rounded-lg border px-3 py-1.5 text-sm font-semibold ${x.d === d.day ? "border-signal/50 bg-signal/10 text-signal" : "border-cloud/15 text-soft hover:bg-cloud/10"}`}>{x.l}</a>)}</nav>
+      <nav aria-label="Day" className="mb-4 flex flex-wrap gap-2">{d.days.map((x) => <a key={x.d} href={`/app/hours?day=${x.d}`} aria-current={x.d === d.day ? "date" : undefined} className={`rounded-lg border px-3 py-1.5 text-sm font-semibold ${x.d === d.day ? "border-accent/50 bg-accent/10 text-accent" : "border-cloud/15 text-soft hover:bg-cloud/10"}`}>{x.l}</a>)}</nav>
       <div className="grid gap-4 xl:grid-cols-3">
         <Card title="Couriers needed" className="xl:col-span-2" label="estimate">
           <Table label="Couriers needed" head={["Hours", "Booked", "From schedules", "Usual", "Couriers needed", "On shift", "Open places", ""]} empty="This day is over." rows={d.need.map((n) => [timeWords(n.starts_at, n.ends_at).split(", ")[2]!, n.booked, n.scheduled, Number(n.usual), n.needed, Number(n.on_shift), n.open_places,

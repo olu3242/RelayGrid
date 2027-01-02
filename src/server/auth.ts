@@ -43,11 +43,11 @@ export async function signedIn(): Promise<boolean> {
   return !!(await getSession()) || (env().AUTH_MODE === "supabase" && !!(await cookieJar()).get(COOKIES.refresh));
 }
 
-export async function requireSession(): Promise<SessionClaims> {
+export async function requireSession(next = "/app"): Promise<SessionClaims> {
   const s = await getSession();
   if (s) return s;
   // Hosted access tokens are short-lived: rotate through the refresh handler (cookies can only be written there).
-  if (env().AUTH_MODE === "supabase" && (await cookieJar()).get(COOKIES.refresh)) redirect("/auth/refresh?next=/app");
+  if (env().AUTH_MODE === "supabase" && (await cookieJar()).get(COOKIES.refresh)) redirect(`/auth/refresh?next=${encodeURIComponent(next)}`);
   redirect("/signin");
 }
 

@@ -36,7 +36,7 @@ export default async function Network() {
           <Table head={["Zone", "Merchants", "Delivered", "Capacity ratio", "Status"]} empty="No recent orders." rows={d.zones.map((z, i) => [z.zone, z.merchants, z.deliveries, gaps[i]!.capacityRatio ?? "—", <Badge key="s" tone={gaps[i]!.status === "shortage" ? "bad" : gaps[i]!.status === "balanced" ? "good" : "info"}>{gaps[i]!.status}</Badge>])} />
           <p className="mt-2 text-xs text-quiet">Assumption: 35 courier-minutes per order; available courier minutes are allocated to zones in proportion to demand.</p>
         </Card>
-        <Card title="Expansion gates" label="recorded">
+        <Card title="Expansion gates" fold note={exp.recommend ? "expand" : "not yet"} label="recorded">
           <ul className="space-y-1 text-sm">{exp.gates.map((g) => <li key={g.gate} className="flex justify-between gap-2"><span className="text-soft">{g.gate}</span><Badge tone={g.pass ? "good" : "muted"}>{g.pass ? "pass" : "not met"}</Badge></li>)}</ul>
           <p className="mt-3 text-xs text-quiet">Recommendation: <b>{exp.recommend ? "expand" : "do not expand"}</b>. Inputs without recorded evidence (committed volume, density, on-time, working capital) are treated as not met. Territory commercialization: {exp.territoryCommercialization}.</p>
         </Card>

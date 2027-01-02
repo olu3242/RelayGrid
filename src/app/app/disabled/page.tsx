@@ -25,7 +25,7 @@ export default async function Disabled({ searchParams }: { searchParams: Promise
             off.map((w) => <li key={`${w.organization_id}-${w.role}`}><strong>{w.organization_name}</strong> · {w.role} · {w.persona === "territory" ? "Territory operator mode is disabled for the San Antonio pilot (D-003): no territory sales, licensing or independent dispatch." : "This workspace is disabled."}</li>)}
         </ul>
       </Card>
-      <p className="mt-4 text-sm text-quiet">You can still book and track your own deliveries as a customer: <a className="text-signal underline-offset-4 hover:underline" href="/app/customer">My deliveries</a>.</p>
+      <p className="mt-4 text-sm text-quiet">You can still book and track your own deliveries as a customer: <a className="text-accent underline-offset-4 hover:underline" href="/app/customer">My deliveries</a>.</p>
     </>
   );
 }

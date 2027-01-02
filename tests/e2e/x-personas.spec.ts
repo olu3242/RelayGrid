@@ -29,6 +29,7 @@ const PERSONAS = [
   { persona: "Privacy (customer)", email: "customer@example.test", path: "/app/privacy", heading: "Privacy & your data" },
   { persona: "Disabled territory operator", email: "operator@territory-partner.test", path: "/app", heading: "Workspace not available" },
 ] as const;
+test.use({ storageState: { cookies: [], origins: [] } });
 const VIEWPORTS = [[360, 800], [390, 844], [768, 1024], [1366, 768], [1440, 900]] as const;
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
@@ -122,6 +123,18 @@ for (const p of PERSONAS) {
       expect.soft(timing.domContentLoadedMs, `${p.persona} ${w}x${h} DOMContentLoaded budget (local)`).toBeLessThan(3000);
     }
     await record(browserName, p.persona, rows);
+    // the same page with everything opened: what starts folded must be as usable as the rest
+    await page.context().addCookies([{ name: "rg_view", value: "all", url: new URL(page.url()).origin }]);
+    for (const w of [390, 1366]) {
+      await page.setViewportSize({ width: w, height: 844 }); await page.goto(p.path);
+      await expect(page.getByRole("heading", { level: 1, name: p.heading })).toBeVisible();
+      await expect(page.locator("main details.fold:not([open])")).toHaveCount(0);
+      expect.soft(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), `${p.persona} ${w} all open: overflow`).toBeLessThanOrEqual(1);
+      await page.evaluate(() => Promise.all(document.getAnimations().map((x) => x.finished.catch(() => undefined))));
+      const open = (await new AxeBuilder({ page }).withTags(TAGS).analyze()).violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+      expect.soft(open.map((v) => `${v.id}: ${v.nodes.slice(0, 3).map((n) => n.html.slice(0, 160)).join(" | ")}`), `${p.persona} ${w} all open: axe`).toEqual([]);
+    }
+    await page.context().clearCookies({ name: "rg_view" });
     // keyboard: the first focusable element is reachable and visibly focused (skip link or navigation)
     await page.setViewportSize({ width: 1366, height: 768 });
     await page.goto(p.path);

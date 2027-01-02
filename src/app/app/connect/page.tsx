@@ -41,9 +41,9 @@ export default async function Connect({ searchParams }: { searchParams: Promise<
             <input type="hidden" name="id" value={d.hook.id} /><label className="flex-row! items-center gap-2"><input type="checkbox" name="new" className="w-auto!" />Replace it with a new one</label></ShowOnce>
             {(d.hook.status === "paused" || d.sent.some((x) => x.status === "failed")) && <form action={sendAgain} className="mt-3">{org}<input type="hidden" name="id" value={d.hook.id} /><Button variant="ghost">Send again</Button></form>}</div>}
         </Card>
-        {d.hook && <Card title="Latest updates" className="xl:col-span-2" label="recorded"><Table label="Latest updates" head={["Update", "Order", "Status", "Tries", "Answer", "When"]} empty="Nothing was sent yet." rows={d.sent.map((x) => [
+        {d.hook && <Card title="Latest updates" fold className="xl:col-span-2" label="recorded"><Table label="Latest updates" head={["Update", "Order", "Status", "Tries", "Answer", "When"]} empty="Nothing was sent yet." rows={d.sent.map((x) => [
           x.event === "ping" ? "test" : (x.order_status ?? "").replaceAll("_", " "), x.order_id?.slice(0, 8) ?? "—", <StatusBadge key="s" s={x.status} />, x.attempts, x.error ?? x.response_code ?? "—", when(x.created_at)])} /></Card>}
-        <Card title="How to send an order" className="xl:col-span-2">
+        <Card title="How to send an order" fold={!!d.keys.length} className="xl:col-span-2">
           <pre className={pre} tabIndex={0} aria-label="Example request">{`POST /api/v1/orders
 Authorization: Bearer rgk_…
 Idempotency-Key: order-1042

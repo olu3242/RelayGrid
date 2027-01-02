@@ -9,7 +9,7 @@ import { assessReturn, customerRequest, moveRequest, handoverControl, closeDay, 
 
 type Rec = { action: string; requiresHuman: boolean };
 
-const orderLink = (id: string | null, ref?: string | null) => (id ? <a key="order" className="text-signal underline-offset-4 hover:underline" href={`/app/orders/${id}`}>{ref ?? short(id)}</a> : "—");
+const orderLink = (id: string | null, ref?: string | null) => (id ? <a key="order" className="text-accent underline-offset-4 hover:underline" href={`/app/orders/${id}`}>{ref ?? short(id)}</a> : "—");
 
 export default async function Ops({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
@@ -100,7 +100,7 @@ export default async function Ops({ searchParams }: { searchParams: Promise<Reco
             x.reason === "no_courier" && x.territory ? <form key="p" action={planCapacity}>{hidden("territory", x.territory)}<Button>Plan for free couriers</Button></form> : <span key="p" className="text-xs text-soft">{x.reason === "not_started" ? "Call the courier, or reassign the route below." : "Call the courier. The recipient is told if they get updates."}</span>])} />
           <p className="mt-2 text-xs text-quiet">An order leaves this list once it is expected on time again.</p></Card>}
         <Card title="Plan" label="recorded">
-          {d.auto.on.automatic_dispatch && <div role="status" className="mb-4 rounded-xl border border-signal/30 bg-signal/5 p-3 text-sm">
+          {d.auto.on.automatic_dispatch && <div role="status" className="mb-4 rounded-xl border border-accent/30 bg-accent/5 p-3 text-sm">
             <p className="font-semibold">Automatic dispatch is on</p>
             <p className="text-soft">{d.auto.dispatch_block ? `Paused: ${d.auto.dispatch_block}.` : `${d.auto.automatic_offers_last_hour} of ${d.auto.limits.max_offers_per_hour} automatic offers used this hour. Routes above ${usd(d.auto.limits.max_pay_cents)} wait for you.`}</p>
             <form action={stopAutomatic} className="mt-2 flex flex-wrap items-end gap-2"><label className="min-w-40! flex-1">Why stop<input name="reason" required minLength={5} /></label><Button variant="danger">Stop automatic dispatch</Button></form></div>}
@@ -136,17 +136,17 @@ export default async function Ops({ searchParams }: { searchParams: Promise<Reco
               <form action={routeControl} className="flex gap-1">{hidden("route", r.id)}{hidden("op", "cancel")}<input name="reason" placeholder="reason" required minLength={3} aria-label="Cancel reason" /><Button variant="danger">Cancel</Button></form>
             </div>
             : r.status === "assigned" ? <form key="d" action={routeControl} className="flex min-w-56 gap-1">{hidden("route", r.id)}{hidden("op", "reassign")}<input name="reason" placeholder="reason" required minLength={3} aria-label="Reassign reason" /><Button variant="ghost">Reassign</Button></form>
-            : r.status === "in_progress" ? <details key="d" className="min-w-56 text-xs"><summary className="cursor-pointer font-semibold text-signal">Courier cannot go on</summary>
+            : r.status === "in_progress" ? <details key="d" className="min-w-56 text-xs"><summary className="cursor-pointer font-semibold text-accent">Courier cannot go on</summary>
               <form action={rescue} className="mt-2 grid gap-2">{hidden("route", r.id)}<label>What happened<input name="reason" required minLength={3} maxLength={500} /></label>
                 <label>Meeting place, if not the last stop<input name="address" maxLength={300} placeholder="street address" /></label><label>ZIP<input name="zip" pattern="\d{5}" /></label>
                 <Button variant="danger">Hand over to another courier</Button></form></details> : null,
           ])} />
         </Card>
-        {d.rescues.length > 0 && <Card title="Routes that were stopped" className="xl:col-span-3" label="recorded">
+        {d.rescues.length > 0 && <Card title="Routes that were stopped" fold={d.rescues.every((x) => ["nothing_held", "handed_over"].includes(x.status))} note={d.rescues.length} className="xl:col-span-3" label="recorded">
           <Table label="Routes that were stopped" head={["Stopped", "Courier", "Why", "Parcels", "Meeting place", "Now"]} rows={d.rescues.map((x) => [when(x.at), <span key="c">{x.first}<div className="text-xs text-quiet">paid {usd(x.paid)}</div></span>, x.reason, x.held, x.place || "—",
             x.status === "nothing_held" ? "No parcels on board" : x.status === "handed_over" ? `With ${x.taker ?? "another courier"}` : x.taker ? `${x.taker} is on the way to collect` : x.asked ? `${x.asked} courier(s) asked` : <form key="a" action={dispatch}>{hidden("route", x.route)}<span className="mr-2 text-amber-200/90">Nobody has said yes</span><Button>Ask again</Button></form>])} />
           <p className="mt-2 text-xs text-quiet">We keep asking until somebody collects the parcels. They cannot go back to the shop&apos;s list: a courier is holding them.</p></Card>}
-        {d.waits.length > 0 && <Card title="Long waits at pickup" className="xl:col-span-3" label="recorded">
+        {d.waits.length > 0 && <Card title="Long waits at pickup" fold note={d.waits.length} className="xl:col-span-3" label="recorded">
           <Table label="Long waits at pickup" head={["Merchant", "Pickups, 30 days", "Typical wait", "Long waits", ""]} rows={d.waits.map((x) => [x.merchant, x.pickups, `${x.typical_minutes} min`, x.long_waits, x.repeated ? <Badge key="b" tone="warn">happens often</Badge> : ""])} />
           <p className="mt-2 text-xs text-quiet">Long means over the waiting time in the courier pay policy. Talk to a merchant where it happens often.</p></Card>}
         {d.requests.length > 0 && <Card title="Customer requests" className="xl:col-span-3" label="recorded">
@@ -186,7 +186,7 @@ export default async function Ops({ searchParams }: { searchParams: Promise<Reco
               <input name="note" placeholder="evidence / note" aria-label="Assessment note" /><Button variant="ghost">Assess</Button></form>])} />
           <p className="mt-2 text-xs text-quiet">Courier pay for the attempt is never withheld. Merchant charges follow D-020 and are posted by finance; unclear or uncontracted cases are held for adjudication.</p>
         </Card>}
-        <Card title="Operating-day close (WF20)" className="xl:col-span-3" label="recorded">
+        <Card title="Operating-day close (WF20)" fold className="xl:col-span-3" label="recorded">
           <form action={closeDay} className="mb-3 flex flex-wrap items-end gap-2">
             <label>Day<input name="day" type="date" defaultValue={d.today} required /></label>
             <Button disabled={d.closes.some((c) => c.day === d.today)}>Close day</Button>
@@ -211,7 +211,7 @@ export default async function Ops({ searchParams }: { searchParams: Promise<Reco
                 <label className="min-w-60! flex-1">Intake reason<input name="reason" required minLength={5} /></label><Button variant="ghost">{d.intakePaused ? "Reopen intake" : "Pause new intake"}</Button></form>)}
           </Card>
         )}
-        <Card title="Support requests" className="xl:col-span-3" label="recorded">
+        <Card title="Support requests" fold={!d.support.length} note={`${d.support.length} open`} className="xl:col-span-3" label="recorded">
           <Table label="Support requests" head={["Asked", "Topic", "Priority", "Order", "Due", "Message", "Reply"]} empty="No open support requests." rows={d.support.map((r) => [when(r.created_at), r.category.replaceAll("_", " "),
             <StatusBadge key="p" s={r.priority === "urgent" ? "urgent" : "normal"} />, orderLink(r.order_id), <span key="d" className={r.due_at < new Date() ? "text-red-300" : ""}>{when(r.due_at)}</span>,
             <span key="m" className="text-soft">{r.message}</span>,
@@ -221,7 +221,7 @@ export default async function Ops({ searchParams }: { searchParams: Promise<Reco
               <Button variant="ghost">Send reply</Button></form>])} />
           <p className="mt-2 text-xs text-quiet">Replies are delivered in the requester&apos;s app only. A request past its deadline (24 h, or 2 h for damaged or missing items) opens a support intervention.</p>
         </Card>
-        <Card title="Exceptions" className="xl:col-span-3" label="recorded">
+        <Card title="Exceptions" fold={!d.exceptions.length} note={`${d.exceptions.length} open`} className="xl:col-span-3" label="recorded">
           <Table head={["Kind", "Sev", "Status", "Order", "Due", "Description", "Recommended (human approves)", "Actions"]} empty="No open exceptions." rows={d.exceptions.map((x) => [
             x.kind.replaceAll("_", " "), <StatusBadge key="sv" s={x.severity} />, <StatusBadge key="st" s={x.status} />, orderLink(x.order_id), when(x.due_at),
             <span key="de" className="text-soft">{x.description}</span>,

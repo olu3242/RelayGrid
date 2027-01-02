@@ -10,7 +10,8 @@ export default defineConfig({
   workers: 1,
   retries: 0,
   reporter: [["list"]],
-  use: { baseURL: `http://127.0.0.1:${PORT}`, trace: "off", screenshot: "only-on-failure" },
+  // "Show everything on each page": a person's own choice, so these suites reach every control. What starts folded is covered by x-personas and y-layout.
+  use: { storageState: { cookies: [{ name: "rg_view", value: "all", domain: "127.0.0.1", path: "/", expires: -1, httpOnly: false, secure: false, sameSite: "Lax" as const }], origins: [] }, baseURL: `http://127.0.0.1:${PORT}`, trace: "off", screenshot: "only-on-failure" },
   // Chromium runs every spec. Firefox/WebKit (B34 cross-browser) run only the persona/accessibility and photo specs and are opt-in via
   // E2E_BROWSERS=firefox,webkit because their binaries are installed only in CI (`npx playwright install --with-deps firefox webkit`).
   projects: [

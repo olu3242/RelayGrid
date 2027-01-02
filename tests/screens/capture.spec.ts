@@ -5,7 +5,7 @@ test.describe.configure({ mode: "serial" });
 const OUT = "docs/screenshots";
 
 async function signIn(page: Page, email: string) {
-  await page.context().clearCookies();
+  await page.context().clearCookies({ name: /^rg_(?!view$)/ });
   await page.goto("/signin");
   await page.getByLabel("Email").fill(email);
   await page.getByRole("button", { name: "Continue" }).click();

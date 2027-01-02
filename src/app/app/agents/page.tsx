@@ -59,12 +59,12 @@ export default async function Agents({ searchParams }: { searchParams: Promise<R
               </form>) : null,
           ])} />
         </Card>
-        <Card title="Performance by instruction version (B79)" label="recorded">
+        <Card title="Performance by instruction version (B79)" fold label="recorded">
           <Table label="Agent performance" head={["Agent", "Version", "Mode", "Runs", "Recs", "Reviewed", "Accepted", "Rejected", "Outcomes", "Succeeded", "Failed", "Avg improvement", "Avg rating"]} empty="No runs yet."
             rows={d.perf.map((p) => [p.agent_code, p.instruction_version, <span key="m" className="text-xs">{p.mode}</span>, p.runs, p.recommendations, p.reviewed, p.accepted, p.rejected, p.outcomes, p.succeeded, p.outcome_failed, p.avg_improvement ?? "—", p.avg_rating ?? "—"])} />
           <p className="mt-2 text-xs text-quiet">Mode separates deterministic runs (simulated, deterministic_fallback) from live-model runs. No live model is connected, so every run here is deterministic.</p>
         </Card>
-        <Card title="Improvement proposals" label="recorded">
+        <Card title="Improvement proposals" fold label="recorded">
           <form action={evaluateNow} className="mb-3"><Button variant="ghost">Evaluate now</Button></form>
           <Table label="Improvement proposals" head={["Created", "Agent", "Kind", "Version", "Rationale", "By", "Status", ""]} empty="No proposals. The evaluator runs on each daily close."
             rows={d.props.map((p) => [when(p.created_at), p.agent_code, p.kind, p.proposed_version ? `${p.from_version ?? "—"} → ${p.proposed_version}` : "—", <span key="r" className="text-xs">{p.rationale}</span>,

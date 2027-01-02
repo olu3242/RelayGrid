@@ -1,5 +1,15 @@
 # Release notes
 
+## Two-factor set-up, calmer pages, a colour per persona (2027-01-02)
+
+- **Fix, two-factor set-up:** "Set up an authenticator app" seemed to do nothing. The provider's QR picture was kept in a cookie too large for browsers, which dropped it without a word. The page now draws the code itself from the short key. A wrong code keeps it on screen, a button starts again, and a set-up that was never finished is cleared first.
+- **Less on each page:** every card folds. Cards needed now and then start closed; what waits on a person stays open. The app remembers what someone opened while the tab is open. Long tables show eight rows, then the rest on request.
+- **Menu:** grouped (Home, Deliveries, Money, and so on) and opens group by group; on a phone, one button. Account, privacy and sign-out are under *My account*, with *Show everything on each page* for anyone who prefers the old way.
+- **Cards side by side:** interventions and courier offers, and longer rows of figures on a phone, are swiped or stepped through. Nothing moves by itself.
+- **Persona colours:** head office lime, operations blue, finance violet, merchant orange, courier teal, fleet partner pink, customer sand, always with the name beside it. Green, amber and red keep meaning good, waiting and wrong.
+- "Recorded" is no longer printed on every card: figures come from records unless a card says simulated, estimate or assumption.
+- **Deployment:** no migration, no new environment variables. One small new package, `qrcode-generator`, without dependencies of its own.
+
 ## Insights, Power BI and clearer text (2027-01-02)
 
 - **Insights:** a dashboard for HQ and Finance. Deliveries, on-time share, revenue, margin, deliveries per courier hour and courier net, each against the period before and its target; charts over time, busy hours, merchants and ZIP codes. 7 days, 4 weeks, 13 weeks or 52 weeks.

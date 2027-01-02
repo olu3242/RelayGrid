@@ -26,7 +26,7 @@ export function LineChart({ title, labels, short, series, unit, target }: { titl
     <figure className="min-w-0">
       {(series.length > 1 || target) && <figcaption className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-soft">{series.map((s) => <span key={s.name} className="inline-flex items-center gap-2"><svg width="16" height="8" aria-hidden><path d="M0 4H16" stroke={COLOR[s.color]} strokeWidth="2" /></svg>{s.name}</span>)}
         {target && <span className="inline-flex items-center gap-2"><svg width="16" height="8" aria-hidden><path d="M0 4H16" stroke="#cfcfca" strokeWidth="1.5" strokeDasharray="5 3" /></svg>{target.name} {show(target.value, unit)}</span>}</figcaption>}
-      <div ref={box} className="relative rounded-md outline-none focus-visible:ring-2 focus-visible:ring-signal" tabIndex={0} role="group" aria-label={`${title}. Use the left and right arrow keys to read each point.`}
+      <div ref={box} className="relative rounded-md outline-none focus-visible:ring-2 focus-visible:ring-accent" tabIndex={0} role="group" aria-label={`${title}. Use the left and right arrow keys to read each point.`}
         onKeyDown={(e) => { const d = { ArrowLeft: -1, ArrowRight: 1, Home: -n, End: n }[e.key]; if (d) { e.preventDefault(); move(d); } else if (e.key === "Escape") setAt(null); }} onBlur={() => setAt(null)}
         onPointerMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); setAt(n < 2 ? 0 : Math.min(n - 1, Math.max(0, Math.round(((e.clientX - r.left - left) / (r.width - left - right)) * (n - 1))))); }} onPointerLeave={() => setAt(null)}>
         <svg width="100%" height={H} viewBox={`0 0 ${w} ${H}`} aria-hidden className="block">
@@ -43,7 +43,7 @@ export function LineChart({ title, labels, short, series, unit, target }: { titl
         <p className="sr-only" aria-live="polite">{at !== null && `${labels[at]}: ${series.map((s) => `${s.name} ${show(s.values[at] ?? null, unit)}`).join(", ")}`}</p>
       </div>
       <details className="mt-2 text-xs"><summary className="inline-block cursor-pointer py-1 text-quiet hover:text-cloud">Show the numbers</summary>
-        <div className="mt-1 max-h-64 overflow-auto rounded-md focus-visible:outline-2 focus-visible:outline-signal" tabIndex={0} role="region" aria-label={`Numbers: ${title}`}><table className="w-full text-left"><thead><tr className="text-quiet"><th className="py-1 pr-4 font-medium">When</th>{series.map((s) => <th key={s.name} className="py-1 pr-4 font-medium">{s.name}</th>)}</tr></thead>
+        <div className="mt-1 max-h-64 overflow-auto rounded-md focus-visible:outline-2 focus-visible:outline-accent" tabIndex={0} role="region" aria-label={`Numbers: ${title}`}><table className="w-full text-left"><thead><tr className="text-quiet"><th className="py-1 pr-4 font-medium">When</th>{series.map((s) => <th key={s.name} className="py-1 pr-4 font-medium">{s.name}</th>)}</tr></thead>
           <tbody>{labels.map((l, i) => <tr key={i} className="border-t border-cloud/10"><td className="py-1 pr-4">{l}</td>{series.map((s) => <td key={s.name} className="py-1 pr-4">{show(s.values[i] ?? null, unit)}</td>)}</tr>)}</tbody></table></div></details>
     </figure>
   );

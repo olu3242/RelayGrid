@@ -13,7 +13,8 @@ const APP = { SUPABASE_URL: `http://127.0.0.1:${FAKE}`, SUPABASE_ANON_KEY: "anon
 process.env.LAUNCH_APP_ENV = JSON.stringify(APP);          // the test starts the worker with the same settings
 export default defineConfig({
   testDir: "tests/launch", workers: 1, retries: 0, reporter: [["list"]], timeout: 90_000,
-  use: { actionTimeout: 8_000, navigationTimeout: 15_000, baseURL: `http://127.0.0.1:${PORT}`, trace: "off", screenshot: "only-on-failure", ...devices["Desktop Chrome"] },
+  // "Show everything on each page": a person's own choice, so these suites reach every control. What starts folded is covered by tests/e2e/x-personas and y-layout.
+  use: { storageState: { cookies: [{ name: "rg_view", value: "all", domain: "127.0.0.1", path: "/", expires: -1, httpOnly: false, secure: false, sameSite: "Lax" as const }], origins: [] }, actionTimeout: 8_000, navigationTimeout: 15_000, baseURL: `http://127.0.0.1:${PORT}`, trace: "off", screenshot: "only-on-failure", ...devices["Desktop Chrome"] },
   webServer: [
     { command: "npx tsx tests/launch/fake-providers.ts", url: `http://127.0.0.1:${FAKE}/outbox`, reuseExistingServer: false, env: { FAKE_PORT: String(FAKE), FAKE_JWT_SECRET: SECRET, FAKE_SITE: `http://127.0.0.1:${PORT}`, FAKE_STRIPE_SECRET: APP.STRIPE_TEST_WEBHOOK_SECRET, FAKE_CHECKR_KEY: APP.CHECKR_TEST_API_KEY } },
     { command: `npx next start -p ${PORT} -H 127.0.0.1`, url: `http://127.0.0.1:${PORT}/`, reuseExistingServer: false, timeout: 60_000,

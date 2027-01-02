@@ -5,6 +5,7 @@
   --color-carbon: #101010;
   --color-signal: #B8F53C;
   --color-cloud: #F5F5F0;
+  --color-accent: #B8F53C;                       /* links, main buttons, the current page: follows the persona below. Status keeps its own colours. */
   --color-graphite: #737373;
   --color-steel: #D4D4D4;
   /* Text: three tones and one scale. Body is cloud, explanations are soft, labels and hints are quiet. Quiet is the faintest that is allowed:
@@ -21,15 +22,24 @@
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 
+/* One colour per kind of user, always next to its name. None of them is a status colour (lime good, amber warning, rose bad, sky info). */
+[data-persona="hq"] { --color-accent: #B8F53C; }
+[data-persona="operations"] { --color-accent: #8AB4FF; }
+[data-persona="finance"] { --color-accent: #C9A9FF; }
+[data-persona="merchant"] { --color-accent: #FFA870; }
+[data-persona="courier"] { --color-accent: #45DDC0; }
+[data-persona="fleet"] { --color-accent: #F79AD3; }
+[data-persona="customer"] { --color-accent: #E3D6B0; }
+
 html { background: var(--rg-carbon); color: var(--rg-cloud); }
 body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; overflow-wrap: break-word; }
 h1, h2, h3 { text-wrap: balance; }
 p { text-wrap: pretty; }
 table { font-variant-numeric: tabular-nums; }
 .glass { background: rgb(245 245 240 / 0.04); border: 1px solid rgb(245 245 240 / 0.09); backdrop-filter: blur(14px); }
-.glow { box-shadow: 0 0 0 1px rgb(184 245 60 / 0.25), 0 10px 40px -12px rgb(184 245 60 / 0.25); }
+.glow { --g: color-mix(in srgb, var(--color-accent) 25%, transparent); box-shadow: 0 0 0 1px var(--g), 0 10px 40px -12px var(--g); }
 .grid-bg {
-  background-image: radial-gradient(ellipse at top, rgb(184 245 60 / 0.10), transparent 55%),
+  background-image: radial-gradient(ellipse at top, color-mix(in srgb, var(--color-accent) 10%, transparent), transparent 55%),
     linear-gradient(rgb(245 245 240 / 0.03) 1px, transparent 1px), linear-gradient(90deg, rgb(245 245 240 / 0.03) 1px, transparent 1px);
   background-size: auto, 48px 48px, 48px 48px;
 }
@@ -39,7 +49,7 @@ input, select, textarea {
 }
 /* long option labels truncate with an ellipsis inside the control */
 select { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-input:focus, select:focus, textarea:focus { outline: 2px solid var(--rg-signal); outline-offset: 1px; }
+input:focus, select:focus, textarea:focus { outline: 2px solid var(--color-accent); outline-offset: 1px; }
 /* WebKit counts a select's longest option text toward its parent's scroll width, even with overflow hidden on the select, widening
    narrow pages: clip horizontally at the label, with the select's focus ring drawn inset so it is never clipped */
 label:has(> select) { overflow-x: clip; }
@@ -47,9 +57,33 @@ select:focus { outline-offset: -2px; }
 label { font-size: 0.875rem; color: var(--color-soft); display: flex; flex-direction: column; min-width: 0; gap: 0.25rem; }
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .rise { animation: rise .35s ease-out both; }
+/* cards arrive one after the other, quickly enough not to wait for */
+.card:nth-child(2) { animation-delay: .04s; } .card:nth-child(3) { animation-delay: .08s; } .card:nth-child(4) { animation-delay: .12s; } .card:nth-child(n+5) { animation-delay: .16s; }
+:has(> .card) { align-items: start; grid-auto-flow: row dense; }
+
+/* ---- what opens and closes */
+summary { list-style: none; cursor: pointer; }
+summary::-webkit-details-marker { display: none; }
+.card > .fold > summary { display: flex; align-items: center; gap: .75rem; min-height: 56px; padding: .75rem 1.25rem; border-radius: 1rem; transition: background-color .2s; }
+.card > .fold > summary:hover { background: rgb(245 245 240 / .03); }
+.card > .fold > .fold-body { padding: .25rem 1.25rem 1.25rem; }
+summary:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; }
+.fold-mark { flex: none; margin-left: auto; width: 8px; height: 8px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); transition: transform .25s; color: var(--color-quiet); }
+.card > .fold > summary > .fold-mark { margin-left: .25rem; }
+details[open] > summary > .fold-mark, .fold-mark.is-open { transform: translateY(2px) rotate(225deg); }
+/* details inside a card keep a marker of their own */
+.fold-body details:not(.fold) > summary { display: list-item; list-style: disclosure-closed inside; } .fold-body details[open]:not(.fold) > summary { list-style-type: disclosure-open; }
+@keyframes unfold { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+details[open] > .fold-body, details[open] > .nav-items, .app-menu.block { animation: unfold .25s ease-out both; }
+details[open] > .nav-items > * { animation: unfold .25s ease-out both; } details[open] > .nav-items > :nth-child(2) { animation-delay: .03s; } details[open] > .nav-items > :nth-child(3) { animation-delay: .06s; } details[open] > .nav-items > :nth-child(n+4) { animation-delay: .09s; }
+.carousel { scrollbar-width: none; overscroll-behavior-x: contain; } .carousel::-webkit-scrollbar { display: none; }
+.persona-line { position: absolute; inset: 0 0 auto; height: 3px; background: var(--color-accent); }
+@keyframes busy { 50% { opacity: .5; } }
+.busy { animation: busy 1s ease-in-out infinite; }
+
 @media (prefers-reduced-motion: reduce) {
   .rise { animation: none; }
-  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
 
 /* iPhones zoom into a field with text under 16px and leave the page wider than the screen */
@@ -158,3 +192,6 @@ html:has(.zip) { scroll-behavior: smooth; scroll-padding-top: 88px; }
   .zcards li:nth-child(2), .zshots figure:nth-child(2) { transition-delay: .12s; } .zcards li:nth-child(3) { transition-delay: .24s; }
   .zwait { opacity: 0; transform: translateY(32px); }
 }
+
+.fold-body .fold > summary { display: flex; align-items: center; gap: .5rem; border-radius: .5rem; }
+input[type="checkbox"], input[type="radio"] { min-width: 1.25rem; min-height: 1.25rem; accent-color: var(--color-accent); }

@@ -56,7 +56,7 @@ export default async function AuditTrail({ searchParams }: { searchParams: Promi
             rows={rows.map((r) => [when(r.occurred_at), r.organization ?? "platform", r.actor ?? "—", <code key="a" className="text-xs">{r.action}</code>,
               <span key="e" className="text-xs">{r.entity_type}{r.entity_id ? ` · ${r.entity_id}` : ""}</span>,
               r.correlation_id
-                ? <a key="c" className="text-xs text-signal underline" href={`/app/audit?correlation=${encodeURIComponent(r.correlation_id)}`}>{r.correlation_id}</a>
+                ? <a key="c" className="text-xs text-accent underline" href={`/app/audit?correlation=${encodeURIComponent(r.correlation_id)}`}>{r.correlation_id}</a>
                 : <Badge key="c" tone="info">none</Badge>])} />
         </Card>
         {corr && UUID.test(corr) && (

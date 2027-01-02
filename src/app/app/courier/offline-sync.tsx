@@ -140,7 +140,7 @@ export function OfflineSync({ stops }: { stops: OfflineStop[] }) {
                 <span className="w-16 text-quiet">#{s.seq} {s.kind}</span>
                 <span className="min-w-40 flex-1">{s.address}{s.note && <span className="block text-xs text-quiet">{s.note}</span>}</span>
                 <span className="text-xs text-quiet" data-confirmed={st === s.status}>{st.replaceAll("_", " ")}{st !== s.status && <em className="ml-1 not-italic text-amber-200">on device · not yet confirmed</em>}</span>
-                {canStep && <button type="button" className="rounded-lg bg-signal px-3 py-1 text-xs font-semibold text-carbon" onClick={() => void add({ type: "transition", orderId: s.orderId, from: st, to: nx })}>{nx.replaceAll("_", " ")} (offline-safe)</button>}
+                {canStep && <button type="button" className="rounded-lg bg-accent px-3 py-1 text-xs font-semibold text-carbon" onClick={() => void add({ type: "transition", orderId: s.orderId, from: st, to: nx })}>{nx.replaceAll("_", " ")} (offline-safe)</button>}
                 {s.kind === "pickup" && st === "arrived_pickup" && (
                   <label className="text-xs">Queue pickup photo<input type="file" aria-label="Offline pickup photo" accept="image/*" capture="environment" onChange={(e) => void onPhoto(s.orderId, "pickup_photo", e.target.files?.[0])} /></label>)}
                 {s.kind === "pickup" && st === "arrived_pickup" && (

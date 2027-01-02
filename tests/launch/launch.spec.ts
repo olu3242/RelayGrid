@@ -68,7 +68,7 @@ async function onboardCourier(browser: Browser, email: string, name: string) {
   const courier = await person(browser, email, await linkIn(hq));
   await join(courier);
   await expect(courier).toHaveURL(/\/app\/courier/);
-  await courier.getByRole("link", { name: "Account" }).click();                                          // so HQ sees who they are
+  await courier.getByText("My account").click(); await courier.getByRole("link", { name: "Account", exact: true }).click();                                          // so HQ sees who they are
   await courier.getByLabel("Name").fill(name); await courier.getByLabel("Phone").fill("+1 210 555 0160"); await courier.getByRole("button", { name: "Save profile" }).click(); await expect(flash(courier)).toContainText("Profile saved");
   await courier.goto("/app/courier");
   await courier.getByLabel(/^Start address/).fill("300 Alamo Plaza");
@@ -100,12 +100,16 @@ test("an empty database becomes a working delivery business: HQ, merchant and co
   await hq.goto("/app/hq");
   await hq.getByRole("link", { name: "Verify now" }).click();
   await hq.getByRole("button", { name: "Set up an authenticator app" }).click();
+  await expect(hq.getByRole("img", { name: "QR code for your authenticator app" })).toBeVisible(); await expect(hq.getByText("JBSWY3DPEHPK3PXP")).toBeVisible(); await usable(hq, "two-factor-phone");
+  // a mistyped code and a fresh start both keep the page usable
+  await hq.getByLabel("6-digit code").fill("000000"); await hq.getByRole("button", { name: "Verify", exact: true }).click(); await expect(problem(hq)).toBeVisible(); await expect(hq.getByRole("img", { name: "QR code for your authenticator app" })).toBeVisible();
+  await hq.getByRole("button", { name: "Start again with a new code" }).click(); await expect(problem(hq)).toHaveCount(0); await expect(hq.getByRole("img", { name: "QR code for your authenticator app" })).toBeVisible();
   await hq.getByLabel("6-digit code").fill("246810");
   await hq.getByRole("button", { name: "Verify", exact: true }).click();
   await hq.waitForURL(/\/app\/hq/);
   await expect(hq.getByRole("link", { name: "Verify now" })).toHaveCount(0);
   // a later sign-in asks for the code instead of enrolling again
-  await hq.getByRole("button", { name: "Sign out" }).click();
+  await hq.getByText("My account").click(); await hq.getByRole("button", { name: "Sign out" }).click();
   await hq.waitForURL((u) => u.pathname === "/");
   await hq.goto("/signin");
   await hq.getByLabel("Email").fill("founder@example.test"); await hq.getByLabel("Password").fill(PW);
@@ -206,7 +210,8 @@ test("day two: a corrected order, a recipient's note, a failed attempt, a redeli
 
   // on a phone the courier can sign out
   await courier.setViewportSize({ width: 390, height: 844 });
-  await expect(courier.getByRole("button", { name: "Sign out" })).toBeVisible();
+  const menu = courier.getByRole("button", { name: /^Menu, now on/ });
+  await menu.click(); await courier.getByText("My account").click(); await expect(courier.getByRole("button", { name: "Sign out" })).toBeVisible(); await usable(courier, "courier-menu-phone"); await courier.setViewportSize({ width: 390, height: 844 }); await menu.click(); await expect(menu).toHaveAttribute("aria-expanded", "false");
   await usable(courier, "courier-phone");
 
   // merchant: a mistyped address is corrected instead of cancelled and retyped
@@ -751,7 +756,7 @@ test("day three: a prospect becomes a merchant, orders are found with their proo
   await card.getByRole("button", { name: "Record active merchant" }).click(); await expect(card).toContainText("Every step is recorded.");
 
   // people: a name and number, then access off and on
-  await pearl.getByRole("link", { name: "Account" }).click();
+  await pearl.getByText("My account").click(); await pearl.getByRole("link", { name: "Account", exact: true }).click();
   await pearl.getByLabel("Name").fill("Ana Pearl"); await pearl.getByLabel("Phone").fill("+1 210 555 0177");
   await pearl.getByRole("button", { name: "Save profile" }).click(); await expect(flash(pearl)).toContainText("Profile saved");
   await usable(pearl, "account-phone");
@@ -800,7 +805,7 @@ test("day three: a prospect becomes a merchant, orders are found with their proo
 
 test("a forgotten password: the emailed link survives a mail scanner, works once, and the old password stops working", async ({ browser }) => {
   const email = "forgetful@example.test", page = await person(browser, email), next = `${PW}-new`;
-  await page.getByRole("button", { name: "Sign out" }).click(); await page.waitForURL((u) => u.pathname === "/"); await page.goto("/signin");
+  await page.getByText("My account").click(); await page.getByRole("button", { name: "Sign out" }).click(); await page.waitForURL((u) => u.pathname === "/"); await page.goto("/signin");
   await page.getByRole("link", { name: "Forgot your password?" }).click();
   await page.getByLabel("Email").fill(email); await page.getByRole("button", { name: "Send reset link" }).click(); await expect(flash(page)).toContainText("a reset link is on its way");
   const link = await openMail(page, email, "recovery");

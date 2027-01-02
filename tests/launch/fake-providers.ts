@@ -104,8 +104,10 @@ async function handle(method: string, url: URL, body: Record<string, string>, au
     if (me().factors.some((f) => f.friendly_name === body.friendly_name)) return [422, { error_code: "mfa_factor_name_conflict" }];
     const f = { id: randomUUID(), friendly_name: body.friendly_name!, factor_type: "totp" as const, status: "unverified" as const };
     me().factors.push(f);
-    return [200, { id: f.id, type: "totp", totp: { qr_code: "data:image/svg+xml;utf-8,<svg xmlns='http://www.w3.org/2000/svg'/>", secret: "TESTONLY", uri: "otpauth://test" } }];
+    return [200, { id: f.id, type: "totp", totp: { qr_code: `data:image/svg+xml;utf-8,<svg xmlns='http://www.w3.org/2000/svg'>${"<rect x='0' y='0' width='4' height='4'/>".repeat(900)}</svg>`, secret: "JBSWY3DPEHPK3PXP", uri: "otpauth://test" } }];
   }
+  const gone = method === "DELETE" && /^\/factors\/([^/]+)$/.exec(path)?.[1];
+  if (gone) { me().factors = me().factors.filter((f) => f.id !== gone); return [200, { id: gone }]; }
   const m = /^\/factors\/([^/]+)\/(challenge|verify)$/.exec(path);
   if (m?.[2] === "challenge") return [200, { id: randomUUID(), expires_at: 0 }];
   if (m?.[2] === "verify") {

@@ -5,7 +5,7 @@ import { likeContains, ORDER_GROUPS, ORDER_PAGE, orderQuery, parseOrderFilter, t
 import { Button, Card, Flash, PageHeader, short, StatusBadge, Table, usd, when } from "../../_ui/ui";
 
 type Row = { id: string; ref: string | null; status: string; org: string | null; price: number | null; recipient_name: string | null; dropoff_address: string; created_at: Date };
-const link = "font-semibold text-signal underline-offset-4 hover:underline";
+const link = "font-semibold text-accent underline-offset-4 hover:underline";
 
 /** B97: every order, not just the latest 50. Keyset paging, so a deep page costs the same as the first. */
 export default async function Orders({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {

@@ -23,7 +23,7 @@ export default async function Pilot({ searchParams }: { searchParams: Promise<Re
         <Card title="Checks" className="xl:col-span-2" label="recorded">
           <ul className="divide-y divide-cloud/10 text-sm">{s.checks.map((c) => <li key={c.name} className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0">
             <div className="min-w-0"><a href={c.href} className="font-semibold underline-offset-4 hover:underline">{c.name}</a><p className="text-soft">{c.says}</p></div><Badge tone={STATE[c.state][0]}>{STATE[c.state][1]}</Badge></li>)}</ul>
-          <p className="mt-4 text-xs text-quiet">This is about today. {s.go_live_items_open > 0 && <>{s.go_live_items_open} items for going live are still open on the <a className="text-signal underline underline-offset-4" href="/app/readiness">readiness page</a>; a go here does not change them.</>}</p>
+          <p className="mt-4 text-xs text-quiet">This is about today. {s.go_live_items_open > 0 && <>{s.go_live_items_open} items for going live are still open on the <a className="text-accent underline underline-offset-4" href="/app/readiness">readiness page</a>; a go here does not change them.</>}</p>
         </Card>
         <Card title={s.decision ? (s.decision.decision === "go" ? "Today is a go" : "Today is a no-go") : "Not decided yet"} label="recorded">
           {s.decision && <p className="mb-3 text-sm">{s.decision.note}<span className="block text-xs text-quiet">{s.decision.by ?? "owner"}, {when(s.decision.at)}</span></p>}
@@ -31,9 +31,9 @@ export default async function Pilot({ searchParams }: { searchParams: Promise<Re
           {s.intake.active && <p role="status" className="mt-3 rounded-xl border border-amber-300/30 p-3 text-sm text-amber-200">New orders are paused{s.intake.reason ? `: ${s.intake.reason}` : ""}.</p>}
           <form action={decideDay} className="mt-4 grid gap-3"><label>Note<textarea name="note" rows={2} required minLength={5} maxLength={500} placeholder={s.advice === "go" ? "Two couriers confirmed" : "To go anyway, say why"} /></label>
             <div className="flex flex-wrap gap-2"><Button name="decision" value="go" variant={s.advice === "go" ? "primary" : "ghost"}>Go today</Button><Button name="decision" value="no_go" variant={s.advice === "go" ? "ghost" : "danger"}>No-go: pause new orders</Button></div></form>
-          <p className="mt-3 text-xs text-quiet">{s.limits_on ? "The limits pause new orders by themselves." : "The limits do not act by themselves yet."} Change that in <a className="text-signal underline underline-offset-4" href="/app/settings">Settings</a>.</p>
+          <p className="mt-3 text-xs text-quiet">{s.limits_on ? "The limits pause new orders by themselves." : "The limits do not act by themselves yet."} Change that in <a className="text-accent underline underline-offset-4" href="/app/settings">Settings</a>.</p>
         </Card>
-        <Card title="Earlier decisions" className="xl:col-span-3" label="recorded"><Table label="Earlier decisions" head={["Day", "Decision", "Note", "By", "When"]} empty="No day was decided yet." rows={past.map((d) => [d.day, <Badge key="d" tone={d.decision === "go" ? "good" : "bad"}>{d.decision === "go" ? "go" : "no-go"}</Badge>, d.note, d.by ?? "—", when(d.at)])} /></Card>
+        <Card title="Earlier decisions" fold note={past.length} className="xl:col-span-3" label="recorded"><Table label="Earlier decisions" head={["Day", "Decision", "Note", "By", "When"]} empty="No day was decided yet." rows={past.map((d) => [d.day, <Badge key="d" tone={d.decision === "go" ? "good" : "bad"}>{d.decision === "go" ? "go" : "no-go"}</Badge>, d.note, d.by ?? "—", when(d.at)])} /></Card>
       </div>
     </>
   );

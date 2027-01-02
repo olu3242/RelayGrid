@@ -1,23 +1,37 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { Children, type ReactNode } from "react";
 import { formatUsd } from "@/lib/money";
 import { FlashFocus } from "./flash-focus";
 import { ShareLink } from "./share";
+import { Carousel } from "./carousel";
+import { Fold, MoreRows } from "./fold";
+import { PERSONAS, type PersonaKey } from "@/lib/personas";
 
 export const usd = (c: number | string | null | undefined) => (c === null || c === undefined ? "—" : formatUsd(Number(c)));
 
-export function Card({ title, children, actions, label, className = "" }: { title?: ReactNode; children: ReactNode; actions?: ReactNode; label?: DataKind; className?: string }) {
+/** A titled card opens and closes. `fold` starts it closed: for what is secondary, never for something that waits on a person. Figures come from records unless the
+    card says otherwise (simulated, estimate, assumption). `note` stays visible when closed. */
+export function Card({ title, children, actions, label, note, fold = false, className = "" }: { title?: ReactNode; children: ReactNode; actions?: ReactNode; label?: DataKind; note?: ReactNode; fold?: boolean; className?: string }) {
+  const body = <>{actions && <div className="mb-3 flex items-center justify-end gap-2">{actions}</div>}{children}</>;
   return (
-    <section className={`glass rise min-w-0 rounded-2xl p-5 ${className}`}>
-      {(title || actions) && (
-        <header className="mb-4 flex items-center justify-between gap-3">
-          <h2 className="font-display text-base font-semibold tracking-tight text-cloud">{title}</h2>
-          <div className="flex items-center gap-2">{label && <DataLabel kind={label} />}{actions}</div>
-        </header>
-      )}
-      {children}
+    <section className={`card glass rise min-w-0 rounded-2xl ${className}`}>
+      {title ? <Fold name={typeof title === "string" ? title.replace(/[\d$.,]+/g, "#") : "card"} closed={fold} summary={<>
+        <h2 className="font-display min-w-0 text-base font-semibold tracking-tight text-cloud">{title}</h2>
+        <span className="ml-auto flex shrink-0 items-center gap-2">{note !== undefined && note !== null && <span className="text-xs text-quiet">{note}</span>}{label && label !== "recorded" && <DataLabel kind={label} />}</span></>}>{body}</Fold>
+        : <div className="p-5">{body}</div>}
     </section>
   );
+}
+
+/** Key figures: a grid, and on a phone one row to swipe when there are more than four. */
+export function Stats({ label, children, cols = "md:grid-cols-4" }: { label: string; children: ReactNode; cols?: string }) {
+  const few = Children.count(children) <= 4;
+  if (few) return <div className={`grid grid-cols-2 gap-3 ${cols}`}>{children}</div>;
+  return <Carousel label={label} item="basis-[46%] md:basis-auto [&>*]:h-full" grid={`md:grid ${cols} md:overflow-visible`}>{children}</Carousel>;
+}
+
+export function PersonaBadge({ persona, children }: { persona: PersonaKey; children?: ReactNode }) {
+  return <span data-persona={persona} className="inline-flex items-center gap-1.5 rounded-full bg-accent/12 px-2 py-0.5 text-2xs font-semibold text-accent ring-1 ring-accent/30"><span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />{children ?? PERSONAS[persona]}</span>;
 }
 
 export function Stat({ label, value, hint, tone = "default" }: { label: string; value: ReactNode; hint?: ReactNode; tone?: "default" | "good" | "warn" | "bad" }) {
@@ -52,24 +66,25 @@ export function DataLabel({ kind }: { kind: DataKind }) {
   return <Badge tone={tone}>{kind}</Badge>;
 }
 
+const LONG = 8;
 export function Table({ head, rows, empty = "Nothing here yet.", label }: { head: ReactNode[]; rows: ReactNode[][]; empty?: string; label?: string }) {
   if (!rows.length) return <p className="text-sm text-quiet">{empty}</p>;
   // Scrollable region is keyboard-focusable and named, so keyboard users can scroll wide tables (WCAG 2.1.1).
   const name = label ?? head.filter((h) => typeof h === "string").slice(0, 3).join(", ");
+  const lines = rows.map((r, i) => <tr key={i} className="border-t border-cloud/[0.07]">{r.map((c, j) => <td key={j} className="py-2 pr-4 align-top">{c}</td>)}</tr>);
+  const cut = lines.length > LONG + 2 ? LONG : lines.length;             // never a button for one or two rows
   return (
-    <div className="overflow-x-auto rounded-md focus-visible:outline-2 focus-visible:outline-signal" tabIndex={0} role="region" aria-label={name ? `Table: ${name}` : "Table"}>
+    <div className="overflow-x-auto rounded-md focus-visible:outline-2 focus-visible:outline-accent" tabIndex={0} role="region" aria-label={name ? `Table: ${name}` : "Table"}>
       <table className="w-full text-left text-sm">
         <thead><tr className="text-xs text-quiet">{head.map((h, i) => <th key={i} className="pb-2 pr-4 font-medium">{h}</th>)}</tr></thead>
-        <tbody>{rows.map((r, i) => <tr key={i} className="border-t border-cloud/[0.07]">{r.map((c, j) => <td key={j} className="py-2 pr-4 align-top">{c}</td>)}</tr>)}</tbody>
+        <tbody>{lines.slice(0, cut)}</tbody>{cut < lines.length && <MoreRows rows={lines.slice(cut)} count={lines.length - cut} />}
       </table>
     </div>
   );
 }
 
-export function Button({ children, variant = "primary", ...p }: { children: ReactNode; variant?: "primary" | "ghost" | "danger" } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
-  const v = { primary: "bg-signal text-carbon hover:brightness-110", ghost: "border border-cloud/20 text-cloud hover:bg-cloud/10", danger: "border border-rose-400/40 text-rose-300 hover:bg-rose-500/10" }[variant];
-  return <button {...p} className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition ${v} ${p.className ?? ""}`}>{children}</button>;
-}
+export { Button } from "./button";
+export { Carousel } from "./carousel";
 
 export function Flash({ sp }: { sp: Record<string, string | string[] | undefined> }) {
   const ok = typeof sp.ok === "string" ? sp.ok : null, err = typeof sp.error === "string" ? sp.error : null;

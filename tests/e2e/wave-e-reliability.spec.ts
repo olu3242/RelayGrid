@@ -32,7 +32,7 @@ test("founder ops console shows live health, alerts and dead letters; merchants 
   await expect(page.getByText("dry runs only")).toBeVisible();
   await expect(page.getByText("R24 policy not recorded")).toBeVisible();
   await expect(page.getByRole("button", { name: "Enable purge" })).toBeDisabled();
-  await page.context().clearCookies();
+  await page.context().clearCookies({ name: /^rg_(?!view$)/ });
   await page.goto("/signin");
   await page.getByLabel("Email").fill("owner@alamo-florist.test");
   await page.getByRole("button", { name: "Continue" }).click();

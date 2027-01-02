@@ -1,6 +1,6 @@
 import { asUser } from "@/server/auth";
 import { readiness } from "@/server/services/health";
-import { Badge, Button, Card, Flash, PageHeader, Stat, Table, when } from "../../_ui/ui";
+import { Badge, Button, Card, Flash, PageHeader, Stat, Stats, Table, when } from "../../_ui/ui";
 import { acknowledge, requeue, setRetentionSweep } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -41,7 +41,7 @@ export default async function Health({ searchParams }: { searchParams: Promise<R
         <Badge tone={d.ready.ready ? "good" : "bad"}>{d.ready.ready ? "ready" : "not ready"}</Badge>
       </PageHeader>
       <Flash sp={sp} />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <Stats label="Key figures" cols="md:grid-cols-2 xl:grid-cols-4">
         <Stat label="Outbox pending" value={h.outbox.pending ?? 0} hint={`oldest ${h.outbox.oldest_pending_seconds ?? 0}s · retrying ${h.outbox.retrying ?? 0}`} tone={(h.outbox.oldest_pending_seconds ?? 0) > 300 ? "warn" : "good"} />
         <Stat label="Dead letters" value={h.outbox.dead ?? 0} tone={tone(h.outbox.dead ?? 0)} />
         <Stat label="Workers reporting" value={h.workers.filter((w) => w.age_seconds <= 120).length} hint={`${h.workers.length} known`} tone={h.workers.some((w) => w.age_seconds <= 120) ? "good" : "bad"} />
@@ -52,7 +52,7 @@ export default async function Health({ searchParams }: { searchParams: Promise<R
         <Stat label="Evidence missing (24h)" value={h.evidence.missing_24h ?? 0} tone={(h.evidence.missing_24h ?? 0) > 0 ? "bad" : "good"} />
         <Stat label="Notifications failed (24h)" value={h.notifications.failed_24h ?? 0} hint={`${h.notifications.deferred_24h ?? 0} deferred for quiet hours`} />
         <Stat label="AI inference spend" value={`${h.inference.pct}%`} hint={`of ${(h.inference.budget_cents / 100).toFixed(2)} USD budget`} tone={h.inference.pct >= 80 ? "warn" : "good"} />
-      </div>
+      </Stats>
       <div className="mt-4 grid gap-4 xl:grid-cols-2">
         <Card title="Readiness checks" label="recorded">
           <Table head={["Check", "Result", "Detail"]} rows={d.ready.checks.map((c) => [c.name, <Badge key="r" tone={c.ok ? "good" : "bad"}>{c.ok ? "pass" : "fail"}</Badge>, <span key="d" className="text-xs text-quiet">{c.detail}</span>])} />
@@ -69,7 +69,7 @@ export default async function Health({ searchParams }: { searchParams: Promise<R
           <Table label="Outages" head={["Processing stopped", "Came back", "For"]} empty="No outages recorded." rows={d.inc.outages.map((o) => [when(new Date(o.started_at)), when(new Date(o.ended_at)), span(o.started_at, o.ended_at)])} />
           {d.inc.tracking.signals > 0 && <p role="note" className="mt-2 text-sm text-amber-200">Workflow tracking is behind for {d.inc.tracking.records} record(s); deliveries are not affected. {d.inc.tracking.last_error}</p>}
         </Card>
-        <Card title="Runtime (B78)" label="recorded" className="xl:col-span-2">
+        <Card title="Runtime (B78)" fold label="recorded" className="xl:col-span-2">
           <div className="mb-3 flex flex-wrap gap-4 text-sm">
             <span>Pending <strong>{d.rt.depth.pending ?? 0}</strong></span><span>In flight <strong>{d.rt.depth.processing ?? 0}</strong></span>
             <span>Retrying <strong>{d.rt.retrying.length}</strong></span><span>Dead <strong>{d.rt.depth.dead ?? 0}</strong></span>
@@ -81,13 +81,13 @@ export default async function Health({ searchParams }: { searchParams: Promise<R
           <Table label="Recovery history" head={["When", "Kind", "Event", "Topic", "Worker", "Epoch", "Detail"]} empty="No recoveries recorded." rows={d.rt.recovery.map((r) => [when(r.at), <Badge key="k" tone={r.kind === "dead_lettered" ? "bad" : r.kind === "fenced" || r.kind === "lease_expired" ? "warn" : "info"}>{r.kind}</Badge>, r.outbox_id, r.topic ?? "—", r.worker ?? "—", r.epoch, <span key="d" className="text-xs">{r.detail}</span>])} />
           <p className="mt-2 text-xs text-quiet">Each claim carries a lease epoch. A handler and its completion commit in one transaction; a worker that lost its lease is fenced and commits nothing (L21).</p>
         </Card>
-        <Card title="Dead-lettered events" label="recorded" className="xl:col-span-2">
+        <Card title="Dead-lettered events" fold={!d.dead.length} note={d.dead.length} label="recorded" className="xl:col-span-2">
           <Table head={["Event", "Topic", "Attempts", "Last error", ""]} empty="No dead letters." rows={d.dead.map((e) => [e.id, e.topic, e.attempts, <span key="e" className="text-xs text-rose-200">{e.last_error}</span>,
             <form key="f" action={requeue} className="flex gap-1"><input type="hidden" name="id" value={e.id} /><input name="reason" aria-label={`Requeue reason for event ${e.id}`} placeholder="reason" required className="w-28" /><Button variant="ghost" type="submit">Requeue</Button></form>])} />
           <p className="mt-2 text-xs text-quiet">Requeue is owner/admin only and audited. Events are never edited or dropped.</p>
         </Card>
         {d.retention && (
-          <Card title="Evidence retention sweep" label="recorded" className="xl:col-span-2">
+          <Card title="Evidence retention sweep" fold label="recorded" className="xl:col-span-2">
             <div className="flex flex-wrap items-center gap-2 text-sm">
               <Badge tone={d.retention.enabled ? "warn" : "info"}>{d.retention.enabled ? "purge enabled" : "dry runs only"}</Badge>
               <Badge tone={d.retention.policy_recorded ? "good" : "warn"}>{d.retention.policy_recorded ? "R24 policy recorded" : "R24 policy not recorded"}</Badge>
@@ -104,7 +104,7 @@ export default async function Health({ searchParams }: { searchParams: Promise<R
             </form>
             {!d.retention.enabled && !d.retention.policy_recorded && <p className="mt-2 text-xs text-quiet">Enabling waits for the published record-retention policy (readiness R24). Until then every sweep is a dry run that deletes nothing.</p>}
           </Card>)}
-        <Card title="Workers" label="recorded" className="xl:col-span-2">
+        <Card title="Workers" fold={!!h.workers.length} note={h.workers.length ? `${h.workers.length} seen` : "none"} label="recorded" className="xl:col-span-2">
           <Table head={["Worker", "Last heartbeat", "Processed", "Failed", "Version"]} empty="No worker has reported. Start one with npm run worker." rows={h.workers.map((w) => [w.worker_id, `${w.age_seconds}s ago`, w.processed, w.failed, w.version ?? "—"])} />
         </Card>
       </div>

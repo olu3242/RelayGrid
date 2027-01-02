@@ -34,7 +34,7 @@ export async function OrderDetail({ id, sp, back }: { id: string; sp: Record<str
       conflicts: scope.operates ? await q<{ to_status: string; from_status: string; captured_at: Date; outcome: string; reviewed_at: Date | null }>(
         "select to_status, from_status, captured_at, outcome, reviewed_at from public.courier_sync_conflicts where order_id = $1 order by captured_at limit 50", [id]) : [] };
   }) : null;
-  const a = "text-sm font-semibold text-signal underline-offset-4 hover:underline";
+  const a = "text-sm font-semibold text-accent underline-offset-4 hover:underline";
   if (!d) return <><PageHeader title="Order not found" subtitle="It does not exist, or it is not one of yours." /><a className={a} href={back.href}>{back.label}</a></>;
   const { o, scope } = d, seesPhotos = scope.operates || o.mine || scope.photoShops.includes(o.organization_id);
   const history = [...d.events.map((e) => ({ k: `e${e.id}`, at: e.created_at, what: words(e.to_status && e.to_status !== e.from_status ? e.to_status : e.event), why: e.reason })),

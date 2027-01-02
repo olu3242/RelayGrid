@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { asUser } from "@/server/auth";
 import { optional } from "@/server/db";
-import { Badge, Button, Card, Flash, PageHeader, Stat, Table, StatusBadge, usd, short, when, DataLabel } from "../../_ui/ui";
+import { Badge, Button, Card, Carousel, Flash, PageHeader, Stat, Stats, Table, StatusBadge, usd, short, when, DataLabel } from "../../_ui/ui";
 import { ADD, progress, type AddKey, type BoardRow } from "@/domains/onboarding/steps";
 import { dailyBriefing, weeklyReview, type CommandCenterExtended } from "@/domains/economics/briefing";
 import { acknowledgeIntervention, assignIntervention, continuityControl, resolveIntervention } from "./actions";
@@ -65,22 +65,22 @@ export default async function HQ({ searchParams }: { searchParams: Promise<Recor
       {unavailable.length > 0 && <p role="alert" className="mb-4 text-sm text-red-300">Could not be loaded: {unavailable.join(", ")}. The rest of this page is current.</p>}
       <Flash sp={sp} />
       <div className="grid gap-4 lg:grid-cols-3">
-        <Card title="Onboarding" className="lg:col-span-3" label="recorded">
+        <Card title="Onboarding" fold={!joining?.length} note={joining?.length ? `${joining.length} in progress` : "nobody waiting"} className="lg:col-span-3" label="recorded">
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <p className="text-sm">{joining === null ? "Who is being onboarded could not be loaded." : joining.length === 0 ? "Nobody is being onboarded. Add a merchant, a courier or a teammate." : `${joining.length} in progress, ${yours} waiting on you.`} <Link className="text-signal" href="/app/onboard">Open onboarding →</Link></p>
+            <p className="text-sm">{joining === null ? "Who is being onboarded could not be loaded." : joining.length === 0 ? "Nobody is being onboarded. Add a merchant, a courier or a teammate." : `${joining.length} in progress, ${yours} waiting on you.`} <Link className="text-accent" href="/app/onboard">Open onboarding →</Link></p>
             <nav aria-label="Add someone" className="flex flex-wrap gap-2">{(["merchant", "courier", "fleet", "dispatcher", "finance", "admin"] as AddKey[]).map((k) =>
               <Link key={k} href={`/app/onboard?add=${k}`} className="inline-flex min-h-11 items-center rounded-lg border border-cloud/20 px-4 text-sm font-semibold transition hover:bg-cloud/10">Add {ADD[k].label.toLowerCase()}</Link>)}</nav>
           </div>
         </Card>
         <Card title="1 · Needs you now" className="lg:col-span-2" label="recorded">
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+          <Stats label="Key figures" cols="md:grid-cols-5">
             <Stat label="SLA breaches" value={cc.exceptions.breaching_sla} tone={cc.exceptions.breaching_sla ? "bad" : "good"} />
             <Stat label="Unassigned routes" value={cc.dispatch.routes_unassigned} tone={cc.dispatch.routes_unassigned ? "warn" : "good"} />
             <Stat label="Offers expiring" value={cc.dispatch.offers_expiring_30m} hint="next 30 min" />
             <Stat label="Agent escalations" value={cc.agents.escalations_pending} tone={cc.agents.escalations_pending ? "warn" : "good"} />
             <Stat label="Held (economics)" value={cc.orders.held_for_economics} />
-          </div>
-          <p className="mt-3 text-xs text-quiet">{actionCount === 0 ? "Nothing waiting on you." : `${actionCount} item(s) waiting.`} <Link className="text-signal" href="/app/ops">Open operations →</Link></p>
+          </Stats>
+          <p className="mt-3 text-xs text-quiet">{actionCount === 0 ? "Nothing waiting on you." : `${actionCount} item(s) waiting.`} <Link className="text-accent" href="/app/ops">Open operations →</Link></p>
           <div className="mt-4 grid gap-4 md:grid-cols-2">
             <Table head={["Exception", "Sev", "Order", "Due"]} empty="No open exceptions." rows={breaching.map((x) => [x.kind.replaceAll("_", " "), <StatusBadge key="s" s={x.severity} />, short(x.order_id), when(x.due_at)])} />
             <Table head={["Agent", "Proposal", "Conf."]} empty="No escalations." rows={escalations.map((e) => [e.agent_code, e.action, Number(e.confidence).toFixed(2)])} />
@@ -88,9 +88,9 @@ export default async function HQ({ searchParams }: { searchParams: Promise<Recor
         </Card>
         <Card title={`Interventions · ${interventions.length}`} className="lg:col-span-3" label="recorded">
           {interventions.length === 0 ? <p className="text-sm text-quiet">Nothing needs a person right now.</p> : (
-            <ul className="grid gap-3 md:grid-cols-2">
+            <Carousel label="Interventions">
               {interventions.map((i) => (
-                <li key={i.id} className="rounded-xl bg-carbon/40 p-3 ring-1 ring-cloud/10">
+                <div key={i.id} className="h-full rounded-xl bg-carbon/40 p-3 ring-1 ring-cloud/10">
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge tone={SEV_TONE[i.severity as keyof typeof SEV_TONE] ?? "muted"}>{i.severity}</Badge>
                     <span className="text-sm font-medium">{i.summary}</span>
@@ -123,19 +123,19 @@ export default async function HQ({ searchParams }: { searchParams: Promise<Recor
                       <Button variant="ghost">Resolve</Button>
                     </form>
                   </div>
-                </li>
+                </div>
               ))}
-            </ul>
+            </Carousel>
           )}
         </Card>
         {cont && (
-          <Card title="Business continuity" className="lg:col-span-3" label="recorded">
-            <div className="grid gap-3 md:grid-cols-4">
+          <Card title="Business continuity" fold={!cont.handover && !cont.intake.active} note={cont.intake.active ? "intake paused" : cont.designation ? "backup named" : "no backup operator"} className="lg:col-span-3" label="recorded">
+            <Stats label="Key figures" cols="md:grid-cols-4">
               <Stat label="Backup operator" value={cont.designation ? (cont.designation.name ?? short(cont.designation.user_id)) : "not staffed"} tone={cont.designation ? (cont.designation.last_drill_at ? "good" : "warn") : "bad"} />
               <Stat label="Drilled" value={cont.designation?.last_drill_at ? when(new Date(cont.designation.last_drill_at)) : "never"} />
               <Stat label="Handover" value={cont.handover ? cont.handover.status.replaceAll("_", " ") : "none open"} tone={cont.handover ? (cont.handover.status === "active" ? "good" : "bad") : undefined} />
               <Stat label="New intake" value={cont.intake.active ? "paused" : "open"} tone={cont.intake.active ? "bad" : "good"} />
-            </div>
+            </Stats>
             {cont.intake.active && cont.intake.reason && <p className="mt-2 text-sm text-red-300">Intake paused: {cont.intake.reason}</p>}
             {cont.handover ? (
               <form action={continuityControl} className="mt-3 flex flex-wrap items-end gap-2">
@@ -158,7 +158,7 @@ export default async function HQ({ searchParams }: { searchParams: Promise<Recor
               <label className="min-w-60! flex-1">Intake reason<input name="reason" required minLength={5} /></label>
               <Button variant="ghost">{cont.intake.active ? "Reopen intake" : "Pause new intake"}</Button>
             </form>
-            <details className="mt-3"><summary className="cursor-pointer text-sm font-semibold text-signal">{cont.designation ? "Change or revoke the backup operator" : "Designate a backup operator"}</summary>
+            <details className="mt-3"><summary className="cursor-pointer text-sm font-semibold text-accent">{cont.designation ? "Change or revoke the backup operator" : "Designate a backup operator"}</summary>
               {cont.designation && (
                 <form action={continuityControl} className="mt-2 flex flex-wrap items-end gap-2">
                   <input type="hidden" name="op" value="revoke" /><input type="hidden" name="id" value={cont.designation.id} />
@@ -182,79 +182,79 @@ export default async function HQ({ searchParams }: { searchParams: Promise<Recor
           </Card>
         )}
         <Card title="Couriers & capacity" label="recorded">
-          <div className="grid grid-cols-2 gap-3">
+          <Stats label="Key figures" cols="md:grid-cols-2">
             <Stat label="Eligible couriers" value={cc.couriers.eligible} />
             <Stat label="Available today" value={cc.couriers.available_today} tone={cc.couriers.available_today ? "good" : "warn"} />
             <Stat label="Awaiting planning" value={cc.orders.awaiting_planning} />
             <Stat label="In flight" value={cc.orders.in_flight} />
-          </div>
+          </Stats>
         </Card>
         <Card title="2 · Today" label={label}>
-          <div className="grid grid-cols-2 gap-3">
+          <Stats label="Key figures" cols="md:grid-cols-2">
             <Stat label="Orders submitted" value={cc.orders.created_today} />
             <Stat label="Delivered" value={cc.orders.delivered_today} tone="good" />
             <Stat label="Revenue" value={usd(today.revenue)} />
             <Stat label="Contribution" value={usd(contributionToday)} tone={contributionToday >= 0 ? "good" : "bad"} hint="after courier pay & variable costs" />
-          </div>
+          </Stats>
         </Card>
         <Card title="3 · Month to date vs targets" label={label} className="lg:col-span-2">
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          <Stats label="Key figures" cols="md:grid-cols-4">
             <Stat label="Revenue" value={usd(mtd.revenue)} />
             <Stat label="Courier compensation" value={usd(mtd.courier_comp)} hint="excludes tips" />
             <Stat label="Fixed costs (month)" value={usd(mtd.fixed_costs_monthly)} />
             <Stat label="Operating profit" value={usd(opProfit)} tone={opProfit >= 0 ? "good" : "bad"} hint={`target owner income ${usd(cc.targets.monthly_income_target_cents)}/mo`} />
-          </div>
+          </Stats>
           <p className="mt-3 text-xs text-quiet">Courier payable outstanding: {usd(mtd.courier_payable_outstanding)} · cash reserve floor {usd(cc.targets.min_cash_reserve_cents)}.
-            Founder driving earnings are part of courier compensation and are not double-counted. <Link href="/app/simulator" className="text-signal">Model scenarios →</Link></p>
+            Founder driving earnings are part of courier compensation and are not double-counted. <Link href="/app/simulator" className="text-accent">Model scenarios →</Link></p>
         </Card>
         <Card title="Daily briefing" className="lg:col-span-2" label={label}>
           <ul className="space-y-2 text-sm">{brief.map((b) => <li key={b.source} className="flex items-start gap-2"><Badge tone={TONE[b.tone]}>{b.tone}</Badge>
-            <Link href={b.href} className="hover:text-signal">{b.text}</Link></li>)}</ul>
+            <Link href={b.href} className="hover:text-accent">{b.text}</Link></li>)}</ul>
           <p className="mt-3 text-2xs text-quiet">Rule-based from live records ({ext.source}); no AI inference is used to write this briefing.</p>
         </Card>
-        <Card title="Today's money" label={label}>
-          <div className="grid grid-cols-2 gap-3">
+        <Card title="Today's money" fold label={label}>
+          <Stats label="Key figures" cols="md:grid-cols-2">
             <Stat label="Merchant receivables" value={usd(ext.money.merchant_receivables_cents)} />
             <Stat label="Courier payable" value={usd(ext.money.courier_payable_cents)} />
             <Stat label="Tips payable" value={usd(ext.money.tips_payable_cents)} hint="pass-through" />
             <Stat label="Return charges MTD" value={usd(ext.money.return_charges_mtd_cents)} hint={`${ext.money.returns_on_hold} held`} />
-          </div>
-          <Link href="/app/finance" className="mt-3 inline-block text-xs text-signal">Open finance →</Link>
+          </Stats>
+          <Link href="/app/finance" className="mt-3 inline-block text-xs text-accent">Open finance →</Link>
         </Card>
         <Card title="Today's risks" label="recorded">
           <Table head={["Risk", "Count"]} rows={[["Routes failing economics", ext.risks.routes_failing_economics], ["Unassigned, starting ≤2 h", ext.risks.routes_starting_unassigned_2h],
             ["Failed orders awaiting recovery", ext.risks.failed_orders_open], ["SLA breaches", ext.risks.sla_breaches],
             ["Top merchant share (MTD)", ext.risks.merchant_concentration_top_share === null ? "—" : `${Math.round(ext.risks.merchant_concentration_top_share * 100)}%`],
             ["Courier eligibility expiring 30 d", ext.risks.courier_documents_expiring_30d]]} />
-          <Link href="/app/ops" className="mt-3 inline-block text-xs text-signal">Open operations →</Link>
+          <Link href="/app/ops" className="mt-3 inline-block text-xs text-accent">Open operations →</Link>
         </Card>
-        <Card title="Today's opportunities" label="recorded">
+        <Card title="Today's opportunities" fold label="recorded">
           <Table head={["Opportunity", "Count"]} rows={[["Prospects interested / price-accepted", ext.opportunities.prospects_interested], ["Pilot commitments (recorded by a human)", ext.opportunities.pilot_commitments],
             ["Orders ready to consolidate", ext.opportunities.orders_awaiting_consolidation], ["Inbound interest (7 d)", ext.opportunities.inbound_interest_7d]]} />
-          <Link href="/app/crm" className="mt-3 inline-block text-xs text-signal">Open CRM →</Link>
+          <Link href="/app/crm" className="mt-3 inline-block text-xs text-accent">Open CRM →</Link>
         </Card>
-        <Card title="Founder income" label={label}>
+        <Card title="Founder income" fold label={label}>
           <Stat label="Founder driving pay MTD" value={usd(ext.founder_income.founder_driving_mtd_cents)} hint={`target ${usd(cc.targets.monthly_income_target_cents)}/mo — a target, not an achievement`} />
           <p className="mt-2 text-xs text-quiet">{ext.founder_income.basis}.</p>
-          <Link href="/app/economics" className="mt-2 inline-block text-xs text-signal">Founder economics →</Link>
+          <Link href="/app/economics" className="mt-2 inline-block text-xs text-accent">Founder economics →</Link>
         </Card>
-        <Card title="AI workforce" className="lg:col-span-2" label="recorded">
+        <Card title="AI workforce" fold className="lg:col-span-2" label="recorded">
           <Table head={["Agent", "Enabled", "Runs today", "Denied", "Awaiting review"]} empty="No agents registered." rows={Object.entries(ext.ai_workforce).map(([k, a]) => [k,
             a.enabled ? <Badge key="e" tone="good">on</Badge> : <Badge key="e" tone="bad">killed</Badge>, a.runs_today, a.denied_today, a.escalated_open])} />
-          <Link href="/app/agents" className="mt-3 inline-block text-xs text-signal">Open agents →</Link>
+          <Link href="/app/agents" className="mt-3 inline-block text-xs text-accent">Open agents →</Link>
         </Card>
-        <Card title={`Weekly review · ${week.period}`} label={label}>
+        <Card title={`Weekly review · ${week.period}`} fold label={label}>
           <Table head={["Measure", "Value"]} rows={week.rows} />
           <p className="mt-2 text-xs text-quiet">Success rate {week.successRate === null ? "—" : `${week.successRate}%`}; revenue − courier pay {usd(week.contributionBeforeVariableCents)} (before variable costs).</p>
         </Card>
-        <Card title="4 · Pipeline" label="recorded">
+        <Card title="4 · Pipeline" fold label="recorded">
           <Table head={["Stage", "Prospects"]} empty="No prospects yet." rows={Object.entries(cc.pipeline).map(([k, v]) => [<StatusBadge key={k} s={k} />, v])} />
         </Card>
-        <Card title="5 · Pilot readiness" label="recorded">
+        <Card title="5 · Pilot readiness" fold label="recorded">
           <Table head={["Status", "Items"]} rows={Object.entries(cc.readiness).map(([k, v]) => [<StatusBadge key={k} s={k} />, v])} />
-          <Link href="/app/readiness" className="mt-3 inline-block text-xs text-signal">Open register →</Link>
+          <Link href="/app/readiness" className="mt-3 inline-block text-xs text-accent">Open register →</Link>
         </Card>
-        <Card title="Methodology" className="lg:col-span-2">
+        <Card title="Methodology" fold className="lg:col-span-2">
           <dl className="grid gap-2 text-xs text-quiet md:grid-cols-2">{Object.entries(cc.methodology).map(([k, v]) => <div key={k}><dt className="font-semibold text-soft">{k}</dt><dd>{v}</dd></div>)}</dl>
         </Card>
       </div>

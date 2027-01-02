@@ -2,7 +2,7 @@ import { PhotoInput } from "./photo-input";
 import { asUser } from "@/server/auth";
 import { directionsLink, geocoderFromEnv } from "@/server/adapters/routing";
 import { CopyButton } from "../../_ui/share";
-import { Badge, Button, Card, Flash, PageHeader, Stat, StatusBadge, Table, usd, short, when } from "../../_ui/ui";
+import { Badge, Button, Card, Carousel, Flash, PageHeader, Stat, StatusBadge, Table, usd, short, when } from "../../_ui/ui";
 import { OfflineSync } from "./offline-sync";
 import { CannotGoOn, ShareLocation } from "./live";
 import { timeWords } from "@/lib/time";
@@ -67,15 +67,15 @@ export default async function Courier({ searchParams }: { searchParams: Promise<
       <Flash sp={sp} />
       <div className="grid gap-4 xl:grid-cols-3">
         {d.additions.map((x) => <Card key={x.id} title="One more order for your route?" className="xl:col-span-3" label="recorded">
-          <p className="text-sm"><span className="font-display text-3xl font-semibold text-signal">{usd(x.new_pay_cents)}</span> for the whole route, {usd(x.new_pay_cents - x.old_pay_cents)} more than now</p>
+          <p className="text-sm"><span className="font-display text-3xl font-semibold text-accent">{usd(x.new_pay_cents)}</span> for the whole route, {usd(x.new_pay_cents - x.old_pay_cents)} more than now</p>
           <p className="mt-2 text-sm text-soft">About {x.added_minutes} more minutes and {Number(x.added_miles) < 0.05 ? "no extra miles" : `${Number(x.added_miles).toFixed(1)} more miles`}. From {x.pickup} to {x.dropoff}.</p>
           <div className="mt-4 flex flex-wrap gap-2"><form action={answerAddition}>{hidden("id", x.id)}{hidden("answer", "yes")}<Button>Yes, add it</Button></form>
             <form action={answerAddition}>{hidden("id", x.id)}{hidden("answer", "no")}<Button variant="ghost">No, keep my route</Button></form></div>
           <p className="mt-2 text-xs text-quiet">Answer by {when(x.expires_at)}. No answer means no. Saying no never counts against you.</p></Card>)}
         {d.handovers.map((h) => <Card key={h.rescue_id} title={h.giving ? "Hand over your parcels" : "Collect parcels from another courier"} className="xl:col-span-3" label="recorded">
-          <p className="text-sm">{h.parcels} parcel(s) at <b>{h.place}</b>. {h.giving && !h.taken ? "We are asking other couriers now. Keep the parcels with you." : <>{h.giving ? "They go to" : "You meet"} {h.other_name}{h.other_phone && <>, <a className="text-signal underline underline-offset-4" href={`tel:${h.other_phone.replace(/[^+\d]/g, "")}`}>{h.other_phone}</a></>}.</>}</p>
+          <p className="text-sm">{h.parcels} parcel(s) at <b>{h.place}</b>. {h.giving && !h.taken ? "We are asking other couriers now. Keep the parcels with you." : <>{h.giving ? "They go to" : "You meet"} {h.other_name}{h.other_phone && <>, <a className="text-accent underline underline-offset-4" href={`tel:${h.other_phone.replace(/[^+\d]/g, "")}`}>{h.other_phone}</a></>}.</>}</p>
           <p className="mt-2 text-sm text-soft">{h.giving ? <>You are paid {usd(h.paid_cents ?? 0)} for this route. When the other courier has scanned every parcel, you are done.</> : "Scan every parcel when you take it. From then on it is yours."}</p>{!h.giving && <div className="mt-3"><CopyButton text={h.place} label="Copy place" /></div>}</Card>)}
-        <Card title="Eligibility" label="recorded">
+        <Card title="Eligibility" fold={!d.eligibility.length} note={d.eligibility.length ? "needs something" : "eligible"} label="recorded">
           {d.eligibility.length === 0 ? <Badge tone="good">eligible for offers</Badge> : <ul className="space-y-1 text-sm text-amber-200/80">{d.eligibility.map((e) => <li key={e}>• {e}</li>)}</ul>}
           {p && <p className="mt-3 text-xs text-quiet">Documents {p.document_status} · insurance {p.insurance_status} · source {p.verification_source}{p.verification_source === "synthetic" ? " (local demo only — never counts on hosted)" : ""}</p>}
           <div className="mt-4 grid grid-cols-2 gap-3">
@@ -94,7 +94,7 @@ export default async function Courier({ searchParams }: { searchParams: Promise<
           </>) : <p className="text-sm text-quiet">No accepted routes in the last 7 days.</p>}
           {d.compensation.length > 0 && <Table head={["Cancellation", "Phase", "Paid", "Basis"]} rows={d.compensation.map((c) => [c.cause.replaceAll("_", " "), c.phase.replaceAll("_", " "), usd(c.amount_cents), c.covered_by.replaceAll("_", " ")])} />}
         </Card>
-        <Card title="Payouts" label="simulated">
+        <Card title="Payouts" fold label="simulated">
           <Table head={["Amount", "Status", "Created"]} empty="No payouts yet. Settlement creates them; finance approves each one." rows={d.payouts.map((x) => [usd(x.amount_cents),
             <span key="s"><StatusBadge s={x.status.toLowerCase()} />{x.hold_reason && <div className="text-2xs text-amber-200/70">{x.hold_reason}</div>}</span>, when(x.created_at)])} />
           <p className="mt-3 text-sm text-soft" aria-label="Payable statement">Last 30 days: route pay {usd(d.statement.route_pay_cents)} · tips {usd(d.statement.tips_cents)} · paid {usd(d.statement.paid_cents)}
@@ -104,7 +104,7 @@ export default async function Courier({ searchParams }: { searchParams: Promise<
           {d.statement.note && <p className="text-xs text-quiet">{d.statement.note}</p>}
           <p className="mt-2 text-xs text-quiet">A held payout is never cancelled: pay you earned stays owed. Payouts are simulated or in test mode for now (no real money moves).</p>
         </Card>
-        <Card title="Screening" label="simulated">
+        <Card title="Screening" fold={!!d.checks.length} label="simulated">
           <Table head={["Status", "Valid until", "Consented"]} empty="No screening on file." rows={d.checks.map((c) => [<StatusBadge key="s" s={c.status.toLowerCase()} />, c.expires_on ?? "—", when(c.consented_at)])} />
           {d.checks[0]?.status === "REQUESTED" || /^(SIMULATED|TEST)/.test(d.checks[0]?.status ?? "")
             ? <div className="mt-3 flex flex-wrap gap-2">{d.on.screening_test && d.checks[0]!.status === "REQUESTED" && <form action={openProvider}>{hidden("to", "screening")}{hidden("id", d.checks[0]!.id)}<Button>Continue screening (test)</Button></form>}
@@ -116,10 +116,10 @@ export default async function Courier({ searchParams }: { searchParams: Promise<
         </Card>
         <Card title="Open offers" className="xl:col-span-2" label="recorded">
           {d.offers.length === 0 && <p className="text-sm text-quiet">No open offers. Keep availability current to receive routes.</p>}
-          <div className="grid gap-3 md:grid-cols-2">
+          {d.offers.length > 0 && <Carousel label="Open offers">
             {d.offers.map((o) => (
-              <div key={o.id} className="glow rounded-xl border border-signal/20 p-4">
-                <div className="flex items-baseline justify-between"><span className="font-display text-3xl font-semibold text-signal">{usd(o.disclosure.guaranteed_pay_cents)}</span><span className="text-xs text-quiet">expires {when(o.expires_at)}</span></div>
+              <div key={o.id} className="glow rounded-xl border border-accent/20 p-4">
+                <div className="flex items-baseline justify-between"><span className="font-display text-3xl font-semibold text-accent">{usd(o.disclosure.guaranteed_pay_cents)}</span><span className="text-xs text-quiet">expires {when(o.expires_at)}</span></div>
                 <div className="mt-1 text-xs text-quiet">guaranteed + tips · est. {usd(o.disclosure.est_gross_hourly_cents)}/h gross</div>
                 <dl className="mt-3 grid grid-cols-3 gap-2 text-xs">
                   <div><dt className="text-quiet">Total miles</dt><dd>{o.disclosure.total_miles}</dd></div>
@@ -144,7 +144,7 @@ export default async function Courier({ searchParams }: { searchParams: Promise<
                 </div>
               </div>
             ))}
-          </div>
+          </Carousel>}
         </Card>
         <div className="xl:col-span-3"><OfflineSync stops={d.stops.map((s) => ({ orderId: s.order_id, seq: s.seq, kind: s.kind, status: s.status, address: s.address, note: [s.contact, s.phone, s.instructions, s.recipient_note].filter(Boolean).join(" · ") }))} /></div>
         <Card title="Active route" className="xl:col-span-3" label="recorded">
@@ -157,7 +157,7 @@ export default async function Courier({ searchParams }: { searchParams: Promise<
               <Table head={["#", "Stop", "Address", "ETA", "Order", "Next step", "Evidence"]} rows={d.stops.filter((s) => s.route_id === rid).map((s) => [
                 s.seq, s.kind, <div key="a" className="min-w-56 space-y-1">
                   <div>{s.address}{s.zip && !s.address.includes(s.zip) ? `, ${s.zip}` : ""}</div>
-                  <div className="text-xs text-soft">{s.contact && <>{s.contact} · </>}{s.phone && <><a className="text-signal underline underline-offset-4" href={`tel:${s.phone.replace(/[^+\d]/g, "")}`}>{s.phone}</a> · </>}{s.package_count} package(s){s.reference ? ` · ref ${s.reference}` : ""}</div>
+                  <div className="text-xs text-soft">{s.contact && <>{s.contact} · </>}{s.phone && <><a className="text-accent underline underline-offset-4" href={`tel:${s.phone.replace(/[^+\d]/g, "")}`}>{s.phone}</a> · </>}{s.package_count} package(s){s.reference ? ` · ref ${s.reference}` : ""}</div>
                   {s.instructions && <div className="text-xs text-amber-200/90">Instructions: {s.instructions}</div>}
                   {s.recipient_note && <div className="text-xs text-amber-200/90">Recipient says: {s.recipient_note}</div>}
                   <div className="flex gap-2"><CopyButton text={[s.address, s.zip].filter(Boolean).join(", ")} label="Copy address" />
@@ -198,7 +198,7 @@ export default async function Courier({ searchParams }: { searchParams: Promise<
             <Button className="sm:col-span-2">Add window</Button>
           </form>
         </Card>
-        <Card title="Vehicle & profile" className="xl:col-span-2">
+        <Card title="Vehicle & profile" fold={!!p} className="xl:col-span-2">
           <form action={saveProfile} className="grid gap-3 md:grid-cols-4">
             <label>Vehicle<select name="vehicle_type" defaultValue={p?.vehicle_type ?? "car"}>{["bike", "cargo_bike", "car", "suv", "van"].map((v) => <option key={v}>{v}</option>)}</select></label>
             <label>Parcels capacity<input name="capacity_parcels" type="number" defaultValue={p?.capacity_parcels ?? 10} /></label>

@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 
 async function signIn(page: Page, email: string) {
-  await page.context().clearCookies();
+  await page.context().clearCookies({ name: /^rg_(?!view$)/ });
   await page.goto("/signin");
   await page.getByLabel("Email").fill(email);
   await page.getByRole("button", { name: "Continue" }).click();
@@ -11,7 +11,7 @@ async function signIn(page: Page, email: string) {
 // B45: a customer downloads their own data and asks for erasure; HQ sees the request with its live blockers and refuses it.
 test("B45: customer exports own data and requests erasure; HQ reviews it with live blockers and refuses with a note", async ({ page }) => {
   await signIn(page, "customer@example.test");
-  await page.getByRole("link", { name: "Privacy & data" }).click();
+  await page.getByText("My account").click(); await page.getByRole("link", { name: "Privacy & data" }).click();
   await expect(page.getByRole("heading", { name: "Privacy & your data" })).toBeVisible();
 
   const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Download my data (JSON)" }).click()]);
@@ -31,7 +31,7 @@ test("B45: customer exports own data and requests erasure; HQ reviews it with li
   await expect(page.getByText("Your erasure request is being reviewed.")).toBeVisible();
 
   // export of someone else's data is impossible: the route only ever reads the caller
-  await page.context().clearCookies();
+  await page.context().clearCookies({ name: /^rg_(?!view$)/ });
   const anon = await page.request.get("/app/privacy/export", { maxRedirects: 0 });
   expect(anon.status()).not.toBe(200);
   expect(anon.headers()["content-disposition"] ?? "").not.toContain("attachment");

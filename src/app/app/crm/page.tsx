@@ -47,31 +47,31 @@ export default async function CRM({ searchParams }: { searchParams: Promise<Reco
             <div key={p.s} className="rounded-xl border border-cloud/10 p-3"><div className="text-xs text-quiet">{p.s.replace("_", " ")}</div><div className="font-display text-2xl">{p.n}</div><div className="text-2xs text-quiet">{p.daily} est. orders/day (stated, unverified)</div></div>
           ))}</div>
         </Card>
-        <Card title="Merchant pipeline (derived from recorded evidence)" className="xl:col-span-3" label="recorded">
+        <Card title="Merchant pipeline (derived from recorded evidence)" fold className="xl:col-span-3" label="recorded">
           <div className="grid grid-cols-2 gap-2 md:grid-cols-6 xl:grid-cols-11">{PIPELINE_STAGES.map((s) => (
             <div key={s} className="rounded-xl border border-cloud/10 p-2"><div className="text-2xs text-quiet">{s.replaceAll("_", " ")}</div><div className="font-display text-xl">{d.stageCounts.find((c) => c.s === s)?.n ?? 0}</div></div>
           ))}</div>
           <p className="mt-2 text-2xs text-quiet">Stages move only when evidence is recorded (qualification answers, interview notes, accepted price, signed commitment, activation gates, deliveries). Nothing here contacts a merchant.</p>
         </Card>
         {d.open && <ProspectCard p={d.open} />}
-        <Card title="Commercial proof" className="xl:col-span-3" label="recorded">
+        <Card title="Commercial proof" fold className="xl:col-span-3" label="recorded">
           <p className="text-sm text-soft">{d.totals.interviews} of {d.totals.targets.interviews} interviews · {d.totals.price_conversations} of {d.totals.targets.price_conversations} price conversations · {d.totals.pilot_commitments} of {d.totals.targets.pilot_commitments} signed commitments · {d.totals.active} active · {d.totals.declined} declined. Open a prospect below to record what happened.</p>
         </Card>
         {d.agreements.length > 0 && <div id="agreement" className="min-w-0 xl:col-span-3"><Card title="Merchant agreements" label="recorded">
           <Table label="Merchant agreements" head={["Merchant", "Version", ...TERMS.map((t) => t.label.replace(" ($)", "")), ""]} rows={d.agreements.map((m) => [m.name, m.version ?? "none", ...TERMS.map((t) => (m.terms?.[t.key] === undefined ? "—" : usd(m.terms[t.key]))),
-            <a key="e" className="text-sm font-semibold text-signal underline-offset-4 hover:underline" href={`/app/crm?merchant=${m.id}#agreement`}>{m.version ? "Change" : "Set terms"}</a>])} />
+            <a key="e" className="text-sm font-semibold text-accent underline-offset-4 hover:underline" href={`/app/crm?merchant=${m.id}#agreement`}>{m.version ? "Change" : "Set terms"}</a>])} />
           {d.agreements.filter((m) => m.id === mid).map((m) => <form key={m.id} action={saveAgreement} className="mt-4 grid gap-3 border-t border-cloud/10 pt-4 md:grid-cols-4">{hidden("org", m.id)}{hidden("version", String(m.version ?? 0))}
             <h3 className="font-semibold md:col-span-4">Agreed charges for {m.name}</h3>
             {TERMS.map((t) => <label key={t.key}>{t.label}<input name={t.key} type="number" min={0} max={1000} step="0.01" defaultValue={m.terms?.[t.key] === undefined ? "" : m.terms[t.key]! / 100} /></label>)}
             <label className="md:col-span-3">Where the signed agreement is kept<input name="notes" required minLength={3} maxLength={500} defaultValue={m.notes ?? ""} /></label><div className="flex items-end"><Button>Save agreement</Button></div></form>)}
           <p className="mt-3 text-xs text-quiet">An empty charge falls back to the standard return policy; when nobody was at the door, an empty charge is held for Finance to decide. Delivery prices come from Settings, not from here. Owner or admin with two-factor verification.</p>
         </Card></div>}
-        <Card title="Merchant lifecycle" className="xl:col-span-3" label="recorded">
+        <Card title="Merchant lifecycle" fold={!d.lifecycle.length} note={d.lifecycle.length} className="xl:col-span-3" label="recorded">
           <Table label="Merchant lifecycle" head={["Merchant", "Stage", "Interest → Retention", "Next step", "Legacy evidence"]} empty="No converted merchants yet."
             rows={d.lifecycle.map((m) => [m.business_name, m.pipeline_stage.replaceAll("_", " "),
               <span key="s" className="flex flex-wrap gap-1 text-2xs">{m.steps.map((x) => <span key={x.step} title={x.status} className={`rounded px-1.5 py-0.5 ${x.status === "done" ? "bg-signal/20 text-signal" : x.status === "at_risk" || x.status === "lost" ? "bg-red-500/20 text-red-300" : "bg-cloud/10 text-quiet"}`}>{x.step.replace("_", " ")}{x.legacy ? "*" : ""}</span>)}</span>,
               m.next_step?.replace("_", " ") ?? "complete", m.legacy_evidence ? "yes" : "no"])} />
-          <details className="mt-3"><summary className="cursor-pointer text-sm font-semibold text-signal">Record evidence for a legacy merchant</summary>
+          <details className="mt-3"><summary className="cursor-pointer text-sm font-semibold text-accent">Record evidence for a legacy merchant</summary>
             <form action={recordLegacyEvidence} className="mt-3 grid gap-3 md:grid-cols-4">
               <label className="md:col-span-2">Merchant<select name="id" required>{d.lifecycle.map((m) => <option key={m.prospect_id} value={m.prospect_id}>{m.business_name}</option>)}</select></label>
               <label>Evidence<select name="stage"><option value="INTERVIEWED">Interviewed</option><option value="INTERESTED">Interested</option><option value="PRICE_ACCEPTED">Price accepted</option><option value="PILOT_COMMITTED">Pilot committed</option></select></label>
@@ -88,7 +88,7 @@ export default async function CRM({ searchParams }: { searchParams: Promise<Reco
             <p className="mt-2 text-xs text-quiet">Only for merchants converted before evidence was required. Enter what actually happened, in order, with where the original is kept. Steps marked * were entered this way. Owner/admin with MFA; audited.</p>
           </details>
         </Card>
-        <Card title="Pipeline work queue" className="xl:col-span-3" label="recorded">
+        <Card title="Pipeline work queue" fold={!d.tasks.length} note={`${d.tasks.length} open`} className="xl:col-span-3" label="recorded">
           <Table head={["Task", "Owner", "Due", "Detail", "Close"]} empty="No open pipeline work." rows={d.tasks.map((t) => [
             <span key="t" className="text-xs">{t.title}<div className="text-quiet">{t.kind.replaceAll("_", " ")}</div></span>, t.owner_role, t.due_at ? when(t.due_at) : "—",
             <span key="d" className="block max-w-md whitespace-pre-wrap text-2xs text-quiet">{t.kind === "review_followup_draft"
@@ -102,7 +102,7 @@ export default async function CRM({ searchParams }: { searchParams: Promise<Reco
         </Card>
         <Card title="Prospects" className="xl:col-span-2" label="recorded">
           <Table head={["Business", "Contact", "ZIP", "Est./day", "Stage", "Pipeline", "Source", "Last touch", "Move"]} empty="No prospects." rows={d.prospects.map((p) => [
-            <span key="b"><a className="font-semibold text-signal underline-offset-4 hover:underline" href={`/app/crm?prospect=${p.id}#prospect`}>{p.business_name}</a><div className="text-2xs text-quiet">{p.category}</div></span>,
+            <span key="b"><a className="font-semibold text-accent underline-offset-4 hover:underline" href={`/app/crm?prospect=${p.id}#prospect`}>{p.business_name}</a><div className="text-2xs text-quiet">{p.category}</div></span>,
             <span key="c" className="text-xs">{p.contact_name}<div className="text-quiet">{p.contact_email}</div>{!p.consent_to_contact && <div className="text-amber-200/70">no contact consent</div>}</span>,
             p.postal_code ?? "—", p.est_daily_orders ?? "—", <StatusBadge key="s" s={p.stage} />,
             <span key="pl" className="text-xs">{p.pipeline_stage.replaceAll("_", " ")}{["PROSPECT", "INTEREST_RECEIVED", "QUALIFIED", "INTERVIEWED"].includes(p.pipeline_stage) && (
@@ -121,7 +121,7 @@ export default async function CRM({ searchParams }: { searchParams: Promise<Reco
           ])} />
         </Card>
         <div className="min-w-0 space-y-4">
-          <Card title="Add prospect">
+          <Card title="Add prospect" fold={!!d.prospects.length}>
             <form action={addProspect} className="grid gap-2">
               <label>Business<input name="business_name" required minLength={2} /></label>
               <label>Contact<input name="contact_name" /></label>
@@ -132,7 +132,7 @@ export default async function CRM({ searchParams }: { searchParams: Promise<Reco
               <Button>Add</Button>
             </form>
           </Card>
-          <Card title="Draft follow-ups (never sent)" label="recorded">
+          <Card title="Draft follow-ups (never sent)" fold note={d.drafts.length} label="recorded">
             <Table head={["Draft", "Created"]} empty="No drafts." rows={d.drafts.map((x, i) => [<span key={i} className="text-xs">{x.subject ?? x.body.slice(0, 80)}</span>, when(x.created_at)])} />
           </Card>
         </div>
@@ -147,7 +147,7 @@ type Open = { id: string; business_name: string; contact_email: string | null; v
 function ProspectCard({ p }: { p: Open }) {
   const next = nextEvidence(p.validation_stage), step = next ? EVIDENCE[next]! : null, id = <input type="hidden" name="id" value={p.id} />;
   return (
-    <div id="prospect" className="min-w-0 xl:col-span-3"><Card title={p.business_name} label="recorded" actions={<a className="text-sm font-semibold text-signal underline-offset-4 hover:underline" href="/app/crm">Close</a>}>
+    <div id="prospect" className="min-w-0 xl:col-span-3"><Card title={p.business_name} label="recorded" actions={<a className="text-sm font-semibold text-accent underline-offset-4 hover:underline" href="/app/crm">Close</a>}>
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="min-w-0 space-y-4">
           <h3 className="text-sm font-semibold">What is on record</h3>
@@ -164,7 +164,7 @@ function ProspectCard({ p }: { p: Open }) {
           <h3 className="text-sm font-semibold">Ready to deliver for them?</h3>
           <ul className="space-y-2 text-sm">{Object.entries(p.act.gates).map(([k, ok]) => <li key={k} className="flex items-center justify-between gap-3"><span className="first-letter:uppercase">{k.replaceAll("_", " ")}</span><StatusBadge s={ok ? "completed" : "open"} /></li>)}</ul>
           <p className="text-sm">{p.act.eligible ? (p.act.first_delivery_completed ? "Ready, and the first delivery is done." : "Ready. The first delivery is still to come.") : "Not ready until every line above is complete."}</p>
-          {p.org ? <p className="text-sm"><a className="font-semibold text-signal underline-offset-4 hover:underline" href={`/app/crm?merchant=${p.org}#agreement`}>Agreed charges</a> · verify the business in the Command center</p>
+          {p.org ? <p className="text-sm"><a className="font-semibold text-accent underline-offset-4 hover:underline" href={`/app/crm?merchant=${p.org}#agreement`}>Agreed charges</a> · verify the business in the Command center</p>
             : p.validation_stage !== "DECLINED" && <form action={openMerchantAccount} className="grid gap-3 border-t border-cloud/10 pt-4">{id}<h4 className="text-sm font-semibold">Create their merchant account</h4>
               <label>Business name<input name="name" required minLength={2} maxLength={120} defaultValue={p.business_name} /></label><label>Owner&apos;s email<input name="email" type="email" required defaultValue={p.contact_email ?? ""} /></label><div><Button variant="ghost">Create merchant account</Button></div></form>}
         </div>

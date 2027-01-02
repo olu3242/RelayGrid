@@ -4,13 +4,19 @@ import { startMfaEnrollment, verifyMfa } from "../actions";
 import { readPendingFactor } from "../pending";
 import { cookieJar, hostedIdentity, requireSession } from "@/server/auth";
 import { env } from "@/server/env";
+import { qrCode, totpUri } from "@/lib/qr";
+
+function Qr({ text }: { text: string }) {
+  const { size, path } = qrCode(text);
+  return <svg role="img" aria-label="QR code for your authenticator app" viewBox={`-4 -4 ${size + 8} ${size + 8}`} className="mx-auto h-52 w-52 rounded-lg bg-white" shapeRendering="crispEdges"><path d={path} fill="#000" /></svg>;
+}
 
 export const dynamic = "force-dynamic";
 export default async function Mfa({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams, pending = await readPendingFactor();
-  let factor = pending?.id ?? null, unknown = false;
+  let factor = pending?.id ?? null, unknown = false, email = "";
   if (env().AUTH_MODE === "supabase") {
-    await requireSession();
+    email = (await requireSession("/auth/mfa")).email;
     // unknown is not "none": offering a new enrollment because the provider was down would lock the person out of their own factor
     if (!factor) try { factor = await hostedIdentity().verifiedFactor(await cookieJar()); } catch { unknown = true; }
   }
@@ -23,8 +29,8 @@ export default async function Mfa({ searchParams }: { searchParams: Promise<Reco
         <>
           {pending && (
             <div className="mt-6 grid gap-2 text-sm">
-              {/* eslint-disable-next-line @next/next/no-img-element -- provider-issued data: URI */}
-              <img src={pending.qr} alt="QR code for your authenticator app" className="mx-auto h-44 w-44 rounded-lg bg-cloud p-2" />
+              <p>Scan this with an authenticator app, such as Google Authenticator or 1Password. Then type the code it shows.</p>
+              <Qr text={totpUri(pending.secret, email)} />
               <p className="text-quiet">Or enter this key: <code className="break-all">{pending.secret}</code></p>
             </div>)}
           <form action={verifyMfa} className="mt-6 grid gap-3">
@@ -32,6 +38,7 @@ export default async function Mfa({ searchParams }: { searchParams: Promise<Reco
             <label>6-digit code<input name="code" inputMode="numeric" pattern="\d{6}" autoComplete="one-time-code" required /></label>
             <Button type="submit">Verify</Button>
           </form>
+          {pending && <form action={startMfaEnrollment} className="mt-3"><Button type="submit" variant="ghost">Start again with a new code</Button></form>}
         </>
       )}
     </AuthShell>

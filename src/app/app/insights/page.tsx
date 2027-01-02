@@ -16,7 +16,7 @@ const late = (x: Share) => (x.timed ? `${Math.round((1000 * x.on_time) / x.timed
 function Figure({ label, now, was, text, goal }: { label: string; now: number | null; was: number | null; text: (x: number) => string; goal?: number }) {
   const d = now !== null && was !== null ? now - was : null, up = (d ?? 0) > 0;
   return <div className="rounded-xl border border-cloud/10 bg-cloud/[0.03] p-3 sm:p-4"><p className="text-xs font-medium text-quiet">{label}</p><p className="font-display mt-1 text-2xl font-semibold tracking-tight">{now === null ? "No data" : text(now)}</p>
-    <p className="mt-1 text-xs text-quiet">{d === null ? "Nothing before to compare with" : d === 0 ? "Same as the period before" : <><span className={up ? "text-signal" : "text-amber-300"}><span aria-hidden>{up ? "▲" : "▼"}</span> {up ? "Up" : "Down"}</span> from {text(was!)}</>}</p>
+    <p className="mt-1 text-xs text-quiet">{d === null ? "Nothing before to compare with" : d === 0 ? "Same as the period before" : <><span className={up ? "text-accent" : "text-amber-300"}><span aria-hidden>{up ? "▲" : "▼"}</span> {up ? "Up" : "Down"}</span> from {text(was!)}</>}</p>
     {goal !== undefined && <p className="mt-0.5 text-xs text-quiet">Target {text(goal)}{now !== null && (now >= goal ? ", met" : ", not met")}</p>}</div>;
 }
 const Bar = ({ part }: { part: number }) => <svg viewBox="0 0 100 8" preserveAspectRatio="none" className="mt-2 hidden h-2 w-full min-w-16 sm:block" aria-hidden><rect width="100" height="8" className="fill-cloud/10" /><rect width={Math.max(part * 100, 1)} height="8" fill="#338ced" /></svg>;
@@ -32,7 +32,7 @@ export default async function Insights({ searchParams }: { searchParams: Promise
   return (
     <>
       <PageHeader title="Insights" subtitle={`${date(v.from)} to ${date(v.to)}, compared with the ${days} days before. Today is not over yet.`}><Link href="/app/insights/power-bi" className="rounded-lg border border-cloud/20 px-3 py-1.5 text-sm font-semibold hover:bg-cloud/10">Power BI</Link></PageHeader>
-      <nav aria-label="Period" className="mb-4 flex flex-wrap gap-2">{PERIODS.map(([d, name]) => <Link key={d} href={`/app/insights?days=${d}`} aria-current={d === days ? "true" : undefined} className={`rounded-lg border px-3 py-1.5 text-sm font-semibold ${d === days ? "border-signal/50 bg-signal/10 text-signal" : "border-cloud/15 text-soft hover:bg-cloud/10"}`}>{name}</Link>)}</nav>
+      <nav aria-label="Period" className="mb-4 flex flex-wrap gap-2">{PERIODS.map(([d, name]) => <Link key={d} href={`/app/insights?days=${d}`} aria-current={d === days ? "true" : undefined} className={`rounded-lg border px-3 py-1.5 text-sm font-semibold ${d === days ? "border-accent/50 bg-accent/10 text-accent" : "border-cloud/15 text-soft hover:bg-cloud/10"}`}>{name}</Link>)}</nav>
       <div className="grid gap-4">
         <Card title="The period in figures" label="recorded"><div className="grid grid-cols-2 gap-3 xl:grid-cols-3">
           <Figure label="Delivered" now={a.delivered} was={b.delivered} text={(x) => x.toLocaleString("en-US")} />

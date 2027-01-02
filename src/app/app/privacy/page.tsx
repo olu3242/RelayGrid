@@ -25,7 +25,7 @@ export default async function Privacy({ searchParams }: { searchParams: Promise<
       <div className="grid gap-4 xl:grid-cols-2">
         <Card title="Download your data" label="recorded">
           <p className="text-sm text-soft">A JSON file with your account, profile, memberships, your own deliveries, notification choices, sign-in history and, for couriers, eligibility and payouts. The download is logged; its contents are not stored.</p>
-          <a className="mt-4 inline-block rounded-lg bg-signal px-4 py-2 text-sm font-semibold text-carbon" href="/app/privacy/export" download>Download my data (JSON)</a>
+          <a className="mt-4 inline-block rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-carbon" href="/app/privacy/export" download>Download my data (JSON)</a>
         </Card>
         <Card title="Erase my personal data" label="recorded">
           {openErasure ? <p role="status" className="text-sm text-soft"><Badge tone="warn">in review</Badge> Your erasure request is being reviewed.</p> : (

@@ -8,7 +8,7 @@ import { CopyButton } from "../../../_ui/share";
 import { endReportKey, makeReportKey } from "./actions";
 
 const Code = ({ name, text }: { name: string; text: string }) => <details className="rounded-xl border border-cloud/10 p-3"><summary className="cursor-pointer text-sm font-semibold">{name}</summary><div className="mt-3"><CopyButton text={text} /></div>
-  <pre className="mt-3 max-h-80 overflow-auto rounded-lg bg-black/30 p-3 text-xs text-soft focus-visible:outline-2 focus-visible:outline-signal" tabIndex={0} aria-label={name}>{text}</pre></details>;
+  <pre className="mt-3 max-h-80 overflow-auto rounded-lg bg-black/30 p-3 text-xs text-soft focus-visible:outline-2 focus-visible:outline-accent" tabIndex={0} aria-label={name}>{text}</pre></details>;
 
 /** How the owner connects Power BI: a key, one query for each table, and the measures that give the same numbers as the Insights page. */
 export default async function PowerBi({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -24,7 +24,7 @@ export default async function PowerBi({ searchParams }: { searchParams: Promise<
       <div className="grid gap-4 xl:grid-cols-2">
         <Card title="1. Make a key" label="recorded">
           {!d.owner ? <p className="text-sm text-soft">Only an owner or admin of Ziplogistics can make a key.</p> : <>
-            {!d.on && <p className="mb-3 text-sm text-amber-200/90">This is switched off. Turn on “Reports for Power BI” in <Link href="/app/settings" className="text-signal underline underline-offset-4">Settings</Link> first.</p>}
+            {!d.on && <p className="mb-3 text-sm text-amber-200/90">This is switched off. Turn on “Reports for Power BI” in <Link href="/app/settings" className="text-accent underline underline-offset-4">Settings</Link> first.</p>}
             <Table label="Report keys" head={["Name", "Ends in", "Made", "Last used", ""]} empty="No keys yet." rows={d.keys.map((k) => [k.name, <code key="h">…{k.hint}</code>, when(k.created_at), k.last_used_at ? when(k.last_used_at) : "never",
               <form key="e" action={endReportKey}><input type="hidden" name="id" value={k.id} /><Button variant="danger" aria-label={`Turn off ${k.name}`}>Turn off</Button></form>])} />
             {d.on && <div className="mt-4"><ShowOnce action={makeReportKey} button="Make a key" label="Your new key" note="Copy it now: it is shown only here and only once. Give it to Power BI as the password, and to nobody else."><label>What is it for<input name="name" required minLength={2} maxLength={60} placeholder="Power BI" /></label></ShowOnce></div>}</>}

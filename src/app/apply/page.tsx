@@ -30,7 +30,7 @@ export default async function Apply({ searchParams }: { searchParams: Promise<Re
           <form method="get" className="mt-4 flex flex-wrap items-end gap-3"><label className="min-w-40! flex-1">ZIP code of your shop<input name="zip" inputMode="numeric" pattern="\d{5}" required defaultValue={zip ?? ""} /></label><Button variant={area?.serviceable ? "ghost" : "primary"}>Check</Button></form>
           {limited && <p role="status" className="mt-3 text-sm text-amber-200">Too many checks from this connection. Try again in a few minutes.</p>}
           {zip && !limited && !area?.serviceable && <p role="status" className="mt-3 text-sm text-amber-200">We do not collect in {zip} yet. <Link className="underline underline-offset-4" href="/#interest">Leave your details</Link> and we will tell you when we do.</p>}
-          {area?.serviceable && <p role="status" className="mt-3 text-sm text-signal">We collect in {zip}.</p>}
+          {area?.serviceable && <p role="status" className="mt-3 text-sm text-accent">We collect in {zip}.</p>}
         </section>}
         {!done && area?.serviceable && <>
           <section className="glass mt-4 rounded-2xl p-6">

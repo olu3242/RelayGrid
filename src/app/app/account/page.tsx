@@ -8,7 +8,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
   const sp = await searchParams;
   const d = await asUser(async (q, s) => ({ email: s.email, hosted: s.mode === "supabase", verified: s.aal === "aal2",
     p: (await q<{ display_name: string | null; phone: string | null }>("select display_name, phone from public.profiles where id = $1", [s.sub]))[0] }));
-  const a = "font-semibold text-signal underline-offset-4 hover:underline";
+  const a = "font-semibold text-accent underline-offset-4 hover:underline";
   return (
     <>
       <PageHeader title="Your account" subtitle={d.email} />
